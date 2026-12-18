@@ -297,3 +297,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-17T21:24:14-03:00 · Etapa 29 VALIDADA · [Escritório virtual animado e interativo](refatoracao/etapa-29.md)
 
 2026-12-17T21:45:35-03:00 · Etapa 30 VALIDADA · [Segunda empresa e ensaio de aceitação](refatoracao/etapa-30.md)
+
+2026-12-17T22:07:08-03:00 · Documentação · [README](../README.md) e [manual de uso e configuração](MANUAL.md) criados a partir do código e dos registros 11–30. Links relativos conferidos. Sem alteração de código ou banco. Abertura em outro host (Linux e WSL2) descrita e não executada.

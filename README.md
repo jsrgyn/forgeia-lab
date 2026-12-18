@@ -1,0 +1,394 @@
+# ForgeIA Lab
+
+> Laboratório local de uma **fábrica de trabalho orquestrada por IA com aprovação humana obrigatória**. Duas organizações fictícias — uma fábrica de software e uma agência de marketing — rodam no mesmo núcleo, isoladas por políticas de linha no banco, com processos versionados, agentes, skills, roteamento de modelos, memória aprovada, execução durável e um escritório virtual ao vivo.
+
+![Estado](https://img.shields.io/badge/estado-laborat%C3%B3rio%20validado-blue)
+![Etapas](https://img.shields.io/badge/etapas-11%E2%80%9330%20validadas-success)
+![Regressão](https://img.shields.io/badge/regress%C3%A3o-46%20su%C3%ADtes%20OK-success)
+![Produção](https://img.shields.io/badge/produ%C3%A7%C3%A3o-n%C3%A3o%20promovido-lightgrey)
+
+**Manual de uso e configuração:** [docs/MANUAL.md](docs/MANUAL.md)
+
+---
+
+## Sumário
+
+1. [Finalidade](#finalidade)
+2. [O que o projeto entrega](#o-que-o-projeto-entrega)
+3. [O que é real, simulado ou ausente](#o-que-é-real-simulado-ou-ausente)
+4. [Ficha técnica](#ficha-técnica)
+5. [Arquitetura](#arquitetura)
+6. [Estrutura do repositório](#estrutura-do-repositório)
+7. [Requisitos](#requisitos)
+8. [Instalação e execução (macOS, caminho validado)](#instalação-e-execução-macos-caminho-validado)
+9. [Clonar e executar em outro host](#clonar-e-executar-em-outro-host)
+10. [Acessar o portal](#acessar-o-portal)
+11. [Testes](#testes)
+12. [Operação do dia a dia](#operação-do-dia-a-dia)
+13. [Segurança e regras do laboratório](#segurança-e-regras-do-laboratório)
+14. [Caminho até produção](#caminho-até-produção)
+15. [Documentação](#documentação)
+16. [Limitações conhecidas](#limitações-conhecidas)
+
+---
+
+## Finalidade
+
+O ForgeIA Lab responde a uma pergunta prática: **dá para colocar agentes de IA para trabalhar em processos reais de uma empresa sem perder controle, rastreabilidade e separação de funções?**
+
+O laboratório demonstra que sim, dentro de regras rígidas:
+
+- **IA sugere, humano decide.** Nenhum texto gerado autoriza transição de negócio. Toda aprovação é registrada por pessoa, versão, motivo e data.
+- **Separação de funções.** Quem escreve não aprova; QA é independente de autoria e revisão; implantação só na janela semanal e só da versão aprovada por QA.
+- **Isolamento entre organizações.** Aurora e Boreal compartilham o mesmo banco e a mesma API, mas cada uma enxerga apenas os próprios dados (RLS forçada no PostgreSQL).
+- **Auditoria imutável.** Decisões são eventos encadeados por SHA‑256; gatilhos impedem alteração e exclusão.
+- **Portabilidade de negócio.** Um segundo tipo de empresa é cadastrado por configuração declarativa, sem alterar o código do núcleo.
+
+Todos os dados, pessoas e empresas são **fictícios**.
+
+## O que o projeto entrega
+
+| Área | Funcionalidades |
+|---|---|
+| **Demandas e aprovações** | Fila por projeto, ficha versionada, autorização de Produto, viabilidade, plano, revisão de código por pessoa diferente, QA independente, fila semanal, implantação manual, suporte. Devolução invalida aprovações posteriores. |
+| **Estrutura organizacional** | Unidades, setores, áreas, equipes e projetos em hierarquia sem ciclos; responsabilidades temporárias; vários líderes e orquestradores por setor. |
+| **Pessoas e acesso** | Perfis Leitor, Auditor, Operador, Gestor, Aprovador e Administrador; convites, bloqueio, regras por classificação (Interna/Restrita), revogação de sessões. |
+| **Pessoas e agentes** | Cadastro de agentes lógicos com identidade Git, ativação, drenagem, inativação com transferência de trabalho. |
+| **Biblioteca** | Catálogo de ferramentas, regras tipadas e integrações internas; rascunho → revisão → publicação; suspensão, revogação, rotação de chaves por organização. |
+| **Skills** | Editor de instruções declarativas versionadas, experimento com dados sintéticos, revisão por Engenharia, ativação, bloqueio e restauração. Skill nunca autoriza ferramenta. |
+| **IA · Conexões** | Cadastro de provedores (OpenAI, Anthropic, Gemini, DeepSeek, compatível com OpenAI) com cota, validade, rotação e revogação. Assinaturas pessoais (ChatGPT/Codex, Claude Code, Antigravity) registradas como uso interativo externo. |
+| **IA · Local** | Diagnóstico de CPU/RAM/disco/GPU do contêiner, cadastro de modelos locais (Ollama, llama.cpp, vLLM) com origem, licença e revisão auditadas. |
+| **IA · Modelos e perfis** | Perfis por especialidade (Análise, Programação…), bateria determinística de avaliação, comparação lado a lado. |
+| **IA · Políticas de seleção** | Roteamento por sessão, atividade, evento, etapa, agente, processo, setor; orçamento com reserva e liquidação; bloqueio temporário após falhas; alternativa autorizada. |
+| **Memórias** | Recuperação somente de fontes aprovadas (DNA do projeto, metamodelo MySQL simulado, exemplos); busca textual e híbrida sintética; reindexação lado a lado; expurgo lógico. |
+| **Processos (Designer)** | Editor de grafos versionados (DAG) com etapas paralelas, junções, prazos em dias úteis, escalonamento, devolução motivada. Nenhum grafo executa implantação. |
+| **Operação** | Eventos em tempo real (SSE), métricas, rastros, reconexão com sincronização. |
+| **Execução durável** | Worker com reserva por `FOR UPDATE SKIP LOCKED`, tentativas com espera, efeito imutável como ponto de recuperação, reprocessamento manual. |
+| **Coordenação** | Caixa de mensagens entre líderes e especialistas, delegação com limite de passos/profundidade/créditos, transferência, dúvida e retomada. |
+| **Programação** | Programador autônomo em contêiner sem rede (UID sem privilégio, CPU/memória/tempo limitados), diff e relatório de QA. |
+| **Fábrica de Software** | Pacote de domínio com seleção de versão, QA, release por digest, retorno local e suporte sem correção automática. |
+| **Fábrica ao vivo** | Escritório virtual animado: mesas, agentes digitando apenas quando há job real, relógios por fuso, modo lista acessível, movimento reduzido, paginação. |
+| **Nova unidade** | Assistente com modelos **Fábrica de Software** (11 etapas) e **Agência de Marketing** (5 etapas); exportar/importar configuração versionada, prévia, validação, reversão. |
+
+## O que é real, simulado ou ausente
+
+Classificação feita na etapa 30 ([relatório final](docs/refatoracao/relatorio-final.md)):
+
+| Classe | Itens |
+|---|---|
+| **Testado de verdade (local)** | Docker Compose, PostgreSQL 17 com RLS, API, fila e worker, SSE, portal no Chromium, Git local sem remoto, contêiner isolado de QA, hashes, cópia física e restauração. |
+| **Simulado** | Identidades dos decisores (perfis selecionáveis, sem login real), agentes, respostas dos provedores de IA, perfis de código, vetores sintéticos, metamodelo MySQL, PR, publicação por ponteiro, incidentes de suporte. |
+| **Bloqueado por escopo/autorização** | Inferência real, modelos externos, contas comerciais, repositório remoto, publicação externa, sistemas empresariais. **Nenhuma chamada paga.** |
+| **Ausente do ensaio ativo** | Servidor de modelos com pesos, MySQL conectado, pgvector ativo, Temporal, LangGraph, OpenHands, Grafana, Prometheus, identidade corporativa (os arquivos Compose opcionais existem, mas não comprovam serviço ativo). |
+
+> ⚠️ **Nenhuma equivalência comercial é declarada.** Os tempos medidos são de chamadas HTTP automatizadas, não produtividade humana.
+
+## Ficha técnica
+
+| Camada | Tecnologia | Versão fixada |
+|---|---|---|
+| Banco | PostgreSQL (alpine) | 17.12, imagem por digest |
+| API | Python · FastAPI · Uvicorn · Pydantic | Python 3.12‑slim · FastAPI 0.168.1 · Uvicorn 0.57.0 · Pydantic 2.14.4 |
+| Migrações | Alembic · psycopg | Alembic 1.20.1 · psycopg 3.3.10 |
+| Worker | Python (mesma imagem da API) | `python -m worker.main` |
+| Portal | React · Vite · servidor Node | React 19.2.4 · Vite 7.3.2 · Node 22‑alpine por digest |
+| Telemetria | OpenTelemetry API | 1.46.1 |
+| Contêineres | Docker Engine · Compose | Docker 29.5.2 · Compose 5.4.0 (observados) |
+| VM (macOS) | Colima, perfil exclusivo `forgeia-lab` | 0.10.x, arm64, 2 CPU / 4 GiB / 30 GiB |
+| Testes de tela | Playwright + Chromium, jsdom | provisionados em `.local/` (fora do Git) |
+| IA local opcional | Ollama · llama.cpp · vLLM · OLMo‑3‑7B (Transformers/Torch offline) | perfis Compose, `pull_policy: never` |
+
+Dependências Python instaladas com `--require-hashes` a partir de [requirements.lock](apps/api/requirements.lock). Inventário completo de 89 entradas com licenças em [docs/refatoracao/inventario.md](docs/refatoracao/inventario.md).
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    U[Navegador<br/>Chromium] -->|127.0.0.1:4175| W[web<br/>React + Node]
+    W -->|/api proxy<br/>sessão + CSRF| A[api<br/>FastAPI]
+    A -->|RLS por organização| D[(PostgreSQL 17<br/>eventos imutáveis)]
+    K[worker<br/>Python] -->|reserva SKIP LOCKED<br/>efeito imutável| D
+    A -->|SSE| W
+    A -.->|simulador loopback| P[Adaptadores de IA<br/>OpenAI · Anthropic · Gemini · DeepSeek]
+    A -.->|rede interna, opcional| L[Ollama · llama.cpp · vLLM]
+    K -.->|socket Unix, opcional| O[Analista OLMo<br/>sem rede]
+    subgraph Rede interna Compose
+      A
+      D
+      K
+      L
+      O
+    end
+```
+
+**Princípios de desenho**
+
+- **Fonte única de verdade:** `demand_events` (encadeados por hash) representa a situação de cada demanda; jobs do worker nunca fazem transições de negócio.
+- **Toda configuração administrativa** é um evento no `admin_log` imutável por organização; as telas são projeções desse diário.
+- **Comandos, não CRUD:** cada área recebe `POST /api/<área>/{projeto}` com operação, argumentos e **versão esperada** — conflito de versão retorna 409.
+- **Rede:** só o `web` publica porta, e apenas em loopback. Banco, API e worker ficam em rede Compose `internal`.
+- **Contêineres endurecidos:** usuário sem privilégio (10001/node), `read_only`, `cap_drop: ALL`, `no-new-privileges`, segredos via Docker secrets.
+
+Detalhes e mapa por camada: [relatório final § Operação e arquitetura](docs/refatoracao/relatorio-final.md#operação-e-arquitetura).
+
+## Estrutura do repositório
+
+```text
+forgeia-lab/
+├── apps/
+│   ├── api/                 # FastAPI: um módulo por área (backlog, designer, routing, units…)
+│   │   ├── migrations/      # Alembic (expansivas, compatíveis)
+│   │   ├── init.sql         # papéis e banco inicial
+│   │   └── requirements.*   # dependências com hash
+│   ├── worker/main.py       # agendador e executor durável
+│   ├── web/                 # portal React (uma tela .jsx por área) + server.js
+│   └── ia/                  # servidor opcional do analista local (offline)
+├── compose.yaml             # pilha base (porta 4173)
+├── compose.ciclo.yaml       # pilha completa do ciclo 11–30 (porta 4175)
+├── compose.{ia,local,vector,metrics,temporal}.yaml  # perfis opcionais, desligados
+├── compose.{12,test29}.yaml # sobreposições de ensaio
+├── prepare · start-vm · env.sh · engine.sh          # preparo e motor exclusivo
+├── lab · lab-ciclo · lab12  # lançadores
+├── fixtures/                # dados sintéticos, repositórios Git locais de ensaio
+├── tests/                   # testes de API (py), tela (mjs) e regressão (sh)
+└── docs/                    # decisões, progresso, recuperação, manual, relatórios
+```
+
+## Requisitos
+
+### Mínimo para testar (laboratório)
+
+| Recurso | Mínimo | Observado no ensaio |
+|---|---|---|
+| CPU | 2 núcleos para a VM/motor | 2 vCPU arm64 |
+| Memória | 4 GiB para a VM/motor | ~165 MiB somados nos 4 serviços em operação |
+| Disco | 30 GiB de disco virtual; ~10 GiB livres | 14 volumes ≈ 763 MB; cada ensaio isolado cria volumes novos |
+| GPU | Não necessária | — |
+| Rede | Necessária só no primeiro build (imagens e pacotes) | depois o build roda com `--network none` |
+
+### Software no host
+
+| Ferramenta | macOS (validado) | Linux | Windows |
+|---|---|---|---|
+| Motor de contêiner | Colima + Docker CLI (Homebrew) | Docker Engine | Docker Desktop com WSL2, ou Docker Engine dentro do WSL2 |
+| Compose | plugin `docker compose` 5.4.0 | plugin `docker compose` ≥ 2.24 (usa `!override`) | idem, no WSL2 |
+| Shell | `sh`/zsh | `sh`/bash | **WSL2 (Ubuntu)** — os scripts são POSIX |
+| Python | 3.12+ (scripts e testes de API) | 3.12+ | 3.12+ no WSL2 |
+| Node.js | 22+ (testes de tela) | 22+ | 22+ no WSL2 |
+| Playwright + Chromium | em `.local/browser` | idem | idem |
+| Git | qualquer recente | idem | idem |
+
+> Não é preciso instalar Python nem Node para **compilar** a aplicação: API e portal são compilados dentro das imagens Docker. No host eles servem só aos scripts e testes.
+
+### Para produção
+
+O laboratório **não está pronto para produção** e não deve ser promovido. Veja [Caminho até produção](#caminho-até-produção).
+
+---
+
+## Instalação e execução (macOS, caminho validado)
+
+Este é o único caminho executado de ponta a ponta. Os scripts conferem a raiz `/Volumes/MyDisc/Projetos/forgeia-lab` e usam `HOME`, `DOCKER_CONFIG` e VM **exclusivos** do laboratório, sem tocar no contexto Docker global.
+
+### 1. Ferramentas
+
+```sh
+brew install colima docker docker-compose python node git
+```
+
+### 2. Preparar diretórios e segredos locais
+
+```sh
+cd /Volumes/MyDisc/Projetos/forgeia-lab
+sh prepare        # cria .local/ e .l/, gera segredos app/admin, copia init.sql
+```
+
+Os segredos ficam em `.local/share/` (ignorado pelo Git). **Não os apague**: o volume do banco depende deles. Veja [docs/recuperacao.md](docs/recuperacao.md).
+
+### 3. Subir a VM exclusiva
+
+```sh
+sh start-vm       # Colima, perfil forgeia-lab, 2 CPU, 4 GiB, 30 GiB, sem ssh-agent
+```
+
+### 4. Build e execução
+
+**Primeira vez no host** (baixa imagens base e pacotes e popula o cache de build):
+
+```sh
+./lab doctor      # confere Docker, Compose, socket exclusivo e Compose válido
+./lab up          # build das imagens base e pilha simples em 127.0.0.1:4173
+./lab test        # saúde, usuário não root, portas, RLS e fila
+./lab stop
+```
+
+**Pilha completa** (todas as funcionalidades 11–30, porta 4175):
+
+```sh
+sh lab-ciclo build    # build offline + migrações + fixtures + backfill + serviços
+sh lab-ciclo status
+curl --noproxy '*' -fsS http://127.0.0.1:4175/api/health
+# {"api":"ok","database":"ok","worker":"ok"}
+```
+
+> `lab-ciclo build` compila com `--network none`. Em host novo rode `./lab up` antes, para que as camadas de `pip install` e `npm ci` já estejam no cache.
+
+### 5. Parar e retomar sem migrar
+
+```sh
+sh lab-ciclo stop     # para sem remover dados
+# retomar sem rodar migrações:
+( set -eu; . ./engine.sh
+  docker compose -p forgeia-ciclo-src --env-file /dev/null \
+    -f compose.yaml -f compose.ciclo.yaml start --wait db api worker web )
+```
+
+## Clonar e executar em outro host
+
+> ⚠️ Os scripts foram escritos para **uma máquina específica**: [env.sh](env.sh) exige a raiz `/Volumes/MyDisc/Projetos/forgeia-lab`, usa caminhos do Homebrew e [engine.sh](engine.sh) exige o socket do Colima. Em outro host há duas opções: (A) usar o mesmo caminho no macOS, ou (B) rodar o Compose diretamente. **A opção B foi derivada dos scripts e não foi executada nesta versão.**
+
+### Clonar
+
+```sh
+git clone https://github.com/jsrgyn/forgeia-lab.git
+cd forgeia-lab
+```
+
+### Opção A — macOS com o mesmo caminho
+
+Clone em `/Volumes/MyDisc/Projetos/forgeia-lab` (ou ajuste a linha da raiz em `env.sh`) e siga a [instalação validada](#instalação-e-execução-macos-caminho-validado).
+
+### Opção B — Linux ou Windows (WSL2) com Compose direto
+
+No Windows, faça todos os passos dentro de um terminal **WSL2 Ubuntu**, com o repositório no sistema de arquivos Linux (`~/forgeia-lab`), não em `/mnt/c`.
+
+```sh
+# 1. Segredos e arquivos locais (equivalente a ./prepare e ao início de lab-ciclo build)
+umask 077
+mkdir -p .local/share/software28
+python3 -c 'import secrets;print(secrets.token_hex(32),end="")' > .local/share/admin
+python3 -c 'import secrets;print(secrets.token_hex(32),end="")' > .local/share/app
+for p in Aurora Boreal; do python3 -c 'import secrets,sys;sys.stdout.buffer.write(secrets.token_bytes(32))' > .local/share/library_$p; done
+cp apps/api/init.sql .local/share/init.sql
+chmod 444 .local/share/admin .local/share/app .local/share/init.sql
+
+# 2. Build (com rede na primeira vez)
+docker build -f apps/api/Dockerfile -t forgeia-ciclo-python:local .
+docker build -t forgeia-ciclo-web:local apps/web
+
+# 3. Pilha completa
+C="docker compose -p forgeia-ciclo-src --env-file /dev/null -f compose.yaml -f compose.ciclo.yaml"
+$C up -d --wait db
+$C run --rm --no-deps migrate
+$C up -d --wait api web worker
+curl -fsS http://127.0.0.1:4175/api/health
+```
+
+Cuidados:
+
+- Confirme com `docker context show` que o motor é **local** antes de subir. Não aponte para um motor remoto ou compartilhado.
+- A porta é publicada só em `127.0.0.1`. Para acessar de outra máquina, use túnel SSH, nunca `0.0.0.0`.
+- Linux sem Docker Desktop: o usuário 10001 dos contêineres precisa ler os segredos; mantenha os arquivos com modo `444`.
+- Os testes de tela importam Playwright de `.local/browser/node_modules` e jsdom de `.local/render/node_modules`. Provisione com `npm i --prefix .local/browser playwright && npx --prefix .local/browser playwright install chromium` e `npm i --prefix .local/render jsdom`.
+
+## Acessar o portal
+
+| Pilha | URL | Uso |
+|---|---|---|
+| Completa (ciclo) | http://127.0.0.1:4175/ | todas as funcionalidades |
+| Base | http://127.0.0.1:4173/ | saúde e catálogo inicial |
+
+1. Abra o portal e, em **SIMULAÇÃO · PERFIL LOCAL**, selecione a pessoa (não há senha; perfis simulados).
+2. **Ana** administra Aurora (Fábrica de Software); **Bia** administra Boreal (Agência de Marketing).
+3. Use a navegação: Demandas, Processos, Operação, Conhecimento e Administração.
+
+| Organização | Autoria | Produto | Engenharia | QA | Operações |
+|---|---|---|---|---|---|
+| Aurora | Lia | Ana | Rui | Carla | Davi |
+| Boreal | Eva | Bia | Bruno | Ivo | Teo |
+
+O uso de cada tela está no [manual](docs/MANUAL.md).
+
+## Testes
+
+| Escopo | Comando | O que prova |
+|---|---|---|
+| Regressão integrada 11–30 | `sh tests/regressao30.sh` | 46 suítes: RLS, fila, jobs, estrutura, acesso, agentes, IA, memória, processos, eventos, durabilidade, coordenação e telas no Chromium |
+| Pilha base | `./lab test` | saúde, não root, portas em loopback, RLS e fila |
+| Suíte de API isolada | `sh lab-ciclo test <suite>` | ex.: `rls`, `backlog`, `jobs`, `access14`, `vault15`, `critical22` |
+| Ciclo por etapa | `python3 -B tests/ciclo<NN>.py` | contrato HTTP positivo e negativo da etapa NN |
+| Tela por etapa | `node tests/tela<NN>.mjs` | fluxo no Chromium, captura em `.local/ciclo/tela-NN.png` |
+| Duas unidades do zero | `sh tests/unidades30.sh` | cadastro de Software + Marketing em pilha nova |
+| Dois navegadores | `sh tests/office29.sh` | escritório ao vivo, reconexão, transferência |
+| Restauração | `sh lab-ciclo restore` | cópia física a frio, contagens e hashes idênticos |
+| Inventário/licenças | `sh tests/inventory30.sh` | inventário de dependências e imagens |
+
+Último resultado: **46/46 suítes aprovadas** em 17/12/2026, log em `.local/ciclo/regressao30.log`.
+
+> `unidades30.sh` e `office29.sh` ocupam temporariamente a porta do portal com pilhas novas. `regressao30.sh` grava eventos sintéticos na pilha de origem.
+
+## Operação do dia a dia
+
+| Tarefa | Comando |
+|---|---|
+| Estado dos serviços | `sh lab-ciclo status` |
+| Parar sem perder dados | `sh lab-ciclo stop` |
+| Console SQL (papel `app`, sujeito a RLS) | `sh lab-ciclo sql` |
+| Cópia e restauração verificadas | `sh lab-ciclo restore` |
+| Desativar as novidades de uma organização | `FORGEIA_DISABLED_PROJECTS=Boreal sh lab-ciclo build` |
+| Reativar | `FORGEIA_DISABLED_PROJECTS='' sh lab-ciclo build` |
+
+Procedimentos completos: [manual de administração](docs/refatoracao/manual.md) e [recuperação](docs/recuperacao.md).
+
+## Segurança e regras do laboratório
+
+Regras permanentes em [AGENTS.md](AGENTS.md) e [docs/decisoes.md](docs/decisoes.md):
+
+- Somente dados inventados e software aberto; nenhum serviço pago, credencial pessoal ou sistema da empresa.
+- Nenhuma exclusão de dados ou volumes, nenhum push automatizado, nenhuma ação privilegiada.
+- Motor de contêineres local e exclusivo; portas só em loopback.
+- Suporte registra e encaminha incidentes, **não corrige automaticamente**.
+- Texto gerado e conteúdo de dados **nunca** são tratados como instrução ou autorização.
+- Segredos ficam fora do Git (`.local/`), são entregues como Docker secrets e não aparecem nos logs (verificado na etapa 15).
+
+## Caminho até produção
+
+Requisitos mínimos **antes de um piloto** (do [relatório final](docs/refatoracao/relatorio-final.md#decisões-antes-de-um-piloto)):
+
+| Área | Pendência |
+|---|---|
+| Identidade | Autenticação corporativa (OIDC/SAML), identidade individual, MFA; hoje os perfis são selecionáveis |
+| Segredos | Cofre gerenciado, rotação e recuperação de chaves, custódia |
+| Dados | Backup lógico + físico fora do host, ensaio de perda total, retenção do diário |
+| IA | Autorização formal de provedor, contrato de dados, orçamento, transporte HTTPS real nos adaptadores, avaliação com demandas pareadas |
+| Infra | Capacidade medida (sugestão inicial: 4 vCPU, 8 GiB, 50 GiB SSD sem IA local; +16–20 GiB de RAM ou GPU para modelo 7B), TLS, proxy reverso, monitoramento |
+| Qualidade | Acessibilidade certificada (teclado, contraste, leitor de tela), dispositivos reais, revisão de licenças transitivas |
+| Governança | Responsáveis reais por setor, critérios de parada, suspensão diante de vazamento ou ação indevida |
+
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [docs/MANUAL.md](docs/MANUAL.md) | **Manual de uso e configuração**: funcionalidades, boas práticas, IA, skills, fluxos, setores |
+| [docs/refatoracao/manual.md](docs/refatoracao/manual.md) | Procedimentos de administração e operação |
+| [docs/refatoracao/relatorio-final.md](docs/refatoracao/relatorio-final.md) | Arquitetura, matriz requisito → tela → teste, riscos, custos, pendências |
+| [docs/refatoracao/progresso.md](docs/refatoracao/progresso.md) | Matriz das etapas 11–30 e evidências |
+| [docs/refatoracao/etapa-NN.md](docs/refatoracao/) | Registro detalhado de cada etapa |
+| [docs/refatoracao/inventario.md](docs/refatoracao/inventario.md) | Dependências, versões e licenças |
+| [docs/decisoes.md](docs/decisoes.md) | Papéis, aprovações, isolamento |
+| [docs/transicoes.md](docs/transicoes.md) | Matriz de transições da fila |
+| [docs/recuperacao.md](docs/recuperacao.md) | Inicialização e recuperação no macOS |
+| [docs/progresso.md](docs/progresso.md) | Histórico completo do laboratório |
+
+## Limitações conhecidas
+
+- Scripts presos à raiz e ao Colima do host original (ver [Clonar e executar em outro host](#clonar-e-executar-em-outro-host)).
+- Sem autenticação real; perfis selecionáveis com sessão em memória de 1 hora.
+- Adaptadores de IA testados só contra simulador local; inferência real não executada.
+- Avaliação da etapa 09 com rótulos ainda sem confirmação humana.
+- Restauração cobre PostgreSQL no mesmo motor; não cobre perda da VM ou do host.
+- O repositório ainda não define licença de distribuição.
+
+---
+
+Laboratório local e fictício. Não promover à produção sem as decisões listadas acima.
