@@ -1,8 +1,77 @@
+# ForgeIA Lab · arquivos que não entram no Git
+# Regra do laboratório: segredos, dados locais e artefatos gerados ficam fora do repositório.
+
+# --- Estado local do laboratório (segredos, VM, cache, evidências) ---
+# .local/share guarda admin, app e library_* (Docker secrets). Nunca versionar.
 .local/
-.env*
+# HOME isolado do laboratório e perfil Colima.
+.l/
+# Área de rascunho e arquivos temporários.
+temp/
+tmp/
+
+# --- Segredos e credenciais ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+id_ed25519*
+secrets/
+credentials*.json
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# --- Node e portal (Vite) ---
 node_modules/
 dist/
-__pycache__/
-*.pyc
+.vite/
+npm-debug.log*
+
+# --- Testes de tela (Playwright) ---
+test-results/
+playwright-report/
+
+# --- IA local: pesos e rodas offline são grandes e têm licença própria ---
+apps/ia/wheels/
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+
+# --- Bancos e cópias locais ---
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.tar.gz
+
+# --- Logs ---
+*.log
+
+# --- Sistema operacional e editores ---
 .DS_Store
-.l/
+._*
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+*.swo
+*~
+.vscode/*
+!.vscode/extensions.json
