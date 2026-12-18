@@ -117,4 +117,4 @@ Registro inicial em 2026-12-16T23:35:54-03:00. Git principal sem HEAD e sem arqu
 | 27 | Programador autônomo em ambiente isolado | VALIDADA COM RESSALVA OPCIONAL | 2026-12-17T21:18:34-03:00 | [Registro](etapa-27.md) | Preservar evidências |
 | 28 | QA, releases e suporte como módulos | VALIDADA | 2026-12-17T21:20:10-03:00 | [Registro](etapa-28.md) | Preservar evidências |
 | 29 | Escritório virtual animado e interativo | VALIDADA | 2026-12-17T21:24:14-03:00 | [Registro](etapa-29.md) | Preservar evidências |
-| 30 | Segunda empresa e ensaio de aceitação | EM EXECUÇÃO | 2026-12-17T21:27:24-03:00 | [Registro](etapa-30.md) | Repetições de selection12 e tela24 corrigidas e aprovadas. Duas unidades exercitadas  |
+| 30 | Segunda empresa e ensaio de aceitação | VALIDADA | 2026-12-17T21:45:35-03:00 | [Registro](etapa-30.md) | Decisões humanas antes de piloto |

@@ -18,3 +18,9 @@ Dois fluxos completos passaram. selection12 aplicado à cópia já desativada fa
 ## 2026-12-17T21:27:24-03:00 · EM EXECUÇÃO
 
 Repetições de selection12 e tela24 corrigidas e aprovadas. Duas unidades exercitadas e assistente no Chromium passou para Ana e Bia. Repetir a regressão completa.
+
+## 2026-12-17T21:45:35-03:00 · VALIDADA
+
+Regressão integrada repetida com sh tests/regressao30.sh, registro em .local/ciclo/regressao30.log. 46 suítes executadas em sequência, saída 0 e mensagem final "Regressão integrada OK". Inclui check12, checkcore, metrics.mjs, rls, backlog, jobs, structure13, access14, roster17, local19, critical22, wait25, ciclo13–28, vault15, live24 e as telas 13–30 no Chromium. Motor confirmado no socket exclusivo colima-forgeia-lab, porta somente em 127.0.0.1:4175.
+
+Executado: duas unidades pelo assistente sem alterar o núcleo, uma demanda por organização, isolamento e recusas, restauração de cópia, desativação de Boreal e regressão integrada. Simulado: decisores, agentes, respostas de provedores e publicação. Não executado: comparação com IA real, por falta de autorização. Equivalência comercial não declarada. Sem promoção à produção nem push. Manual, mapa, matriz, riscos, custos e lista para piloto em [manual](manual.md) e [relatório final](relatorio-final.md). Próximo ponto seguro: decisões humanas do relatório antes de qualquer piloto. Fim do roteiro 11–30.

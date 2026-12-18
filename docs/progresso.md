@@ -295,3 +295,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-17T21:20:10-03:00 · Etapa 28 VALIDADA · [QA, releases e suporte como módulos](refatoracao/etapa-28.md)
 
 2026-12-17T21:24:14-03:00 · Etapa 29 VALIDADA · [Escritório virtual animado e interativo](refatoracao/etapa-29.md)
+
+2026-12-17T21:45:35-03:00 · Etapa 30 VALIDADA · [Segunda empresa e ensaio de aceitação](refatoracao/etapa-30.md)
