@@ -1,0 +1,48 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+. ./engine.sh
+compose() { docker compose --env-file /dev/null -f compose.yaml -p forgeia-lab "$@"; }
+check() {
+  docker version --format 'Docker {{.Server.Version}}'
+  docker compose version
+  echo "$sock"
+  compose config -q
+}
+case "${1:-}" in
+  doctor) check ;;
+  up)
+    check
+    for key in app admin; do
+      test -s ".local/share/$key" || { echo 'Segredo ausente. Consulte docs/recuperacao.md'; exit 1; }
+    done
+    docker build -f apps/api/Dockerfile -t forgeia-lab-python:local .
+    docker build -t forgeia-lab-web:local apps/web
+    compose up -d --wait --wait-timeout 120 ;;
+  test-jobs) compose exec -T api python - < tests/jobs.py ;;
+  status) compose ps -a ;;
+  test)
+    check
+    python3 - <<'PY'
+import json, urllib.request as u
+client=u.build_opener(u.ProxyHandler({}))
+url="http://127.0.0.1:4173"
+assert b'ForgeIA Lab' in client.open(url,timeout=6).read()
+body=json.load(client.open(url+"/api/health",timeout=6))
+assert body==dict(api="ok",database="ok",worker="ok"), body
+print(body)
+PY
+    for s in db api worker web; do
+      id=$(compose ps -q "$s")
+      test "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy
+      test "$(compose exec -T "$s" id -u)" != 0
+      if [ "$s" != web ]; then test -z "$(docker port "$id")"; fi
+    done
+    test "$(docker port "$(compose ps -q web)")" = '4173/tcp -> 127.0.0.1:4173'
+    compose exec -T api python - < tests/rls.py
+    compose exec -T api python - < tests/backlog.py
+    python3 tests/queue_http.py
+    echo 'Saúde, usuários e portas OK' ;;
+  stop) compose stop ;;
+  *) echo 'Uso: ./lab doctor|up|status|test|test-jobs|stop'; exit 2 ;;
+esac

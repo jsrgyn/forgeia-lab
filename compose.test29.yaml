@@ -1,0 +1,5 @@
+services:
+  api:
+    environment: {FORGEIA_FIXTURE_29: empty}
+  worker:
+    environment: {FORGEIA_FIXTURE_29: empty}

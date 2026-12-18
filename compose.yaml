@@ -1,0 +1,63 @@
+name: forgeia-lab
+x-service: &service
+  image: forgeia-lab-python:local
+  user: "10001:10001"
+  secrets: [app]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+x-check: &check
+  interval: 5s
+  timeout: 4s
+  retries: 12
+services:
+  db:
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    user: postgres
+    environment:
+      POSTGRES_DB: lab
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin
+    secrets: [admin, app]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./.local/share/init.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    healthcheck:
+      <<: *check
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "lab"]
+  migrate:
+    <<: *service
+    command: ["sh", "-c", "alembic upgrade head && python fixtures.py"]
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    environment: {FORGEIA_SIMULATION: "local"}
+    <<: *service
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      <<: *check
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+  worker:
+    <<: *service
+    command: ["python", "-m", "worker.main"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      <<: *check
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/heartbeat').st_mtime<20"]
+  web:
+    image: forgeia-lab-web:local
+    user: node
+    read_only: true
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:4173:4173"]
+    healthcheck:
+      <<: *check
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/api/health').then(r=>process.exit(r.ok?0:1))"]
+volumes:
+  pgdata:
+secrets:
+  app: {file: ./.local/share/app}
+  admin: {file: ./.local/share/admin}

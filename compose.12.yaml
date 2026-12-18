@@ -1,0 +1,30 @@
+x-python12: &python12
+  image: forgeia-ensaio12-python:local
+  pull_policy: never
+services:
+  db:
+    pull_policy: never
+  migrate:
+    <<: *python12
+    command: ["sh","-c","alembic upgrade 0006 && python fixtures.py"]
+  api:
+    <<: *python12
+    environment:
+      FORGEIA_ENSAIO: "12"
+    depends_on: !override
+      db: {condition: service_healthy}
+  worker:
+    <<: *python12
+    depends_on: !override
+      db: {condition: service_healthy}
+  web:
+    image: forgeia-ensaio12-web:local
+    pull_policy: never
+    environment:
+      FORGEIA_ENSAIO: "12"
+    ports: !override ["127.0.0.1:4174:4173"]
+    networks: [default,interface]
+networks:
+  default:
+    internal: true
+  interface: {}

@@ -1,0 +1,118 @@
+from typing import Literal
+from fastapi import Request
+from pydantic import BaseModel
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+import backlog as b
+from agents import Contract, SPECIALTIES, TEAMS
+from catalog import router, identity, require, resolve, digest, connect
+
+class Order(BaseModel,extra='forbid'):
+    action:Literal['listar','solicitar','pausar','retomar','cancelar','reprocessar','rascunho']='listar'
+    code:str
+    version:int
+    specialty:str=''
+    emergency:bool=False
+    id:int=0
+
+def allowed(event):
+    state=event['state']
+    if state in ('Cancelada','Rejeitada'):
+        return []
+    if not event['content']['regras']:
+        return ['Analista']
+    options=['Suporte']
+    options+={
+        b.A:['Analista'],b.S:['Analista'],b.V:['Arquiteto','Líder técnico'],
+        b.P:['Líder técnico'],b.D:['Programador'],b.Q:['QA'],b.T:['Documentador'],
+        b.E:['Implantação'],b.F:['Implantação'],'Devolvida':['Analista']
+    }.get(state,[])
+    if b.R in event['decisions']:
+        options.append('Conhecimento')
+    return options
+
+def pinned(c,project,event):
+    # Acesso somente às versões aprovadas do projeto, dentro da transação.
+    c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(project,))
+    rows=c.execute("""SELECT DISTINCT ON (d.data->>'key') d.id,d.data,a.id approval
+      FROM ledger d JOIN ledger a ON a.project=d.project AND a.kind='approval'
+        AND a.data->>'document'=d.id::text
+      WHERE d.project=%s AND d.module='Clientes' AND d.kind='document'
+      ORDER BY d.data->>'key', d.id DESC""",(project,)).fetchall()
+    docs={r['data']['key']:dict(id=r['id'],approval=r['approval'],version=r['data']['version'],
+          hash=digest(r['data']),body=r['data']['body']) for r in rows}
+    require(len(docs)>=6,409,'Contexto incompleto')
+    rules,conflict=resolve(docs)
+    require(not conflict,409,'Conflito obrigatório no DNA')
+    return dict(documentos=docs,regras=rules,revisao_humana=event['decisions'].get(b.R))
+
+def manage(c,project,person,order):
+    role=b.context(c,project,person)
+    c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",('fila:'+project,))
+    items=b.history(c)
+    require(order.code in items,404)
+    event=items[order.code][-1]
+    require(event['version']==order.version,409,'Versão mudou. Atualize o backlog.')
+    deps=event['content']['dependencias']
+    blocked=[d for d in deps if items[d][-1]['state']!=b.Z]
+    choices=[] if blocked else allowed(event)
+    args=(project,order.code,order.version)
+    if order.action=='solicitar':
+        kind=order.specialty
+        require(kind in choices,409,'Etapa ou dependência incompatível')
+        require(role in ('Autoria','Operações') or (role=='QA' and kind=='QA'))
+        require(not order.emergency or role=='Operações')
+        team=SPECIALTIES[kind]
+        leader,human=TEAMS[team]
+        data=Contract.model_validate(dict(demanda=dict(projeto=project,codigo=order.code,
+            versao=order.version,hash=event['hash']),entrada=event['content'],
+            contexto=pinned(c,project,event),especialidade=kind,setor=team,lider=leader,responsavel=human,
+            saida={},incertezas=[],evidencias=[event['evidence'],event['hash']],duracao_ms=0,erro=None))
+        weight=sum(order.code in events[-1]['content']['dependencias'] for events in items.values())*10
+        weight+=dict(Alta=3,Média=2,Baixa=1)[event['content']['prioridade']]
+        import access,roster,durable
+        audit=roster.dispatch(c,project,kind) if access.extras(project) else []
+        c.execute("""INSERT INTO jobs(project,code,version,specialty,emergency,priority,requested_by,payload,audit)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (*args,kind,order.emergency,weight,person,Jsonb(data.model_dump()),Jsonb(audit)))
+        if c.rowcount and access.extras(project) and durable.config(c)=='durável':
+            c.execute("""UPDATE jobs SET engine='durável' WHERE project=%s AND code=%s AND version=%s AND specialty=%s""",(*args,kind))
+    elif order.action=='rascunho':
+        require(person in ('Ana','Eva'))
+        source=c.execute("""SELECT result FROM jobs WHERE project=%s AND code=%s AND version=%s
+          AND id=%s AND specialty='Conhecimento' AND state='concluído'""",(*args,order.id)).fetchone()
+        require(source and b.R in event['decisions'],409,'Falta proposta revisada')
+        current=pinned(c,project,event)['documentos']['modulo']
+        result=source['result']
+        require(result['contexto']['documentos']['modulo']['id']==current['id'],409,'DNA mudou. Revise a proposta.')
+        require(not c.execute("""SELECT 1 FROM ledger WHERE kind='document' AND data->>'key'='modulo'
+          AND id>%s""",(current['id'],)).fetchone(),409,'Já existe revisão pendente')
+        draft=dict(key='modulo',version=current['version']+1,critical=False,
+            body={**current['body'],'proposta':result['saida']['proposta_DNA'],
+                  'origem':dict(trabalho=order.id,revisao=event['decisions'][b.R],demanda=order.code)})
+        c.execute("""INSERT INTO ledger(project,module,actor,kind,data)
+            VALUES (%s,'Clientes',%s,'document',%s)""",(project,person,Jsonb(draft)))
+    elif order.action!='listar':
+        require(role=='Operações' or (role=='Autoria' and order.action!='reprocessar'))
+        states,target={'pausar':(['fila','executando'],'pausado'),'retomar':(['pausado'],'fila'),
+            'cancelar':(['fila','executando','pausado','aguardando','falhas'],'cancelado'),
+            'reprocessar':(['falhas'],'fila')}[order.action]
+        row=c.execute("""UPDATE jobs SET state=%s,slot=NULL,lease=NULL,token=NULL,
+          attempts=CASE WHEN %s='reprocessar' THEN 0 WHEN state='executando' THEN attempts-1 ELSE attempts END,
+          available=clock_timestamp(),
+          audit=audit||jsonb_build_array(jsonb_build_object('ator',%s::text,'ação',%s::text,'utc',now()))
+          WHERE project=%s AND code=%s AND version=%s AND id=%s AND state=ANY(%s)
+          RETURNING id""",(target,order.action,person,order.action,*args,order.id,states)).fetchone()
+        require(row,409,'Controle indisponível')
+    jobs=c.execute("""SELECT id,version,specialty,emergency,state,attempts,available,beat,lease,
+      result,audit,payload->'contexto' AS contexto FROM jobs WHERE project=%s AND code=%s ORDER BY id DESC""",args[:2]).fetchall()
+    return dict(jobs=jobs,choices=choices,blocked=blocked,role=role)
+
+@router.post('/jobs/{project}')
+def route(project:str,order:Order,request:Request):
+    person=identity(request,project)
+    with connect() as db:
+        from catalog import authorize
+        c=db.cursor(row_factory=dict_row)
+        authorize(c,request,project,person,'Ler' if order.action=='listar' else 'Executar')
+        return manage(c,project,person,order)

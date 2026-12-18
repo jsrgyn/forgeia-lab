@@ -1,0 +1,13 @@
+services:
+  temporal:
+    profiles: [temporal]
+    image: temporalio/temporal:1.10.2
+    pull_policy: never
+    command: ["server","start-dev","--ip","0.0.0.0","--db-filename","/tmp/temporal.db"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    mem_limit: 512m
+    networks: [evaluation]
+networks:
+  evaluation: {internal: true}

@@ -1,0 +1,1 @@
+{"projeto":"Aurora","modulo":"Clientes","versao":1,"regras":["clientes.ler antes da busca","Todos inclui ambos os estados","busca por trecho sem distinguir caixa","CSV fora do escopo"],"dependencias":{"D01":[],"D02":["D01"],"D03":["D02"]},"migracoes":{"D01":["expandir","preencher"]}}

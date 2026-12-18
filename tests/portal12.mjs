@@ -1,0 +1,52 @@
+import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
+try{
+ const page=await browser.newPage({locale:'pt-BR',viewport:{width:1200,height:850}})
+ const button=name=>page.getByRole('button',{name,exact:true})
+ const profile=async person=>{
+   await page.getByLabel(/PERFIL LOCAL/).selectOption(person)
+   await page.locator('.cards button').first().waitFor()
+ }
+ page.setDefaultTimeout(9000)
+ await page.goto('http://127.0.0.1:4174/')
+ await profile('Davi')
+ await button('Versões').click()
+ if(process.argv[3]!=='rever'){
+   await page.getByText('Seleção por organização · Desligada').waitFor()
+   await page.locator('input[name=reason]').fill('Revisão simulada de elegibilidade')
+   let confirmed=false
+   page.once('dialog',async d=>{confirmed=d.message().includes('Aurora');await d.accept()})
+   await button('Ativar seleção').click()
+   await page.getByText('Seleção por organização · Ativa').waitFor()
+   assert(confirmed)
+ }
+ await page.getByText('Seleção por organização · Ativa').waitFor()
+ const codes=()=>page.locator('.ticket').evaluateAll(list=>list.map(el=>el.dataset.code))
+ assert.deepEqual(await codes(),['D01'])
+ await page.getByText(/Elegíveis para congelamento: 1$/).waitFor()
+ await page.locator('.queue').screenshot({path:process.argv[2]+'/versoes.png'})
+ await page.locator('.ticket').click()
+ await button('Congelar').waitFor()
+ await page.screenshot({path:process.argv[2]+'/elegivel.png',fullPage:true})
+ await profile('Lia')
+ await button('Versões').click()
+ assert.equal(await button('Desativar seleção').count(),0)
+ await button('Demandas').click()
+ await page.locator('[data-code=D02]').click()
+ await page.locator('ol').getByText(/Reteste · CSV incluiu C002/).waitFor()
+ await page.locator('[data-code=D04]').click()
+ await page.locator('.jobs').getByText(/Qual regra define/).first().waitFor()
+ await page.setViewportSize({width:390,height:844})
+ await page.getByRole('combobox',{name:'Projeto'}).selectOption('Boreal')
+ await profile('Teo')
+ await button('Versões').click()
+ await page.getByText('Seleção por organização · Desligada').waitFor()
+ await page.getByText('Nenhuma demanda neste recorte.').waitFor()
+ assert.deepEqual(await codes(),[])
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await page.route('**/api/backlog/Boreal',r=>r.continue({headers:{...r.request().headers(),'x-csrf':'invalido'}}))
+ await button('Atualizar').click()
+ await page.getByText('Acesso negado',{exact:true}).first().waitFor()
+ console.log('Telas · ativação humana, D01, histórico D02, pergunta D04, perfil e vazio Boreal OK')
+}finally{await browser.close()}

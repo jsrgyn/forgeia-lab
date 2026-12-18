@@ -1,0 +1,48 @@
+# Sobreposição opcional. Nunca utilizada por ./lab up.
+services:
+  worker:
+    environment:
+      ANALISTA_PROVIDER: local
+    volumes:
+      - analista-ipc:/run/analista:ro
+    depends_on:
+      analista:
+        condition: service_healthy
+  analista:
+    image: forgeia-lab-olmo:local
+    pull_policy: never
+    build:
+      context: ./apps/ia
+      network: none
+    network_mode: none
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 20g
+    cpus: 2
+    pids_limit: 64
+    tmpfs: [/tmp]
+    volumes:
+      - analista-ipc:/run/analista
+      - olmo-pesos:/pesos:ro
+    environment:
+      HOME: /tmp
+      HF_HOME: /tmp/hf
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      DO_NOT_TRACK: "1"
+      TOKENIZERS_PARALLELISM: "false"
+    healthcheck:
+      test: ["CMD","python","-c","from pathlib import Path; assert Path('/run/analista/model.sock').is_socket()"]
+      start_period: 180s
+      interval: 10s
+      retries: 3
+volumes:
+  analista-ipc:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "uid=10001,gid=10001,mode=0700,size=1m"
+  olmo-pesos:

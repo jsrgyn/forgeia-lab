@@ -1,0 +1,180 @@
+import os
+import hashlib
+import json
+import secrets
+import time
+from typing import Literal
+from fastapi import APIRouter, HTTPException, Request, Response
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel, Field
+from db import connect
+
+router = APIRouter(prefix="/api")
+profiles = {"Ana":"Aurora","Carla":"Aurora","Eva":"Boreal","Bruno":"Boreal"}
+sessions = {}
+port,cookie_name={"12":(4174,"lab12"),"ciclo":(4175,"labciclo")}.get(os.getenv("FORGEIA_ENSAIO"),(4173,"lab"))
+origin=f"http://127.0.0.1:{port}"
+
+
+class Action(BaseModel, extra="forbid"):
+    op: Literal["state","approve","draft","open","search","export","get"]
+    text: str = Field(default="", max_length=160)
+    id: int = Field(default=0, ge=0, le=2**63-1)
+    key: Literal["global","sistema","modulo"] = "modulo"
+    rule: Literal["limite","formato"] = "limite"
+    level: Literal["obrigatória","preferência"] = "obrigatória"
+    critical: bool = False
+
+
+def require(ok, status=403, message="Acesso negado"):
+    if not ok:
+        raise HTTPException(status, message)
+
+
+def guard(request):
+    require(request.headers.get("origin")==origin and request.headers.get("x-lab")=="1")
+
+
+@router.post("/session/{person}")
+def login(person: str, request: Request, response: Response, body:dict|None=None):
+    import access
+    guard(request)
+    simulation=os.getenv("FORGEIA_SIMULATION")=="local"
+    if person=="mode":
+        return dict(simulation=simulation)
+    code=None
+    if person=="invite":
+        token=(body or {}).get("token")
+        require(access.ACTIVE and isinstance(token,str))
+        person,_,code=token.partition('.')
+    else:
+        require(simulation)
+    require(person in profiles and (not access.ACTIVE or person!="Agente"))
+    generation=access.authenticate(person,code)
+    sid,csrf = secrets.token_urlsafe(),secrets.token_urlsafe()
+    sessions.pop(request.cookies.get(cookie_name),None)
+    sessions[sid]=(person,csrf,time.monotonic()+3600,generation)
+    response.set_cookie(cookie_name,sid,max_age=3600,httponly=True,samesite="strict",path="/api")
+    return dict(project=profiles[person],person=person,csrf=csrf,extras=access.extras(profiles[person]))
+
+
+def scope(c,project,person):
+    c.execute("SELECT set_config('lab.project',%s,true),set_config('lab.person',%s,true)",(project,person))
+    member=c.execute("SELECT role FROM members WHERE project=%s AND person=%s",(project,person)).fetchone()
+    require(member)
+    return member["role"]
+
+
+def digest(data):
+    return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+
+def resolve(docs):
+    rules={}
+    for key in ('global','sistema','modulo'):
+        body=docs[key]['body']
+        for field in ('formato','limite'):
+            if field not in body:
+                continue
+            level=body.get('prioridades',{}).get(field,body['nivel'])
+            previous=rules.get(field)
+            if previous and previous['level']=='obrigatória':
+                if level=='obrigatória' and previous['value']!=body[field]:
+                    return None,field
+                continue
+            rules[field]=dict(value=body[field],level=level,source=key)
+    return rules,None
+
+
+def run(c,project,person,a):
+    role=scope(c,project,person)
+    # Serializa a publicação e a captura de contexto dentro do projeto.
+    c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(project,))
+    def add(kind,data):
+        return c.execute("""INSERT INTO ledger(project,module,actor,kind,data)
+            VALUES (%s,'Clientes',%s,%s,%s) RETURNING id""",
+            (project,person,kind,Jsonb(data))).fetchone()['id']
+
+    if a.op in ('get','export'):
+        row=c.execute("SELECT * FROM ledger WHERE project=%s AND id=%s AND kind='activity'",(project,a.id)).fetchone()
+        require(row,404,"Atividade indisponível")
+        return row
+    rows=c.execute("SELECT * FROM ledger WHERE project=%s AND module='Clientes' ORDER BY id",(project,)).fetchall()
+    approved={r['data']['document']:r['id'] for r in rows if r['kind']=='approval'}
+    docs=[dict(**r['data'],id=r['id'],author=r['actor'],created=r['created'].isoformat(),hash=digest(r['data']),approval=approved.get(r['id']))
+          for r in rows if r['kind']=='document']
+    current={d['key']:d for d in docs if d['approval']}
+    activities=[r for r in rows if r['kind']=='activity']
+    if a.op=='state':
+        return dict(role=role,documents=docs,activities=activities,
+                    events=[r for r in rows if r['kind'] not in ('document','activity')])
+    if a.op=='approve':
+        require(role=='revisor')
+        doc=next((d for d in docs if d['id']==a.id),None)
+        require(doc,404)
+        require(doc['author']!=person)
+        require(not doc['approval'] and a.text.strip(),409,"Versão já aprovada ou motivo ausente")
+        event=add('approval',dict(document=a.id,reason=a.text))
+        if doc['critical']:
+            for item in activities:
+                add('alert',dict(owner=item['actor'],activity=item['id'],document=a.id,
+                                 message='Atualização crítica. Avalie o contexto fixado.'))
+        return dict(id=event)
+    if a.op=='search':
+        term=a.text.strip().casefold()
+        require(term,422,"Informe um termo")
+        # Apenas documentos autorizados, atuais e aprovados entram na pontuação.
+        matches=[]
+        for d in current.values():
+            score=json.dumps(d['body'],ensure_ascii=False).casefold().count(term)
+            if score:
+                matches.append(dict(**d,score=score))
+        matches.sort(key=lambda d:-d['score'])
+        gaps=[] if matches else [term]
+        add('search',dict(term=term,sources=[d['id'] for d in matches],gaps=gaps))
+        return dict(matches=matches,gaps=gaps)
+    require(role=='autor')
+    require(a.text.strip(),422,"Preencha o campo")
+    if a.op=='draft':
+        base=current[a.key]
+        require(not any(d['key']==a.key and not d['approval'] for d in docs),409,"Há uma versão em revisão")
+        body={**base['body']}
+        body['prioridades']={**body.get('prioridades',{}),a.rule:a.level}
+        if a.rule=='limite':
+            require(a.text.isascii() and a.text.isdigit() and 0<int(a.text)<=10000,422,"Limite de 1 a 10000")
+            body['limite']=int(a.text)
+        else:
+            body['formato']=a.text.strip()
+        return dict(id=add('document',dict(key=a.key,body=body,version=base['version']+1,critical=a.critical)))
+    rules,conflict=resolve(current)
+    if conflict:
+        message=f"Conflito obrigatório em {conflict}. Decisão necessária antes de abrir a atividade."
+        add('conflict',dict(message=message))
+        return dict(blocked=message)
+    return dict(id=add('activity',dict(title=a.text,context=current,rules=rules)))
+
+
+@router.post("/catalog/{project}")
+def catalog(project: str, a: Action, request: Request,response: Response):
+    person=identity(request,project)
+    if a.op=='export':
+        response.headers['Content-Disposition']='attachment; filename="contexto.json"'
+    with connect() as db:
+        c=db.cursor(row_factory=dict_row)
+        authorize(c,request,project,person,{'state':'Ler','get':'Ler','search':'Ler','export':'Exportar'}.get(a.op,'Editar'))
+        return run(c,project,person,a)
+
+
+def authorize(c,request,project,person,action):
+    import access
+    access.check(c,project,person,action,request.state.generation)
+
+
+def identity(request,project):
+    guard(request)
+    session=sessions.get(request.cookies.get(cookie_name))
+    require(session and session[2]>time.monotonic(),401,"Selecione um perfil")
+    person,csrf,_,request.state.generation=session
+    require(secrets.compare_digest(request.headers.get('x-csrf',''),csrf) and profiles[person]==project)
+    return person

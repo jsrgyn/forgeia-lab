@@ -1,0 +1,11 @@
+#!/bin/sh
+# Bloqueia alterações diretas inclusive por update-ref, reset ou exclusão.
+[ "$1" = prepared ] || exit 0
+while read -r antigo novo ref; do
+  case "$ref" in
+    refs/heads/master) exit 1 ;;
+    refs/heads/homologacao)
+      [ "${FORGEIA_INTEGRAR:-}" = "$antigo:$novo" ] || exit 1 ;;
+  esac
+done
+exit 0

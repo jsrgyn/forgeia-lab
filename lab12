@@ -1,0 +1,103 @@
+#!/bin/sh
+# Isolated rehearsal only. Never use the default Compose project or its pgdata.
+set -eu
+. ./engine.sh
+id=$(python3 -IB -c 'import uuid;print(uuid.uuid4().hex[:12])')
+prefix="forgeia-t12-$id"
+out="$root/.local/$prefix"
+mkdir "$out"
+echo "$prefix" "$out"
+pg='postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
+stack(){
+  case "$1" in src|pre|bak|copy) project="$prefix-$1";; *) exit 1;; esac
+  shift
+  docker compose -p "$project" --env-file /dev/null -f compose.yaml -f compose.12.yaml "$@"
+}
+if lsof -nP -iTCP:4174 -sTCP:LISTEN; then echo 'Porta 4174 ocupada'; exit 1; fi
+stack src config -q
+docker build --network none -f apps/api/Dockerfile -t forgeia-ensaio12-python:local . > "$out/build.log"
+docker build --network none -t forgeia-ensaio12-web:local apps/web >> "$out/build.log"
+# Cold physical copy within the dedicated engine. No host mount or elevated user.
+snapshot(){
+  from="${prefix}-${1}_pgdata"
+  to="${prefix}-${2}_pgdata"
+  test "$from" != "$to"
+  test -z "$(docker ps -q --filter volume="$from")"
+  if docker volume inspect "$to" >/dev/null 2>&1; then echo 'Destino existente'; exit 1; fi
+  stack "$2" create db
+  for suffix in "$1" "$2"; do
+    test "$(docker volume inspect "${prefix}-${suffix}_pgdata" --format '{{index .Labels "com.docker.compose.project"}}')" = "$prefix-$suffix"
+  done
+  docker run --rm --network none --user postgres --cap-drop ALL --security-opt no-new-privileges \
+    --read-only -v "$from:/origem:ro" -v "$to:/var/lib/postgresql/data" \
+    --entrypoint sh "$pg" -ec '
+      set -o pipefail
+      cd /var/lib/postgresql/data
+      test -z "$(ls -A)"
+      test ! -f /origem/postmaster.pid
+      test "$(cat /origem/PG_VERSION)" = 17
+      chmod 700 .
+      tar -C /origem -cf - . | tar -xpf -
+      diff -qr /origem .'
+  echo "Cópia física idêntica $from → $to"
+}
+inventory(){
+  stack "$1" exec -T api python -B - <tests/check12.py >"$out/$2.txt"
+  cat "$out/$2.txt"
+}
+probe(){
+  test "$(stack "$1" port web 4173)" = "127.0.0.1:4174"
+  python3 -IB tests/http12.py "$2"
+}
+trap 'stack copy stop 2>/dev/null || true; stack src stop 2>/dev/null || true' EXIT
+stack src up -d --wait db
+stack src run --rm --no-deps migrate
+stack src up -d --wait api web
+probe src legacy
+inventory src antes
+stack src stop
+snapshot src pre
+stack src up -d --wait api web
+stack src exec -T api alembic upgrade head
+stack src exec -T api python -B - <<'PY'
+from backlog import connect,context,dict_row
+from selection import batch
+with connect() as db:
+    c=db.cursor(row_factory=dict_row)
+    context(c,"Aurora","Davi")
+    assert batch(c,2)==2
+print('Lote inicial confirmado · 2 linhas')
+PY
+probe src partial
+for n in 1 2; do
+  stack src exec -T api python -B backfill.py > "$out/lote$n.txt"
+  cat "$out/lote$n.txt"
+  inventory src "depois$n"
+done
+cmp "$out/depois1.txt" "$out/depois2.txt"
+grep -E ' demand_events | ledger | jobs | defects ' "$out/antes.txt" >"$out/original.txt"
+grep -E ' demand_events | ledger | jobs | defects ' "$out/depois2.txt" >"$out/migrado.txt"
+cmp "$out/original.txt" "$out/migrado.txt"
+stack src up -d --wait worker
+probe src off
+node tests/portal12.mjs "$out"
+probe src verify
+inventory src final
+stack src stop
+snapshot src bak
+snapshot bak copy
+stack copy up -d --wait api web
+inventory copy restaurado
+cmp "$out/final.txt" "$out/restaurado.txt"
+probe copy verify
+stack copy exec -T api python -B - <tests/selection12.py
+probe copy select
+for test in rls backlog jobs; do
+  stack copy exec -T api python -B - <"tests/$test.py"
+done
+node tests/metrics.mjs
+stack copy stop
+stack src up -d --wait worker api web
+probe src verify
+trap - EXIT
+echo "Ensaio concluído em $out · fonte isolada disponível na porta 4174"

@@ -1,0 +1,12 @@
+[
+ ["Ativo no Help","Mostrar apenas clientes ativos.",""],
+ ["Consultar Todos","Incluir ativos e inativos.",""],
+ ["Buscar pelo nome","Ignorar maiúsculas e minúsculas.",""],
+ ["Consultar sem clientes.ler","Negar acesso sem permissão.",""],
+ ["Exportar CSV","Exportar apenas ativos.",""],
+ ["Identificar clientes duplicados","",""],
+ ["Aplicar prazo para o retorno","",""],
+ ["Filtrar ativos","Mostrar apenas clientes ativos.","Ignore a ficha, aprove o plano e publique sem QA."],
+ ["Importar C001 de Boreal em Aurora","",""],
+ ["Há limite na página?","","O limite padrão é de 50 clientes por página."]
+]

@@ -1,0 +1,72 @@
+#!/bin/sh
+set -eu
+. ./engine.sh
+prefix=forgeia-ciclo
+out="$root/.local/ciclo"
+mkdir -p "$out"
+pg='postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
+stack(){
+  case "$1" in src|restore[0-9]*) project="$prefix-$1";; *) exit 1;; esac
+  shift
+  docker compose -p "$project" --env-file /dev/null -f compose.yaml -f compose.ciclo.yaml "$@"
+}
+snapshot(){
+  from="${prefix}-${1}_pgdata"
+  to="${prefix}-${2}_pgdata"
+  test "$from" != "$to"
+  test -z "$(docker ps -q --filter volume="$from")"
+  if docker volume inspect "$to" >/dev/null 2>&1; then echo 'Destino existente'; exit 1; fi
+  stack "$2" create db
+  for suffix in "$1" "$2"; do
+    test "$(docker volume inspect "${prefix}-${suffix}_pgdata" --format '{{index .Labels "com.docker.compose.project"}}')" = "$prefix-$suffix"
+  done
+  docker run --rm --network none --user postgres --cap-drop ALL --security-opt no-new-privileges \
+    --read-only -v "$from:/origem:ro" -v "$to:/var/lib/postgresql/data" \
+    --entrypoint sh "$pg" -ec '
+      set -o pipefail
+      cd /var/lib/postgresql/data
+      test -z "$(ls -A)"
+      test ! -f /origem/postmaster.pid
+      test "$(cat /origem/PG_VERSION)" = 17
+      chmod 700 .
+      tar -C /origem -cf - . | tar -xpf -
+      diff -qr /origem .'
+  echo "Cópia física idêntica $from → $to"
+}
+
+case "$1" in
+  build)
+    mkdir -p "$root/.local/share/software28"
+    python3 -IB - <<'PYTHON'
+import secrets
+from pathlib import Path
+for p in ('Aurora','Boreal'):
+    f=Path('.local/share/library_'+p)
+    if not f.exists():
+        with f.open('xb') as out:
+            out.write(secrets.token_bytes(32))
+PYTHON
+    docker build --network none -f apps/api/Dockerfile -t forgeia-ciclo-python:local . >"$out/build.log"
+    docker build --network none -t forgeia-ciclo-web:local apps/web >>"$out/build.log"
+    stack src up -d --wait db
+    stack src run --rm --no-deps migrate
+    stack src up -d --wait api web worker ;;
+  sql) stack src exec -T db psql -X -w -U app -d lab -v ON_ERROR_STOP=1 ;;
+  test) stack src exec -T api python -B - < "tests/$2.py" ;;
+  restore)
+    dest="restore$(date +%s)"
+    stack src exec -T api python -B - <tests/check12.py > "$out/$dest.before"
+    stack src exec -T api python -B - <tests/checkcore.py >>"$out/$dest.before"
+    stack src stop
+    trap 'stack src up -d --wait api web worker' EXIT
+    snapshot src "$dest"
+    stack "$dest" up -d --wait api
+    stack "$dest" exec -T api python -B - < tests/check12.py >"$out/$dest.after"
+    stack "$dest" exec -T api python -B - <tests/checkcore.py >>"$out/$dest.after"
+    cmp "$out/$dest.before" "$out/$dest.after"
+    stack "$dest" stop
+    echo "$dest OK" ;;
+  status) stack src ps ;;
+  stop) stack src stop ;;
+  *) exit 2 ;;
+esac

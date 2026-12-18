@@ -1,0 +1,48 @@
+"""Authorized office projection. Status comes from operations, never inferred thoughts."""
+import time
+import access,backlog,roster,delegation
+from catalog import require
+
+AREA='Fábrica ao vivo'
+
+
+def manage(c,org,project,actor,cmd,version,log):
+    require(cmd.op=='list')
+    agents=roster.roster(c,org,project)
+    items=backlog.history(c)
+    work=c.execute("""SELECT id,code,state,audit,version,priority,emergency,available,beat,specialty
+          FROM jobs ORDER BY emergency DESC,priority DESC,id""").fetchall()
+    owned={}
+    for j in work:
+        j['agent']=roster.owner(j)
+        j.pop('audit')
+        if j['state'] in ('fila','executando','pausado','falhas','aguardando'):
+            owned.setdefault(j['agent'],[]).append(j)
+    tasks={x['info']['item']['id']:x['info']['item'] for x in c.execute(
+        'SELECT info FROM admin_log WHERE area=%s ORDER BY seq',(delegation.AREA,))}
+    people=[]
+    for key,r in agents.items():
+        if r['status']=='Inativo':
+            continue
+        active=owned.get(key,[])
+        executing=next((j for j in active if j['state']=='executando'),None)
+        msg=None
+        task=next((t for t in tasks.values() if t['owner']==key and t['status']=='Executando'),None)
+        status='Livre' if r['status']=='Ativo' else 'Pausado'
+        if active:
+            status={'fila':'Esperando fila','falhas':'Falha','pausado':'Pausado','aguardando':'Esperando humano'}.get(active[0]['state'],status)
+        if task and task['messages'][-1]['type']=='delegate':
+            status='Conversando'
+            msg=task['messages'][-1]['summary']
+        if task and items[task['code']][-1]['state']=='Bloqueada':
+            status='Bloqueado'
+        if executing:
+            status={'Programador':'Programando','QA':'Testando','Arquiteto':'Planejando','Líder técnico':'Planejando'}.get(r['function'],'Lendo')
+        people.append({**{k:r[k] for k in ('id','name','area','function','level','human','skills','tool')},
+            'state':status,'message':msg,'jobs':active,'model':task['model'] if task and task.get('model') else 'Simulação',
+            'deadline':task['deadline'] if task else None,
+            'history':[dict(code=j['code'],state=j['state'],version=j['version']) for j in work if j['agent']==key][:12]})
+    account=access.row(c,project,actor)
+    return dict(version=version,canEdit='Gerenciar modelo' in access.effective(c,account),people=people,
+        clock=time.time(),work=[j for j in work if j['state'] in ('fila','executando','pausado','aguardando','falhas')],
+        demands=[dict(code=k,state=v[-1]['state'],utc=v[-1]['utc'],reason=v[-1]['reason'] if v[-1]['state'] in ('Devolvida','Bloqueada') else '') for k,v in items.items()])

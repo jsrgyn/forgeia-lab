@@ -1,0 +1,22 @@
+Abra a pasta do ForgeIA no VS Code. Execute um TXT por vez de 11 a 30. Valide antes de avançar. O arquivo CORRECAO serve para retomar uma etapa com falha. O guia HTML é independente.
+
+Base|11|Diagnóstico e proteção do que já funciona
+Base|12|Testes de regressão e migração segura
+Base|13|Organizações, setores e equipes
+Base|14|Usuários, acesso e responsabilidade
+Base|15|Catálogo de ferramentas, regras e integrações
+Base|16|Editor e ciclo de vida de skills
+Base|17|Cadastro de agentes e identidade Git
+IA|18|Painel de conexões de IA e assinaturas
+IA|19|Painel de modelos locais
+IA|20|Perfis de modelos e especialização em código
+IA|21|Roteamento por evento, sessão e orçamento
+IA|22|Memória semântica, DNA e MySQL
+Fluxos|23|Editor de processos, eventos e aprovações
+Fluxos|24|Observabilidade e eventos da operação
+Fluxos|25|Execução durável e recuperação
+Fluxos|26|Orquestração de líderes e especialistas
+Software|27|Programador autônomo em ambiente isolado
+Software|28|QA, releases e suporte como módulos
+Visual|29|Escritório virtual animado e interativo
+Validação|30|Segunda empresa e ensaio de aceitação

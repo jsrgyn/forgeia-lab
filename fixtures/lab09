@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+. ./env.sh
+case "${1:-fake}" in
+ fake) exec python3 -I -B fixtures/avaliacao/avaliar.py ;;
+ local) . ./engine.sh; exec python3 -I -B fixtures/avaliacao/avaliar.py local ;;
+ teste) exec python3 -I -B tests/provedores.py ;;
+ *) exit 2 ;;
+esac

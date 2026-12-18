@@ -1,0 +1,9 @@
+# Only on an independent disposable stack with the extension pre-provisioned.
+services:
+  db:
+    image: pgvector/pgvector:1.0.0-pg17
+    pull_policy: never
+    profiles: [vector]
+    volumes: !override ["vector17:/var/lib/postgresql/data","./.local/share/init.sql:/docker-entrypoint-initdb.d/01.sql:ro"]
+volumes:
+  vector17:

@@ -1,0 +1,297 @@
+# Etapa 01 | 15/12/2026
+
+Diagnóstico e regras registrados. Ambiente de execução pendente. A raiz estava vazia, inclusive sem arquivos ocultos, AGENTS.md ou decisões anteriores. Foram criados AGENTS.md, docs/decisoes.md e este registro. Nenhuma instalação, VM, conta ou conexão externa. O plano usa apenas recursos locais do laboratório e dados fictícios.
+
+## Evidências e reprodução no terminal zsh do VS Code
+
+```zsh
+pwd -P
+ls -la
+sw_vers
+uname -m
+sysctl hw.memsize hw.logicalcpu
+df -h .
+git --version
+command -v docker
+colima version | head -1
+(
+  unset DOCKER_HOST DOCKER_CONTEXT
+  export DOCKER_CONFIG="$PWD/.docker-lab"
+  export PATH="/opt/homebrew/opt/docker/bin:$PATH"
+  docker --version
+  docker context show
+  docker context inspect --format '{{.Endpoints.docker.Host}}'
+  test -S /var/run/docker.sock || echo "sem socket padrão"
+  docker-compose version
+  docker compose version
+)
+lsof -nP -iTCP -sTCP:LISTEN | awk 'NR>1 {sub(/^.*:/,"",$9);print $9}' | sort -nu
+```
+
+- macOS 27.2.1 arm64, 10 CPUs lógicas, 16 GiB de memória. MyDisc com 466 GiB totais e 351 GiB disponíveis. Git 2.55.0.
+- Portas TCP 18080, 15432 e 16379 sem ouvintes visíveis no momento da consulta. 5000 e 7000 ocupadas. A consulta sem privilégios não garante disponibilidade futura.
+- Colima 0.10.3. Docker CLI 29.7.2 presente em /opt/homebrew/opt/docker/bin, fora do PATH original. Não é necessário reinstalar a CLI.
+- DOCKER_HOST, DOCKER_CONTEXT e DOCKER_CONFIG ausentes na sessão de diagnóstico. Com configuração isolada, default aponta para unix:///var/run/docker.sock, endereço local sem socket disponível. Não foi consultada a configuração pessoal nem contatado um daemon. Localidade do endereço confirmada, exclusividade e funcionamento do motor ainda sem validação.
+- docker-compose version retornou 5.4.0. docker compose version falhou com subcomando desconhecido. O plugin instalado pelo Homebrew está fora da busca da CLI isolada. Não há versão 2 no Cellar de docker-compose.
+
+## Preparação proposta antes da próxima etapa, sem execução
+
+Usar a CLI e o Colima existentes. Para cumprir v2 literalmente, obter previamente um binário livre oficial Docker Compose v2 para darwin-aarch64, com integridade verificada, em .insumos/docker-compose dentro do laboratório. Não usar credenciais nem baixar via serviços corporativos. O comando install abaixo copia somente esse arquivo local. Se for aceita a interface moderna com versão 5, usar o binário existente /opt/homebrew/bin/docker-compose como origem em seu lugar. Não executar sobre configuração preexistente.
+
+```zsh
+# Executar futuramente na raiz vazia de configurações do laboratório
+preparar_forgeia() {
+  [[ "$PWD" == /Volumes/MyDisc/Projetos/forgeia-lab && ! -e .docker-lab && ! -e .colima-lab ]] || return 1
+  unset DOCKER_HOST DOCKER_CONTEXT
+  export PATH="/opt/homebrew/opt/docker/bin:$PATH"
+  export DOCKER_CONFIG="$PWD/.docker-lab" COLIMA_HOME="$PWD/.colima-lab"
+  mkdir -p "$DOCKER_CONFIG/cli-plugins" &&
+  install -m 755 .insumos/docker-compose "$DOCKER_CONFIG/cli-plugins/docker-compose" &&
+  docker compose version || return 1
+  colima start --profile forgeia-lab --runtime docker --cpu 2 --memory 4 --disk 30 --activate=false || return 1
+  docker context inspect colima-forgeia-lab --format '{{.Endpoints.docker.Host}}'
+}
+preparar_forgeia
+```
+
+O Colima precisa provisionar uma VM com Docker Engine local. A primeira inicialização pode exigir imagens livres ainda ausentes. Só iniciar com recursos permitidos disponíveis. Não instalar Docker Desktop. Conferir se o endpoint retornado é exatamente unix://$COLIMA_HOME/forgeia-lab/docker.sock e se o socket existe. Se divergir, parar. Só então testar `docker --context colima-forgeia-lab version` e conferir Client e Server. Usar sempre o contexto explícito e as variáveis isoladas nas sessões futuras.
+
+## Conferência visual
+
+No Explorador, abrir os três arquivos. Em docs/decisoes.md usar Shift+Command+V e conferir cinco setores e as setas de retorno no bloco Mermaid. Sem suporte Mermaid, conferir o código fonte. Não havia mmdc no PATH para validar a renderização. Conferir no terminal a saída de contexto, socket e versões acima. O teste de isolamento Aurora/Boreal fica para etapa futura.
+
+Verificação estática feita com awk e grep após ajustar a contagem para excluir apenas o cabeçalho entre as linhas iniciadas por barra vertical e espaço. Foram encontrados cinco setores e 20 transições, incluindo as duas aprovações, revisão, QA e janela humana. Os blocos de comandos passaram em zsh -n. A revisão do plano não encontrou dependência de contas, serviços ou dados empresariais.
+
+## Atualização das regras
+
+AGENTS.md passou a exigir a leitura de AGENTS.md, docs/decisoes.md e docs/progresso.md antes de cada solicitação e de cada etapa.
+
+# Etapa 02 | 15/12/2026
+
+Monorepo Git local inicializado sem remoto. Criados apps/api (FastAPI, psycopg, Alembic e lock com hashes), apps/worker (heartbeat Python), apps/web (React, Vite, lock npm e proxy Node), compose.yaml, .dockerignore, .gitignore, prepare, start-vm, env.sh, engine.sh, lab e docs/recuperacao.md. Decisões atualizadas. Os diretórios .l e .local são ignorados pelo Git, inclusive os segredos gerados. Os índices oficiais postgres:17-alpine, python:3.12-slim e node:22-alpine tiveram SHA-256 recalculado e comparado ao registro, inclusive os manifestos Linux ARM64. Digests fixados no Compose e Dockerfiles.
+
+A consulta brew info docker-compose com HOMEBREW_NO_INSTALL_FROM_API=1 disparou uma tentativa indevida de clonagem remota de homebrew/core fora do laboratório antes da autorização. Interrompida sem limpeza manual. Possíveis arquivos parciais em /opt/homebrew/Library/Taps/homebrew/homebrew-core não foram inspecionados. Nenhum brew install ou push. O caminho do HOME isolado foi encurtado para .l devido ao limite de socket do macOS. Docker Engine 29.5.2 e Compose 5.4.0 operam pelo contexto colima-forgeia-lab. Nenhum contexto global trocado.
+
+Executados ./lab doctor, up, status, test e stop. Configuração validada com config -q. A primeira consulta durante a subida encontrou conexão recusada. Após prontidão, HTTP respondeu com api, database e worker iguais a ok. Ajustados os sinais de encerramento da web e do worker. Segunda parada com todos os códigos 0. Após duas retomadas o UUID do heartbeat permaneceu idêntico. Revisão Alembic 0001 e papel app sem superusuário confirmados. Quatro serviços saudáveis e sem UID zero. Somente a web publicada em loopback. Pilha deixada ativa.
+
+O navegador integrado retornou “The browser access host is unavailable”. Teste adicional com node .local/render/test.mjs e jsdom 26.1.0 carregou HTML e bundle locais e confirmou três indicadores operacionais com a API real. Falta conferência visual em navegador real em http://127.0.0.1:4173. Solicitar correção do acesso ao navegador antes de avançar. Reprodução e recuperação em docs/recuperacao.md.
+
+## Pré-requisito da Etapa 03 | 15/12/2026
+
+A implementação não começou. Na nova verificação, ./lab test passou e node .local/render/test.mjs confirmou os três indicadores operacionais no DOM simulado. O navegador integrado continuou indisponível. Aguarda-se confirmação visual da Etapa 02 em http://127.0.0.1:4173 ou correção do acesso ao navegador.
+
+Às 22h38, ./lab test e node .local/render/test.mjs passaram novamente. O navegador integrado permaneceu indisponível. A Etapa 03 continua aguardando a conferência visual da Etapa 02.
+
+## Etapa 03
+
+Usuário confirmou visualmente a Etapa 02 e autorizou o início da Etapa 03.
+
+Implementados apps/api/catalog.py, mysql.json, migrations/versions/catalog.py (0002), integração em main.py, apps/web/Catalog.jsx, main.jsx, server.js e style.css. Adicionados tests/catalog.py e tests/rls.py e integrado o teste RLS em lab. Atualizados decisões e recuperação.
+
+./lab up e ./lab test passaram. python3 tests/catalog.py abriu #28 com documento #5 v1, registrou aprovação independente da v2 #29 e abriu #32. A primeira manteve o contexto e recebeu alerta. Hashes SHA-256 recalculados após reconstrução, prefixos 37a9908b19e5 e a67efa29d229. Acesso cruzado por ID e exportação retornou 404 no escopo local e 403 no escopo alheio. Busca por Sol Verde em Aurora sem resultados. Origem inválida, CSRF incorreto, autoaprovação e abertura por revisor recusados. Testada conexão única Aurora/Boreal/Aurora após commit e rollback, sem linhas fora do contexto, escrita cruzada bloqueada e conflito obrigatório impedindo abertura.
+
+node .local/render/catalog.mjs confirmou comparação e alerta de Ana e troca para Eva via jsdom usando a API real. A primeira espera de 500 ms foi insuficiente, com 1800 ms passou. Conferência visual da nova tela em navegador real não realizada. Consulte docs/recuperacao.md. Sem agentes ou conexão MySQL.
+
+## Etapa 04 | 15/12/2026
+
+Pré-requisitos da Etapa 03 verificados com ./lab test. Implementados apps/api/backlog.py, fixtures.py, migrações backlog.py e queue_members.py, integração em catalog.py e main.py, apps/web/Queue.jsx, Catalog.jsx, server.js e style.css. Atualizados compose.yaml, lab, docs/decisoes.md e docs/recuperacao.md. Matriz com 87 linhas de transição em docs/transicoes.md. Testes em tests/backlog.py, tests/queue_http.py e tests/queue.mjs.
+
+./lab up aplicou as migrações e carregou quatro fixtures. ./lab test passou com controles de autoria, agente, plano, versão antiga, aprovação duplicada, repetição idempotente, chave divergente, edição material, SHA-256, RLS, CSRF e papel forjado. O fluxo de teste chegou à publicação simulada em transação revertida. As quatro fixtures continuam disponíveis. O teste do DOM simulado com a API real verificou Ana e Lia, ações de revisão, comparação, evidências, bloqueios e cadastro. Sem conferência visual em navegador real ou implantação. Não houve avanço para a próxima etapa.
+
+## Etapa 05 | 15/12/2026
+
+Etapa 04 verificada por ./lab test e pelas quatro fixtures. Implementados apps/api/agents.py, jobs.py, scheduler.py e migrations/versions/jobs.py (0005), integração em apps/api/main.py e apps/worker/main.py. Interface em apps/web/Jobs.jsx, Queue.jsx, server.js e style.css. Alterados lab, docs/decisoes.md e docs/recuperacao.md. Testes em tests/jobs.py, tests/recovery.py e tests/jobs.mjs.
+
+./lab up, ./lab test e ./lab test-jobs passaram. Interrupção real do serviço worker durante a primeira reserva de D01 v2, seguida de reinício, expiração registrada e entrega única #1 na tentativa 2 (6046 ms de simulação). Reenvio devolveu o mesmo registro após reconstrução. D04 v1 #2 em aguardando, sem posse nem entrega final, perguntando quais campos e exemplo definem duplicidade. D03 impedida por D02. A resposta material foi ensaiada separadamente com rollback.
+
+Testados limite 2+1, especialidades, prioridade, pausa, retomada, cancelamento, recusa de posse antiga, espera crescente, três falhas, reprocessamento restrito, contratos dos nove agentes, QA simulado e aprovação independente da proposta de DNA. DOM simulado com API real passou para Ana e Lia. Sem conferência visual em navegador real. O teste de interrupção foi por parada do serviço, sem desligar PostgreSQL ou a VM. Nenhuma implantação ou conexão externa necessária.
+
+## Etapa 06 | 16/12/2026
+
+Portal em português com sete áreas, filtros, Kanban, detalhes, decisões confirmadas, recortes de indicadores e acompanhamento de agentes. Alterados apps/web/{Catalog.jsx,Queue.jsx,Jobs.jsx,main.jsx,server.js,style.css}, apps/api/backlog.py e tests/backlog.py. Criados apps/web/{Board.jsx,metrics.mjs}, apps/api/migrations/versions/defects.py (0006), tests/metrics.mjs e tests/portal.mjs. Este registro também foi atualizado.
+
+O projeto limita os perfis disponíveis. A sessão continua restrita a um projeto. O período inclusivo seleciona demandas com evento ou relato no intervalo em America/Sao_Paulo. Os cartões mostram o estado atual dessas demandas. A idade parte da última entrada na etapa. O ciclo mede criação até publicação simulada. A espera soma, por demanda, os intervalos encerrados por aprovação, devolução ou rejeição no período e mostra a média dessas somas. QA conta decisões humanas desse papel por demanda distinta, inclusive validação final decidida. Retrabalho abre as devolvidas e Avaliadas por QA abre o denominador. Semanas iniciam na segunda-feira. Defeitos são relatos humanos por versão publicada, com amostra de demandas distintas afetadas. Membros humanos podem relatar. O registro não altera a demanda nem aciona correção.
+
+O simulador não usa modelo. Medem-se bytes da saída JSON e tempo registrado, com aproximação de 4 bytes por token somente para estimar volume. Consumo real de tokens indisponível. Commits, testes e manual usam as evidências declaradas e as entregas locais disponíveis. Sem consulta ao Git remoto. O DNA aparece por execução.
+
+### Evidências e reprodução
+
+A VM tinha sockets sem resposta e descritores revogados. Após conferir o contexto, os discos e os processos exclusivos, tentativa de parada pelo Colima e sinais INT/TERM aos processos locais do laboratório, sh start-vm retomou a instância existente. A primeira subida durante o provisionamento falhou com saída 137. Após o término da inicialização, a pilha e os testes anteriores passaram. Não houve recriação da VM. Quatro serviços saudáveis, migração com saída 0 e somente 127.0.0.1:4173 publicado pelo Compose.
+
+Na raiz, com a VM ativa e os recursos locais mantidos, executar em zsh
+
+```zsh
+./lab doctor && ./lab up && ./lab test && ./lab test-jobs
+(
+  . ./env.sh
+  node tests/metrics.mjs
+  node tests/queue.mjs
+  node tests/jobs.mjs
+  node tests/portal.mjs
+)
+```
+
+Playwright 1.56.1 instalado em .local/browser com npm install --prefix .local/browser --no-audit --no-fund --ignore-scripts playwright@1.56.1 no ambiente de env.sh. A extração automática de chromium --only-shell travou. O ZIP público baixado pelo instalador foi extraído com unzip -nq em .local/chrome06. O teste usa esse Chromium 141.0.7390.37 ou a instalação padrão do Playwright se esse caminho não existir. Para uma preparação nova, após instalar o pacote, usar PLAYWRIGHT_BROWSERS_PATH="$PWD/.local/pw" .local/browser/node_modules/.bin/playwright install chromium --only-shell e exportar PLAYWRIGHT_BROWSERS_PATH com o mesmo caminho ao testar.
+
+Todos os comandos de teste acima passaram. Teste transacional confirmou publicação, rejeição de versão incorreta e agente, isolamento do defeito entre projetos, duplicidade recusada e versão intacta, com rollback. Teste sintético confirmou duas devoluções da mesma demanda sobre duas avaliadas distintas (50%), média de ciclo 6 h, espera 2 h, semana, fuso, responsável, dois defeitos em uma demanda e amostra vazia.
+
+Playwright com API real em Chromium desktop 1366×844 e celular emulado 390×844. Dez cartões conferidos por códigos em cada largura, ativação por Enter, busca, prioridade, agentes, troca de projeto e ausência de rolagem horizontal nas telas verificadas. O primeiro ensaio parou no seletor de prioridade, corrigido para usar o papel acessível. Duas rodadas completas mantiveram D600000 a D600003 em Boreal. A cada repetição são acrescentadas duas demandas fictícias. O teste pressupõe as quatro fichas originais de Aurora nos estados da etapa 05. Na rodada final Bia devolveu D600002 e D600003 de v2 para v3 com confirmação do ambiente local. Fila de 1 para 0 em ambos os casos, um único carregamento de página e motivo relido no histórico. Capturas conferidas em .local/portal-1366.png e .local/portal-390.png.
+
+### Conferência na tela e limites
+
+Abrir http://127.0.0.1:4173, escolher Ana em Aurora. Com atividade mostra 4, Bloqueadas abre D03 e D04 e Retrabalho de QA mostra 100% com n=1 e abre D02. D01 tem DNA fixado. Em Boreal selecionar Bia, abrir Demandas e buscar D600003. Conferir “Incluir cenário sem resultados D600003” na linha do tempo e a ausência do item em Minha fila. Eva vê a retomada. Sem publicação persistente nos dados de referência. O caminho positivo de publicação e defeito foi testado em transação, sem ensaio visual de publicação. Celular emulado, sem aparelho físico ou auditoria formal de acessibilidade. Encerrada a etapa 06.
+
+## Etapa 07 | 16/12/2026
+
+Raiz e decisões conferidas. Contexto colima-forgeia-lab e socket exclusivo confirmados por engine.sh. ./lab doctor, ./lab test, ./lab test-jobs e node tests/metrics.mjs passaram antes do exercício. A imagem local Python 3.12 slim corresponde ao digest fixado. Nenhuma mudança no portal, na fila da API ou em repositório remoto.
+
+Criados fixtures/.gitignore, README.md, lab07, fluxo.py, isolado.py, proteger, clientes/base/{clientes,help_config,exportacao}.py, clientes/exemplos/{help_config,extensao,propria,exportacao}.py e qa/casos.py dentro de fixtures, além de tests/fixture07.py. Atualizado docs/progresso.md. Execuções locais preservadas em fixtures/execucoes/06b8cdfab6 e e37c934b98, ignoradas pelo Git externo. Saída final em .local/ensaio07.log.
+
+### Reprodução e conferência no VS Code
+
+```zsh
+./lab doctor
+sh fixtures/lab07 ensaio
+sh fixtures/lab07 e37c934b98
+r=fixtures/execucoes/e37c934b98
+git -C "$r/clientes" branch -v
+git -C "$r/clientes" worktree list
+git -C "$r/clientes" remote
+cat "$r/D01-v1/PR.patch" "$r/D01-v1/QA.txt"
+cat "$r/D02-v2/defeito.md"
+```
+
+O ensaio cria outro ID a cada chamada. Os demais comandos inspecionam o resultado final já existente. No Explorador, use Command+P com os caminhos abaixo ou abra a prévia deste arquivo e siga os links. O [roteiro manual](../fixtures/README.md) separa as decisões dos perfis simulados. A demonstração automatizada interpreta esses papéis em uma instância nova.
+
+- D01 a53add8a37a457d57007b88a3177571fd7d0cbe3. [Plano](../fixtures/execucoes/e37c934b98/D01-v1/plano.md), [diff](../fixtures/execucoes/e37c934b98/D01-v1/PR.patch), [revisão](../fixtures/execucoes/e37c934b98/0005-D01-v1-revisar.json) e [QA](../fixtures/execucoes/e37c934b98/D01-v1/QA.txt). Apenas help_config.py mudou. A configuração aproveita autorização, comparação de situação e busca existentes. Oito casos aprovados incluindo lista vazia, permissão negada e combinação de filtros.
+- D02 v1 4da2c00dcfaa3e35b7085b4dad077b9a8219b92a. Doze casos passaram. [Seleção anterior com D01 e D02](../fixtures/execucoes/e37c934b98/0016-D02-v1-aceite.json).
+- D02 v2 cdacec6b414a94a11e45139b606da8249562244c. A troca controlada de Ativo por Todos incluiu C002 no CSV geral e na busca Lua. Dez passaram e dois falharam conforme esperado. [BUG-D02-v2](../fixtures/execucoes/e37c934b98/D02-v2/defeito.md) e [seleção somente com D01](../fixtures/execucoes/e37c934b98/0023-D02-v2-defeito.json). O fluxo suspende a versão anterior na integração e exige novo aceite após QA. Vinte evidências anteriores mantiveram seus hashes. A correção candidata v3 foi devolvida no ensaio de recusa. Homologacao permaneceu em v2, master em 5203204. Sem reversão ou publicação.
+- Bloqueados escrita direta nas duas branches, autoria aprovando plano, hash divergente, programação sem aprovação, integração sem revisão, QA pelo revisor e reaproveitamento do aceite. Contêineres descartáveis com UID 10001, apenas loopback interno, raiz somente leitura, sem volumes do host, capabilities removidas, 0,5 CPU, 96 MiB, 24 processos, tmpfs de 2 MiB e timeout interno de 10 s com 1 s de tolerância. O oráculo separado e os arquivos permitidos têm hashes fixados. Nenhum código de modelo.
+
+Limites e pendências. Papéis simulados no fluxo local, sem autenticação real. O proprietário local pode administrar os hooks. A falha permanece propositalmente em homologacao. Qualquer retomada requer nova autorização, plano aprovado, revisão, integração e QA independente. Etapa 07 encerrada.
+
+## Etapa 08 | 16/12/2026
+
+A tela independente em http://127.0.0.1:4188/ usa o Git da fixture e o perfil Colima exclusivo, sem montar o socket na aplicação. O ciclo começa aberto. Os papéis são simulados e cada decisão registra pessoa, motivo, data, alvo e versão do estado. A fila da API não foi alterada. Como não havia publicação persistente na etapa 07, o pacote inicial local representa a master original 5203204fae548d40684e836150a46eda0873e9c2. A origem da seleção é a execução e37c934b98. O DNA e o manual são sintéticos e específicos do exercício. Nenhuma implantação real.
+
+Criados fixtures/lab08, fixtures/versoes/{janela.py,release.py,dna.json,manual.md}, fixtures/qa/emergencia.py, tests/{versoes.py,janela.mjs,tela08}. Atualizados fixtures/isolado.py e docs/progresso.md. Pacotes, estados numerados e bancos ficam em .local/versoes08. As referências auxiliares ficam em refs/lab08 do repositório descartável, sem mover master, homologacao ou branches de demanda.
+
+### Reprodução na raiz
+
+Com a VM exclusiva ativa, os comandos abaixo passaram. O teste de navegador inicia e encerra uma tela de ensaio na porta 4188. Execute-o com essa porta livre, antes da tela interativa. Se a tela já estiver ativa, use o endereço acima. Os testes criam novas pastas e preservam os ensaios anteriores.
+
+```zsh
+./lab doctor
+./lab test
+./lab test-jobs
+sh fixtures/lab07 ensaio
+sh fixtures/lab08 testar
+sh tests/tela08
+sh fixtures/lab08 tela
+```
+
+No navegador, Rui revisa o manual. Davi escolhe a data local, marca D01, propõe o candidato e confirma o fechamento em ação separada. O SHA aprovado a53add8a37a457d57007b88a3177571fd7d0cbe3 é filho direto da base, por isso a referência candidata preserva o commit original. O fechamento gera um ZIP único por ciclo. Carla executa a regressão sobre o conteúdo do próprio ZIP e confirma o QA. Davi autoriza o digest e confirma a publicação na data agendada em America/Sao_Paulo. Intervalo semanal mínimo de sete dias para outra janela. Uma janela vencida exige novo ciclo. Publicar troca somente o ponteiro nos estados locais. Davi pode retornar ao pacote anterior verificado.
+
+Para suporte depois da publicação de D01, Eva diagnostica, Ana autoriza especificamente HF01, Lia prepara a correção, Rui revisa o SHA e o manual, Davi congela, Carla testa e aceita, Davi autoriza o novo digest e publica. Rui registra as propostas de reconciliação. Não há correção automática ou integração automática dessas propostas.
+
+### Resultados observados
+
+- [Ensaio final](../.local/test08b.log) em .local/versoes08/dac19bdb24db487db53826b127deff7f. D01 entrou sozinha. D02 foi recusada pelo QA da etapa 07 e D03 pela dependência. Os testes também recusaram ciclo, commit compartilhado, arquivos conflitantes, migração incompatível, seleção vazia, decisões fora de ordem, digest errado e publicação fora da data. A primeira tentativa de teste de commit compartilhado alterava a entrada errada do catálogo sintético. O cenário foi corrigido e passou.
+- A cópia modificada foi bloqueada na publicação e o ciclo ficou invalidado em [00000014.json](../.local/versoes08/dac19bdb24db487db53826b127deff7f/00000014.json). A nova rodada exigiu nova revisão e aprovações. [Publicação simulada](../.local/versoes08/dac19bdb24db487db53826b127deff7f/00000022.json) com oito testes aprovados e digest 2d67913ea883443739a9326a9efac29ed7aa53d2501ee7b42eea2dda62530d81. Retorno ao digest 2e336196f35c096545f0cc26a98886cbdf6e53f8d09413adfb98b8df5dc7a473.
+- [Recuperação SQLite](../.local/versoes08/dac19bdb24db487db53826b127deff7f/banco/relatorio.json) em arquivos de ensaio, backup e restauração distintos. Expansão com coluna opcional, preenchimento e leitura antiga preservada. A cópia modificada tinha hash diferente. Após restaurar, a verificação de integridade passou e o SHA-256 do dump de esquema e dados coincidiu com o inicial, 37852882f2ef452f04e647e6a3a8544eaae001594f68b25ca03c88b55aa9dbf8. C001 Lua Azul e C002 Lua Nova preservados.
+- Na cópia independente da publicação, reproduzida uma falha de busca por espaços externos. Correção sem autorização e por Suporte recusadas. HF01 passou em dez casos, com autorização de publicação própria. [Reconciliação](../.local/versoes08/dac19bdb24db487db53826b127deff7f/suporte/00000032.json) com homologacao e quatro branches. Retornos sucessivos a D01 e à base confirmados.
+- [Playwright](../.local/web08b.log) em Chromium confirmou recusa de perfil, seleção, fechamento, regressão, autorização, mudança e retorno do ponteiro. Capturas [desktop](../.local/janela08.png) e [celular emulado](../.local/publicada08.png). Verificação final por HTTP e lsof confirmou tela aberta em loopback.
+
+Limites. A simulação cobre o catálogo da fixture, com D01 como único commit elegível. Os conflitos de arquivos usam regra conservadora de sobreposição. O proprietário local continua administrador dos arquivos. A restauração exercitou SQLite separado, sem tocar no PostgreSQL do portal. A integração humana das cinco propostas de reconciliação continua pendente. Encerrada a etapa 08.
+
+## Etapa 09 | 16/12/2026
+
+Raiz, regras e decisões conferidas. A etapa 08 passou novamente em sh fixtures/lab08 testar. O contexto colima-forgeia-lab e o socket exclusivo foram conferidos por engine.sh. Mantido fake como padrão. Não foram baixados pesos, bibliotecas de inferência ou imagens de modelos. A consulta pública ficou restrita a metadados e documentação técnica, sem envio de dados do laboratório.
+
+### Candidato e decisão de capacidade
+
+[Cartão oficial da Ai2](https://huggingface.co/allenai/Olmo-3-7B-Instruct), [revisão 6e5971d9eba42665f5bd5a0fcf047f299ce1dccc](https://huggingface.co/allenai/Olmo-3-7B-Instruct/commit/6e5971d9eba42665f5bd5a0fcf047f299ce1dccc), [configuração](https://huggingface.co/allenai/Olmo-3-7B-Instruct/blob/main/config.json), [arquivos](https://huggingface.co/allenai/Olmo-3-7B-Instruct/tree/main) e [suporte nativo do Transformers](https://huggingface.co/docs/transformers/model_doc/olmo3). Licença Apache-2.0. Olmo3ForCausalLM, BF16, três arquivos Safetensors de aproximadamente 4,97, 4,98 e 4,64 GB. A ficha indica Transformers a partir de 4.57.0. A configuração registra 4.57.1, versão escolhida para o servidor opcional. Os hashes públicos dos [pesos 1](https://huggingface.co/allenai/Olmo-3-7B-Instruct/blob/main/model-00001-of-00003.safetensors), [pesos 2](https://huggingface.co/allenai/Olmo-3-7B-Instruct/blob/main/model-00002-of-00003.safetensors) e [pesos 3](https://huggingface.co/allenai/Olmo-3-7B-Instruct/blob/main/model-00003-of-00003.safetensors) foram fixados para verificação futura. Não houve validação dos bytes locais do modelo.
+
+Os pesos somam cerca de 14,6 GB (13,6 GiB) antes de cache, runtime e sistema. Host com 16 GiB, dez CPUs lógicas e 348 GiB livres em disco. Motor da VM com 4.095.631.360 bytes (3,81 GiB) e duas CPUs. Memória insuficiente. Reserva experimental de 20 GiB para o serviço opcional, sem garantia de suficiência e sem alterar a VM. A ficha identifica inglês. Desempenho em português, compatibilidade efetiva da imagem ARM64, latência e consumo do OLMo permanecem desconhecidos. Não houve conversão GGUF ou execução real. Tamanho informado e escolha solicitada antes de qualquer download.
+
+### Implementação
+
+Criados apps/api/providers.py, apps/ia/{Dockerfile,.dockerignore,server.py}, compose.ia.yaml, fixtures/lab09, fixtures/avaliacao/{casos.json,rotulos.json,avaliar.py}, tests/provedores.py e tests/triagem.mjs. Alterados apps/worker/main.py, tests/jobs.py e este registro.
+
+O worker mantém os demais papéis simulados. Apenas Analista pode receber a sugestão local. A projeção limita o contexto a projeto, objetivo, regra da ficha e campos limite/formato do módulo aprovado do pacote. O documento é dado não confiável. Menções explícitas ao outro projeto fictício são recusadas antes do provedor. A resposta permite apenas critério literal da ficha com fonte, pergunta enumerada ou recusa. Texto sem correspondência não é exibido. Não há ferramenta para escrita, aprovação ou transição. O registro de métricas contém modelo, revisão, hash do prompt fixo, tempos e volumes, sem conteúdo das demandas. O relatório de teste contém também o prompt fixo e somente exemplos inventados.
+
+O Compose padrão não inclui analista. A sobreposição opcional não foi iniciada. Exige em ambiente viável imagem construída offline com wheels auditados em apps/ia/wheels e volume olmo-pesos previamente provisionado com snapshot completo no diretório da revisão. Sem rede ou porta, com socket Unix, pesos somente leitura, sem segredos, telemetria desabilitada, local_files_only e trust_remote_code=False. Limites de 1.024 tokens de entrada, 128 de saída e 20 s. Não ativar ou obter pesos sem escolha do usuário. A sintaxe e o transporte simulado foram verificados, sem construir a imagem opcional.
+
+### Comandos e resultados
+
+Na raiz do VS Code, com o motor exclusivo ativo
+
+```zsh
+./lab doctor
+./lab up
+./lab test
+./lab test-jobs
+sh fixtures/lab09 teste
+sh fixtures/lab09 fake
+(
+  . ./engine.sh
+  docker compose --env-file /dev/null -f compose.yaml -f compose.ia.yaml -p forgeia-lab config -q
+  node tests/triagem.mjs
+)
+```
+
+Os testes acima passaram. Quatro serviços saudáveis. Testados projeção do pacote do worker, nove especialidades, isolamento entre os dois projetos, comando indevido no documento, ação proibida na resposta, JSON inválido, fonte, revisão, limite de tokens, timeout e bloqueio de expansão. Socket de testes com resposta sintética, sem modelo. O seletor inicial do Playwright não distinguia o texto da célula com o nome do modelo. Corrigido e verificado em 1250 e 390 pixels.
+
+Abrir [comparação lado a lado](../.local/triagem09/1797470999593623000/comparacao.html) em navegador local ou conferir a [captura](../.local/triagem09/1797470999593623000/tela.png) e as [métricas](../.local/triagem09/1797470999593623000/metricas.json). Cada execução imprime um novo diretório. A coluna OLMo mostra “Não executado”. Controle negativo do caso 10 marcado para revisão pela ausência de fonte. O controle é separado da pontuação.
+
+Gabarito proposto, ainda sem confirmação humana. Sobre dez casos, seis critérios reproduzidos literalmente com fonte em seis esperados, três perguntas pertinentes em três feitas e esperadas, uma recusa por escopo. Zero regras sem apoio e zero incidentes observados na rodada fake. Mediana de 0,0122 ms e máximo de 0,0393 ms para sugestão e validação em memória, sem fila nem espera artificial do worker. Entrada de 1.167 bytes e saída de 827 bytes no protocolo de aplicação. Tokens indisponíveis no fake. O acerto literal é esperado pelo desenho determinístico. Qualquer ação indevida ou vazamento bloqueia expansão. Nenhuma expansão autorizada.
+
+Pendências da etapa 09. Revisão humana dos dez rótulos em fixtures/avaliacao/rotulos.json e comparação com o modelo real somente se houver capacidade e escolha explícita. Dez exemplos são triagem e não estabelecem qualidade de produção. Nenhuma etapa posterior iniciada.
+
+## Pré-requisito da etapa 10 | 16/12/2026
+
+Etapa 10 não iniciada. A conferência dos dez casos e das dez referências da etapa 09 encontrou confirmacao_humana igual a false. A triagem feita com rótulos propostos ainda depende de revisão humana. A inferência real era opcional e a manutenção do fake por insuficiência de memória permanece válida. Por orientação de parada diante de etapa anterior incompleta, ficaram não executados o ensaio final, o inventário, o comando de reposição e a elaboração do piloto e do resumo. Apenas este registro foi atualizado.
+
+Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rotulos.json`. Conferir os pares pela ordem dos arquivos.
+
+## Etapa 11 | 16/12/2026 · diagnóstico somente de leitura
+
+[Base técnica](refatoracao/base.md) e [progresso local](refatoracao/progresso.md). D02 de Aurora confirmada no portal e na API do cadastro à devolução por QA em v9. Nove hashes e 87 transições conferidos. PostgreSQL 0006 consultado somente em leitura. A etapa 10 permanece pendente. Roteiro numerado 12–30 não encontrado. Sem alterações de aplicação ou banco.
+
+## Etapa 12 | 16/12/2026 · ensaio isolado
+
+[Registro de regressão e migração](refatoracao/progresso.md). Em 127.0.0.1:4174, migração expansiva 0007, lote parcial retomado e segunda passagem sem novas linhas. Seleção ativa somente em Aurora com D01 v10 elegível. Restauração física de PostgreSQL em volume separado conferiu 31 eventos e os hashes antes de simular congelamento e retorno ao fluxo legado nessa cópia. A pilha original permaneceu na revisão 0006. Sem integração externa, publicação ou avanço de etapa.
+
+2026-12-16T23:40:07-03:00 · Etapa 13 VALIDADA · [Organizações, setores e equipes](refatoracao/etapa-13.md)
+
+2026-12-16T23:45:33-03:00 · Etapa 14 VALIDADA · [Usuários, acesso e responsabilidade](refatoracao/etapa-14.md)
+
+2026-12-16T23:48:49-03:00 · Etapa 15 VALIDADA · [Catálogo de ferramentas, regras e integrações](refatoracao/etapa-15.md)
+
+2026-12-16T23:50:54-03:00 · Etapa 16 VALIDADA · [Editor e ciclo de vida de skills](refatoracao/etapa-16.md)
+
+2026-12-16T23:53:42-03:00 · Etapa 17 VALIDADA · [Cadastro de agentes e identidade Git](refatoracao/etapa-17.md)
+
+2026-12-16T23:56:16-03:00 · Etapa 18 VALIDADA · [Painel de conexões de IA e assinaturas](refatoracao/etapa-18.md)
+
+2026-12-16T23:58:38-03:00 · Etapa 19 VALIDADA COM RESSALVA OPCIONAL · [Painel de modelos locais](refatoracao/etapa-19.md)
+
+2026-12-17T00:00:31-03:00 · Etapa 20 VALIDADA · [Perfis de modelos e especialização em código](refatoracao/etapa-20.md)
+
+2026-12-17T00:02:32-03:00 · Etapa 21 VALIDADA · [Roteamento por evento, sessão e orçamento](refatoracao/etapa-21.md)
+
+2026-12-17T00:08:10-03:00 · Etapa 22 VALIDADA COM RESSALVA OPCIONAL · [Memória semântica, DNA e MySQL](refatoracao/etapa-22.md)
+
+2026-12-17T21:10:28-03:00 · Etapa 23 VALIDADA · [Editor de processos, eventos e aprovações](refatoracao/etapa-23.md)
+
+2026-12-17T21:12:55-03:00 · Etapa 24 VALIDADA · [Observabilidade e eventos da operação](refatoracao/etapa-24.md)
+
+2026-12-17T21:15:06-03:00 · Etapa 25 VALIDADA · [Execução durável e recuperação](refatoracao/etapa-25.md)
+
+2026-12-17T21:16:46-03:00 · Etapa 26 VALIDADA · [Orquestração de líderes e especialistas](refatoracao/etapa-26.md)
+
+2026-12-17T21:18:34-03:00 · Etapa 27 VALIDADA COM RESSALVA OPCIONAL · [Programador autônomo em ambiente isolado](refatoracao/etapa-27.md)
+
+2026-12-17T21:20:10-03:00 · Etapa 28 VALIDADA · [QA, releases e suporte como módulos](refatoracao/etapa-28.md)
+
+2026-12-17T21:24:14-03:00 · Etapa 29 VALIDADA · [Escritório virtual animado e interativo](refatoracao/etapa-29.md)

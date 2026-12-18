@@ -1,0 +1,104 @@
+from datetime import date
+from fastapi import Request, HTTPException
+from pydantic import BaseModel, ConfigDict
+from psycopg import IntegrityError
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from catalog import router, identity, require, connect
+from backlog import context, ROLES
+import structure, access, catalog, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
+
+
+class Operation(BaseModel,extra="forbid"):
+    area:str="Estrutura"
+    op:str="list"
+    args:dict={}
+    expected:int=0
+
+
+class StructureInput(BaseModel):
+    model_config=ConfigDict(extra="forbid",str_strip_whitespace=True,str_max_length=150)
+    id:str=""
+    kind:str=""
+    name:str=""
+    parent:str=""
+    owner:str=""
+    target:str=""
+    scope:str=""
+    duty:str=""
+    since:date|None=None
+    until:date|None=None
+
+
+def log(c,org,actor,area,action,info):
+    c.execute("INSERT INTO admin_log(org,actor,area,action,info) VALUES(%s,%s,%s,%s,%s)",
+              (org,actor,area,action,Jsonb(info)))
+
+
+def manage(c,project,person,command,session_key=None):
+    require(access.extras(project),404,"Recursos desativados")
+    role=context(c,project,person)
+    org=c.execute("SELECT org_id FROM lab_orgs").fetchone()['org_id']
+    c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(str(org),))
+    op=command.op
+    area=command.area
+    people=[x for x in ROLES[project] if x!='Agente']
+    editable=role=='Produto'
+    version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    if area==units.AREA and access.ACTIVE:
+        return units.manage(c,org,project,person,command,version,log)
+    if area==office.AREA and access.ACTIVE:
+        return office.manage(c,org,project,person,command,version,log)
+    if area==software.AREA and access.ACTIVE:
+        return software.manage(c,org,project,person,command,version,log)
+    if area==code_agent.AREA and access.ACTIVE:
+        return code_agent.manage(c,org,project,person,command,version,log)
+    if area==delegation.AREA and access.ACTIVE:
+        return delegation.manage(c,org,project,person,command,version,log)
+    if area==durable.AREA and access.ACTIVE:
+        return durable.manage(c,org,project,person,command,version,log)
+    if area==designer.AREA and access.ACTIVE:
+        return designer.manage(c,org,project,person,command,version,log)
+    if area==memories.AREA and access.ACTIVE:
+        return memories.manage(c,org,project,person,command,version,log,session_key)
+    if area==routing.AREA and access.ACTIVE:
+        return routing.manage(c,org,project,person,command,version,log,session_key)
+    if area==model_profiles.AREA and access.ACTIVE:
+        return model_profiles.manage(c,org,project,person,command,version,log)
+    if area==local_ai.AREA and access.ACTIVE:
+        return local_ai.manage(c,org,project,person,command,version,log)
+    if area==connections.AREA and access.ACTIVE:
+        return connections.manage(c,org,project,person,command,version,log)
+    if area==roster.AREA and access.ACTIVE:
+        return roster.manage(c,org,project,person,command,version,log)
+    if area==skills.AREA and access.ACTIVE:
+        return skills.manage(c,org,project,person,command,version,log)
+    if area==library.AREA and access.ACTIVE:
+        return library.manage(c,org,project,person,command,version,log)
+    if area==access.AREA and access.ACTIVE:
+        return access.manage(c,org,project,person,command,version,log)
+    if access.ACTIVE:
+        editable='Estrutura' in access.effective(c,access.row(c,project,person))
+    require(area=="Estrutura",404,"Módulo inexistente")
+    if op=='list':
+        return dict(**structure.snapshot(c),editable=editable,people=people,version=version,
+                    audit=c.execute("SELECT * FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30",(area,)).fetchall())
+    require(editable)
+    require(command.expected==version,409,"Dados alterados. Atualize a tela.")
+    values=StructureInput.model_validate(command.args)
+    result=structure.change(c,org,person,dict(op=op,**values.model_dump()),people)
+    if op!='preview':
+        log(c,org,person,area,op,dict(values=values.model_dump(mode="json"),result=result))
+    return result
+
+
+@router.post('/admin/{project}')
+def admin(project:str,command:Operation,request:Request):
+    person=identity(request,project)
+    try:
+        with connect() as db:
+            c=db.cursor(row_factory=dict_row)
+            catalog.authorize(c,request,project,person,'Ler')
+            return manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
+    except (ValueError,KeyError,TypeError,IntegrityError):
+        raise HTTPException(422,"Dados inválidos ou referência indisponível")

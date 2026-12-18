@@ -1,0 +1,25 @@
+services:
+  prometheus:
+    profiles: [metricas]
+    image: prom/prometheus:v3.17.0
+    pull_policy: never
+    networks: [default]
+    configs:
+      - source: scrape
+        target: /etc/prometheus/prometheus.yml
+  grafana:
+    profiles: [metricas]
+    image: grafana/grafana:13.4.0
+    pull_policy: never
+    networks: [default]
+    environment: {GF_ANALYTICS_REPORTING_ENABLED: "false", GF_ANALYTICS_CHECK_FOR_UPDATES: "false", GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"}
+configs:
+  scrape:
+    content: |
+      scrape_configs:
+        - job_name: forgeia
+          metrics_path: /internal/metrics
+          static_configs:
+            - targets: ["api:8000"]
+networks:
+  default: {internal: true}

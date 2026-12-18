@@ -1,0 +1,9 @@
+{
+  "origem": "MySQL simulado",
+  "entidades": [{"nome":"Cliente","atributos":[{"nome":"codigo","dominio":"Identificador"},{"nome":"nome","dominio":"Texto"}]}],
+  "dominios": {"Identificador":"C seguido de três dígitos","Texto":"até 120 caracteres"},
+  "funcoes": [{"nome":"LocalizarCliente","entrada":"Identificador","retorno":"Cliente ou Ausente","consultaRef":"Q01"}],
+  "Helps": {"LocalizarCliente":"Informe o código completo, por exemplo C001."},
+  "retornos": {"Cliente":"Cadastro encontrado","Ausente":"Sem cadastro"},
+  "consultas": [{"id":"Q01","descricao":"Referência documental por código, sem comando executável"}]
+}

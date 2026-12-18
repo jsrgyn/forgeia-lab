@@ -1,0 +1,1 @@
+FILTROS = {"Todos": None}

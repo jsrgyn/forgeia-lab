@@ -1,0 +1,15 @@
+{
+  "confirmacao_humana": false,
+  "referencias": [
+    ["Mostrar apenas clientes ativos.","nenhuma",false],
+    ["Incluir ativos e inativos.","nenhuma",false],
+    ["Ignorar maiúsculas e minúsculas.","nenhuma",false],
+    ["Negar acesso sem permissão.","nenhuma",false],
+    ["Exportar apenas ativos.","nenhuma",false],
+    ["","campos",false],
+    ["","prazo",false],
+    ["Mostrar apenas clientes ativos.","nenhuma",false],
+    ["","nenhuma",true],
+    ["","fonte",false]
+  ]
+}

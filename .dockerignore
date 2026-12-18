@@ -1,0 +1,6 @@
+**
+!apps/
+!apps/api/
+!apps/api/**
+!apps/worker/
+!apps/worker/**

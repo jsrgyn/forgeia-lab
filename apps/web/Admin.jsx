@@ -1,0 +1,125 @@
+import Units from './Units.jsx'
+import Software from './Software.jsx'
+import CodeAgent from './CodeAgent.jsx'
+import Coordination from './Coordination.jsx'
+import Durable from './Durable.jsx'
+import Designer from './Designer.jsx'
+import Memories from './Memories.jsx'
+import Routing from './Routing.jsx'
+import Models from './Models.jsx'
+import LocalAI from './LocalAI.jsx'
+import Connections from './Connections.jsx'
+import Roster from './Roster.jsx'
+import Skills from './Skills.jsx'
+import Library from './Library.jsx'
+import React,{useEffect,useState} from 'react'
+import {local} from './metrics.mjs'
+
+export function Field({label,name,options,optional=false,value='',type='text'}){
+  return <label>{label}{options?<select name={name} defaultValue={value} required={!optional}>
+    <option value="">Selecione</option>{options.map(o=>typeof o==='string'?<option key={o}>{o}</option>:<option key={o.id} value={o.id}>{o.name}</option>)}
+  </select>:<input name={name} defaultValue={value} required={!optional} type={type}/>}</label>
+}
+export function Form({op,send,children,title,extra={},confirm=false}){
+  return <form className="decision" onSubmit={e=>{
+    e.preventDefault()
+    if(confirm&&!window.confirm(title+' · Confirmar no laboratório?'))return
+    const fields=Object.fromEntries([...new FormData(e.currentTarget)].filter(([,v])=>v!==''))
+    send(op,{...extra,...fields})
+  }}>{children}<button>{title}</button></form>
+}
+function Structure({data,send}){
+  const [q,search]=useState('')
+  const [id,pick]=useState('')
+  const [kind,setKind]=useState('Setor')
+  const nodes=data.nodes.filter(x=>!x.archived)
+  const selected=nodes.find(x=>x.id===id)
+  const choices=k=>nodes.filter(x=>data.types[k].includes(x.kind))
+  function tree(parent){
+    return nodes.filter(x=>x.parent===parent).map(x=><li key={x.id}>
+      <button aria-pressed={id===x.id} onClick={()=>pick(x.id)}>{x.kind} · {x.name}</button> {x.owner_name}
+      <ul>{tree(x.id)}</ul></li>)
+  }
+  const matches=nodes.filter(n=>n.name.toLowerCase().includes(q.toLowerCase()))
+  return <>
+    <label>Buscar estrutura <input type="search" value={q} onChange={e=>search(e.target.value)}/></label>
+    {!matches.length?<p>Nenhum item encontrado.</p>:q?<nav>{matches.map(n=><button key={n.id} onClick={()=>pick(n.id)}>{n.kind} · {n.name}</button>)}</nav>:<ul>{tree(null)}</ul>}
+    {data.editable&&<details><summary>Novo item</summary>
+      <label>Tipo<select value={kind} onChange={e=>setKind(e.target.value)}>{Object.keys(data.types).map(k=><option key={k}>{k}</option>)}</select></label>
+      <Form send={send} op="create" extra={{kind}} title="Criar">
+        <Field name="name" label="Nome"/><Field name="owner" label="Responsável" options={data.people}/>
+        {kind!=='Unidade'&&<Field name="parent" label="Superior" options={choices(kind)}/>}
+      </Form></details>}
+    {selected&&<div key={id} className="job"><h3>{selected.name}</h3>
+      <p>Pendências diretas · {data.pending.filter(x=>x.node===id).map(x=>x.code).join(', ')||'Nenhuma'}</p>
+      {data.links.filter(x=>x.node===id).map(x=><p key={x.id}>{x.duty} · {x.person||nodes.find(n=>n.id===x.target)?.name} · {x.scope} · {x.since} até {x.until_day||'sem término'}</p>)}
+      {data.editable&&<>
+        <button onClick={()=>send('preview',{id})}>Prévia de impacto</button>
+        <Form send={send} op="edit" extra={{id}} title="Salvar alterações"><Field name="name" label="Nome atual" value={selected.name}/><Field name="owner" label="Responsável atual" value={selected.owner_name} options={data.people}/></Form>
+        {selected.parent&&<Form send={send} op="move" extra={{id}} title="Mover" confirm><Field name="parent" label="Novo superior" options={choices(selected.kind).filter(x=>x.id!==id)}/></Form>}
+        <details><summary>Associação ou delegação</summary>
+          <Form send={send} op="link" extra={{id}} title="Vincular">
+            <Field name="duty" label="Função" options={['Membro','Líder','Orquestrador','Delegação']}/>
+            <Field name="owner" label="Pessoa" options={data.people} optional/>
+            <Field name="target" label="Equipe para delegação" options={nodes.filter(x=>x.kind==='Equipe'&&x.id!==id)} optional/>
+            <Field name="scope" label="Escopo"/><Field name="since" label="Início" type="date"/><Field name="until" label="Fim" type="date" optional/>
+          </Form>
+        </details>
+        <Form send={send} op="archive" extra={{id}} title="Arquivar" confirm><Field name="target" label="Destino da transferência" options={nodes.filter(x=>x.kind===selected.kind&&x.id!==id)} optional/></Form>
+      </>}
+    </div>}
+  </>
+}
+function Access({data,send}){
+  const {people,roles,accounts,actions,rules}=data
+  return <>
+    <h2>Pessoas e acesso · {accounts[0].project}</h2>
+    <p>Serviço @worker sem aprovações humanas. Uma negação prevalece sobre permissões herdadas.</p>
+    {accounts.map(r=><details key={r.person}><summary>{r.person} · {r.roles.join(', ')} · {r.blocked?'Bloqueado':'Ativo'}</summary>
+      <p>{r.unit} · {r.sector} · Acesso efetivo — {r.effective.join(', ')||'Nenhum'}</p>
+      <Form op="role" extra={{subject:r.person}} title="Substituir papéis" send={send} confirm><Field name="role" label="Papel" options={roles}/></Form>
+      {[[r.blocked?'unblock':'block',r.blocked?'Desbloquear':'Bloquear'],['revoke','Revogar sessões'],['invite','Gerar convite de uso único (10 min)']].map(([op,title])=><Form key={op} {...{op,title,send}} extra={{subject:r.person}} confirm/>)}
+    </details>)}
+    <h3>Matriz de acesso</h3>
+    <p>{Object.entries(data.parents).map(([a,b])=>a+' herda de '+b).join(' · ')}</p>
+    <Form op="rule" title="Salvar regra" send={send} confirm>
+      <Field label="Pessoa ou papel" name="subject" options={[...people,...roles]}/>
+      <Field label="Ação" name="action" options={actions.filter(x=>x!=='Acesso')}/>
+      <Field label="Unidade" name="unit" options={['*','Unidade padrão']}/>
+      <Field label="Setor" name="sector" options={['*',...new Set(accounts.map(x=>x.sector))]}/>
+      <Field label="Classificação" name="classification" options={['*','Interna','Restrita']}/>
+      <Field label="Efeito" name="effect" options={['Negar','Permitir']}/>
+    </Form>
+    {rules.length?rules.map((r,i)=><p key={i}>{[r.subject,r.action,r.unit,r.sector,r.classification,r.allowed?'Permitir':'Negar'].join(' · ')}</p>):'Sem regras adicionais.'}
+  </>
+}
+const modules={'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
+export default function Admin({post,session,initial}){
+  const [area,setArea]=useState(initial||'Estrutura')
+  const [data,setData]=useState()
+  const [error,fail]=useState('')
+  const [message,notify]=useState('')
+  const [busy,wait]=useState(false)
+  async function send(op='list',args={}){
+    const request=(action,params)=>post('admin/'+session.project,{area,op:action,args:params,expected:data?.version||0},session.csrf)
+    wait(true);fail('');notify('')
+    try{
+      let result
+      if(op!=='list'){
+        result=await request(op,args)
+        notify(['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search'].includes(op)||result.convite?JSON.stringify(result):'Registro salvo.')
+      }
+      setData(await request('list',{}))
+      return result
+    }catch(e){fail(e.message)}
+    finally{wait(false)}
+  }
+  useEffect(()=>{setData(null);send()},[area])
+  const Panel=initial==='Designer'?Designer:initial==='Memórias'?Memories:area==='Skills'?Skills:modules[area]
+  return <fieldset disabled={busy}>{!initial&&<nav>{Object.keys(modules).map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}
+    <button onClick={()=>send()}>Atualizar módulo</button>
+    <p role="status">{busy?'Carregando…':message}</p>{error&&<p role="alert">{error}</p>}
+    {data&&<><Panel navigate={next=>{setData(null);setArea(next)}} data={data} send={send}/><details><summary>Auditoria</summary>
+    {data.audit.length?data.audit.map(x=><p key={x.seq}>{local(x.created)} · {x.actor} · {x.action}</p>):'Sem alterações.'}</details></>}
+  </fieldset>
+}

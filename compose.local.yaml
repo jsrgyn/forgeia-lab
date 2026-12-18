@@ -1,0 +1,34 @@
+# Optional offline runtimes. Pre-provisioned local images only.
+x-local: &local
+  pull_policy: never
+  networks: [default]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  mem_limit: 2g
+  cpus: 1
+  pids_limit: 96
+  user: "10001:10001"
+  environment: {HOME: /tmp, HF_HUB_OFFLINE: "1", HF_HUB_DISABLE_TELEMETRY: "1", VLLM_NO_USAGE_STATS: "1", OLLAMA_NO_CLOUD: "1", OLLAMA_MODELS: /models, OLLAMA_HOST: "0.0.0.0:11434"}
+  volumes: ["weights:/models:ro"]
+services:
+  ollama:
+    <<: *local
+    profiles: [ollama]
+    image: ollama/ollama:0.40.23
+    command: ["serve"]
+  llamacpp:
+    <<: *local
+    profiles: [llamacpp]
+    image: forgeia-llamacpp-server:1.2.0
+    command: ["--model","/models/local.gguf","--host","0.0.0.0","--port","8080","--alias","local"]
+  vllm:
+    <<: *local
+    profiles: [vllm]
+    image: forgeia-vllm-cpu:0.35.0
+    command: ["--model","/models/local","--served-model-name","local","--port","8000"]
+networks:
+  default: {internal: true}
+volumes:
+  weights:

@@ -1,0 +1,4 @@
+*
+!server.py
+!wheels/
+!wheels/*.whl

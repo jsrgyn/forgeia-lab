@@ -1,0 +1,20 @@
+#!/bin/sh
+. ./env.sh
+umask 077
+mkdir -p .l .local/docker .local/tmp .local/share
+chmod 700 .local .l
+if [ ! -e "$DOCKER_CONFIG/config.json" ]; then
+  printf '%s\n' '{"cliPluginsExtraDirs":["/opt/homebrew/lib/docker/cli-plugins"]}' > "$DOCKER_CONFIG/config.json"
+fi
+if [ ! -e .local/share/admin ] && [ ! -e .local/share/app ] && [ ! -e "$COLIMA_HOME" ]; then
+  for key in admin app; do
+    python3 -c 'import secrets; print(secrets.token_hex(32),end="")' > ".local/share/$key"
+    chmod 444 ".local/share/$key"
+  done
+fi
+for key in admin app; do
+  test -s ".local/share/$key" || { echo 'Restaurar segredos originais antes de continuar'; exit 1; }
+done
+cp -n apps/api/init.sql .local/share/init.sql || cmp apps/api/init.sql .local/share/init.sql
+chmod 444 .local/share/init.sql
+docker compose version

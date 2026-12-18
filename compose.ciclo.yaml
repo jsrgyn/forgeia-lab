@@ -1,0 +1,46 @@
+x-python12: &python12
+  image: forgeia-ciclo-python:local
+  pull_policy: never
+services:
+  db:
+    healthcheck:
+      interval: 1s
+    pull_policy: never
+  migrate:
+    <<: *python12
+    command: ["sh","-c","alembic upgrade head && python fixtures.py && python backfill.py"]
+  api:
+    volumes: ["./.local/share/software28:/srv/software28:ro"]
+    secrets: [library_Aurora, library_Boreal]
+    healthcheck:
+      interval: 1s
+    <<: *python12
+    environment:
+      FORGEIA_ENSAIO: "ciclo"
+      FORGEIA_DISABLED_PROJECTS: "${FORGEIA_DISABLED_PROJECTS:-}"
+    depends_on: !override
+      db: {condition: service_healthy}
+  worker:
+    environment: {FORGEIA_ENSAIO: "ciclo"}
+    healthcheck:
+      interval: 1s
+    <<: *python12
+    depends_on: !override
+      db: {condition: service_healthy}
+  web:
+    healthcheck:
+      interval: 1s
+    image: forgeia-ciclo-web:local
+    pull_policy: never
+    environment:
+      FORGEIA_ENSAIO: "ciclo"
+    ports: !override ["127.0.0.1:4175:4173"]
+    networks: [default,interface]
+networks:
+  default:
+    internal: true
+  interface: {}
+
+secrets:
+  library_Aurora: {file: ./.local/share/library_Aurora}
+  library_Boreal: {file: ./.local/share/library_Boreal}
