@@ -309,3 +309,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-18T23:11:30-03:00 · [34](ciclo-3/etapa-34.md) · Sete dimensões, teclado web e regressão de indicadores passaram.
 
 2026-12-18T23:14:40-03:00 · [35](ciclo-3/etapa-35.md) · 100 agentes, fila 20, rotação sem duplicação e TV somente leitura.
+
+2026-12-18T23:19:19-03:00 · [36](ciclo-3/etapa-36.md) · Dois ZIPs verificados com OpenSSL e prévia de dependências.

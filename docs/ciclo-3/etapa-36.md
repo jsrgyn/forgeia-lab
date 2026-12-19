@@ -1,0 +1,16 @@
+# 36 · Portabilidade seletiva
+
+Base 32c285bdeea1038a5839ae851ac24881e8e44eb6 confirmada. apps/api/portable.py projeta configuração por organização e projeto da sessão. admin.py exige Exportar e Estrutura. profiles32.py gera uma chave de laboratório P-256 por ambiente de exportação com OpenSSL na primeira subida e monta apenas o necessário na API. A chave pública de confiança fica fora do ZIP em .local/share/33/<perfil>/export_pub. Usar a chave do emissor previamente verificado para conferir o pacote. Sem promoção oficial.
+
+## Uso e formato
+
+1. Repetir build e subida da 33. Na simulação entrar como Ana em Aurora. Administração → Portabilidade → Exportar. Para outra organização usar perfil autorizado nela. Selecionar Estrutura e Incluir ramo na unidade, setor ou projeto. O ramo inclui descendentes e vínculos. Recursos globais são selecionados separadamente.
+2. Para o exemplo sintético escolher Fluxos → Modelo · Fábrica de Software. Conferir dependências. Revisar sensibilidade, contagens e omissões. Exportar ZIP assinado. Atualizar módulo e consultar Auditoria. Repetir com Selecionar tudo. A autorização para baixar vale 60 segundos na mesma sessão e é consumida uma vez. Reiniciar a API invalida autorizações pendentes. O ZIP baixado não expira.
+3. manifest.json contém formato 1, mínimo 36, origem, UTC, raízes, dependências, versões e lista de conteúdo. config/obj-*.json contém id lógico, type, label, data, requires, version e sensitivity. docs contém Markdown de referências e DNA, assets/indice.txt é o anexo textual gerado, schemas/object.json descreve o contrato. checksums.sha256 cobre manifesto e conteúdo. signature.bin assina os bytes do arquivo de hashes com ECDSA e SHA-256. Perfis requerem remapeamento. Conexões incluem referência lógica e permanecem desligadas. Sem registros de aliases, plugins ou anexos de usuário no laboratório inicial. Sem suporte para anexos binários arbitrários. A detecção de padrões não substitui revisão humana.
+4. Para voltar usar as imagens da 35 e manter diretórios de chaves e auditoria. Sem migração. Não usar os arquivos intermediários de teste para promoção.
+
+## Resultado
+
+Na raiz, com as pontes abertas, `(. ./engine.sh && docker exec -i forgeia33-simulation-api-1 python - <tests/reject36.py && node tests/tela36.mjs)`. Passaram 14 verificações de conteúdo suspeito, dependência inexistente, prazo, sessão, uso único e registro transacional. A primeira tentativa detectou dígitos de um ID como telefone. Corrigida a análise por campo com fechamento obrigatório das referências. O primeiro pacote aberto revelou C001 em uma orientação do metamodelo. A projeção passou a permitir somente campos de configuração.
+
+Rodar `python3 -B tests/portable36.py .local/ciclo/fluxo-1797646725243.zip .local/ciclo/fabrica-1797646725477.zip` ou substituir pelos dois caminhos da execução nova. Dois Verified OK, 33 objetos e 42 arquivos de conteúdo no fluxo, 58 e 67 na fábrica. JSON, MD, índice, dependências, integridade e ausência dos marcadores conferidos. Chromium 390 px no download. Regressão com node tests/tela34.mjs, node tests/tela32.mjs e node tests/metrics.mjs no env.sh passou em sete dimensões e nos três perfis. Teste de interface atualizado para incluir o módulo novo.

@@ -100,6 +100,15 @@ for key in ('admin','app','library_Aurora','library_Boreal'):
     config['secrets'][key] = {'file':str(path)}
 services['api']['secrets'] = ['app','library_Aurora','library_Boreal']
 services['migrate']['command'] = ['sh','-ec','alembic upgrade head && python fixtures.py && python backfill.py']
+if name in ('simulation','staging'):
+    if action=='up' and not (folder/'export_key').exists():
+        subprocess.run(['openssl','genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:P-256',
+                        '-out',str(folder/'export_key')],check=True)
+        (folder/'export_key').chmod(0o444)
+        subprocess.run(['openssl','pkey','-in',str(folder/'export_key'),'-pubout','-out',str(folder/'export_pub')],check=True)
+    config['secrets']['export_key']={'file':str(folder/'export_key')}
+    services['api']['secrets'].append('export_key')
+    services['api']['labels']={'forgeia.export':'1'}
 if name == 'production':
     services['migrate']['command']=['alembic','upgrade','head']
 if name != 'simulation':

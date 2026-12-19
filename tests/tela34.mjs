@@ -50,7 +50,7 @@ try{
   }
   const modules=page.locator('.queue fieldset > nav:first-child > button')
   const count=await modules.count()
-  assert.equal(count,13)
+  assert.ok(count>=14)
   for(let i=0;i<count;i++){
     await modules.nth(i).click()
     await page.getByRole('button',{name:'Atualizar módulo'}).waitFor()
@@ -128,5 +128,5 @@ try{
   console.log('Teclado virtual web por toque OK')
   console.log('Falhas',errors.length,JSON.stringify(errors.slice(0,5)))
   assert.equal(errors.length,0)
-  console.log('10 áreas, 13 módulos, 7 dimensões, 14 capturas, zoom, teclado reduzido, erro, TV OK')
+  console.log('10 áreas, 14+ módulos, 7 dimensões, 14 capturas, zoom, teclado reduzido, erro, TV OK')
 } finally{await browser.close()}

@@ -1,3 +1,4 @@
+import Portable from './Portable.jsx'
 import Units from './Units.jsx'
 import Software from './Software.jsx'
 import CodeAgent from './CodeAgent.jsx'
@@ -93,7 +94,7 @@ function Access({data,send}){
     {rules.length?rules.map((r,i)=><p key={i}>{[r.subject,r.action,r.unit,r.sector,r.classification,r.allowed?'Permitir':'Negar'].join(' · ')}</p>):'Sem regras adicionais.'}
   </>
 }
-const modules={'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
+const modules={'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
 export default function Admin({post,session,initial}){
   const [area,setArea]=useState(initial||'Estrutura')
   const [data,setData]=useState()
@@ -105,6 +106,7 @@ export default function Admin({post,session,initial}){
     wait(true);fail('');notify('')
     try{
       let result
+      if(area==='Portabilidade'&&op!=='list')return await request(op,args)
       if(op!=='list'){
         result=await request(op,args)
         notify(['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search'].includes(op)||result.convite?JSON.stringify(result):'Registro salvo.')
