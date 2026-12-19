@@ -5,8 +5,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |Etapa|Título|Estado|Data|Evidência|Próxima ação|SHA-256 do prompt|
 |---|---|---|---|---|---|---|
 |31|Auditoria do ForgeIA existente|VALIDADA|2026-12-18T22:55:15-03:00|etapa-31.md|Concluída|666f42e4f587d2ff329b3f4831a491bb41f2fbb88bd95f63584fd7ddd04baa10|
-|32|Simulação, homologação e produção|VALIDADA|2026-12-18T23:01:41-03:00|etapa-32.md|Confirmar envio e CI|a0daf712cc215cafd5c9126cd4b10390f9b1e0e4b3a1b963f253046015428f0b|
-|33|Segurança, operação e implantação reproduzível|PENDENTE|2026-12-18T22:55:15-03:00|etapa-33.md|Confirmar publicação e CI da 32|4eb6b61ecdae8c8db184097bd3a000689e2e0f054c9ffdd3e43350fdcd761af9|
+|32|Simulação, homologação e produção|VALIDADA|2026-12-18T23:01:41-03:00|etapa-32.md|Concluída|a0daf712cc215cafd5c9126cd4b10390f9b1e0e4b3a1b963f253046015428f0b|
+|33|Segurança, operação e implantação reproduzível|VALIDADA|2026-12-18T23:07:27-03:00|etapa-33.md|Confirmar envio e CI|4eb6b61ecdae8c8db184097bd3a000689e2e0f054c9ffdd3e43350fdcd761af9|
 |34|Interface responsiva e acessível|PENDENTE|2026-12-18T22:55:15-03:00|etapa-34.md|Confirmar publicação e CI da 33|278349c8cf0c9a446a3b8f722a7900c908815672675b9a678490bb5e7c338ffd|
 |35|Dashboard e escritório virtual em qualquer tela|PENDENTE|2026-12-18T22:55:15-03:00|etapa-35.md|Confirmar publicação e CI da 34|d490ed83bbcb65e7efa07bdbb48586228a2599039b4fd75f6edf98651fb56bd0|
 |36|Assistente de exportação seletiva em ZIP|PENDENTE|2026-12-18T22:55:15-03:00|etapa-36.md|Confirmar publicação e CI da 35|2c4eb51139e66c062f1e2b3c5f3ea6a65b540390a3265f835ed89cd913831c38|
@@ -37,3 +37,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-18T22:59:15-03:00 · 32 VM recuperada após TERM e saída do hostagent. Build offline e validação Compose dos três perfis concluídos. Início do ensaio.
 2026-12-18T23:00:08-03:00 · 32 rede interna sem porta publicada no host. Ponte por docker exec em loopback recuperou três respostas. Consulta sem contexto RLS recusada, ajustado teste para Ana.
 2026-12-18T23:01:41-03:00 · [32](etapa-32.md) VALIDADA tecnicamente. Três perfis simultâneos, isolamento e regressão local confirmados.
+
+2026-12-18T23:02:00.610004-03:00 · 32 publicada e9e48d09956c4b008b003ae3da44ed11c0fc4c1f sem CI obrigatória. 33 EM EXECUÇÃO sobre essa base limpa.
+2026-12-18T23:03:11-03:00 · 33 EM CORREÇÃO. Build offline passou. Docker esgotou pools de rede automáticos antes de subir a primeira pilha.
+2026-12-18T23:06:03-03:00 · 33 Três redes internas criadas. Testes de recuperação e retorno passaram. Primeiro up após rotação manteve certificado antigo. Incluir versão na configuração do web.
+2026-12-18T23:07:27-03:00 · [33](etapa-33.md) VALIDADA para o ensaio isolado. Rotação TLS, recuperação e retorno à imagem 32 passaram. Sem provedor MFA externo, acesso oficial suspenso.

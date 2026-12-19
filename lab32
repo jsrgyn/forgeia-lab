@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 . ./engine.sh
-dir="$root/.local/share/32"
+dir="$root/.local/share/33"
 mkdir -p "$dir"
 case "${1:-}" in
  build)

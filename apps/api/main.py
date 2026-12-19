@@ -27,3 +27,19 @@ async def instrument(request,call_next):
         return await call_next(request)
 
 app.include_router(router)
+
+from operations33 import control
+app.middleware("http")(control)
+
+
+@app.get("/api/liveness")
+def liveness():
+    return {"api":"ok"}
+
+
+@app.get("/api/readiness")
+def readiness():
+    state = health()
+    if isinstance(state, dict) and state["worker"] == "ok":
+        return state
+    return JSONResponse({"ready": False}, status_code=503)

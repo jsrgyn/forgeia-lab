@@ -154,6 +154,7 @@ def bootstrap(c,project):
 
 if __name__=='__main__':
     import sys
+    require(os.getenv("FORGEIA_ENV")!="production")
     require(ACTIVE and os.getenv('FORGEIA_SIMULATION')!='local' and sys.stdout.isatty())
     with connect() as db:
         invitation=bootstrap(db.cursor(row_factory=dict_row),sys.argv[1])

@@ -5,7 +5,12 @@ const profile=process.env.FORGEIA_ENV
 const port=new Map([['simulation',4232],['staging',4233],['production',4234]]).get(profile)
 if ((profile!==undefined || process.env.FORGEIA_PORT!==undefined) &&
     (!port || String(port)!==process.env.FORGEIA_PORT)) throw Error('Ambiente inválido')
-const server=http.createServer(async (req,res)=>{
+const tls=profile==='production'||profile==='staging'
+const protocol=tls?'https':'http'
+const handler=async (req,res)=>{
+  res.setHeader('X-Content-Type-Options','nosniff')
+  res.setHeader('Referrer-Policy','no-referrer')
+  res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Cache-Control','no-store')
   if(req.method==='POST' && /^\/api\/(session|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
@@ -26,10 +31,10 @@ const server=http.createServer(async (req,res)=>{
     } catch {return res.writeHead(502).end('{}')}
   }
   if(req.method !== 'GET') return res.writeHead(405).end()
-  if(req.url === '/api/health'){
+  if(['/api/health','/api/liveness','/api/readiness'].includes(req.url)){
     res.setHeader('Content-Type','application/json')
     try {
-      const r=await fetch('http://api:8000/api/health',{signal:AbortSignal.timeout(5000)})
+      const r=await fetch('http://api:8000'+req.url,{signal:AbortSignal.timeout(5000)})
       return res.writeHead(r.status).end(await r.text())
     } catch {return res.writeHead(502).end('{}')}
   }
@@ -40,9 +45,16 @@ const server=http.createServer(async (req,res)=>{
     res.setHeader('Content-Type',{'html':'text/html','js':'text/javascript','css':'text/css'}[path.split('.').pop()])
     if(port && path==='/index.html'){
       const label={simulation:'Simulação',staging:'Homologação',production:'Produção · ensaio isolado'}[profile]
-      return res.end(file.toString().replace('<div id="root">',`<aside style="position:sticky;top:0;z-index:9999;background:#102643;color:white;text-align:center;font:16px/1.6 sans-serif">${label} · http://127.0.0.1:${port}</aside><div id="root">`))
+      return res.end(file.toString().replace('<div id="root">',`<aside style="position:sticky;top:0;z-index:9999;background:#102643;color:white;text-align:center;font:16px/1.6 sans-serif">${label} · ${protocol}://127.0.0.1:${port}</aside><div id="root">`))
     }
     res.end(file)
   } catch {res.writeHead(404).end()}
-}).listen(4173,'0.0.0.0')
+}
+const server=tls?(await import('node:https')).createServer({
+  key:await readFile('/run/secrets/tls_key'),
+  cert:await readFile('/run/secrets/tls_cert'),minVersion:'TLSv1.2'
+},handler):http.createServer(handler)
+server.requestTimeout=15000
+server.headersTimeout=10000
+server.listen(4173,'0.0.0.0')
 process.on('SIGTERM',()=>server.close())

@@ -303,3 +303,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-18T22:56:49-03:00 · [Ciclo 3, etapa 31](ciclo-3/etapa-31.md) · Diagnóstico validado. [Índice](ciclo-3/progresso.md).
 
 2026-12-18T23:01:41-03:00 · [32](ciclo-3/etapa-32.md) · Três pilhas locais, sem saída externa, isolamento verificado.
+
+2026-12-18T23:07:27-03:00 · [33](ciclo-3/etapa-33.md) · Operação local, TLS e retorno em cópia. Nenhum acesso oficial habilitado.

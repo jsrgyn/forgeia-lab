@@ -1,3 +1,4 @@
+import os
 """Separate organization projection. Existing events and keys remain unchanged."""
 from alembic import op
 
@@ -11,7 +12,12 @@ def upgrade():
       project text PRIMARY KEY REFERENCES projects,
       org_id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
       UNIQUE(project,org_id));
+    """)
+    if os.getenv("FORGEIA_ENV") != "production":
+        op.execute("""
     INSERT INTO lab_orgs(project) VALUES ('Aurora'),('Boreal');
+        """)
+    op.execute("""
 
     CREATE TABLE org_events(
       project text NOT NULL, org_id uuid NOT NULL, code text NOT NULL,

@@ -16,8 +16,9 @@ function Source({doc}){
     <span>{doc.author} · {doc.approval?'Aprovação #'+doc.approval:'Em revisão'}</span></details>
 }
 export default function Catalog(){
+  const [official,setOfficial]=useState(false)
   const [simulation,mode]=useState(false)
-  React.useEffect(()=>{post('session/mode').then(r=>mode(r.simulation)).catch(()=>setMessage('Modo indisponível'))},[])
+  React.useEffect(()=>{post('session/mode').then(r=>{mode(r.simulation);setOfficial(r.official)}).catch(()=>setMessage('Modo indisponível'))},[])
   const [project,setProject]=useState('')
   const [page,setPage]=useState('Visão geral')
   const [session,setSession]=useState(null)
@@ -64,6 +65,7 @@ export default function Catalog(){
   }
   const list=data?.activities||[]
   const alerts=data?.events.filter(e=>e.kind==='alert'&&e.data.owner===session.person)||[]
+  if(official)return <p>Acesso suspenso até configurar identidade oficial e segundo fator.</p>
   return <div className="catalog">
     <div className="profiles">{simulation&&<label>SIMULAÇÃO · PERFIL LOCAL
       <select disabled={busy} value={session?.person||''} onChange={e=>act('login',e.target.value)}>

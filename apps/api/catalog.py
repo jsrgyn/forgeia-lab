@@ -17,7 +17,8 @@ port,cookie_name={"12":(4174,"lab12"),"ciclo":(4175,"labciclo")}.get(os.getenv("
 if "FORGEIA_ENV" in os.environ:
     port = int(os.environ["FORGEIA_PORT"])
     cookie_name = "forgeia_" + os.environ["FORGEIA_ENV"]
-origin=f"http://127.0.0.1:{port}"
+secure = os.getenv("FORGEIA_ENV") in ("staging","production")
+origin=("https" if secure else "http")+f"://127.0.0.1:{port}"
 
 
 class Action(BaseModel, extra="forbid"):
@@ -45,7 +46,7 @@ def login(person: str, request: Request, response: Response, body:dict|None=None
     guard(request)
     simulation=os.getenv("FORGEIA_SIMULATION")=="local"
     if person=="mode":
-        return dict(simulation=simulation)
+        return dict(simulation=simulation,official=os.getenv("FORGEIA_ENV")=="production")
     code=None
     if person=="invite":
         token=(body or {}).get("token")
@@ -57,8 +58,14 @@ def login(person: str, request: Request, response: Response, body:dict|None=None
     generation=access.authenticate(person,code)
     sid,csrf = secrets.token_urlsafe(),secrets.token_urlsafe()
     sessions.pop(request.cookies.get(cookie_name),None)
-    sessions[sid]=(person,csrf,time.monotonic()+3600,generation)
-    response.set_cookie(cookie_name,sid,max_age=3600,httponly=True,samesite="strict",path="/api")
+    now=time.monotonic()
+    for old, entry in list(sessions.items()):
+        if entry[2]<=now:
+            sessions.pop(old,None)
+    require(len(sessions)<1024,429)
+    ttl=900 if secure else 3600
+    sessions[sid]=(person,csrf,now+ttl,generation)
+    response.set_cookie(cookie_name,sid,max_age=ttl,secure=secure,httponly=True,samesite="strict",path="/api")
     return dict(project=profiles[person],person=person,csrf=csrf,extras=access.extras(profiles[person]))
 
 
