@@ -42,7 +42,45 @@ export default function Office({post,session,rows,online}){
  const [list,view]=useState(false),[zoom,scale]=useState(1),[page,go]=useState(0),[selected,open]=useState('')
  const [mode,choose]=useState('Ao vivo'),[at,seek]=useState(0),[zone,timezone]=useState('America/Sao_Paulo')
  const [time,tick]=useState(Date.now()),[error,fail]=useState(''),[tool,configure]=useState('')
- const map=useRef(null)
+ const map=useRef(null),gesture=useRef(null)
+ const [mobile,rotate]=useState(()=>matchMedia('(max-width:650px) and (orientation:portrait)').matches)
+ const [memory,measure]=useState(null)
+ useEffect(()=>{
+  if(!performance.memory)return
+  const update=()=>measure(Math.round(performance.memory.usedJSHeapSize/1048576))
+  update()
+  const interval=setInterval(update,15000)
+  return ()=>clearInterval(interval)
+ },[])
+ const [expanded,expand]=useState(false),[motion,reduce]=useState(false)
+ useEffect(()=>{
+  const media=matchMedia('(max-width:650px) and (orientation:portrait)')
+  const update=()=>rotate(media.matches)
+  media.addEventListener('change',update)
+  return ()=>media.removeEventListener('change',update)
+ },[])
+ useEffect(()=>{
+  const node=map.current
+  if(!node)return
+  const observer=new IntersectionObserver(entries=>entries.forEach(e=>e.target.classList.toggle('freeze',!e.isIntersecting)))
+  node.querySelectorAll('.desk').forEach(d=>observer.observe(d))
+  function distance(e){const [a,b]=e.touches;return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+  function pinch(e){
+    if(e.touches.length!==2){gesture.current=null;return}
+    e.preventDefault()
+    if(!gesture.current)gesture.current={d:Math.max(distance(e),1),zoom}
+    scale(Math.min(2,Math.max(.6,gesture.current.zoom*distance(e)/gesture.current.d)))
+  }
+  node.addEventListener('touchmove',pinch,{passive:false})
+  node.addEventListener('touchend',pinch)
+  return ()=>{observer.disconnect();node.removeEventListener('touchmove',pinch);node.removeEventListener('touchend',pinch)}
+ },[page,mode,data,query,sector,state,list,zoom])
+ async function display(){
+   try{
+     await post('display/'+session.project,{mode},session.csrf)
+     location.replace('/?tv')
+   }catch(e){fail(e.message)}
+ }
  const [departed,depart]=useState('')
  const previous=useRef([])
  useEffect(()=>{
@@ -72,7 +110,7 @@ export default function Office({post,session,rows,online}){
   return ()=>clearInterval(timer)
  },[online,data,error])
  if(!data)return <p role="status">{error||'Carregando escritório…'}</p>
- const people=mode==='Demonstração'?Array.from({length:100},(_,i)=>({id:(i*311+1).toString(16).padStart(4,'0'),name:'Exemplo '+(i+1),area:['Engenharia','Qualidade','Produto','Operações'][i%4],state:'Livre',jobs:[],history:[]})):data.people
+ const people=mode==='Demonstração'?data.demo:data.people
  const areas=[...new Set(people.map(x=>x.area))]
  const visible=people.filter(a=>(!sector||a.area===sector)&&(!state||state===a.state)&&(a.name+' '+a.function).toLowerCase().includes(query.toLowerCase()))
  const chunk=visible.slice(page*12,page*12+12)
@@ -88,14 +126,25 @@ export default function Office({post,session,rows,online}){
    set(await request('Fábrica ao vivo'));open('')
   }catch(e){fail(e.message)}
  }
- return <div className={'office '+(frozen?'freeze':'')}>
+ return <div className={'office '+(frozen||motion?'freeze':'')}>
   <header><div><small>{mode.toUpperCase()}</small><h2>Fábrica ao vivo</h2></div><Clock time={time} zone={zone}/></header>
   <p role="status">{frozen?'Desconectado · quadro congelado':'Sincronizado'} · Última atualização {new Date(data.clock*1000).toLocaleTimeString('pt-BR')} {error}</p>
+  <details><summary>Desempenho</summary>Memória JavaScript aproximada · {memory===null?'indisponível':memory+' MiB'}</details>
   <nav><label>Exibição<select value={mode} onChange={e=>{choose(e.target.value);reset();focus('');configure('')}}>{['Ao vivo','Demonstração','Reprodução histórica'].map(x=><option key={x}>{x}</option>)}</select></label>
    <label>Fuso IANA<select value={zone} onChange={e=>timezone(e.target.value)}>{['UTC',...Intl.supportedValuesOf('timeZone')].map(x=><option key={x}>{x}</option>)}</select></label>
   </nav>
   {mode==='Reprodução histórica'?<><label>Evento<input type="range" min="0" max={Math.max(0,rows.length-1)} value={at} onChange={e=>seek(+e.target.value)}/></label><p>{rows[at]?.utc} · {rows[at]?.code} · {rows[at]?.summary||'Sem eventos'}</p></>:<>
-  <nav><input aria-label="Buscar agente" placeholder="Buscar agente" value={query} onChange={e=>{search(e.target.value);reset()}}/>
+  <div className="office-summary">
+   {areas.map(area=><article key={area}>{area}<strong>{visible.filter(x=>x.area===area).length}</strong></article>)}
+   <article>Fila<strong data-queue>{mode==='Demonstração'?people.filter(x=>x.state==='Esperando fila').length:data.work.filter(x=>x.state==='fila').length}</strong></article>
+  </div>
+  <nav>
+   {mobile&&<button onClick={()=>expand(!expanded)}>{expanded?'Ocultar mapa':'Abrir mapa'}</button>}
+   <button aria-pressed={motion} onClick={()=>reduce(!motion)}>Reduzir movimento</button>
+   <button disabled={frozen} onClick={display}>TV · encerrar sessão e exibir totais</button>
+  </nav>
+  <div hidden={mobile&&!expanded}>
+  <nav><input aria-label="Buscar agente"  placeholder="Buscar agente" value={query} onChange={e=>{search(e.target.value);reset()}}/>
    <label>Estado<select value={state} onChange={e=>{filter(e.target.value);reset()}}><option value="">Todos</option>{states.map(x=><option key={x}>{x}</option>)}</select></label>
    <button onClick={()=>view(!list)}>{list?'Ver salas':'Modo lista'}</button>
    <button aria-label="Ampliar" onClick={()=>scale(Math.min(2,zoom+.2))}>＋</button>
@@ -112,7 +161,8 @@ export default function Office({post,session,rows,online}){
   </div>
   <nav><button disabled={!page} onClick={()=>go(page-1)}>Anterior</button>{visible.length} agentes · página {page+1}<button disabled={(page+1)*12>=visible.length} onClick={()=>go(page+1)}>Próxima</button></nav>
   <details><summary>Legenda</summary>{states.map((s,i)=><span key={s} style={{color:colors[i]}}>● {s}</span>)}</details>
-  {person&&<aside className="sheet"><button onClick={()=>open('')}>Fechar ficha</button><h3>{person.name}</h3>
+  </div>
+  {person&&<aside className="sheet" aria-label="Ficha do agente"><button onClick={()=>open('')}>Fechar ficha</button><h3>{person.name}</h3>
    <p>{person.function} · {person.human} · {person.state}</p>
    <p>Ferramenta {person.tool||'nenhuma'} · Habilidades {person.skills} · Modelo {person.model}</p>
    <p>Prazo {person.deadline?new Date(person.deadline*1000).toLocaleString('pt-BR'):'não definido'}</p>

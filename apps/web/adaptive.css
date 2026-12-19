@@ -58,3 +58,6 @@ nav[aria-label=Portal]{gap:.6rem}
 .chosen-profile{display:none}
 @media(max-width:650px){.chosen-profile{display:block;letter-spacing:normal}}
 header a{display:inline-flex;align-items:center;min-height:44px}
+.flow-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:.5rem;margin-block:1rem}
+.flow-strip>div{padding:.6rem;border-inline-start:3px solid var(--accent);background:var(--surface);font-size:.9rem}
+.flow-strip strong{font-size:1.1rem;color:var(--accent)}

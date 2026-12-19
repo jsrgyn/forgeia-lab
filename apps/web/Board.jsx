@@ -51,6 +51,10 @@ export default function Board({page,data,model,filters,change,cut,drill,open,sel
     <p>{zone} · Período de atividade da demanda · {rows.length} no recorte{page==='Versões'&&selection?.enabled&&' · Elegíveis para congelamento: '+visible.length}</p>
     {filters.from>filters.to&&filters.to&&<p role="alert">A data inicial deve anteceder ou coincidir com a final.</p>}
     {page==='Visão geral'&&<>
+      <div className="flow-strip" aria-label="Resumo do fluxo">
+        <div>Minha fila <strong>{rows.filter(r=>r.mine).length}</strong></div>
+        {teams.map(team=><div key={team}>{team} <strong>{rows.filter(r=>r.team===team).length}</strong></div>)}
+      </div>
       <div className="cards">{cards.map(c=><button key={c.label} onClick={()=>drill(c.label)}>
         {c.label}<strong>{c.value}</strong><span>n = {c.n} {c.note}</span>
       </button>)}</div>

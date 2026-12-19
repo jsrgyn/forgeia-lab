@@ -12,7 +12,7 @@ const handler=async (req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Cache-Control','no-store')
-  if(req.method==='POST' && /^\/api\/(session|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
+  if(req.method==='POST' && /^\/api\/(display|session|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
     for(const k of ['cookie','origin','x-csrf','x-lab']) if(req.headers[k]) headers[k]=req.headers[k]

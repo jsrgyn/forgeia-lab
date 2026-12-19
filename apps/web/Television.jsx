@@ -1,6 +1,23 @@
 import React,{useEffect,useRef,useState} from 'react'
 
 export default function Television({rows}){
+  const [summary,setSummary]=useState()
+  const [clock,tick]=useState(new Date())
+  useEffect(()=>{
+    let active=true
+    const update=async()=>{
+      if(document.hidden)return
+      try{
+        const r=await fetch('/api/display/read',{method:'POST',headers:{'X-Lab':'1','Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000)})
+        const value=r.ok?await r.json():null
+        if(active)setSummary(value)
+      }catch{if(active)setSummary(null)}
+    }
+    update()
+    const interval=setInterval(update,10000)
+    const second=setInterval(()=>tick(new Date()),1000)
+    return ()=>{active=false;clearInterval(interval);clearInterval(second)}
+  },[])
   const menu=useRef(null)
   const [masked,mask]=useState(false)
   const [message,notify]=useState('')
@@ -32,6 +49,10 @@ export default function Television({rows}){
     </nav>
     {masked?<p>Exibição pausada</p>:<div className="tv-grid">{rows.map(([key,name,ok])=>
       <article key={key}>{name}<em className={ok?'ok':''}>{ok?'Operacional':'Sem confirmação'}</em></article>)}</div>}
+    {!masked&&<><time>{clock.toLocaleTimeString('pt-BR')}</time>
+      {summary?<section><h2>{summary.demo?'Demonstração':'Ao vivo'} · totais</h2>
+        <div className="tv-grid"><article>Agentes {summary.agents}</article><article>Fila {summary.queue}</article><article>Gargalos {summary.blocked}</article></div>
+      </section>:<p>Totais indisponíveis</p>}</>}
     <p role="status">{message}</p>
   </main>
 }

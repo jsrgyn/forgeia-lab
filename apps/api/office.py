@@ -43,6 +43,18 @@ def manage(c,org,project,actor,cmd,version,log):
             'deadline':task['deadline'] if task else None,
             'history':[dict(code=j['code'],state=j['state'],version=j['version']) for j in work if j['agent']==key][:12]})
     account=access.row(c,project,actor)
-    return dict(version=version,canEdit='Gerenciar modelo' in access.effective(c,account),people=people,
+    return dict(version=version,demo=demonstration(),canEdit='Gerenciar modelo' in access.effective(c,account),people=people,
         clock=time.time(),work=[j for j in work if j['state'] in ('fila','executando','pausado','aguardando','falhas')],
         demands=[dict(code=k,state=v[-1]['state'],utc=v[-1]['utc'],reason=v[-1]['reason'] if v[-1]['state'] in ('Devolvida','Bloqueada') else '') for k,v in items.items()])
+
+
+def demonstration():
+    sectors = ('Engenharia','Qualidade','Produto','Operações')
+    return [dict(id=f'{i*311+1:04x}',name=f'Exemplo {i+1}',area=sectors[i%4],
+                 state='Esperando fila' if i%5==0 else 'Livre',jobs=[],history=[])
+            for i in range(100)]
+
+
+def counts(people):
+    return dict(agents=len(people),queue=sum(p['state']=='Esperando fila' for p in people),
+                blocked=sum(p['state'] in ('Falha','Bloqueado','Esperando humano') for p in people))

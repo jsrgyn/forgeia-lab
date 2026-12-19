@@ -25,3 +25,14 @@
 @keyframes leaveDesk{to{transform:translateX(22px);opacity:0}}
 .leaving{color:#ffdfac}
 @media(prefers-reduced-motion:no-preference){.leaving{animation:leaveDesk 1.4s ease-in forwards}}
+.office-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr));gap:.5rem}
+.office-summary article{margin:0;padding:.75rem}
+.office-summary strong{color:var(--accent)}
+.office .desk.freeze *{animation-play-state:paused!important}
+.office .plan{max-height:min(60dvh,42rem)}
+.office .sheet{width:min(360px,92vw)}
+@media(orientation:landscape) and (min-width:720px){
+ .office:has(.sheet) .plan{margin-right:min(360px,40vw)}
+ .office .sheet{width:min(360px,40vw)}
+}
+.office nav label select{max-width:100%;width:100%}
