@@ -313,3 +313,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-18T23:19:19-03:00 · [36](ciclo-3/etapa-36.md) · Dois ZIPs verificados com OpenSSL e prévia de dependências.
 
 2026-12-18T23:24:28-03:00 · [37](ciclo-3/etapa-37.md) · Ida e volta de 58 objetos e transferência desconectada verificadas.
+
+2026-12-18T23:27:37-03:00 · [38](ciclo-3/etapa-38.md) · Backup criptografado, 24 comparações e restauração isolada sem reenvio.

@@ -1,0 +1,202 @@
+"""Offline PostgreSQL recovery console. Only the dedicated local lab is accepted."""
+from pathlib import Path
+import base64, hashlib, json, os, re, secrets, subprocess, sys, time
+from datetime import datetime, timezone
+from apps.api.environment32 import PORTS
+
+os.umask(0o077)
+env=os.getenv('FORGEIA_ENV')
+if env not in PORTS or os.getenv('DOCKER_CONTEXT')!='colima-forgeia-lab':
+    sys.exit('Ambiente inválido')
+root=Path.cwd()
+if root!=Path('/Volumes/MyDisc/Projetos/forgeia-lab'):
+    sys.exit('Fora do laboratório')
+project='forgeia33-'+env
+db=project+'-db-1'
+vault=root/'.local/recovery-keys'/env
+store=root/'.local/recovery'/env
+public=root/'.local/share/33'/env/'recovery'
+for path in (vault,store,public):
+    if path.is_symlink():sys.exit('Diretório inválido')
+    path.mkdir(parents=True,exist_ok=True)
+key=vault/'private.pem'
+cert=vault/'public.pem'
+pg='postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
+tables='admin_log affiliations alembic_version assignments defects demand_events effects event_outbox grants_lab heartbeat jobs lab_orgs ledger live_clock live_events members modules nodes org_events principals projects queue_members selection_flags'.split()
+def run(*args,data=None):
+    return subprocess.run(args,input=data,capture_output=True,check=True,timeout=180).stdout
+
+def docker(*args,data=None):return run('docker',*args,data=data)
+def stamp():return datetime.now(timezone.utc).isoformat()
+def sha(data):return hashlib.sha256(data).hexdigest()
+def sql(container,statement):
+    return docker('exec',container,'psql','-XAtq','-v','ON_ERROR_STOP=1','-U','postgres','-d','lab','-c',statement).decode().strip()
+def validate_source():
+    label=docker('inspect',db,'--format','{{index .Config.Labels "com.docker.compose.project"}}').decode().strip()
+    if label!=project or sql(db,'select target from forgeia_guard.destination')!=(public.parent/'target').read_text():
+        raise ValueError('Destino divergente')
+    if sql(db,"select tablename from pg_tables where schemaname='public' order by 1").splitlines()!=tables:
+        raise ValueError('Revisar inventário antes do backup')
+
+
+def report(state,**details):
+    value=dict(state=state,time=stamp(),environment=env,**details)
+    path=public/('status-'+secrets.token_hex(6)+'.tmp')
+    path.write_text(json.dumps(value))
+    path.chmod(0o444)
+    os.replace(path,public/'status.json')
+    print(json.dumps(value,ensure_ascii=False))
+
+
+def inventory(container,snap=None):
+    # Hash rows on the DB side. Only aggregate counts and digests leave the server.
+    prefix="BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; "
+    if snap:prefix+="SET TRANSACTION SNAPSHOT '"+snap+"';"
+    parts=[]
+    for name in tables:
+        parts.append(f"""select '{name}',count(*),encode(sha256(convert_to(coalesce(string_agg(h,'' order by h),''),'UTF8')),'hex')
+            from (select encode(sha256(convert_to(to_jsonb(t)::text,'UTF8')),'hex') h from public.{name} t) as rows""")
+    parts.append("""select 'policies',count(*),encode(sha256(convert_to(string_agg(to_jsonb(p)::text,'' order by tablename,policyname),'UTF8')),'hex')
+        from pg_policies p where schemaname='public'""")
+    rows=sql(container,prefix+' UNION ALL '.join(parts)+'; COMMIT;')
+    return {k:[int(n),h] for k,n,h in (row.split('|') for row in rows.splitlines())}
+
+
+def init():
+    if key.exists() or cert.exists():sys.exit('Material já provisionado')
+    run('openssl','req','-x509','-newkey','rsa:3072','-noenc','-days','365','-subj','/CN=forgeia-lab-recovery',
+        '-keyout',key,'-out',cert)
+    print('Material local separado do backup')
+
+
+def decrypt(raw,private=key):
+    if not private.is_file():raise ValueError('Chave indisponível')
+    value=run('openssl','cms','-decrypt','-binary','-inform','DER','-recip',cert,'-inkey',private,data=raw)
+    obj=json.loads(value)
+    dump=base64.b64decode(obj.pop('dump'),validate=True)
+    if obj['env']!=env or obj['hash']!=sha(dump):raise ValueError('Conteúdo inválido')
+    return obj,dump
+
+
+def backup():
+    validate_source()
+    started=time.monotonic()
+    at=time.time()
+    ref=str(time.time_ns())
+    command=['docker','exec','-i',db,'psql','-XAtq','-v','ON_ERROR_STOP=1','-U','postgres','-d','lab']
+    with subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as process:
+        try:
+            process.stdin.write("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; SELECT pg_export_snapshot();\n")
+            process.stdin.flush()
+            snapshot=process.stdout.readline().strip()
+            if not re.fullmatch('[0-9A-F-]+',snapshot):raise ValueError('Snapshot indisponível')
+            before=inventory(db,snapshot)
+            dump=docker('exec',db,'pg_dump','-U','postgres','-Fc','--snapshot='+snapshot,'-n','public','lab')
+        finally:
+            process.stdin.write('ROLLBACK;\n\\q\n')
+            process.stdin.flush()
+    payload=json.dumps(dict(env=env,at=at,inventory=before,hash=sha(dump),dump=base64.b64encode(dump).decode())).encode()
+    encrypted=run('openssl','cms','-encrypt','-binary','-outform','DER','-aes-256-gcm',cert,data=payload)
+    if decrypt(encrypted)[1]!=dump:raise ValueError('Verificação divergente')
+    path=store/(ref+'.cms')
+    with path.open('xb') as f:
+        f.write(encrypted);f.flush();os.fsync(f.fileno())
+    # External signature authenticates the encrypted file before processing any SQL.
+    with (store/(ref+'.sig')).open('xb') as signature:
+        signature.write(run('openssl','dgst','-sha256','-sign',key,data=encrypted))
+    verified(ref)
+    report('Backup verificado',ref=ref,seconds=round(time.monotonic()-started,3),tables=len(tables))
+    return ref
+
+
+def verified(ref):
+    if not re.fullmatch('[0-9]{19}',ref):raise ValueError('Referência inválida')
+    data=(store/(ref+'.cms')).read_bytes()
+    pub=run('openssl','x509','-in',cert,'-pubkey','-noout')
+    import tempfile
+    with tempfile.NamedTemporaryFile() as f:
+        f.write(pub);f.flush()
+        run('openssl','dgst','-sha256','-verify',f.name,'-signature',store/(ref+'.sig'),data=data)
+    return decrypt(data)
+
+
+def restore(ref,sanitize=False):
+    start=time.monotonic()
+    meta,dump=verified(ref)
+    age=round(time.time()-meta['at'],3)
+    name='forgeia38-'+secrets.token_hex(6)
+    pw=root/'.local/share'/name
+    with pw.open('xb') as f:f.write(secrets.token_hex(32).encode())
+    pw.chmod(0o444)
+    if docker('volume','ls','-q','--filter','name=^'+name+'$').strip():raise ValueError('Destino ocupado')
+    docker('run','-d','--pull','never','--name',name,'--network','none','--user','postgres','--cap-drop','ALL',
+           '--security-opt','no-new-privileges','--memory','384m','--cpus','0.75','--pids-limit','96',
+           '-v',name+':/var/lib/postgresql/data','-v',str(pw)+':/run/secrets/new:ro',
+           '-e','POSTGRES_PASSWORD_FILE=/run/secrets/new','-e','POSTGRES_DB=lab',pg)
+    try:
+        for _ in range(60):
+            try:
+                docker('exec',name,'pg_isready','-h','127.0.0.1','-U','postgres','-d','lab')
+                break
+            except subprocess.CalledProcessError:time.sleep(.5)
+        if sql(name,"select count(*) from pg_tables where schemaname='public'")!='0':
+            raise ValueError('Banco não vazio')
+        sql(name,'CREATE ROLE app NOLOGIN; ALTER SCHEMA public OWNER TO app;')
+        opts=['--single-transaction','--exit-on-error']
+        if sanitize and env!='simulation':raise ValueError('Sanitização limitada ao conjunto fictício')
+        listing=docker('exec','-i',name,'pg_restore','-l',data=dump)
+        clean=b'\n'.join(x for x in listing.splitlines() if b' SCHEMA - public ' not in x and
+                         not (sanitize and b'TABLE DATA public principals ' in x))+b'\n'
+        docker('exec','-i',name,'sh','-ec','cat >/tmp/restore.list',data=clean)
+        opts+=['-L','/tmp/restore.list']
+        docker('exec','-i',name,'pg_restore','-U','postgres','-d','lab',*opts,data=dump)
+        actual=inventory(name)
+        expected=meta['inventory']
+        if sanitize:
+            if actual['principals'][0]:raise ValueError('Contas importadas')
+            expected.pop('principals');actual.pop('principals')
+        if expected!=actual:
+            print('Divergência em',sorted(k for k in expected if expected[k]!=actual.get(k)))
+            raise ValueError('Restauração divergente')
+        if sql(name,"select count(*) from pg_roles where rolname='app' and not rolcanlogin and not rolbypassrls")!='1':
+            raise ValueError('Identidade insegura')
+        report('Cópia sanitizada' if sanitize else 'Restauração verificada',ref=ref,volume=name,
+               comparisons=len(actual),seconds=round(time.monotonic()-start,3),snapshotAge=age,
+               effects=actual['effects'][0],outbox=actual['event_outbox'][0],dispatch=False)
+    finally:
+        docker('stop',name)
+
+
+def tests(ref):
+    verified(ref)
+    data=(store/(ref+'.cms')).read_bytes()
+    for sample,k in [(data[:len(data)//2],key),(data,vault/'unavailable')]:
+        try:decrypt(sample,k)
+        except (ValueError,subprocess.CalledProcessError):continue
+        raise AssertionError('Controle negativo falhou')
+    print('Arquivo truncado e chave indisponível recusados')
+
+
+def main():
+    action=sys.argv[1]
+    if action=='init':init()
+    elif action=='backup':backup()
+    elif action in ('restore','sanitize'):restore(sys.argv[2],action=='sanitize')
+    elif action=='test':tests(sys.argv[2])
+    elif action=='list':
+        for p in sorted(store.glob('*.cms')):
+            print(p.stem,'revisar retenção' if time.time()-p.stat().st_mtime>30*86400 else 'reter')
+    elif action=='schedule':
+        while True:
+            backup()
+            time.sleep(3600)
+    else:sys.exit('Use init, backup, restore, sanitize, test, list ou schedule')
+
+
+if __name__=='__main__':
+    try:main()
+    except Exception as exc:
+        report('Falha de recuperação',category=type(exc).__name__)
+        if isinstance(exc,subprocess.CalledProcessError):
+            print('Comando',exc.cmd[0], 'saída',exc.returncode)
+        sys.exit(1)

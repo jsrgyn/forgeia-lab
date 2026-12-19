@@ -100,6 +100,10 @@ for key in ('admin','app','library_Aurora','library_Boreal'):
     config['secrets'][key] = {'file':str(path)}
 services['api']['secrets'] = ['app','library_Aurora','library_Boreal']
 services['migrate']['command'] = ['sh','-ec','alembic upgrade head && python fixtures.py && python backfill.py']
+if action=='up':
+    (folder/'recovery').mkdir(exist_ok=True)
+    (folder/'recovery').chmod(0o755)
+services['api']['volumes']=[str(folder/'recovery')+':/srv/recovery:ro']
 if name in PORTS:
     if action=='up' and not (folder/'export_key').exists():
         subprocess.run(['openssl','genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:P-256',

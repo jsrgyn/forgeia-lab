@@ -94,7 +94,20 @@ function Access({data,send}){
     {rules.length?rules.map((r,i)=><p key={i}>{[r.subject,r.action,r.unit,r.sector,r.classification,r.allowed?'Permitir':'Negar'].join(' · ')}</p>):'Sem regras adicionais.'}
   </>
 }
-const modules={'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
+function Recovery({data}){
+ const r=data.status
+ const stale=!r.time||Date.now()-Date.parse(r.time)>70*60000
+ return <section><h2>Central de recuperação</h2>
+   <p>Operação restrita · PostgreSQL, documentos, versões, vínculos e execuções. Nenhuma chave disponível no portal.</p>
+   <p role={stale||r.category?'alert':'status'}>{r.state||'Sem comprovante'} {r.category} {stale&&' · Verifique o agendamento e a última cópia.'}</p>
+   {r.time&&<article>{r.environment} · {new Date(r.time).toLocaleString('pt-BR')} · {r.seconds??'—'} s</article>}
+   {r.snapshotAge!==undefined&&<p>Idade da cópia no ensaio {r.snapshotAge} s · filas suspensas</p>}
+   <h3>Console local do operador</h3>
+   <pre>sh recovery38 list{'\n'}sh recovery38 backup{'\n'}sh recovery38 test ID{'\n'}sh recovery38 restore ID</pre>
+   <p>Confira FORGEIA_ENV no terminal. Restaure em destino vazio e reconcilie os efeitos antes de liberar filas. Consulte docs/ciclo-3/etapa-38.md.</p>
+ </section>
+}
+const modules={'Recuperação':Recovery,'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
 export default function Admin({post,session,initial}){
   const [area,setArea]=useState(initial||'Estrutura')
   const [data,setData]=useState()

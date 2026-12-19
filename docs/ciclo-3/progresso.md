@@ -10,8 +10,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |34|Interface responsiva e acessível|VALIDADA|2026-12-18T23:11:30-03:00|etapa-34.md|Concluída|278349c8cf0c9a446a3b8f722a7900c908815672675b9a678490bb5e7c338ffd|
 |35|Dashboard e escritório virtual em qualquer tela|VALIDADA|2026-12-18T23:14:40-03:00|etapa-35.md|Concluída|d490ed83bbcb65e7efa07bdbb48586228a2599039b4fd75f6edf98651fb56bd0|
 |36|Assistente de exportação seletiva em ZIP|VALIDADA|2026-12-18T23:19:19-03:00|etapa-36.md|Concluída|2c4eb51139e66c062f1e2b3c5f3ea6a65b540390a3265f835ed89cd913831c38|
-|37|Importação, comparação e promoção bidirecional|VALIDADA|2026-12-18T23:24:28-03:00|etapa-37.md|Confirmar envio e CI|6302af9f624d79af524da1842e84614dae66288b4b23bdce2e79d189b83c75d8|
-|38|Backup, restauração e recuperação|PENDENTE|2026-12-18T22:55:15-03:00|etapa-38.md|Confirmar publicação e CI da 37|a8eb065cd50774f3e130ea9c457cd5589754d4d74ee78d961e17bf77214a04c1|
+|37|Importação, comparação e promoção bidirecional|VALIDADA|2026-12-18T23:24:28-03:00|etapa-37.md|Concluída|6302af9f624d79af524da1842e84614dae66288b4b23bdce2e79d189b83c75d8|
+|38|Backup, restauração e recuperação|VALIDADA|2026-12-18T23:27:37-03:00|etapa-38.md|Confirmar envio e CI|a8eb065cd50774f3e130ea9c457cd5589754d4d74ee78d961e17bf77214a04c1|
 |39|Catálogo extensível de conectores|PENDENTE|2026-12-18T22:55:15-03:00|etapa-39.md|Confirmar publicação e CI da 38|d089f5ab85bf07ddded60b67c54506a04ae2a2fc524bb58c29726fc21d5974a5|
 |40|API autenticada REST e GraphQL|PENDENTE|2026-12-18T22:55:15-03:00|etapa-40.md|Confirmar publicação e CI da 39|4d7c2bc3c2b6dee0dbff93e5c7b1c5b5a34d7a1b99890d626a8f5502ee6cea3f|
 |41|Webhooks de saída e n8n|PENDENTE|2026-12-18T22:55:15-03:00|etapa-41.md|Confirmar publicação e CI da 40|b44294b6bb839f2ec4502b55b7359a35777ec6d6cc302c550562d029843f2ee2|
@@ -59,3 +59,7 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-18T23:19:30.384542-03:00 · 36 publicada 6a8fb67f29e96d06e2b88d27aa5012235bf2813a sem CI obrigatória. 37 EM EXECUÇÃO sobre essa base limpa.
 2026-12-18T23:21:48-03:00 · 37 EM CORREÇÃO. Prévia 422 reproduzida. O validador exigia type mesmo em regra enum isolada.
 2026-12-18T23:24:28-03:00 · [37](etapa-37.md) VALIDADA. Ida e volta de 58 objetos e transferência desconectada verificadas.
+
+2026-12-18T23:24:41.311754-03:00 · 37 publicada 17e34675547b7bf29ca306f5088f49226f570b01 sem CI obrigatória. 38 EM EXECUÇÃO sobre essa base limpa.
+2026-12-18T23:26:09-03:00 · 38 EM CORREÇÃO. Cópia 1797647150213199000 verificada. Conflito de criação do schema public reproduzido. Ajustada lista do pg_restore para banco novo.
+2026-12-18T23:27:37-03:00 · [38](etapa-38.md) VALIDADA. Backup criptografado, 24 comparações e restauração isolada sem reenvio.

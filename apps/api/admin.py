@@ -45,6 +45,15 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    if area=='Recuperação':
+        from pathlib import Path
+        import json
+        require(role=='Operações' and op=='list')
+        access.check(c,project,person,'Aprovar entrega')
+        path=Path('/srv/recovery/status.json')
+        report=json.loads(path.read_text()) if path.is_file() else {}
+        return dict(version=version,audit=[],status={k:report[k] for k in
+            ('state','time','environment','seconds','snapshotAge','dispatch','category') if k in report})
     import portable
     if area==portable.AREA:
         return portable.manage(c,org,project,person,command,version,log,session_key)
