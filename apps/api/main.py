@@ -26,6 +26,7 @@ async def instrument(request,call_next):
     with telemetry.span("api"):
         return await call_next(request)
 
+import promotion
 app.include_router(router)
 
 from operations33 import control

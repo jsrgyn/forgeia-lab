@@ -9,8 +9,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |33|Segurança, operação e implantação reproduzível|VALIDADA|2026-12-18T23:07:27-03:00|etapa-33.md|Concluída|4eb6b61ecdae8c8db184097bd3a000689e2e0f054c9ffdd3e43350fdcd761af9|
 |34|Interface responsiva e acessível|VALIDADA|2026-12-18T23:11:30-03:00|etapa-34.md|Concluída|278349c8cf0c9a446a3b8f722a7900c908815672675b9a678490bb5e7c338ffd|
 |35|Dashboard e escritório virtual em qualquer tela|VALIDADA|2026-12-18T23:14:40-03:00|etapa-35.md|Concluída|d490ed83bbcb65e7efa07bdbb48586228a2599039b4fd75f6edf98651fb56bd0|
-|36|Assistente de exportação seletiva em ZIP|VALIDADA|2026-12-18T23:19:19-03:00|etapa-36.md|Confirmar envio e CI|2c4eb51139e66c062f1e2b3c5f3ea6a65b540390a3265f835ed89cd913831c38|
-|37|Importação, comparação e promoção bidirecional|PENDENTE|2026-12-18T22:55:15-03:00|etapa-37.md|Confirmar publicação e CI da 36|6302af9f624d79af524da1842e84614dae66288b4b23bdce2e79d189b83c75d8|
+|36|Assistente de exportação seletiva em ZIP|VALIDADA|2026-12-18T23:19:19-03:00|etapa-36.md|Concluída|2c4eb51139e66c062f1e2b3c5f3ea6a65b540390a3265f835ed89cd913831c38|
+|37|Importação, comparação e promoção bidirecional|VALIDADA|2026-12-18T23:24:28-03:00|etapa-37.md|Confirmar envio e CI|6302af9f624d79af524da1842e84614dae66288b4b23bdce2e79d189b83c75d8|
 |38|Backup, restauração e recuperação|PENDENTE|2026-12-18T22:55:15-03:00|etapa-38.md|Confirmar publicação e CI da 37|a8eb065cd50774f3e130ea9c457cd5589754d4d74ee78d961e17bf77214a04c1|
 |39|Catálogo extensível de conectores|PENDENTE|2026-12-18T22:55:15-03:00|etapa-39.md|Confirmar publicação e CI da 38|d089f5ab85bf07ddded60b67c54506a04ae2a2fc524bb58c29726fc21d5974a5|
 |40|API autenticada REST e GraphQL|PENDENTE|2026-12-18T22:55:15-03:00|etapa-40.md|Confirmar publicação e CI da 39|4d7c2bc3c2b6dee0dbff93e5c7b1c5b5a34d7a1b99890d626a8f5502ee6cea3f|
@@ -55,3 +55,7 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-18T23:17:27-03:00 · 36 EM CORREÇÃO. Primeiro ZIP bloqueado por sequência de 11 dígitos em referência de fluxo. Verificar campos individuais exceto referências resolvidas.
 2026-12-18T23:18:03-03:00 · 36 ZIPs emitidos. Verificação encontrou C001 na orientação de uso do metamodelo. Restrita projeção aos campos de configuração. Arquivos desta tentativa sem autorização para promoção.
 2026-12-18T23:19:19-03:00 · [36](etapa-36.md) VALIDADA. Dois ZIPs verificados com OpenSSL e prévia de dependências.
+
+2026-12-18T23:19:30.384542-03:00 · 36 publicada 6a8fb67f29e96d06e2b88d27aa5012235bf2813a sem CI obrigatória. 37 EM EXECUÇÃO sobre essa base limpa.
+2026-12-18T23:21:48-03:00 · 37 EM CORREÇÃO. Prévia 422 reproduzida. O validador exigia type mesmo em regra enum isolada.
+2026-12-18T23:24:28-03:00 · [37](etapa-37.md) VALIDADA. Ida e volta de 58 objetos e transferência desconectada verificadas.

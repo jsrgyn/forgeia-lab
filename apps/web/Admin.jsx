@@ -106,6 +106,7 @@ export default function Admin({post,session,initial}){
     wait(true);fail('');notify('')
     try{
       let result
+      if(area==='Portabilidade'&&op==='promote')return await post('promotion/'+session.project,args,session.csrf)
       if(area==='Portabilidade'&&op!=='list')return await request(op,args)
       if(op!=='list'){
         result=await request(op,args)

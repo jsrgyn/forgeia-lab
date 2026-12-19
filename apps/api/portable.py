@@ -20,6 +20,9 @@ AREA='Portabilidade'
 TYPES='Escritórios Layouts Estrutura Vínculos Agentes Perfis Skills Ferramentas Regras Fluxos Eventos Filas Documentos DNA Contratos Modelos Memória Templates Aliases Plugins Conexões Políticas'.split()
 SUSPECT=re.compile(r'(?i)senha|passw(?:or)?d|segredo|secret|token|api[ _-]?key|private[ _-]?key|bearer|credential|credencial|authorization|cookie|sessionid|sk-[a-z0-9]|://[^\s/]*@|[\w.+-]+@[\w.-]+\.|(?:\d[ .-]?){11}|[A-Za-z0-9+/=_-]{48}')
 pending={}
+SCHEMA={'type':'object','required':['id','type','version','label','data','requires','sensitivity'],
+        'properties':{'id':{'type':'string','pattern':'^obj-[0-9a-f]{24}$'},'data':{'type':'object'},'version':{'type':'integer'},
+                      'type':{'enum':TYPES},'requires':{'type':'array','items':{'type':'string'}}}}
 
 
 def safe(text):
@@ -178,9 +181,7 @@ def package(items,project,roots):
             files['docs/'+k+'.md']=text.encode()
     files['assets/indice.txt']=('\n'.join(x['label'] for x in selected.values())).encode()
     safe(files['assets/indice.txt'].decode())
-    files['schemas/object.json']=encode({'type':'object','required':['id','type','version','label','data','requires','sensitivity'],
-        'properties':{'id':{'type':'string','pattern':'^obj-[0-9a-f]{24}$'},'data':{'type':'object'},'version':{'type':'integer'},
-                      'type':{'enum':TYPES},'requires':{'type':'array','items':{'type':'string'}}}})
+    files['schemas/object.json']=encode(SCHEMA)
     manifest=dict(format=1,minimum='36',origin=dict(project=project,environment=os.getenv('FORGEIA_ENV','legacy')),
         utc=datetime.now(timezone.utc).isoformat(),roots=roots,files=sorted(files),
         dependencies={k:x['requires'] for k,x in selected.items()},versions={k:x['version'] for k,x in selected.items()})

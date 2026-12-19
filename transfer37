@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+. ./engine.sh
+case "${FORGEIA_ENV:-}" in staging|production) ;; *) exit 1;; esac
+base="$root/.local/share/33"
+folder="$base/$FORGEIA_ENV"
+test -f "$folder/approver.pub" || { echo 'Falta chave pública do aprovador local' >&2; exit 1; }
+test ! -L "$folder/transfer"
+mkdir -p "$folder/transfer"
+case "$FORGEIA_ENV" in staging) port=4233;; production) port=4234;; esac
+docker run --rm -i --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=12m \
+ --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 --memory 192m --cpus 0.5 \
+ -e FORGEIA_ENV -e FORGEIA_TARGET="$(cat "$folder/target")" -e FORGEIA_PORT="$port" \
+ -e FORGEIA_NETWORK=internal -e FORGEIA_ENSAIO=ciclo -v "$folder/transfer:/transfer" \
+ -v "$folder/approver.pub:/run/secrets/approver:ro" -v "$folder/export_key:/run/secrets/export_key:ro" \
+ -v "$base/staging/export_pub:/run/secrets/trust_staging:ro" \
+ -v "$base/production/export_pub:/run/secrets/trust_production:ro" \
+ "$(cat "$base/python.id")" python offline37.py
