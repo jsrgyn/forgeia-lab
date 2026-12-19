@@ -2,6 +2,8 @@ import Catalog from './Catalog.jsx'
 import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
+import './adaptive.css'
+import Television from './Television.jsx'
 
 function Panel(){
   const [state,setState]=useState(null)
@@ -16,9 +18,11 @@ function Panel(){
   useEffect(()=>{check();const id=setInterval(check,15000);return ()=>clearInterval(id)},[])
   const rows=[['api','API','FastAPI'],['database','Banco de dados','PostgreSQL'],['worker','Worker','Python']]
   const ok=rows.every(([k])=>state?.[k]==='ok')
+  if(location.search==='?tv')return <Television rows={rows.map(([k,name])=>[k,name,state?.[k]==='ok'])}/>
   return <main>
-    <header><strong><b>◈</b> ForgeIA Lab</strong><small>LOCAL</small></header>
-    <Catalog/>
+    <a className="skip" href="#workspace">Ir para o painel</a>
+    <header><strong><b>◈</b> ForgeIA Lab</strong><a href="/?tv">Modo TV</a></header>
+    <div id="workspace" tabIndex={-1}><Catalog/></div>
     <section aria-live="polite">
       <label>AMBIENTE DE DESENVOLVIMENTO</label>
       <h1>{!state?'Verificando serviços…':ok?'Tudo operacional':'Verifique os serviços'}</h1>

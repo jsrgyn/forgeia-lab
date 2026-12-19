@@ -6,8 +6,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |---|---|---|---|---|---|---|
 |31|Auditoria do ForgeIA existente|VALIDADA|2026-12-18T22:55:15-03:00|etapa-31.md|Concluída|666f42e4f587d2ff329b3f4831a491bb41f2fbb88bd95f63584fd7ddd04baa10|
 |32|Simulação, homologação e produção|VALIDADA|2026-12-18T23:01:41-03:00|etapa-32.md|Concluída|a0daf712cc215cafd5c9126cd4b10390f9b1e0e4b3a1b963f253046015428f0b|
-|33|Segurança, operação e implantação reproduzível|VALIDADA|2026-12-18T23:07:27-03:00|etapa-33.md|Confirmar envio e CI|4eb6b61ecdae8c8db184097bd3a000689e2e0f054c9ffdd3e43350fdcd761af9|
-|34|Interface responsiva e acessível|PENDENTE|2026-12-18T22:55:15-03:00|etapa-34.md|Confirmar publicação e CI da 33|278349c8cf0c9a446a3b8f722a7900c908815672675b9a678490bb5e7c338ffd|
+|33|Segurança, operação e implantação reproduzível|VALIDADA|2026-12-18T23:07:27-03:00|etapa-33.md|Concluída|4eb6b61ecdae8c8db184097bd3a000689e2e0f054c9ffdd3e43350fdcd761af9|
+|34|Interface responsiva e acessível|VALIDADA|2026-12-18T23:11:30-03:00|etapa-34.md|Confirmar envio e CI|278349c8cf0c9a446a3b8f722a7900c908815672675b9a678490bb5e7c338ffd|
 |35|Dashboard e escritório virtual em qualquer tela|PENDENTE|2026-12-18T22:55:15-03:00|etapa-35.md|Confirmar publicação e CI da 34|d490ed83bbcb65e7efa07bdbb48586228a2599039b4fd75f6edf98651fb56bd0|
 |36|Assistente de exportação seletiva em ZIP|PENDENTE|2026-12-18T22:55:15-03:00|etapa-36.md|Confirmar publicação e CI da 35|2c4eb51139e66c062f1e2b3c5f3ea6a65b540390a3265f835ed89cd913831c38|
 |37|Importação, comparação e promoção bidirecional|PENDENTE|2026-12-18T22:55:15-03:00|etapa-37.md|Confirmar publicação e CI da 36|6302af9f624d79af524da1842e84614dae66288b4b23bdce2e79d189b83c75d8|
@@ -42,3 +42,7 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-18T23:03:11-03:00 · 33 EM CORREÇÃO. Build offline passou. Docker esgotou pools de rede automáticos antes de subir a primeira pilha.
 2026-12-18T23:06:03-03:00 · 33 Três redes internas criadas. Testes de recuperação e retorno passaram. Primeiro up após rotação manteve certificado antigo. Incluir versão na configuração do web.
 2026-12-18T23:07:27-03:00 · [33](etapa-33.md) VALIDADA para o ensaio isolado. Rotação TLS, recuperação e retorno à imagem 32 passaram. Sem provedor MFA externo, acesso oficial suspenso.
+
+2026-12-18T23:07:47.043375-03:00 · 33 publicada d68f3440252fee13e913a623e2fae14289c03e5e sem CI obrigatória. 34 EM EXECUÇÃO sobre essa base limpa.
+2026-12-18T23:09:34-03:00 · 34 EM CORREÇÃO. Seletor de projeto confundido com perfil no primeiro teste. Rótulo acessível resolveu. 14 capturas, nenhuma falha geométrica. Ajustar descrição de perfil em 320.
+2026-12-18T23:11:30-03:00 · [34](etapa-34.md) VALIDADA. Sete dimensões, teclado web e regressão de indicadores passaram.

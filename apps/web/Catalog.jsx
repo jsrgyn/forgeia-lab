@@ -17,6 +17,7 @@ function Source({doc}){
 }
 export default function Catalog(){
   const [official,setOfficial]=useState(false)
+  const [description,describe]=useState('')
   const [simulation,mode]=useState(false)
   React.useEffect(()=>{post('session/mode').then(r=>{mode(r.simulation);setOfficial(r.official)}).catch(()=>setMessage('Modo indisponível'))},[])
   const [project,setProject]=useState('')
@@ -68,10 +69,11 @@ export default function Catalog(){
   if(official)return <p>Acesso suspenso até configurar identidade oficial e segundo fator.</p>
   return <div className="catalog">
     <div className="profiles">{simulation&&<label>SIMULAÇÃO · PERFIL LOCAL
-      <select disabled={busy} value={session?.person||''} onChange={e=>act('login',e.target.value)}>
+      <select disabled={busy} value={session?.person||''} onChange={e=>{describe(e.target.selectedOptions[0].text);act('login',e.target.value)}}>
         <option disabled value="">Selecionar perfil</option>
         {['Ana · Aurora · Produto / Autora do catálogo','Lia · Aurora · Autoria','Rui · Aurora · Engenharia','Davi · Aurora · Operações','Bia · Boreal · Produto','Ivo · Boreal · QA','Teo · Boreal · Operações','Carla · Aurora · QA / Revisora','Eva · Boreal · Autora','Bruno · Boreal · Revisor'].filter(x=>!project||x.includes(project)).map(x=><option key={x} value={x.split(' ')[0]}>{x}</option>)}
       </select>
+    {session&&description.startsWith(session.person+" ·")&&<span className="chosen-profile">{description}</span>}
     </label>}
     <form onSubmit={submit('login')}><label>Convite local<input name="token" type="password" required autoComplete="off"/></label><button>Entrar</button></form>
     <label>Projeto<select disabled={busy} value={project||session?.project||''} onChange={e=>{

@@ -38,7 +38,7 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status).end(await r.text())
     } catch {return res.writeHead(502).end('{}')}
   }
-  const path=req.url==='/'?'/index.html':req.url
+  const path=['/','/?tv'].includes(req.url)?'/index.html':req.url
   if(!/^\/(index\.html|assets\/[\w.-]+\.(js|css))$/.test(path)) return res.writeHead(404).end()
   try {
     const file=await readFile('dist'+path)
