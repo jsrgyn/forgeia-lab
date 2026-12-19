@@ -1,10 +1,14 @@
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 
+const profile=process.env.FORGEIA_ENV
+const port=new Map([['simulation',4232],['staging',4233],['production',4234]]).get(profile)
+if ((profile!==undefined || process.env.FORGEIA_PORT!==undefined) &&
+    (!port || String(port)!==process.env.FORGEIA_PORT)) throw Error('Ambiente inválido')
 const server=http.createServer(async (req,res)=>{
   res.setHeader('Cache-Control','no-store')
   if(req.method==='POST' && /^\/api\/(session|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
-    if(req.headers.host!==(process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
+    if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
     for(const k of ['cookie','origin','x-csrf','x-lab']) if(req.headers[k]) headers[k]=req.headers[k]
     try {
@@ -34,6 +38,10 @@ const server=http.createServer(async (req,res)=>{
   try {
     const file=await readFile('dist'+path)
     res.setHeader('Content-Type',{'html':'text/html','js':'text/javascript','css':'text/css'}[path.split('.').pop()])
+    if(port && path==='/index.html'){
+      const label={simulation:'Simulação',staging:'Homologação',production:'Produção · ensaio isolado'}[profile]
+      return res.end(file.toString().replace('<div id="root">',`<aside style="position:sticky;top:0;z-index:9999;background:#102643;color:white;text-align:center;font:16px/1.6 sans-serif">${label} · http://127.0.0.1:${port}</aside><div id="root">`))
+    }
     res.end(file)
   } catch {res.writeHead(404).end()}
 }).listen(4173,'0.0.0.0')

@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+. ./engine.sh
+dir="$root/.local/share/32"
+mkdir -p "$dir"
+case "${1:-}" in
+ build)
+  docker build --network none -f apps/api/Dockerfile --iidfile "$dir/python.id" . &&
+  docker build --network none --iidfile "$dir/web.id" apps/web ;;
+ *) exec python3 -B profiles32.py "$@";;
+esac

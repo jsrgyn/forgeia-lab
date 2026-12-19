@@ -14,6 +14,9 @@ router = APIRouter(prefix="/api")
 profiles = {"Ana":"Aurora","Carla":"Aurora","Eva":"Boreal","Bruno":"Boreal"}
 sessions = {}
 port,cookie_name={"12":(4174,"lab12"),"ciclo":(4175,"labciclo")}.get(os.getenv("FORGEIA_ENSAIO"),(4173,"lab"))
+if "FORGEIA_ENV" in os.environ:
+    port = int(os.environ["FORGEIA_PORT"])
+    cookie_name = "forgeia_" + os.environ["FORGEIA_ENV"]
 origin=f"http://127.0.0.1:{port}"
 
 

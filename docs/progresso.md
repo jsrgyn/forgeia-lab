@@ -301,3 +301,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-17T22:07:08-03:00 · Documentação · [README](../README.md) e [manual de uso e configuração](MANUAL.md) criados a partir do código e dos registros 11–30. Links relativos conferidos. Sem alteração de código ou banco. Abertura em outro host (Linux e WSL2) descrita e não executada.
 
 2026-12-18T22:56:49-03:00 · [Ciclo 3, etapa 31](ciclo-3/etapa-31.md) · Diagnóstico validado. [Índice](ciclo-3/progresso.md).
+
+2026-12-18T23:01:41-03:00 · [32](ciclo-3/etapa-32.md) · Três pilhas locais, sem saída externa, isolamento verificado.

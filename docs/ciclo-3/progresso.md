@@ -1,11 +1,11 @@
 # Ciclo 3
 
-Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. Publicação ainda não confirmada.
+Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36892f3bc5420ebda66f496e7e50e0f673154a7a. Sem CI obrigatória detectada.
 
 |Etapa|Título|Estado|Data|Evidência|Próxima ação|SHA-256 do prompt|
 |---|---|---|---|---|---|---|
-|31|Auditoria do ForgeIA existente|VALIDADA|2026-12-18T22:55:15-03:00|etapa-31.md|Confirmar envio e CI|666f42e4f587d2ff329b3f4831a491bb41f2fbb88bd95f63584fd7ddd04baa10|
-|32|Simulação, homologação e produção|PENDENTE|2026-12-18T22:55:15-03:00|etapa-32.md|Confirmar publicação e CI da 31|a0daf712cc215cafd5c9126cd4b10390f9b1e0e4b3a1b963f253046015428f0b|
+|31|Auditoria do ForgeIA existente|VALIDADA|2026-12-18T22:55:15-03:00|etapa-31.md|Concluída|666f42e4f587d2ff329b3f4831a491bb41f2fbb88bd95f63584fd7ddd04baa10|
+|32|Simulação, homologação e produção|VALIDADA|2026-12-18T23:01:41-03:00|etapa-32.md|Confirmar envio e CI|a0daf712cc215cafd5c9126cd4b10390f9b1e0e4b3a1b963f253046015428f0b|
 |33|Segurança, operação e implantação reproduzível|PENDENTE|2026-12-18T22:55:15-03:00|etapa-33.md|Confirmar publicação e CI da 32|4eb6b61ecdae8c8db184097bd3a000689e2e0f054c9ffdd3e43350fdcd761af9|
 |34|Interface responsiva e acessível|PENDENTE|2026-12-18T22:55:15-03:00|etapa-34.md|Confirmar publicação e CI da 33|278349c8cf0c9a446a3b8f722a7900c908815672675b9a678490bb5e7c338ffd|
 |35|Dashboard e escritório virtual em qualquer tela|PENDENTE|2026-12-18T22:55:15-03:00|etapa-35.md|Confirmar publicação e CI da 34|d490ed83bbcb65e7efa07bdbb48586228a2599039b4fd75f6edf98651fb56bd0|
@@ -31,3 +31,9 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. Publicação ainda
 |55|README manuais e ultimo commit|PENDENTE|2026-12-18T22:55:15-03:00|etapa-55.md|Confirmar publicação e CI da 54|7d0257a2a6b6e61b637d606caf1364420b14371051151feb23a359f844f8482d|
 
 2026-12-18T22:56:49-03:00 · 31 VALIDADA tecnicamente. Compose válido, motor parado, 45 fontes Python e indicadores conferidos. [Auditoria](etapa-31.md).
+
+2026-12-18T22:57:14.512699-03:00 · 32 EM EXECUÇÃO. Base 36892f3, árvore inicial limpa. Verificar VM exclusiva.
+2026-12-18T22:57:36-03:00 · 32 EM CORREÇÃO. start-vm falhou em ha.sock. Colima stop informou VM parada. Hostagent exclusivo com descritores revogados recebeu INT.
+2026-12-18T22:59:15-03:00 · 32 VM recuperada após TERM e saída do hostagent. Build offline e validação Compose dos três perfis concluídos. Início do ensaio.
+2026-12-18T23:00:08-03:00 · 32 rede interna sem porta publicada no host. Ponte por docker exec em loopback recuperou três respostas. Consulta sem contexto RLS recusada, ajustado teste para Ana.
+2026-12-18T23:01:41-03:00 · [32](etapa-32.md) VALIDADA tecnicamente. Três perfis simultâneos, isolamento e regressão local confirmados.
