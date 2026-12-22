@@ -1,0 +1,4 @@
+base: &padrao
+  a: 1
+obj: !!python/object/apply:os.system ["id"]
+copia: *padrao

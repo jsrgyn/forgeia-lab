@@ -9,7 +9,7 @@ import access,backlog,roster
 AREA='QA e evidências'
 ENV=os.getenv('FORGEIA_ENV')
 STATUSES=('passou','falhou','instável','pulado','indisponível','sem teste')
-PIPELINES={'qa50-api':'Runner isolado · API','qa50-perf':'Runner isolado · desempenho','tela50':'Playwright local · funcional'}
+PIPELINES={'runtimes53':'Runtimes isolados · compilação e formatos','qa50-api':'Runner isolado · API','qa50-perf':'Runner isolado · desempenho','tela50':'Playwright local · funcional'}
 TOOLS=['Jira','Zephyr','Xray','TestRail','Qase','Cypress','Postman','Insomnia','JMeter','k6','Jenkins']
 # Editions are separated because their APIs differ. None was verified against a real account.
 MANAGEMENT={
@@ -42,7 +42,8 @@ RUNNERS={
     'Jenkins':dict(level='Contrato local',format='testReport JSON',installed=False,source='https://www.jenkins.io/doc/book/using/remote-access-api/',
         request='POST /job/{job}/buildWithParameters com crumb · GET /job/{job}/{build}/testReport/api/json'),
     'Playwright':dict(level='Execução real local',format='JUnit',installed=True,source='https://playwright.dev/docs/test-reporters'),
-    'Runner isolado':dict(level='Execução real local',format='JUnit e resumo de desempenho',installed=True,source='qa50runner.py')}
+    'Runner isolado':dict(level='Execução real local',format='JUnit e resumo de desempenho',installed=True,source='qa50runner.py'),
+    'Runtimes isolados':dict(level='Execução real local',format='JUnit de lab53',installed=True,source='runtimes53.py')}
 
 
 def now():

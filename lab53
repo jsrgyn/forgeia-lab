@@ -1,0 +1,5 @@
+#!/bin/sh
+# sh lab53 check · sh lab53 run [Runtime]
+set -eu
+. ./engine.sh
+exec python3 -B runtimes53.py "$@"

@@ -1,0 +1,8 @@
+projeto: Aurora
+runtime:
+  nome: Python
+  versao: "3.12"
+comandos:
+  - lint
+  - test
+limite: 8

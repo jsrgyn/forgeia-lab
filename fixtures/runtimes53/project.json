@@ -1,0 +1,46 @@
+{
+ "Aurora": {
+  "Python": {
+   "version": "3.12",
+   "commands": [
+    "lint",
+    "test",
+    "run"
+   ],
+   "lock": "requirements.lock",
+   "sha256": "05cf325527a88ac8b73b329af1dbdc5ba418a4c9a9b9a031070c0f7427558117"
+  },
+  "JavaScript": {
+   "version": "22",
+   "commands": [
+    "lint",
+    "test",
+    "run"
+   ],
+   "lock": "package-lock.json",
+   "sha256": "e5e4bcadf6d60d663f5125e99bb2741a69a00cb209ab545f55e43fb0439e0545"
+  },
+  "TypeScript": {
+   "version": "22",
+   "commands": [
+    "run"
+   ],
+   "lock": "package-lock.json",
+   "sha256": "e5e4bcadf6d60d663f5125e99bb2741a69a00cb209ab545f55e43fb0439e0545"
+  },
+  "SQL PostgreSQL": {
+   "version": "17",
+   "commands": [
+    "run"
+   ],
+   "lock": ""
+  },
+  "SQL SQLite": {
+   "version": "3",
+   "commands": [
+    "run"
+   ],
+   "lock": ""
+  }
+ }
+}

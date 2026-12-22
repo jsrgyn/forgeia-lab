@@ -45,6 +45,9 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    import runtimes53
+    if area==runtimes53.AREA:
+        return runtimes53.manage(c,org,project,person,command,version,log)
     import bi52
     if area==bi52.AREA:
         return bi52.manage(c,org,project,person,command,version,log)
@@ -144,11 +147,14 @@ def manage(c,project,person,command,session_key=None):
 
 
 @router.post('/editor/{project}')
+@router.post('/runtimes/{project}')
 @router.post('/admin/{project}')
 def admin(project:str,command:Operation,request:Request):
     person=identity(request,project)
     if request.url.path.startswith('/api/editor/'):
         require(command.area=='Biblioteca editorial')
+    if request.url.path.startswith('/api/runtimes/'):
+        require(command.area=='Runtimes e formatos')
     try:
         with connect() as db:
             c=db.cursor(row_factory=dict_row)

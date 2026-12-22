@@ -343,3 +343,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-21T23:15:31-03:00 · [51](ciclo-3/etapa-51.md) · Log, webhook, chamado e fila técnica correlacionados. Segredo oculto no console, MCP e notificações.
 
 2026-12-21T23:25:08-03:00 · [52](ciclo-3/etapa-52.md) · Métricas sintéticas conferidas por SQL e Python isolado, restrições de linha e coluna e matriz de BI.
+
+2026-12-21T23:34:22-03:00 · [53](ciclo-3/etapa-53.md) · Runtimes fixados por digest em contêiner isolado, formatos seguros e relatório no QA.
