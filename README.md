@@ -3,11 +3,11 @@
 > Laboratório local de uma **fábrica de trabalho orquestrada por IA com aprovação humana obrigatória**. Duas organizações fictícias — uma fábrica de software e uma agência de marketing — rodam no mesmo núcleo, isoladas por políticas de linha no banco, com processos versionados, agentes, skills, roteamento de modelos, memória aprovada, execução durável e um escritório virtual ao vivo.
 
 ![Estado](https://img.shields.io/badge/estado-laborat%C3%B3rio%20validado-blue)
-![Etapas](https://img.shields.io/badge/etapas-11%E2%80%9330%20validadas-success)
-![Regressão](https://img.shields.io/badge/regress%C3%A3o-46%20su%C3%ADtes%20OK-success)
-![Produção](https://img.shields.io/badge/produ%C3%A7%C3%A3o-n%C3%A3o%20promovido-lightgrey)
+![Etapas](https://img.shields.io/badge/etapas-11%E2%80%9355%20validadas-success)
+![Regressão final](https://img.shields.io/badge/regress%C3%A3o%20final-57%2F57%20OK-success)
+![Produção](https://img.shields.io/badge/produ%C3%A7%C3%A3o-BLOQUEADO-lightgrey)
 
-**Manual de uso e configuração:** [docs/MANUAL.md](docs/MANUAL.md)
+**Manuais por função (ciclo 3):** [docs/manuais/README.md](docs/manuais/README.md) · **Manual de uso das etapas 11–30:** [docs/MANUAL.md](docs/MANUAL.md) · **Relatório final do ciclo 3:** [docs/ciclo-3/relatorio-final.md](docs/ciclo-3/relatorio-final.md)
 
 ---
 
@@ -15,6 +15,8 @@
 
 1. [Finalidade](#finalidade)
 2. [O que o projeto entrega](#o-que-o-projeto-entrega)
+   - [Ciclo 3: três perfis e integrações (31–55)](#ciclo-3-três-perfis-e-integrações-3155)
+   - [Início rápido em simulação (ciclo 3)](#início-rápido-em-simulação-ciclo-3)
 3. [O que é real, simulado ou ausente](#o-que-é-real-simulado-ou-ausente)
 4. [Ficha técnica](#ficha-técnica)
 5. [Arquitetura](#arquitetura)
@@ -69,6 +71,61 @@ Todos os dados, pessoas e empresas são **fictícios**.
 | **Fábrica de Software** | Pacote de domínio com seleção de versão, QA, release por digest, retorno local e suporte sem correção automática. |
 | **Fábrica ao vivo** | Escritório virtual animado: mesas, agentes digitando apenas quando há job real, relógios por fuso, modo lista acessível, movimento reduzido, paginação. |
 | **Nova unidade** | Assistente com modelos **Fábrica de Software** (11 etapas) e **Agência de Marketing** (5 etapas); exportar/importar configuração versionada, prévia, validação, reversão. |
+
+## Ciclo 3: três perfis e integrações (31–55)
+
+O ciclo 3 executou as etapas 31 a 55 sobre a mesma base. Matriz, evidências e SHAs: [docs/ciclo-3/progresso.md](docs/ciclo-3/progresso.md) e [relatório final](docs/ciclo-3/relatorio-final.md).
+
+### Recursos por situação
+
+| Recurso | Etapa | Situação |
+|---|---|---|
+| Três perfis isolados (simulação, homologação, produção) com mesma imagem | 32–33 | Real no laboratório: projetos Compose `forgeia33-*`, redes internas sem saída, portas só em loopback |
+| Interface responsiva, modo TV, escritório em qualquer tela | 34–35 | Real no laboratório (Chromium 390 px) |
+| Exportação seletiva em ZIP assinado, importação, comparação e promoção | 36–37 | Real entre perfis locais; transfer37 exige chave de aprovador não cadastrada |
+| Backup cifrado, restauração e cópia higienizada | 38 | Real em volume novo local; não cobre perda do host |
+| Central de integrações, API REST e GraphQL, webhooks, entrada de incidentes, MCP | 39–43 | Real em loopback; n8n só por intercâmbio de arquivo |
+| E-mail, notificações, Trello/Ads/GLPI/Wiki/Git | 44–46 | Servidores temporários locais e contratos; serviços externos não verificados; Git local sem remoto |
+| Editor Markdown e DNA, bancos e aliases | 47–48 | Real no laboratório (PostgreSQL de dados fictícios) |
+| Design e UX, QA e evidências, suporte e logs, BI | 49–52 | Fluxos reais locais; Figma, Canva, Jira, Xray, TestRail, Qase, plataformas de BI só com contrato local |
+| Runtimes isolados e formatos | 53 | Python, Node.js, TypeScript e SQL executados sem rede; Java, C, C++, Pascal e R bloqueados sem imagem |
+| Ensaio geral e decisão de prontidão | 54 | Simulação **APTO PARA ENSAIO**, homologação **PENDENTE**, produção **BLOQUEADO** |
+
+### Início rápido em simulação (ciclo 3)
+
+Na raiz confirmada, com a VM exclusiva (`sh start-vm`) e as ferramentas da [instalação validada](#instalação-e-execução-macos-caminho-validado):
+
+```sh
+. ./engine.sh && docker context show        # deve mostrar colima-forgeia-lab
+sh prepare43                                # só em cópia limpa: baixa e confere por hash as wheels de GraphQL e MCP (rede)
+sh lab32 build                              # build offline das imagens api e web
+export FORGEIA_ENV=simulation
+sh lab32 prepare                            # só na primeira vez; recusa sobrescrever
+sh lab32 validate && sh lab32 up && sh lab32 health
+sh lab32 portal                             # em primeiro plano; Ctrl+C encerra a ponte
+```
+
+Abra http://127.0.0.1:4232. Guia completo: [01 · Instalação e simulação](docs/manuais/01-instalacao-simulacao.md).
+
+| Perfil | URL | Primeiro acesso |
+|---|---|---|
+| simulation | http://127.0.0.1:4232 | Seletor **SIMULAÇÃO · PERFIL LOCAL**, sem senha, pessoas fictícias |
+| staging | https://127.0.0.1:4233 | Convite temporário de uso único emitido dentro do contêiner da API; certificado local de 7 dias ([02 · Homologação](docs/manuais/02-homologacao.md)) |
+| production | https://127.0.0.1:4234 | Login recusado por desenho: não há provedor de identidade oficial ([03 · Produção](docs/manuais/03-producao.md)) |
+
+Primeiro login seguro: em homologação e produção não existem senhas padrão nem contas de demonstração; não copie chaves entre perfis e não preencha outras variáveis `FORGEIA_` além de `FORGEIA_ENV` (o script recusa configuração ambígua).
+
+| Tarefa | Comando (com `FORGEIA_ENV` exportado) |
+|---|---|
+| Saúde | `sh lab32 health` · `curl -fsS http://127.0.0.1:4232/api/readiness` |
+| Parar sem perder dados | Ctrl+C na ponte e `sh lab32 stop` |
+| Atualizar | `git checkout <SHA aprovado>`, `sh lab32 build`, `sh lab32 validate && sh lab32 up && sh lab32 health` |
+| Renovar TLS (staging/production) | `sh lab32 rotate-tls && sh lab32 up` |
+| Backup e recuperação | `sh recovery38 backup` · `sh recovery38 test REF` · `sh recovery38 restore REF` (volume novo) |
+| Ensaio geral | `sh tests/ensaio54.sh` (TSV em `.local/share/33/ensaio54/`) |
+| Isolamento de runtimes | `sh lab53 check` |
+
+Diferenças entre perfis: a simulação aceita perfis selecionáveis e dados de demonstração; homologação e produção usam HTTPS local, migrações sem carga fictícia em produção, chaves próprias por perfil e convites; produção recusa login e só foi ensaiada como instância descartável sem rede. Detalhes: [docs/ciclo-3/etapa-54.md](docs/ciclo-3/etapa-54.md).
 
 ## O que é real, simulado ou ausente
 
@@ -369,6 +426,9 @@ Requisitos mínimos **antes de um piloto** (do [relatório final](docs/refatorac
 
 | Documento | Conteúdo |
 |---|---|
+| [docs/manuais/README.md](docs/manuais/README.md) | **Manuais por função do ciclo 3** (01–16): instalação, homologação, produção, administração, equipe, IA, processos, conexões, comunicação, fábrica animada, API, MCP, webhooks, portabilidade, operação e inventário |
+| [docs/ciclo-3/relatorio-final.md](docs/ciclo-3/relatorio-final.md) | Relatório final do ciclo 3: matriz 31–55, SHAs, decisões e pendências |
+| [docs/ciclo-3/progresso.md](docs/ciclo-3/progresso.md) | Índice e log das etapas 31–55 |
 | [docs/MANUAL.md](docs/MANUAL.md) | **Manual de uso e configuração**: funcionalidades, boas práticas, IA, skills, fluxos, setores |
 | [docs/refatoracao/manual.md](docs/refatoracao/manual.md) | Procedimentos de administração e operação |
 | [docs/refatoracao/relatorio-final.md](docs/refatoracao/relatorio-final.md) | Arquitetura, matriz requisito → tela → teste, riscos, custos, pendências |
@@ -388,6 +448,7 @@ Requisitos mínimos **antes de um piloto** (do [relatório final](docs/refatorac
 - Avaliação da etapa 09 com rótulos ainda sem confirmação humana.
 - Restauração cobre PostgreSQL no mesmo motor; não cobre perda da VM ou do host.
 - O repositório ainda não define licença de distribuição.
+- Ciclo 3: produção BLOQUEADO e homologação PENDENTE (identidade oficial, chave de aprovador e integrações reais); a intermitência HTTP da etapa 54 foi corrigida na ponte do portal durante a 55; ver [etapa 54](docs/ciclo-3/etapa-54.md).
 
 ---
 

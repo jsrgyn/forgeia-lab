@@ -1,0 +1,177 @@
+# 02 · Subir homologação (perfil staging)
+
+## Para quem é
+
+Para quem opera o laboratório e precisa de uma instância de **homologação** isolada, em https://127.0.0.1:4233, para validar uma versão antes da janela semanal. Diferenças em relação à simulação: TLS local, login apenas por **convite de uso único**, sessão de 15 minutos e destino de dados próprio. Leia antes [Instalação e simulação](01-instalacao-simulacao.md).
+
+## Pré-requisitos
+
+1. Passos 1–7 de [Instalação e simulação](01-instalacao-simulacao.md) concluídos: VM `forgeia-lab` ativa, `sh lab32 build` com `.local/share/33/python.id` e `web.id`.
+2. Recomendado: simulação saudável e regressão passando antes ([etapa 33](../ciclo-3/etapa-33.md), passo 3).
+3. OpenSSL e curl no host (`profiles32.py` gera o par TLS com `openssl req`).
+4. Uma versão aprovada por QA para ensaiar ([decisões](../decisoes.md): só a versão aprovada por QA entra na janela semanal).
+
+## Perfil e permissão necessários
+
+| Papel | Quem (fictício) | Faz |
+|---|---|---|
+| Operações (host) | Davi | sobe a pilha, gera o primeiro convite no contêiner, para e recupera |
+| Administração (portal) | Ana em Aurora, Bia em Boreal | gera convites para as demais pessoas em **Administração → Pessoas e acesso** |
+| Autoria | Lia (Aurora) | cadastra a primeira demanda |
+| Qualidade | Carla (Aurora) | registra evidência de QA e aprova como QA humano |
+
+O responsável por subir não aprova a própria entrega: separação de funções de [decisões](../decisoes.md).
+
+## Caminho exato
+
+Raiz `/Volumes/MyDisc/Projetos/forgeia-lab`, comandos `sh lab32 …` com `FORGEIA_ENV=staging`. Portal: https://127.0.0.1:4233.
+
+## Nomes isolados
+
+| Recurso | Nome |
+|---|---|
+| Projeto Compose | `forgeia33-staging` |
+| Contêineres | `forgeia33-staging-db-1`, `-migrate-1`, `-api-1`, `-worker-1`, `-web-1`, `-data48-1` |
+| Rede interna | `forgeia33-staging_default`, `10.238.33.0/24`, sem saída externa |
+| Volume do banco | `forgeia33-staging_pgdata` |
+| Pasta do perfil | `.local/share/33/staging/` |
+| Marcador de destino | tabela `forgeia_guard.destination` com o mesmo valor do arquivo `target` (formato `staging-<32 hex>`) |
+
+API e worker recusam conexão se o marcador do banco divergir do `target` (`apps/api/environment32.py`, função `verify`).
+
+## Variáveis e segredos por referência
+
+| Variável | Quem define | Valor/forma |
+|---|---|---|
+| `FORGEIA_ENV` | você | `staging` |
+| `FORGEIA_PORT` | `profiles32.py` | `4233` |
+| `FORGEIA_TARGET` | `profiles32.py`, lido de `target` | `staging-` + 32 hex |
+| `FORGEIA_NETWORK`, `FORGEIA_ENSAIO` | `profiles32.py` | `internal`, `ciclo` |
+| `FORGEIA_SIMULATION` | `profiles32.py` | vazio (desliga o seletor de perfis) |
+| `FORGEIA_DEBUG`, `FORGEIA_CALLBACK`, `DEBUG` | ninguém | qualquer valor é recusado |
+
+Segredos entram como arquivos montados em `/run/secrets/` e nunca como variável: `app`, `admin`, `library_Aurora`, `library_Boreal`, `export_key`, `trust_simulation`/`trust_staging`/`trust_production` (chaves públicas `export_pub` existentes), `tls_key`, `tls_cert`, `reader`, `local_cert`. Origem: `.local/share/33/staging/` (e `…/staging/tls-<versão>/` após rotação, apontada pelo arquivo `certificate`). Não abra, não copie entre perfis, não versione.
+
+## Exemplo fictício preenchido
+
+- Organização: Aurora. Administradora: Ana. Autora: Lia. QA: Carla. Operações: Davi.
+- Primeira demanda: código `D05`, cadastrada por Lia.
+- Conector de teste: alias `projetos-local`, conta `equipe-local`, setor `Requisitos`, cota `30`.
+
+## Passo a passo
+
+1. Confirme a raiz e o motor:
+
+   ```sh
+   cd /Volumes/MyDisc/Projetos/forgeia-lab
+   (. ./engine.sh && docker context show)   # colima-forgeia-lab
+   ```
+
+2. Terminal 1, só na primeira vez do perfil (cria pasta, `target`, chaves e par TLS de 7 dias):
+
+   ```sh
+   export FORGEIA_ENV=staging
+   sh lab32 prepare
+   ```
+
+3. Validar, subir (migração + carga fictícia + `backfill.py`) e conferir:
+
+   ```sh
+   sh lab32 validate && sh lab32 up && sh lab32 health
+   ```
+
+4. Terminal 2, ponte em primeiro plano:
+
+   ```sh
+   export FORGEIA_ENV=staging
+   sh lab32 portal
+   ```
+
+5. Validação de saúde com o certificado local (terminal 3, na raiz):
+
+   ```sh
+   export FORGEIA_ENV=staging
+   d=.local/share/33/$FORGEIA_ENV
+   if test -f "$d/certificate"; then d="$d/$(cat "$d/certificate")"; fi
+   curl --noproxy '*' --cacert "$d/tls_cert" https://127.0.0.1:4233/api/readiness
+   ```
+
+   Esperado: `{"api":"ok","database":"ok","worker":"ok"}`. O certificado é de laboratório e não tem confiança pública; o navegador mostrará alerta.
+
+6. Criação do administrador por convite (uma única vez por banco). No terminal 3:
+
+   ```sh
+   (. ./engine.sh && docker exec -it forgeia33-staging-api-1 python access.py Aurora)
+   ```
+
+   O comando imprime um convite `Ana.<código>` válido por 10 minutos e de uso único. **Não registre nem cole a saída em lugar nenhum.** Exige terminal interativo (`-t`); é recusado em production e na simulação. Uma segunda execução retorna `409 Administrador já inicializado`. Para Boreal use `Boreal` (gera convite de Bia).
+7. Abra https://127.0.0.1:4233, confira a faixa **Homologação · https://127.0.0.1:4233**, cole o convite no campo **Convite local** e clique **Entrar**.
+8. Convites das demais pessoas: como Ana, **Administração → Pessoas e acesso**, na linha de Lia ou Carla use **Gerar convite de uso único (10 min)**. Entregue o convite pessoalmente, fora do sistema.
+9. Conector de teste: como Ana, **Administração → Central de integrações** → **Modelo OpenAPI**; preencha o exemplo acima e clique **Instalar desativada**. Em `listProjects`: **Testar conexão** → **Publicar leitura** → **Consultar por alias** (deve retornar Aurora). Só aceita o destino interno `local:staging`; não há URL externa ([etapa 39](../ciclo-3/etapa-39.md)).
+10. Primeira demanda: entre como Lia (convite), **Minha fila → Nova demanda**, código `D05` (padrão `D` + 2 a 6 dígitos), confirme com motivo e evidência.
+11. Evidência de QA por SHA (terminal 3):
+
+    ```sh
+    sh qa50 api v2     # imprime o caminho do JSON em .local/share/33/qa
+    ```
+
+    Como Carla, **Administração → QA e evidências**: salvar caso com requisito `D05` e Evidência obrigatória, **Importar resultado** (Runner isolado JSON), conferir **Liberação por SHA** e usar **Aprovar como QA humano** só com evidência completa ([etapa 50](../ciclo-3/etapa-50.md)).
+12. Promoção de configuração vinda da simulação: **Administração → Portabilidade → Importar e comparar ZIP**, prévia, revisão humana e aprovação ([etapa 37](../ciclo-3/etapa-37.md)). Sem login, só por `sh transfer37` com chave de aprovador (ver [Produção](03-producao.md)).
+
+## Salvar e ativar
+
+Configurações são eventos no diário (`admin_log`) e são gravadas ao confirmar cada formulário. Conectores nascem desativados; importações entram inativas até revisão. Nada é ativado automaticamente.
+
+## Como verificar o resultado
+
+```sh
+export FORGEIA_ENV=staging
+sh lab32 health
+(. ./engine.sh && docker inspect forgeia33-staging-api-1 --format '{{.Image}}'; cat .local/share/33/python.id)
+```
+
+Os dois IDs devem coincidir (mesma imagem da simulação). Com as três pontes abertas: `(. ./engine.sh && python3 -B tests/profiles32.py)` confere isolamento entre os três bancos.
+
+## Onde consultar logs
+
+```sh
+(. ./engine.sh
+ docker logs forgeia33-staging-migrate-1
+ docker logs forgeia33-staging-api-1 2>&1 | grep 'env=staging'
+ docker logs forgeia33-staging-web-1 2>&1 | grep 'proxy 502')
+```
+
+Histórico de ações: **Auditoria** em cada módulo de Administração.
+
+## Erros comuns e correção
+
+| Sintoma | Causa | Correção |
+|---|---|---|
+| `curl: (60)` | certificado antigo ou caminho errado | usar o bloco do passo 5, que segue o arquivo `certificate` |
+| Tela sem seletor de pessoas | esperado em staging | usar **Convite local** |
+| `403 Acesso negado` ao entrar | convite expirado (10 min), já usado ou pessoa bloqueada | gerar outro convite |
+| `409 Administrador já inicializado` | bootstrap já feito | pedir a Ana um convite pelo portal |
+| `access.py` termina com `Acesso negado` | sem terminal interativo (faltou `-it`) ou perfil não permitido | repetir com `docker exec -it` no perfil staging |
+| `Destino divergente` | banco não corresponde a `target` | parar; não reapontar volumes |
+| Promoção com `IncompleteRead` | intermitência observada no ensaio 54 | repetir a operação idempotente; registrar |
+| `429` | limite de login/POST | aguardar `Retry-After` (60 s) |
+
+## Rollback e desativação
+
+1. Parar a ponte (Ctrl+C) e `FORGEIA_ENV=staging sh lab32 stop`. Volume e chaves preservados.
+2. Configuração promovida errada: **Portabilidade → Histórico de importações** e restaurar a versão anterior (acrescenta novo registro).
+3. Conector: **Rotacionar e suspender** ou **Revogar**.
+4. Software: voltar às imagens anteriores conforme [Operação contínua](15-operacao-continua.md). Sem downgrade de dados.
+5. Renovar TLS antes de 7 dias: `sh lab32 rotate-tls && sh lab32 up`.
+
+## Situação
+
+| Item | Situação |
+|---|---|
+| Subida, saúde, TLS, mesma imagem, rede interna, runtimes e promoção em staging | **Real e testado** ([etapa 33](../ciclo-3/etapa-33.md), [37](../ciclo-3/etapa-37.md), [54](../ciclo-3/etapa-54.md)) |
+| Decisão de prontidão | **PENDENTE** ([etapa 54](../ciclo-3/etapa-54.md)) |
+| Bootstrap por `access.py` no staging | **Não testado** neste ciclo (exercitado só em transação revertida na etapa 14; testes emitem convite direto) |
+| Conector, primeira demanda e QA pela interface em staging | **Não testados** em staging (testados na simulação); `tests/qa50.sh` rodou com `FORGEIA_ENV=staging` |
+| Identidade oficial com MFA | **Ausente**; depende de fornecedor |
+| Integrações reais | **Simuladas** por contrato local |
+| Recuperação no próprio perfil staging | **Não testada** |

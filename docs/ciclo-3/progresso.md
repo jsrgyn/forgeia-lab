@@ -22,13 +22,13 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |46|Trello, Ads, GLPI, Wiki e Git|VALIDADA|2026-12-21T22:33:18-03:00|etapa-46.md|Concluída|8eeab111ea2815ecb2e8553e897c52844159bb01163d91203ef940ed6fe0964a|
 |47|Editor Markdown, DNA e documentação dos agentes|VALIDADA|2026-12-21T22:37:29-03:00|etapa-47.md|Concluída|6f9b324ee734245250c707284d7efdbdd8bb7cf11cf6227b09b11005f64bb46e|
 |48|Central de bancos de dados e aliases|VALIDADA|2026-12-21T22:41:54-03:00|etapa-48.md|Concluída|18724d704ab815e70f261c7df347533f7dac8baceaebcb709a310921ff53e7ef|
-|49|Agentes de design, UX, UI e usabilidade|VALIDADA|2026-12-21T23:00:27-03:00|etapa-49.md|Confirmar envio e CI|dd5fbf304bdbc882a40c9d00d9bea886ca1049b9e63f4c3dfcfdbfb07dfb8e64|
-|50|Ferramentas de QA e evidências|VALIDADA|2026-12-21T23:07:44-03:00|etapa-50.md|Confirmar envio e CI|84b1491023eea3c64d09eb883701864a398cc67d2fc176918d6fa458eede2115|
-|51|Suporte, logs e investigação de incidentes|VALIDADA|2026-12-21T23:15:31-03:00|etapa-51.md|Confirmar envio e CI|a50b1364eafa6ca8f5f856b474be6418e29d8bb8297ba70a1985e2d2921127df|
-|52|Analistas de dados e plataformas de BI|VALIDADA|2026-12-21T23:25:08-03:00|etapa-52.md|Confirmar envio e CI|4e12d64c5b3ad88b3d53b9af77d49a35b4eea44acdcdf9418ed569768d11cf30|
-|53|Ambientes de compilação, execução e formatos|VALIDADA|2026-12-21T23:34:22-03:00|etapa-53.md|Confirmar envio e CI|a15cfad9b10d1680ecf9afbcdf44a068058caeba8fcab4872e16ea72db0df17b|
-|54|Ensaio geral e decisão de prontidão|VALIDADA|2026-12-22T01:20:17-03:00|etapa-54.md|Confirmar envio e CI|fa3df942723fba872b876542970281dac3129364717d4c83b14afa6fe283f440|
-|55|README manuais e ultimo commit|EM EXECUÇÃO|2026-12-22T01:20:31-03:00|etapa-55.md|Redigir README, manuais e relatório|7d0257a2a6b6e61b637d606caf1364420b14371051151feb23a359f844f8482d|
+|49|Agentes de design, UX, UI e usabilidade|VALIDADA|2026-12-21T23:00:27-03:00|etapa-49.md|Concluída|dd5fbf304bdbc882a40c9d00d9bea886ca1049b9e63f4c3dfcfdbfb07dfb8e64|
+|50|Ferramentas de QA e evidências|VALIDADA|2026-12-21T23:07:44-03:00|etapa-50.md|Concluída|84b1491023eea3c64d09eb883701864a398cc67d2fc176918d6fa458eede2115|
+|51|Suporte, logs e investigação de incidentes|VALIDADA|2026-12-21T23:15:31-03:00|etapa-51.md|Concluída|a50b1364eafa6ca8f5f856b474be6418e29d8bb8297ba70a1985e2d2921127df|
+|52|Analistas de dados e plataformas de BI|VALIDADA|2026-12-21T23:25:08-03:00|etapa-52.md|Concluída|4e12d64c5b3ad88b3d53b9af77d49a35b4eea44acdcdf9418ed569768d11cf30|
+|53|Ambientes de compilação, execução e formatos|VALIDADA|2026-12-21T23:34:22-03:00|etapa-53.md|Concluída|a15cfad9b10d1680ecf9afbcdf44a068058caeba8fcab4872e16ea72db0df17b|
+|54|Ensaio geral e decisão de prontidão|VALIDADA|2026-12-22T01:20:17-03:00|etapa-54.md|Concluída|fa3df942723fba872b876542970281dac3129364717d4c83b14afa6fe283f440|
+|55|README manuais e ultimo commit|VALIDADA|2026-12-22T01:52:18-03:00|relatorio-final.md|Concluída; SHA final no recibo local|7d0257a2a6b6e61b637d606caf1364420b14371051151feb23a359f844f8482d|
 
 2026-12-18T22:56:49-03:00 · 31 VALIDADA tecnicamente. Compose válido, motor parado, 45 fontes Python e indicadores conferidos. [Auditoria](etapa-31.md).
 
@@ -129,3 +129,4 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-22T01:32:11-03:00 · 32 CORRIGIDA durante a 55: mensagem clara para perfil não preparado em profiles32.py. Revalidada em cópia limpa e nos três perfis.
 2026-12-22T01:51:54-03:00 · 32 CORRIGIDA durante a 55: ponte do portal só encerra após drenar a resposta. promotion37 3/3 e ensaio 57/57.
 2026-12-22T01:51:57-03:00 · 43 CORRIGIDA durante a 55: teste MCP percorre todas as páginas da ocupação.
+2026-12-22T01:52:18-03:00 · [55](relatorio-final.md) VALIDADA. README, índice e 16 manuais, relatório final. Regressão 57/57 após correções publicadas nas etapas 32 e 43. Último commit do ciclo.

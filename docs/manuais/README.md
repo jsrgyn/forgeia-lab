@@ -1,0 +1,61 @@
+# Manuais do ForgeIA Lab
+
+Guias para quem nunca usou a plataforma, escritos a partir do código da revisão do ciclo 3 (etapas 31–55). Todos os dados são fictícios: organizações Aurora (Fábrica de Software) e Boreal (Agência de Marketing), pessoas Ana, Lia, Rui, Carla, Davi, Bia, Eva, Bruno, Ivo e Teo. Nenhum guia contém token, senha ou dado de cliente.
+
+Antes de começar, leia a decisão de prontidão da [etapa 54](../ciclo-3/etapa-54.md): simulação **APTO PARA ENSAIO**, homologação **PENDENTE** e produção **BLOQUEADO**. Documentar um procedimento não autoriza executá-lo em produção.
+
+## Índice por função
+
+| Se você é… | Comece por | Depois |
+|---|---|---|
+| Operador do laboratório (instala e mantém) | [01 · Instalação e simulação](01-instalacao-simulacao.md) | [02 · Homologação](02-homologacao.md), [15 · Operação contínua](15-operacao-continua.md), [14 · Portabilidade e recuperação](14-portabilidade-recuperacao.md) |
+| Operador autorizado de produção | [03 · Produção](03-producao.md) | [15 · Operação contínua](15-operacao-continua.md) |
+| Administrador da organização (Ana, Bia) | [04 · Primeira administração](04-primeira-administracao.md) | [05 · Equipe virtual](05-equipe-virtual.md), [06 · IA e conhecimento](06-ia-conhecimento.md) |
+| Produto, Engenharia, QA e Operações | [07 · Processos e aprovações](07-processos-aprovacoes.md) | [10 · Fábrica animada](10-fabrica-animada.md) |
+| Responsável por integrações | [08 · Ferramentas e conexões](08-ferramentas-conexoes.md) | [09 · Comunicação](09-comunicacao.md), [13 · Webhooks e n8n](13-webhooks-n8n.md) |
+| Desenvolvedor de cliente externo | [11 · API REST e GraphQL](11-api-rest-graphql.md) | [12 · MCP](12-mcp.md), [13 · Webhooks e n8n](13-webhooks-n8n.md) |
+| Suporte | [13 · Webhooks e n8n](13-webhooks-n8n.md) (entrada de incidentes) | [08 · Suporte e logs](08-ferramentas-conexoes.md#6-suporte-e-logs-etapa-51) |
+| Quem procura um recurso específico | [16 · Inventário de recursos](16-inventario-recursos.md) | — |
+
+## Lista completa
+
+| Nº | Guia | Assunto |
+|---|---|---|
+| 01 | [Instalação e simulação](01-instalacao-simulacao.md) | Cópia limpa, ferramentas, build, migrações, dados de demonstração, login inicial, parada sem perda |
+| 02 | [Subir homologação](02-homologacao.md) | Perfil staging, segredos por referência, convite do administrador, saúde, primeira demanda, QA, rollback |
+| 03 | [Subir produção](03-producao.md) | Guia para operador autorizado; comandos de leitura separados dos que alteram estado; critérios de interrupção |
+| 04 | [Primeira administração](04-primeira-administracao.md) | Organização, estrutura, setores, perfis, regras, teste com operador e aprovador distintos |
+| 05 | [Equipe virtual](05-equipe-virtual.md) | Maria, João, líder, orquestrador, ferramentas, fila, pausa, transferência, inativação |
+| 06 | [IA e conhecimento](06-ia-conhecimento.md) | Conexões simuladas, modelo local, perfis, políticas, memória, DNA, skills, biblioteca editorial |
+| 07 | [Processos e aprovações](07-processos-aprovacoes.md) | Demanda de ponta a ponta, revisão, QA, pacote semanal, rollback simulado, Designer, Agência de Marketing |
+| 08 | [Ferramentas e conexões](08-ferramentas-conexoes.md) | Fichas de cada integração: bancos, Git, serviços, design, QA, suporte, BI, runtimes |
+| 09 | [Comunicação](09-comunicacao.md) | E-mail, notificações, Web Push (ausente), WhatsApp, SMS; push de notificação × git push |
+| 10 | [Fábrica animada](10-fabrica-animada.md) | Escritório virtual, setores, estados, modo TV, celular, reconexão, acessibilidade |
+| 11 | [API REST e GraphQL](11-api-rest-graphql.md) | Clientes com escopo, token, consultas, alterações, paginação, idempotência, erros |
+| 12 | [MCP](12-mcp.md) | Servidor MCP, cliente compatível, ferramentas, recursos, bloqueio sem escopo, revogação |
+| 13 | [Webhooks e n8n](13-webhooks-n8n.md) | Entrada e saída assinadas, repetição segura, exemplo de incidente até a versão |
+| 14 | [Portabilidade e recuperação](14-portabilidade-recuperacao.md) | Exportação, importação, promoção, transfer37, backup e restauração |
+| 15 | [Operação contínua](15-operacao-continua.md) | Logs, métricas, falhas, worker, atualização, retorno de versão, checklist diário |
+| 16 | [Inventário de recursos](16-inventario-recursos.md) | Rotas, menus, módulos, comandos, variáveis e lacunas cruzados com os guias |
+
+## Guias anteriores reaproveitados
+
+| Documento | Quando usar |
+|---|---|
+| [docs/MANUAL.md](../MANUAL.md) | Conceitos e telas das etapas 11–30 (pilha `lab-ciclo`, porta 4175) |
+| [docs/refatoracao/manual.md](../refatoracao/manual.md) | Procedimentos de administração da pilha 11–30 |
+| [docs/recuperacao.md](../recuperacao.md) | Inicialização e recuperação da VM no macOS |
+| [docs/decisoes.md](../decisoes.md) | Papéis, aprovações e separação de funções |
+| [docs/ciclo-3/etapa-NN.md](../ciclo-3/) | Registro técnico de cada etapa do ciclo 3 |
+
+## Convenções de situação
+
+Cada guia termina com uma seção **Situação**, que usa as classes abaixo.
+
+- **Real no laboratório:** executado e testado localmente.
+- **Contrato local:** adaptador implementado e validado contra contrato local; integração externa não verificada.
+- **Intercâmbio por arquivo:** importa ou exporta arquivo, sem chamada ao produto.
+- **Simulado:** reproduzido por simulador local.
+- **Dependente de plano:** requer plano ou edição comercial do fornecedor.
+- **Ausente:** não existe no código.
+- **Não testado:** descrito a partir do código, sem execução no ensaio.
