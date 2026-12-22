@@ -321,3 +321,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-21T22:09:21-03:00 · [40](ciclo-3/etapa-40.md) · API v1, quatro criações comparadas com o portal e 21 consultas validadas.
 
 2026-12-21T22:12:59-03:00 · [41](ciclo-3/etapa-41.md) · Entrega local assinada, rollback, repetição, rotação e falhas verificados. n8n somente arquivo.
+
+2026-12-21T22:16:20-03:00 · [42](ciclo-3/etapa-42.md) · D900000 em fila e escritório, com duas recepções e uma tarefa.

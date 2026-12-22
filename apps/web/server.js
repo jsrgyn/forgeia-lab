@@ -12,14 +12,23 @@ const handler=async (req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Cache-Control','no-store')
-  if(req.url.startsWith('/api/v1/')){
-    if(!port||req.headers.host!=='127.0.0.1:'+port||!['POST','GET'].includes(req.method)||
+  const inbox=/^\/api\/inbox\/v1\/[ab][0-9a-f]{32}\/(events|status)$/.test(req.url)
+  if(inbox||req.url.startsWith('/api/v1/')){
+    if((inbox&&req.method!=='POST')||!port||req.headers.host!=='127.0.0.1:'+port||!['POST','GET'].includes(req.method)||
       (req.headers.origin&&req.headers.origin!==protocol+'://'+req.headers.host))return res.writeHead(403).end()
     const path=req.url.split('?')[0]
-    if(!/^\/api\/v1\/(openapi\.json|[A-Za-z]+\/(capabilities|graphql|changes|resources\/[a-z]+))$/.test(path))return res.writeHead(404).end()
+    if(!inbox&&!/^\/api\/v1\/(openapi\.json|[A-Za-z]+\/(capabilities|graphql|changes|resources\/[a-z]+))$/.test(path))return res.writeHead(404).end()
     if(req.url.length>2048)return res.writeHead(414).end()
     try{
       const headers={'content-type':'application/json',authorization:req.headers.authorization||''}
+      if(inbox){
+        for(const k of ['webhook-id','webhook-timestamp','webhook-signature'])headers[k]=req.headers[k]||''
+        const chunks=[]
+        let size=0
+        for await(const chunk of req){size+=chunk.length;if(size>4096)return res.writeHead(413).end();chunks.push(chunk)}
+        const r=await fetch('http://api:8000'+path,{method:'POST',headers,body:Buffer.concat(chunks),redirect:'error',signal:AbortSignal.timeout(8000)})
+        return res.writeHead(r.status,{'Content-Type':'application/json'}).end(await r.text())
+      }
       let body=''
       req.setEncoding('utf8')
       for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>8192)return res.writeHead(413).end()}

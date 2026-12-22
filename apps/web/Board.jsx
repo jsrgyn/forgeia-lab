@@ -25,7 +25,7 @@ export default function Board({page,data,model,filters,change,cut,drill,open,sel
   const visible=page==='Minha fila'?rows.filter(r=>r.mine):
     page==='Versões'&&selection?.enabled?rows.filter(r=>selection.codes.includes(r.code)):
     page==='Versões'?rows.filter(r=>['Elegível','Versão congelada','Validação final','Autorização de implantação',published].includes(r.item.state)):
-    page==='Suporte'?rows.filter(r=>r.item.state===published||r.jobs.some(j=>j.specialty==='Suporte')):
+    page==='Suporte'?rows.filter(r=>r.item.content.perfis==='Suporte'||r.item.state===published||r.jobs.some(j=>j.specialty==='Suporte')):
     card?.list||rows
   function field(key,label,type,values){
     const props={value:filters[key]||'',onChange:e=>change({...filters,[key]:e.target.value})}

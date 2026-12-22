@@ -14,8 +14,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |38|Backup, restauração e recuperação|VALIDADA|2026-12-18T23:27:37-03:00|etapa-38.md|Concluída|a8eb065cd50774f3e130ea9c457cd5589754d4d74ee78d961e17bf77214a04c1|
 |39|Catálogo extensível de conectores|VALIDADA|2026-12-21T22:02:27-03:00|etapa-39.md|Concluída|d089f5ab85bf07ddded60b67c54506a04ae2a2fc524bb58c29726fc21d5974a5|
 |40|API autenticada REST e GraphQL|VALIDADA|2026-12-21T22:09:21-03:00|etapa-40.md|Concluída|4d7c2bc3c2b6dee0dbff93e5c7b1c5b5a34d7a1b99890d626a8f5502ee6cea3f|
-|41|Webhooks de saída e n8n|VALIDADA|2026-12-21T22:12:59-03:00|etapa-41.md|Confirmar envio e CI|b44294b6bb839f2ec4502b55b7359a35777ec6d6cc302c550562d029843f2ee2|
-|42|Webhooks de entrada e triagem de incidentes|PENDENTE|2026-12-18T22:55:15-03:00|etapa-42.md|Confirmar publicação e CI da 41|5a6454646586e79fa4f40504ed2207c48a1f3caab3385cfdfabc5d21e1b8b0bd|
+|41|Webhooks de saída e n8n|VALIDADA|2026-12-21T22:12:59-03:00|etapa-41.md|Concluída|b44294b6bb839f2ec4502b55b7359a35777ec6d6cc302c550562d029843f2ee2|
+|42|Webhooks de entrada e triagem de incidentes|VALIDADA|2026-12-21T22:16:20-03:00|etapa-42.md|Confirmar envio e CI|5a6454646586e79fa4f40504ed2207c48a1f3caab3385cfdfabc5d21e1b8b0bd|
 |43|Servidor MCP para assistentes externos|PENDENTE|2026-12-18T22:55:15-03:00|etapa-43.md|Confirmar publicação e CI da 42|0e7c70157fac1a632d38b33cab5c687792b55ff5db05cc2fe81afce9ce83fc34|
 |44|Contas de e-mail e modelos de mensagem|PENDENTE|2026-12-18T22:55:15-03:00|etapa-44.md|Confirmar publicação e CI da 43|86808f1d29ab0558e2532ab3d163c85253a56bf832e1ac98c2984f0d4a8f24f5|
 |45|Notificações por canal e escalonamento|PENDENTE|2026-12-18T22:55:15-03:00|etapa-45.md|Confirmar publicação e CI da 44|b367fab380c896c60e818d05be3dd678ba46e0cd7692d5df96e740bf19c0e4cc|
@@ -75,3 +75,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 
 2026-12-21T22:09:31.685591-03:00 · 40 publicada bba7e4a4f8ff22ef0b94ac97e4c9df7101e3d9e5 sem CI obrigatória. 41 EM EXECUÇÃO sobre essa base limpa.
 2026-12-21T22:12:59-03:00 · [41](etapa-41.md) VALIDADA. Entrega local assinada, rollback, repetição, rotação e falhas verificados. n8n somente arquivo.
+
+2026-12-21T22:13:10.213834-03:00 · 41 publicada 0542ec2463c956b17a3073d94cd294bea7d7306f sem CI obrigatória. 42 EM EXECUÇÃO sobre essa base limpa.
+
+2026-12-21T22:15:33-03:00 · 42. D900000 com duas recepções e uma tarefa. Chromium confirmou fila, suporte e escritório. Verificar regressão.
+2026-12-21T22:16:20-03:00 · [42](etapa-42.md) VALIDADA. D900000 em fila e escritório, com duas recepções e uma tarefa.
