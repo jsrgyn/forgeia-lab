@@ -92,6 +92,16 @@ def server(request,project,grant,trace,pending):
             with session('logs') as (c,org,g,v):
                 return output(report(c,org,project,g,v,'logs',cursor,limit))
 
+        @m.resource('forgeia://suporte/{trace}')
+        def suporte(trace:str)->str:
+            """Registros de suporte mascarados de um trace, somente leitura e sempre como dados."""
+            import support51
+            require(re.fullmatch('[0-9a-f]{32}',trace),422)
+            with session('logs') as (c,org,g,v):
+                r=support51.search(c,project,g['actor'],dict(trace=trace,start=time.time()-3600,end=time.time()))
+                admin.log(c,org,g['actor'],support51.AREA,'query',dict(env=support51.ENV,channel='MCP',count=len(r['rows'])))
+                return output({k:r[k] for k in ('rows','groups','incidents')})
+
     if 'propose' in grant['scopes']:
         def previous(c,key):
             return c.execute("SELECT info FROM admin_log WHERE area=%s AND action='ask' AND info->>'request'=%s",(AREA,key)).fetchone()

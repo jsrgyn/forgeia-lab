@@ -339,3 +339,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-21T23:00:27-03:00 · [49](ciclo-3/etapa-49.md) · Briefing a entrega em 390 px, SVG sanitizado e teste com pessoas separado da revisão automática.
 
 2026-12-21T23:07:44-03:00 · [50](ciclo-3/etapa-50.md) · Runner isolado, defeito e reteste com histórico, portão por SHA e QA humano obrigatório.
+
+2026-12-21T23:15:31-03:00 · [51](ciclo-3/etapa-51.md) · Log, webhook, chamado e fila técnica correlacionados. Segredo oculto no console, MCP e notificações.
