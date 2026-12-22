@@ -44,7 +44,7 @@ def manage(c,org,project,actor,cmd,version,log):
             'history':[dict(code=j['code'],state=j['state'],version=j['version']) for j in work if j['agent']==key][:12]})
     account=access.row(c,project,actor)
     return dict(version=version,demo=demonstration(),canEdit='Gerenciar modelo' in access.effective(c,account),people=people,
-        clock=time.time(),work=[j for j in work if j['state'] in ('fila','executando','pausado','aguardando','falhas')],
+        plans=plans(c,project),clock=time.time(),work=[j for j in work if j['state'] in ('fila','executando','pausado','aguardando','falhas')],
         demands=[dict(code=k,state=v[-1]['state'],utc=v[-1]['utc'],reason=v[-1]['reason'] if v[-1]['state'] in ('Devolvida','Bloqueada') else '') for k,v in items.items()])
 
 
@@ -58,3 +58,9 @@ def demonstration():
 def counts(people):
     return dict(agents=len(people),queue=sum(p['state']=='Esperando fila' for p in people),
                 blocked=sum(p['state'] in ('Falha','Bloqueado','Esperando humano') for p in people))
+
+
+def plans(c,project):
+    """Árvore e progresso dos planos da etapa 58; vazio se o módulo estiver desligado."""
+    import orch58
+    return orch58.summary(c,project)

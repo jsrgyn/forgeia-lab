@@ -30,7 +30,7 @@ FIELDS = {
     'persona': {'name', 'area', 'role', 'tone', 'responsibilities', 'limits', 'excellence', 'reviewer', 'human'},
     'skill': {'name', 'area', 'instructions', 'inputs', 'outputs', 'examples', 'tests', 'source'},
     'tool': {'name', 'risk', 'executor', 'input', 'output', 'scopes', 'limits', 'cost', 'origin', 'license'},
-    'kit': {'name', 'area', 'skills', 'tools'},
+    'kit': {'name', 'area', 'skills', 'tools', 'verifier'},
 }
 TRANSITIONS = {'submit': ('Rascunho', 'Em revisão'), 'approve': ('Em revisão', 'Aprovado'),
                'activate': ('Aprovado', 'Ativo'), 'suspend': ('Ativo', 'Suspenso'), 'resume': ('Suspenso', 'Ativo'),
@@ -116,6 +116,9 @@ def clean(kind, data, s):
         d['tools'] = sorted(set(d.get('tools') or []))
         require(all(x in s['items']['skill'] for x in d['skills']) and all(x in s['items']['tool'] for x in d['tools']),
                 422, 'Kit referencia skill ou ferramenta inexistente nesta organização')
+        # Verificador automático declarado no kit (etapa 58). Opcional; padrão "não vazio".
+        d['verifier'] = d.get('verifier') or 'não vazio'
+        require(d['verifier'] in ('não vazio', 'rótulo de IA', 'até 2000 caracteres'), 422, 'Verificador inválido')
     return d
 
 

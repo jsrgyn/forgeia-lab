@@ -69,6 +69,10 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 
 Base comum entregue em contrato local (apps/api/kits57.py). Cada habilidade da tabela passa a ser cadastrável como skill ou ferramenta, agrupada em kit da área e concedida à persona da coluna "Persona". As 10 personas (Téo, Lia, Rui, Bia, Caio, Vera, Otávio, Nina, Dora e Helena) existem em rascunho após a migração `c4-57`. A condição de ativação comum a todas as linhas é: kit aprovado e ativado por pessoa diferente do autor e atribuído à persona; sem isso, a recusa acontece no servidor. Só a linha 4 (skill-creator) mudou de nível; as demais continuam com o nível "—" até a etapa da sua área.
 
+## Atualização da etapa 58
+
+Orquestrador geral e orquestradores por área (apps/api/orch58.py) transformam pedidos em planos com persona, kit, critérios e testes previstos. Nada executa sem aprovação humana, e cada entrega é revisada por outra persona e pelo verificador declarado no kit. Isso cobre a parte "planejar e revisar" da linha 1 (superpowers) em contrato local; TDD e depuração ficam para a 68. Nenhuma outra linha mudou de nível. A condição de ativação comum passa a incluir: kit com verificador declarado e persona atribuída a agente ativo.
+
 ## Resumo da etapa 56
 
 | Situação | Quantidade (42 obrigatórias) |

@@ -8,7 +8,7 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |---|---|---|---|---|---|---|
 |56|Auditoria do ciclo 4 e linha de base|VALIDADA|2026-12-22T01:57:59-03:00|etapa-56.md|Confirmar envio|08ce1d049ec19371ba5d2a5034aea7896ad18cbbeac5572514e495ea5a538e91|
 |57|Personas, skills e kits de ferramentas|VALIDADA|2026-12-22T03:41:21-03:00|etapa-57.md|Confirmar envio|0c8a1bb93d50d81a2b0e00d5199982cfc7b39ab04398a3b88a0c22e6714550ab|
-|58|Orquestradores, planejamento e revisão separada|PENDENTE|2026-12-22T01:53:07-03:00|etapa-58.md|Aguardar etapa anterior|72c3c733abff951788e77fc146220c79cba8418759e31896863e74ba3bb870c7|
+|58|Orquestradores, planejamento e revisão separada|VALIDADA|2026-12-22T07:10:51-03:00|etapa-58.md|Confirmar envio|72c3c733abff951788e77fc146220c79cba8418759e31896863e74ba3bb870c7|
 |59|Central de APIs de terceiros|PENDENTE|2026-12-22T01:53:07-03:00|etapa-59.md|Aguardar etapa anterior|1a21a21f38ce94ac71c3912b5f3cf04fd531b3f7ca7b4fab4b27f20b278561ea|
 |60|Central MCP de terceiros e MCP Builder|PENDENTE|2026-12-22T01:53:07-03:00|etapa-60.md|Aguardar etapa anterior|de75099322e15c74cfb857c525fc135ef57c3f3df455660c1978ff6e63db6a54|
 |61|Gateway multimodal de modelos de IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-61.md|Aguardar etapa anterior|90a29a4abd98bd430f311a93a3a65ee74988da1bc934818a59b83eb4d95bdc4a|
@@ -37,3 +37,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-22T01:57:59-03:00 · [56](etapa-56.md) VALIDADA (diagnóstico). Matriz de 42 habilidades: 10 parciais, 31 ausentes, 1 dependente de fornecedor. Rastreio de conteúdo até aprovação humana; primeira lacuna na etapa Conteúdo.
 2026-12-22T01:58:15-03:00 · 56 publicada 6ca189abb2e2fd8558e2fc662bc47c312c33b132 sem CI obrigatória. 57 EM EXECUÇÃO.
 2026-12-22T03:41:21-03:00 · [57](etapa-57.md) VALIDADA. Persona, skill, ferramenta e kit versionados com aprovador distinto; recusas no servidor; mesmas permissões na tela, API v1 e MCP; migração e retorno em banco descartável; regressão do ciclo 3 57/57 após correções.
+2026-12-22T03:56:51-03:00 · 57 publicada 87381999cd31f4861cd76cbfd6ecf48b1a1720b3 sem CI obrigatória. 58 EM EXECUÇÃO.
+2026-12-22T07:10:51-03:00 · [58](etapa-58.md) VALIDADA. Plano de 3 áreas aprovado por Engenharia, falha reprocessada, devolução do revisor, retomada sem duplicar efeitos, limites, cancelamento e detecções; orquestrador não aprova a própria entrega. Regressão 57/57 após correções (tela34, tela51).

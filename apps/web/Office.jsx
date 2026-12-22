@@ -176,6 +176,12 @@ export default function Office({post,session,rows,online}){
    <h3>Fila · próximo trabalho {data.work.find(j=>j.state==='fila')?.code||'nenhum'}</h3>
    {data.work.map(j=><p key={j.id}>{j.code} · {j.specialty} · {j.state} · {Math.max(0,Math.floor((time-Date.parse(j.available))/1000))} s</p>)}
    {data.demands.map(d=><p key={d.code}>{d.code} · {d.state} · {Math.max(0,Math.floor((time-Date.parse(d.utc))/60000))} min · {d.reason}</p>)}
+   {!!data.plans?.length&&<section aria-label="Planos dos orquestradores"><h3>Planos dos orquestradores</h3>
+    {data.plans.map(p=><details key={p.id} open={p===data.plans[0]}><summary>{p.title} · {p.status} · {p.done}/{p.total} tarefas aprovadas
+     <progress max={p.total} value={p.done}/></summary>
+     <ul>{p.tree.map(n=><li key={n.orchestrator}><strong>{n.orchestrator}</strong>
+      <ul>{n.tasks.map((t,i)=><li key={i}>{t.title} · {t.persona} · {t.agent} · {t.status}</li>)}</ul></li>)}</ul></details>)}
+   </section>}
    {data.canEdit&&<nav>{['Estrutura','Pessoas e agentes','Designer','Biblioteca'].map(k=><button key={k} onClick={()=>configure(tool===k?'':k)}>{k}</button>)}</nav>}
    {tool&&<Admin key={tool} {...{post,session}} initial={tool}/>}
   </>}

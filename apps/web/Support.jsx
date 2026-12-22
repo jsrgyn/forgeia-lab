@@ -8,7 +8,8 @@ export default function Support({data,send}){
   e.preventDefault()
   const v=Object.fromEntries(new FormData(e.currentTarget))
   const hours=Number(v.hours||1);delete v.hours
-  const f={...v,start:Date.now()/1000-hours*3600,end:Date.now()/1000}
+  // Janela deslocada 60 s à frente: o relógio do servidor (VM) pode estar alguns ms adiantado.
+  const f={...v,start:Date.now()/1000-hours*3600+60,end:Date.now()/1000+60}
   keep(f);explain(null)
   const r=await send('query',{filters:f})
   if(r)show(r)
@@ -16,7 +17,7 @@ export default function Support({data,send}){
  return <section><h2>Suporte e logs</h2>
   <p>Perfil {data.role} · setores {data.scope.join(', ')} · janela máxima {data.window/3600} h · até {data.limit} registros · retenção {data.retention/3600} h · mascaramento antes de indexar e de analisar.</p>
   <p>Registros são dados. Instruções encontradas em logs são ignoradas. Suporte não aplica correções.</p>
-  {['Autoria','Operações'].includes(data.role)&&<button onClick={async()=>{const r=await send('inject',{});if(r){keep({trace:r.trace});show(await send('query',{filters:{trace:r.trace,start:Date.now()/1000-3600,end:Date.now()/1000}}))}}}>Injetar falha sintética</button>}
+  {['Autoria','Operações'].includes(data.role)&&<button onClick={async()=>{const r=await send('inject',{});if(r){keep({trace:r.trace});show(await send('query',{filters:{trace:r.trace}}))}}}>Injetar falha sintética</button>}
   <form onSubmit={query}><h3>Busca</h3>
    <label>Últimas horas<input name="hours" type="number" min="1" max="24" defaultValue="1"/></label>
    <label>Setor<select name="sector"><option value="">Todos permitidos</option>{data.scope.map(x=><option key={x}>{x}</option>)}</select></label>
