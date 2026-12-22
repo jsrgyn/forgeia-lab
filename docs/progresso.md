@@ -333,3 +333,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-21T22:33:18-03:00 · [46](ciclo-3/etapa-46.md) · Sete contratos locais e push exclusivo para bare descartável validados.
 
 2026-12-21T22:37:29-03:00 · [47](ciclo-3/etapa-47.md) · Versões editoriais, ZIP e revogação no MCP comprovados.
+
+2026-12-21T22:41:54-03:00 · [48](ciclo-3/etapa-48.md) · SQLite e PostgreSQL locais nos três perfis, cinco contratos e consultas restritas verificados.

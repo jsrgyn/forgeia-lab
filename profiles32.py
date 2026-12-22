@@ -143,6 +143,8 @@ for service, spec in services.items():
         spec.update(image=image, environment=env)
     if 'healthcheck' in spec:
         spec['healthcheck']['interval']='2s'
+import data48
+data48.configure(config,folder,name,action)
 services['web']['ports'] = [f'127.0.0.1:{PORTS[name]}:4173']
 args = {'validate':['config','-q'],'up':['up','-d','--wait','--wait-timeout','120'],
         'health':['ps'],'stop':['stop']}[action]
