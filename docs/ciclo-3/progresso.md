@@ -25,7 +25,7 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |49|Agentes de design, UX, UI e usabilidade|VALIDADA|2026-12-21T23:00:27-03:00|etapa-49.md|Confirmar envio e CI|dd5fbf304bdbc882a40c9d00d9bea886ca1049b9e63f4c3dfcfdbfb07dfb8e64|
 |50|Ferramentas de QA e evidências|VALIDADA|2026-12-21T23:07:44-03:00|etapa-50.md|Confirmar envio e CI|84b1491023eea3c64d09eb883701864a398cc67d2fc176918d6fa458eede2115|
 |51|Suporte, logs e investigação de incidentes|VALIDADA|2026-12-21T23:15:31-03:00|etapa-51.md|Confirmar envio e CI|a50b1364eafa6ca8f5f856b474be6418e29d8bb8297ba70a1985e2d2921127df|
-|52|Analistas de dados e plataformas de BI|PENDENTE|2026-12-18T22:55:15-03:00|etapa-52.md|Confirmar publicação e CI da 51|4e12d64c5b3ad88b3d53b9af77d49a35b4eea44acdcdf9418ed569768d11cf30|
+|52|Analistas de dados e plataformas de BI|VALIDADA|2026-12-21T23:25:08-03:00|etapa-52.md|Confirmar envio e CI|4e12d64c5b3ad88b3d53b9af77d49a35b4eea44acdcdf9418ed569768d11cf30|
 |53|Ambientes de compilação, execução e formatos|PENDENTE|2026-12-18T22:55:15-03:00|etapa-53.md|Confirmar publicação e CI da 52|a15cfad9b10d1680ecf9afbcdf44a068058caeba8fcab4872e16ea72db0df17b|
 |54|Ensaio geral e decisão de prontidão|PENDENTE|2026-12-18T22:55:15-03:00|etapa-54.md|Confirmar publicação e CI da 53|fa3df942723fba872b876542970281dac3129364717d4c83b14afa6fe283f440|
 |55|README manuais e ultimo commit|PENDENTE|2026-12-18T22:55:15-03:00|etapa-55.md|Confirmar publicação e CI da 54|7d0257a2a6b6e61b637d606caf1364420b14371051151feb23a359f844f8482d|
@@ -119,3 +119,5 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-21T23:07:44-03:00 · [50](etapa-50.md) VALIDADA. Runner isolado sem rede, falha real com defeito e reteste, desempenho limitado, portão por SHA e QA humano.
 2026-12-21T23:07:56-03:00 · 50 publicada a809e2eb9626d19226a02415155b0d2c05495558 sem CI obrigatória. 51 EM EXECUÇÃO sobre essa base limpa.
 2026-12-21T23:15:31-03:00 · [51](etapa-51.md) VALIDADA. Falha sintética do log ao webhook, chamado e fila técnica. Segredo oculto no console, MCP e notificações. Skills sem execução.
+2026-12-21T23:15:49-03:00 · 51 publicada 352e96382ba64326c767e8b82fb53dc7493153fb sem CI obrigatória. 52 EM EXECUÇÃO sobre essa base limpa.
+2026-12-21T23:25:08-03:00 · [52](etapa-52.md) VALIDADA. Referências de retrabalho e aprovação conferidas por SQL, Python em processo e Python isolado. Restrições de linha e coluna, consentimento e matriz de BI.

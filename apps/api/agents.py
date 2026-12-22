@@ -12,7 +12,8 @@ TEAMS={
 SPECIALTIES={'Analista':'Produto','Arquiteto':'Engenharia','Líder técnico':'Engenharia',
              'Programador':'Engenharia','QA':'Qualidade','Documentador':'Produto',
              'Implantação':'Operações','Suporte':'Suporte','Conhecimento':'Engenharia',
-             'Designer':'Produto','Pesquisa UX':'Produto','UI':'Produto','Acessibilidade':'Qualidade'}
+             'Designer':'Produto','Pesquisa UX':'Produto','UI':'Produto','Acessibilidade':'Qualidade',
+             'Analista de dados':'Produto','Revisor de dados':'Qualidade'}
 
 class Strict(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
