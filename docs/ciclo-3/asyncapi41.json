@@ -1,0 +1,21 @@
+{
+  "asyncapi":"3.0.0",
+  "info":{"title":"Eventos de demandas ForgeIA","version":"1.0.0"},
+  "channels":{"demand":{"address":"/forgeia","messages":{"event":{
+    "contentType":"application/cloudevents+json",
+    "headers":{"type":"object","required":["webhook-id","webhook-timestamp","webhook-signature"],"properties":{
+      "webhook-id":{"type":"string"},"webhook-timestamp":{"type":"string"},"webhook-signature":{"type":"string"}
+    }},
+    "payload":{"type":"object","required":["specversion","source","id","type","data","action","correlation","hops","time"],
+      "properties":{
+        "specversion":{"const":"1.0"},"source":{"type":"string"},"id":{"type":"string"},
+        "type":{"const":"lab.forgeia.demand.v1"},"action":{"type":"string"},"correlation":{"type":"string"},
+        "time":{"type":"string","format":"date-time"},"hops":{"type":"integer","maximum":3},
+        "data":{"type":"object","minProperties":1,"additionalProperties":false,"properties":{
+          "codigo":{"type":"string"},"situacao":{"type":"string"},"revisao":{"type":"integer"}
+        }}
+      }
+    }
+  }}}},
+  "operations":{"notify":{"action":"send","channel":{"$ref":"#/channels/demand"}}}
+}

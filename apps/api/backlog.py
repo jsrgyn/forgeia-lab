@@ -183,6 +183,8 @@ def execute(c,project,user,cmd):
     event['hash']=digest(event)
     c.execute('INSERT INTO demand_events VALUES (%s,%s,%s,%s,%s,%s,%s)',
               (project,cmd.code,event['version'],user,cmd.key,signature,Jsonb(event)))
+    import webhooks41
+    webhooks41.enqueue(c,event)
     return event
 
 @router.post('/backlog/{project}')

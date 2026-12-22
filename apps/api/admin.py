@@ -45,6 +45,9 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    import webhooks41
+    if area==webhooks41.AREA:
+        return webhooks41.manage(c,org,project,person,command,version,log)
     import service40
     if area==service40.AREA:
         return service40.clients(c,org,project,person,command,version,log)
@@ -117,7 +120,11 @@ def admin(project:str,command:Operation,request:Request):
         with connect() as db:
             c=db.cursor(row_factory=dict_row)
             catalog.authorize(c,request,project,person,'Ler')
-            return manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
+            result=manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
+        import webhooks41
+        if command.area==webhooks41.AREA and command.op=='dispatch':
+            return webhooks41.dispatch(project,person,result['id'])
+        return result
     except (ValueError,KeyError,TypeError,IntegrityError):
         raise HTTPException(422,"Dados inválidos ou referência indisponível")
 

@@ -1,0 +1,25 @@
+{
+  "name": "ForgeIA - recepção local após validação",
+  "active": false,
+  "nodes": [
+    {
+      "id": "e87baca3-2eca-4b73-a9b9-646fd48250b1",
+      "parameters": {"httpMethod": "POST", "path": "forgeia-local-v1", "responseMode": "onReceived", "options": {}},
+      "name": "Entrada validada",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "d914b553-b04d-48e4-8d31-a617ae706fea"
+    },
+    {
+      "id": "4e22f652-e765-42c4-b5a5-463679e21ca2",
+      "parameters": {},
+      "name": "Fim sem efeitos",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [280, 0]
+    }
+  ],
+  "connections": {"Entrada validada":{"main":[[{"node":"Fim sem efeitos","type":"main","index":0}]]}},
+  "settings": {"executionOrder":"v1"}
+}
