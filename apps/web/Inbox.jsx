@@ -21,6 +21,6 @@ export default function Inbox({data,send}){
  <h3>Recepções</h3>
  {data.items.map(x=><article key={x.id}><p>{x.component} · {x.summary} · {x.status} · {x.receipts} recebimento(s) · {x.code}</p>
  <details><summary>Rastreio</summary>{x.id} · {x.source}</details>
- {!x.code&&data.records.some(r=>r.id===x.source&&r.active)&&<button onClick={()=>send('triage',{id:x.source,tracking:x.id})}>Autorizar diagnóstico</button>}
+ {!x.code&&(x.source.startsWith('mail-')||data.records.some(r=>r.id===x.source&&r.active))&&<button onClick={()=>send('triage',{id:x.source,tracking:x.id})}>Autorizar diagnóstico</button>}
  </article>)}</section>
 }

@@ -154,6 +154,11 @@ def manage(c,org,project,actor,cmd,version,log):
         source=dict(id=prefix+uuid.uuid4().hex,env=ENV,reference=secrets.token_hex(16),
             generation=account['generation'],agent=d['agent'],auto=d['auto'],available=True,active=True)
     else:
+        if cmd.op=='triage' and d['id'].startswith('mail-'):
+            item=items.get(d['tracking'])
+            require(item and item['source']==d['id'] and not item['code'],409)
+            route(c,project,actor,org,dict(agent='',available=True),item,log,True)
+            return {}
         source=sources.get(d['id'])
         require(source and source['active'])
         if cmd.op=='triage':
