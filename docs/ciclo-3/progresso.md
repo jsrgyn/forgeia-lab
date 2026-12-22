@@ -21,8 +21,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |45|Notificações por canal e escalonamento|VALIDADA|2026-12-21T22:30:03-03:00|etapa-45.md|Concluída|b367fab380c896c60e818d05be3dd678ba46e0cd7692d5df96e740bf19c0e4cc|
 |46|Trello, Ads, GLPI, Wiki e Git|VALIDADA|2026-12-21T22:33:18-03:00|etapa-46.md|Concluída|8eeab111ea2815ecb2e8553e897c52844159bb01163d91203ef940ed6fe0964a|
 |47|Editor Markdown, DNA e documentação dos agentes|VALIDADA|2026-12-21T22:37:29-03:00|etapa-47.md|Concluída|6f9b324ee734245250c707284d7efdbdd8bb7cf11cf6227b09b11005f64bb46e|
-|48|Central de bancos de dados e aliases|VALIDADA|2026-12-21T22:41:54-03:00|etapa-48.md|Confirmar envio e CI|18724d704ab815e70f261c7df347533f7dac8baceaebcb709a310921ff53e7ef|
-|49|Agentes de design, UX, UI e usabilidade|PENDENTE|2026-12-18T22:55:15-03:00|etapa-49.md|Confirmar publicação e CI da 48|dd5fbf304bdbc882a40c9d00d9bea886ca1049b9e63f4c3dfcfdbfb07dfb8e64|
+|48|Central de bancos de dados e aliases|VALIDADA|2026-12-21T22:41:54-03:00|etapa-48.md|Concluída|18724d704ab815e70f261c7df347533f7dac8baceaebcb709a310921ff53e7ef|
+|49|Agentes de design, UX, UI e usabilidade|VALIDADA|2026-12-21T23:00:27-03:00|etapa-49.md|Confirmar envio e CI|dd5fbf304bdbc882a40c9d00d9bea886ca1049b9e63f4c3dfcfdbfb07dfb8e64|
 |50|Ferramentas de QA e evidências|PENDENTE|2026-12-18T22:55:15-03:00|etapa-50.md|Confirmar publicação e CI da 49|84b1491023eea3c64d09eb883701864a398cc67d2fc176918d6fa458eede2115|
 |51|Suporte, logs e investigação de incidentes|PENDENTE|2026-12-18T22:55:15-03:00|etapa-51.md|Confirmar publicação e CI da 50|a50b1364eafa6ca8f5f856b474be6418e29d8bb8297ba70a1985e2d2921127df|
 |52|Analistas de dados e plataformas de BI|PENDENTE|2026-12-18T22:55:15-03:00|etapa-52.md|Confirmar publicação e CI da 51|4e12d64c5b3ad88b3d53b9af77d49a35b4eea44acdcdf9418ed569768d11cf30|
@@ -110,3 +110,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 
 2026-12-21T22:40:12-03:00 · 48. SQLite OK. A propriedade ssl_in_use não existe em ConnectionInfo. Substituída pela consulta a pg_stat_ssl da própria conexão. Repetir no servidor descartável.
 2026-12-21T22:41:54-03:00 · [48](etapa-48.md) VALIDADA. SQLite e PostgreSQL locais nos três perfis, cinco contratos e consultas restritas verificados.
+
+2026-12-21T22:42:05.720007-03:00 · 48 publicada da8290eb135bf42004a638ad7b02b70a739ab51d sem CI obrigatória. 49 EM EXECUÇÃO sobre essa base limpa.
+
+2026-12-21T22:53:30-03:00 · Retomada 49 por outro agente. SHA 48 confirmado no servidor, árvore limpa exceto este índice. VM forgeia-lab e três pilhas saudáveis.
+2026-12-21T23:00:27-03:00 · [49](etapa-49.md) VALIDADA. Briefing a entrega em 390 px, SVG sanitizado, revisão automática separada do teste com pessoas e aprovação invalidada por nova versão.
