@@ -17,6 +17,8 @@ if any(k for k in os.environ if (k.startswith('FORGEIA_') and k != 'FORGEIA_ENV'
 root = Path.cwd() / '.local/share/33'
 folder = root / name
 project = 'forgeia33-' + name
+if action != 'prepare' and not folder.is_dir():
+    sys.exit('Perfil não preparado. Execute sh lab32 prepare uma vez para '+name)
 os.umask(0o077)
 def issue_tls(dest):
     subprocess.run(['openssl','req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-256',

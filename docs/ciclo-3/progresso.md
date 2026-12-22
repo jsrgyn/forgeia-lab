@@ -28,7 +28,7 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |52|Analistas de dados e plataformas de BI|VALIDADA|2026-12-21T23:25:08-03:00|etapa-52.md|Confirmar envio e CI|4e12d64c5b3ad88b3d53b9af77d49a35b4eea44acdcdf9418ed569768d11cf30|
 |53|Ambientes de compilação, execução e formatos|VALIDADA|2026-12-21T23:34:22-03:00|etapa-53.md|Confirmar envio e CI|a15cfad9b10d1680ecf9afbcdf44a068058caeba8fcab4872e16ea72db0df17b|
 |54|Ensaio geral e decisão de prontidão|VALIDADA|2026-12-22T01:20:17-03:00|etapa-54.md|Confirmar envio e CI|fa3df942723fba872b876542970281dac3129364717d4c83b14afa6fe283f440|
-|55|README manuais e ultimo commit|PENDENTE|2026-12-18T22:55:15-03:00|etapa-55.md|Confirmar publicação e CI da 54|7d0257a2a6b6e61b637d606caf1364420b14371051151feb23a359f844f8482d|
+|55|README manuais e ultimo commit|EM EXECUÇÃO|2026-12-22T01:20:31-03:00|etapa-55.md|Redigir README, manuais e relatório|7d0257a2a6b6e61b637d606caf1364420b14371051151feb23a359f844f8482d|
 
 2026-12-18T22:56:49-03:00 · 31 VALIDADA tecnicamente. Compose válido, motor parado, 45 fontes Python e indicadores conferidos. [Auditoria](etapa-31.md).
 
@@ -125,3 +125,5 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-21T23:34:22-03:00 · [53](etapa-53.md) VALIDADA. Isolamento 12/12, 31 casos passaram e 10 bloqueados por imagem ausente. Limites, lock e relatório no QA e no agente.
 2026-12-21T23:34:33-03:00 · 53 publicada 94f546926891128ad1b606cf26631dd27c15cd8a sem CI obrigatória. 54 EM EXECUÇÃO sobre essa base limpa.
 2026-12-22T01:20:17-03:00 · [54](etapa-54.md) VALIDADA. Ensaio geral 56/57 OK e repetição 4/4 da promoção. Simulação APTO PARA ENSAIO, homologação PENDENTE, produção BLOQUEADO. Marketing configurável.
+2026-12-22T01:20:31-03:00 · 54 publicada 54cd79c8f43af91f9742c198b0a8145fbc1ac7c6 sem CI obrigatória. 55 EM EXECUÇÃO sobre essa base limpa.
+2026-12-22T01:32:11-03:00 · 32 CORRIGIDA durante a 55: mensagem clara para perfil não preparado em profiles32.py. Revalidada em cópia limpa e nos três perfis.
