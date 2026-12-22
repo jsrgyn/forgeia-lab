@@ -349,3 +349,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-22T01:20:17-03:00 · [54](ciclo-3/etapa-54.md) · Ensaio geral em três perfis com decisão: simulação apta para ensaio, homologação pendente, produção bloqueada.
 
 2026-12-22T01:52:18-03:00 · [55](ciclo-3/relatorio-final.md) · README, 16 manuais por função e relatório final do ciclo 3. Regressão final 57/57.
+
+2026-12-22T01:57:59-03:00 · [56](ciclo-4/etapa-56.md) · Ciclo 4 iniciado: diagnóstico, matriz de 42 habilidades, fontes de terceiros e linha de base.

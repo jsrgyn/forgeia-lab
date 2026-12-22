@@ -1,0 +1,37 @@
+# Ciclo 4
+
+Base d83e3415f91c25d5f0a0a3aa78ee30ed0c0287bc: ponta publicada de forgeia/ciclo-3-31-55, que contém o commit ForgeIA-Step: 55 (main não o contém). Branch dedicada forgeia/ciclo-4-56-80, árvore inicial limpa. Sem CI obrigatória detectada (sem workflows nem hooks ativos).
+
+Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA OPCIONAL e BLOQUEADA. Validação técnica é registrada aqui; a publicação confirmada aparece no log da etapa seguinte e no recibo local.
+
+|Etapa|Título|Estado|Data|Evidência|Próxima ação|SHA-256 do prompt|
+|---|---|---|---|---|---|---|
+|56|Auditoria do ciclo 4 e linha de base|VALIDADA|2026-12-22T01:57:59-03:00|etapa-56.md|Confirmar envio|08ce1d049ec19371ba5d2a5034aea7896ad18cbbeac5572514e495ea5a538e91|
+|57|Personas, skills e kits de ferramentas|PENDENTE|2026-12-22T01:53:07-03:00|etapa-57.md|Aguardar etapa anterior|0c8a1bb93d50d81a2b0e00d5199982cfc7b39ab04398a3b88a0c22e6714550ab|
+|58|Orquestradores, planejamento e revisão separada|PENDENTE|2026-12-22T01:53:07-03:00|etapa-58.md|Aguardar etapa anterior|72c3c733abff951788e77fc146220c79cba8418759e31896863e74ba3bb870c7|
+|59|Central de APIs de terceiros|PENDENTE|2026-12-22T01:53:07-03:00|etapa-59.md|Aguardar etapa anterior|1a21a21f38ce94ac71c3912b5f3cf04fd531b3f7ca7b4fab4b27f20b278561ea|
+|60|Central MCP de terceiros e MCP Builder|PENDENTE|2026-12-22T01:53:07-03:00|etapa-60.md|Aguardar etapa anterior|de75099322e15c74cfb857c525fc135ef57c3f3df455660c1978ff6e63db6a54|
+|61|Gateway multimodal de modelos de IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-61.md|Aguardar etapa anterior|90a29a4abd98bd430f311a93a3a65ee74988da1bc934818a59b83eb4d95bdc4a|
+|62|Texto por IA e revisão linguística|PENDENTE|2026-12-22T01:53:07-03:00|etapa-62.md|Aguardar etapa anterior|94f81a16b869a3c5ab760235e5110f0db0d0f94132ed0a6e232346d4048e5559|
+|63|Imagens por IA, Canva e Nano Banana|PENDENTE|2026-12-22T01:53:07-03:00|etapa-63.md|Aguardar etapa anterior|80437921269814037a6e8a6e843c268c081d32df43e80bedbcb7632b22d62045|
+|64|Vídeo por IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-64.md|Aguardar etapa anterior|982eb329b1963069b3a89c42f8d5c7bb770e8f420767b3126265aa3d87190272|
+|65|Áudio por IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-65.md|Aguardar etapa anterior|05bd805329e224a814cafe3cb9edab7df369f79219629b8217405351b43ab756|
+|66|Motor de documentos DOCX, XLSX, PPTX e PDF|PENDENTE|2026-12-22T01:53:07-03:00|etapa-66.md|Aguardar etapa anterior|56abba2128cb2f8f6a3003855f5dce2ce92831f9289eb9867909304c9ab7e129|
+|67|Ferramentas técnicas avançadas|PENDENTE|2026-12-22T01:53:07-03:00|etapa-67.md|Aguardar etapa anterior|d0c41997d66d0de017f8e5500df5705dddba2148719f5badc31134467c974423|
+|68|Kit de Programação|PENDENTE|2026-12-22T01:53:07-03:00|etapa-68.md|Aguardar etapa anterior|2ccc4183c3081ca34317c1d45196e5201d6e62dfffbff09427889f44443d1a60|
+|69|Kit de Design|PENDENTE|2026-12-22T01:53:07-03:00|etapa-69.md|Aguardar etapa anterior|2aa06feccc1f3f503d3211015b1f6e77c20f6b2b2bfb9497d13e8847aeeba0a7|
+|70|Kit de Marketing|PENDENTE|2026-12-22T01:53:07-03:00|etapa-70.md|Aguardar etapa anterior|224e470d5c39e6e4fe666fc484bb79ca9f1a9719d8186e052669a764d0d9e886|
+|71|Kit de Social & Conteúdo|PENDENTE|2026-12-22T01:53:07-03:00|etapa-71.md|Aguardar etapa anterior|c172833c2719aa1ce000245556745b455841546074f43cd40bbf10a241403bdb|
+|72|Kit de Vendas|PENDENTE|2026-12-22T01:53:07-03:00|etapa-72.md|Aguardar etapa anterior|87778e50fd8b51187c89dbfde31fcb2eeabbc94a9d7536dec7d2f624f0817b3a|
+|73|Kit de Dados, gerar e analisar|PENDENTE|2026-12-22T01:53:07-03:00|etapa-73.md|Aguardar etapa anterior|6c80267f07095e7e5bf606a037eafc8701f35930f08456c4daf7142698652a48|
+|74|Kit de Finanças|PENDENTE|2026-12-22T01:53:07-03:00|etapa-74.md|Aguardar etapa anterior|a39885da2fdc72b7327b84f3cc57daf28a2b792b91cccfa116338fb70d18a199|
+|75|Kit de Operações|PENDENTE|2026-12-22T01:53:07-03:00|etapa-75.md|Aguardar etapa anterior|764b913ed7e0fa8f99da06b788e5a637f0591df58c53d76e308e22d4c6cfc449|
+|76|Kit Jurídico|PENDENTE|2026-12-22T01:53:07-03:00|etapa-76.md|Aguardar etapa anterior|a28837c0d36ac0fbb1dd7a9fce31292e7988be1892d6bc0f7a97a0a64ab1f489|
+|77|Direção, CEO planejar e gerenciar|PENDENTE|2026-12-22T01:53:07-03:00|etapa-77.md|Aguardar etapa anterior|f49c0d710dd903d824e0afdae654901cb6cbf8d51a9fb9ac7cb2c29c5ef908d8|
+|78|Integrar e ser integrado|PENDENTE|2026-12-22T01:53:07-03:00|etapa-78.md|Aguardar etapa anterior|e3789fee588bad202243eff3fa7a9581627d59f7aac8c9503b66f942896a6bd4|
+|79|Ensaio geral e decisão de prontidão do ciclo 4|PENDENTE|2026-12-22T01:53:07-03:00|etapa-79.md|Aguardar etapa anterior|d13d1b560bb5095ad3d3fb175c2ed780860faf963db2f9b286ff9c496de1dc36|
+|80|README manuais e ultimo commit|PENDENTE|2026-12-22T01:53:07-03:00|etapa-80.md|Aguardar etapa anterior|5c947dd3349313a7a875714d275c11f5b458fd6dcb889d627df3f0cb46240a91|
+
+Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654d46e…, FONTES.txt c75216c0da3b77d7…, GIT.txt 782f88afd1e46843…, INICIAR.txt 189224fd80303de6…, LEIA-ME.txt 2f497fb884a0c4a2…, MESTRE.txt f0937f89bb4364aa…
+2026-12-22T01:53:07-03:00 · 56 EM EXECUÇÃO. Ciclo 3 confirmado no servidor (d83e341, ForgeIA-Step: 55, relatório final, README e índice dos manuais presentes).
+2026-12-22T01:57:59-03:00 · [56](etapa-56.md) VALIDADA (diagnóstico). Matriz de 42 habilidades: 10 parciais, 31 ausentes, 1 dependente de fornecedor. Rastreio de conteúdo até aprovação humana; primeira lacuna na etapa Conteúdo.
