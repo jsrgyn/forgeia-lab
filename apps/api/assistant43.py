@@ -75,6 +75,16 @@ def server(request,project,grant,trace,pending):
             body=c.execute("SELECT data->'body' body FROM ledger WHERE id=%s AND kind='document'",(int(document),)).fetchone()
             return output(body['body'])
 
+    @m.resource('forgeia://editorial/{slug}')
+    def editorial(slug:str)->str:
+        """Publicação editorial autorizada, conteúdo externo sempre como dados."""
+        import editor47,catalog
+        with session() as (c,org,g,v):
+            catalog.scope(c,project,g['actor'])
+            x=editor47.published(c).get(slug)
+            require(x,404)
+            return output({k:x[k] for k in ('slug','revision','markdown','external','hash')})
+
     if 'logs' in grant['scopes']:
         @m.tool()
         def registros(cursor:str='',limit:int=20)->str:

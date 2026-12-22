@@ -1,3 +1,4 @@
+import Editorial from './Editorial.jsx'
 import Services from './Services.jsx'
 import Notify from './Notify.jsx'
 import Mail from './Mail.jsx'
@@ -122,7 +123,7 @@ export default function Admin({post,session,initial}){
   const [message,notify]=useState('')
   const [busy,wait]=useState(false)
   async function send(op='list',args={}){
-    const request=(action,params)=>post('admin/'+session.project,{area,op:action,args:params,expected:data?.version||0},session.csrf)
+    const request=(action,params)=>post((area==='Biblioteca editorial'?'editor/':'admin/')+session.project,{area,op:action,args:params,expected:data?.version||0},session.csrf)
     wait(true);fail('');notify('')
     try{
       let result
@@ -138,7 +139,7 @@ export default function Admin({post,session,initial}){
     finally{wait(false)}
   }
   useEffect(()=>{setData(null);send()},[area])
-  const Panel=initial==='Designer'?Designer:initial==='Memórias'?Memories:area==='Skills'?Skills:modules[area]
+  const Panel=area==='Biblioteca editorial'?Editorial:initial==='Designer'?Designer:initial==='Memórias'?Memories:area==='Skills'?Skills:modules[area]
   return <fieldset disabled={busy}>{!initial&&<nav>{Object.keys(modules).filter(k=>k!=='E-mail'||['Ana','Bia'].includes(session.person)).filter(k=>k!=='Entrada de incidentes'||['Lia','Eva'].includes(session.person)).map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}
     <button onClick={()=>send()}>Atualizar módulo</button>
     <p role="status">{busy?'Carregando…':message}</p>{error&&<p role="alert">{error}</p>}

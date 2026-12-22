@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 
-export default function Portable({data,send}){
+export default function Portable({data,send,navigate}){
  const [roots,select]=useState([])
  const [preview,show]=useState(null)
  const [type,filter]=useState('')
@@ -29,7 +29,7 @@ export default function Portable({data,send}){
    setTimeout(()=>URL.revokeObjectURL(url),10000)
    change([]);notify('ZIP emitido. Atualize o módulo para conferir a auditoria.')
  }
- return <section><ImportPanel send={send}/><h2>Portabilidade · Exportar</h2>
+ return <section><button onClick={()=>navigate("Biblioteca editorial")}>Assistente ZIP editorial</button><ImportPanel send={send}/><h2>Portabilidade · Exportar</h2>
    <p>Organização e projeto {data.project} · altere o perfil para trocar o escopo autorizado. Escolha unidades e setores em Estrutura.</p>
    <label>Tipo de configuração<select value={type} onChange={e=>filter(e.target.value)}>
      <option value="">Todos</option>{data.types.map(t=><option key={t}>{t}</option>)}

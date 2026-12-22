@@ -162,7 +162,8 @@ def run(c,project,person,a):
         message=f"Conflito obrigatório em {conflict}. Decisão necessária antes de abrir a atividade."
         add('conflict',dict(message=message))
         return dict(blocked=message)
-    return dict(id=add('activity',dict(title=a.text,context=current,rules=rules)))
+    import editor47
+    return dict(id=add('activity',dict(title=a.text,context=current,rules=rules,editorial=editor47.pins(c,project,person))))
 
 
 @router.post("/catalog/{project}")

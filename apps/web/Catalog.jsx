@@ -86,7 +86,8 @@ export default function Catalog(){
       <h2>{session.project} / Clientes</h2>
       {alerts.length>0&&<details className="notice"><summary>{alerts.length} alerta(s) de atualização crítica</summary>
         {alerts.map(e=><p key={e.id}>Atividade #{e.data.activity} · Documento #{e.data.document} · {e.data.message}</p>)}</details>}
-      <nav>{['Atividades','DNA','Busca','Histórico','Memórias'].filter(t=>session.extras||t!=='Memórias').map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+      <nav>{['Atividades','DNA','Busca','Histórico','Memórias','Biblioteca editorial'].filter(t=>session.extras||!['Memórias','Biblioteca editorial'].includes(t)).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+      {tab==='Biblioteca editorial'&&<Admin key="editorial" {...{post,session}} initial="Biblioteca editorial"/>}
       {tab==='Memórias'&&<Admin {...{post,session}} initial="Memórias"/>}
       {tab==='Atividades'&&<>
         {data.role==='autor'&&<form onSubmit={submit('open')}><input required name="text" aria-label="Título" placeholder="Título da atividade"/><button>Abrir atividade</button></form>}
