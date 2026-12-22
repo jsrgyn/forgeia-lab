@@ -81,7 +81,9 @@ if action == 'portal':
             const socket = require('net').connect(4173, '127.0.0.1')
             process.stdin.pipe(socket).pipe(process.stdout)
             process.stdin.on('end',()=>socket.destroy())
-            socket.on('close',()=>process.exit())
+            process.stdout.on('finish',()=>process.exit())
+            socket.on('close',()=>process.stdout.end())
+            socket.on('error',()=>process.stdout.end())
             """
             subprocess.run(['docker','exec','-i',project+'-web-1','node','-e',script],
                            stdin=self.request, stdout=self.request, timeout=180)

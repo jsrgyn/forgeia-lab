@@ -127,3 +127,4 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-22T01:20:17-03:00 · [54](etapa-54.md) VALIDADA. Ensaio geral 56/57 OK e repetição 4/4 da promoção. Simulação APTO PARA ENSAIO, homologação PENDENTE, produção BLOQUEADO. Marketing configurável.
 2026-12-22T01:20:31-03:00 · 54 publicada 54cd79c8f43af91f9742c198b0a8145fbc1ac7c6 sem CI obrigatória. 55 EM EXECUÇÃO sobre essa base limpa.
 2026-12-22T01:32:11-03:00 · 32 CORRIGIDA durante a 55: mensagem clara para perfil não preparado em profiles32.py. Revalidada em cópia limpa e nos três perfis.
+2026-12-22T01:51:54-03:00 · 32 CORRIGIDA durante a 55: ponte do portal só encerra após drenar a resposta. promotion37 3/3 e ensaio 57/57.

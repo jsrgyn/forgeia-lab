@@ -21,3 +21,5 @@ lab32 e profiles32.py derivam a pilha de compose.yaml. Cada projeto forgeia32-<p
 ## Correção na etapa 55
 
 Na validação em cópia limpa, `sh lab32 validate` sem `sh lab32 prepare` terminava em traceback (arquivo target ausente). profiles32.py agora encerra com "Perfil não preparado. Execute sh lab32 prepare uma vez para <perfil>" para qualquer ação exceto prepare. Conferido na cópia limpa (saída 1 com a mensagem) e nos três perfis preparados (validate e health OK, tests/profiles32.py OK). Desfazer: reverter o commit da correção.
+
+Segunda correção na 55: a ponte `lab32 portal` encerrava com process.exit() no fechamento do socket, antes de drenar o stdout, e respostas grandes podiam chegar truncadas (IncompleteRead na promoção para homologação, 2 de 3 rodadas completas). Agora o processo termina no evento finish do stdout. Pontes reiniciadas; promotion37 3/3 OK e ensaio geral 57/57 (20261222T014152.tsv).
