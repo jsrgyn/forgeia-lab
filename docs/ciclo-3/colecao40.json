@@ -1,0 +1,5 @@
+[
+  {"path":"capabilities"},
+  {"path":"resources/agents?limit=5"},
+  {"path":"graphql","body":{"query":"{resources(kind:\"agents\",limit:5){items{id label state} cursor version}}"}}
+]

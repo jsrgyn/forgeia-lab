@@ -1,0 +1,262 @@
+"""Versioned external API. All grants are local, revocable and limited to the issuer."""
+from collections import deque
+from contextlib import contextmanager
+from threading import RLock
+from functools import wraps
+import os,re,secrets,time
+from fastapi import APIRouter, Request, HTTPException
+from pydantic import BaseModel,Field
+from graphql import build_schema, parse, validate, execute_sync
+from graphql.language import FieldNode,OperationDefinitionNode
+from graphql.error import GraphQLError
+from catalog import require,connect,dict_row,digest
+import access,admin,backlog,library,skills,roster,connectors,designer
+from operations33 import allowed
+
+AREA='Clientes da API'
+router=APIRouter(prefix='/api/v1')
+ENV=os.getenv('FORGEIA_ENV','')
+AUD='forgeia-v1'
+ISS='forgeia-'+ENV
+tokens={}
+lock=RLock()
+
+
+def synchronized(function):
+    @wraps(function)
+    def guarded(*args,**kwargs):
+        with lock:
+            return function(*args,**kwargs)
+    return guarded
+
+
+scopes={'read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar'}
+kinds='organizations sectors teams agents leaders supervisors orchestrators tasks activities queues processes skills documents instructions dna rules manifests contracts connections metrics proposals'.split()
+
+
+@synchronized
+def clients(c,org,project,actor,cmd,version,log):
+    require(ENV in ('simulation','staging'))
+    account=access.row(c,project,actor)
+    permitted=[k for k,v in scopes.items() if v in access.effective(c,account)
+               and (k!='tasks' or access.ROLES[project][actor]=='Autoria')]
+    now=time.time()
+    for k,x in list(tokens.items()):
+        if x['exp']<=now:tokens.pop(k,None)
+    own={k:v for k,v in tokens.items() if v['actor']==actor and v['org']==str(org)}
+    if cmd.op=='list':
+        rows=[{k:x[k] for k in ('client','name','scopes','exp')} for x in own.values()]
+        proposals=c.execute("SELECT seq,info->'proposal' proposal FROM admin_log WHERE area=%s AND action='propose' ORDER BY seq DESC LIMIT 25",(AREA,)).fetchall()
+        return dict(version=version,records=rows,scopes=permitted,proposals=proposals,
+            audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall())
+    require(version==cmd.expected,409)
+    d=cmd.args
+    if cmd.op=='revoke':
+        key=next((k for k,x in own.items() if x['client']==d['client']),None)
+        require(key,404)
+        tokens.pop(key,None)
+        log(c,org,actor,AREA,'revoke',dict(client=d['client']))
+        return {}
+    require(cmd.op=='issue' and len(tokens)<256 and len(own)<12,429)
+    require(re.fullmatch('[a-z][a-z0-9-]{1,32}',d['name']) and type(d['ttl']) is int and 1<=d['ttl']<=600,422)
+    require(isinstance(d['scopes'],list) and d['scopes'] and set(d['scopes'])<=set(permitted))
+    raw=secrets.token_urlsafe(40)
+    grant=dict(client=secrets.token_hex(12),name=d['name'],scopes=d['scopes'],exp=now+d['ttl'],
+        actor=actor,generation=account['generation'],org=str(org),project=project,env=ENV,
+        iss=ISS,aud=AUD)
+    log(c,org,actor,AREA,'issue',grant)
+    tokens[digest(raw)]=dict(**grant,traffic=deque())
+    return dict(bearer=raw,client=grant['client'],expires=grant['exp'])
+
+
+@synchronized
+def grant_for(request,project,scope,audience=AUD):
+    h=request.headers.get('authorization','')
+    grant=tokens.get(digest(h[7:])) if h.startswith('Bearer ') else None
+    require(grant and grant['exp']>time.time() and grant['iss']==ISS and grant['aud']==audience
+            and grant['env']==ENV,401,'Credencial ausente ou vencida')
+    require(grant['project']==project and scope in grant['scopes'])
+    require(allowed(grant['traffic'],90),429,'Limite por cliente')
+    return grant
+
+
+@contextmanager
+def session(request,project,scope):
+    g=grant_for(request,project,scope)
+    with connect() as db:
+        c=db.cursor(row_factory=dict_row)
+        access.check(c,project,g['actor'],scopes[scope],g['generation'])
+        org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
+        require(str(org)==g['org'] and access.extras(project))
+        require(g['exp']>time.time() and g is tokens.get(digest(request.headers['authorization'][7:])),401)
+        version=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+        yield c,org,g,version
+
+
+def query(request,project,kind,q='',cursor='',limit=20):
+    require(kind in kinds and 1<=limit<=50 and len(q)<=80 and len(cursor)<=128,422)
+    with session(request,project,'read') as (c,org,g,version):
+        return page(c,org,project,g,version,kind,q,cursor,limit)
+
+
+def page(c,org,project,g,version,kind,q='',cursor='',limit=20,target=None):
+    actor=g['actor']
+    result=[]
+    def row(key,label,state=''):
+        if target is None or target==str(key):
+            result.append(dict(id=str(key),label=str(label),state=str(state)))
+    if kind=='organizations':row(org,project)
+    elif kind in ('sectors','teams'):
+        for x in c.execute('SELECT id,name FROM nodes WHERE NOT archived AND kind=%s',('Setor' if kind=='sectors' else 'Equipe',)):row(x['id'],x['name'])
+    elif kind in ('agents','leaders','orchestrators'):
+        for x in roster.roster(c,org,project).values():
+            if kind=='agents' or x['level']==('Líder' if kind=='leaders' else 'Orquestrador'):
+                row(x['id'],x['name'],x['status'])
+    elif kind=='supervisors':
+        for x in c.execute('SELECT id,owner_name FROM nodes WHERE NOT archived'):row(x['id'],x['owner_name'])
+    elif kind=='tasks':
+        for code,events in backlog.history(c).items():
+            x=events[-1];row(code,x['content']['problema'],x['state'])
+    elif kind in ('activities','queues'):
+        for x in c.execute('SELECT id,specialty,state FROM jobs'):
+            if kind=='activities' or x['state']=='fila':row(x['id'],x['specialty'],x['state'])
+    elif kind in ('skills','instructions','processes'):
+        area=designer.AREA if kind=='processes' else skills.AREA
+        records=admin.manage(c,project,actor,admin.Operation(area=area))['records']
+        for x in records:
+            if 'done' not in x and (kind!='instructions' or x['status']=='Ativa'):
+                row(x['id'],x['instructions'] if kind=='instructions' else x['name'],x['status'])
+    elif kind in ('documents','dna'):
+        require(actor in ('Ana','Carla','Eva','Bruno'))
+        for x in c.execute("""SELECT id,data FROM ledger d WHERE kind='document' AND EXISTS
+            (SELECT FROM ledger a WHERE a.kind='approval' AND (a.data->>'document')::bigint=d.id)"""):
+            row(x['id'],x['data']['key'],x['data']['version'])
+    elif kind in ('rules','contracts'):
+        for x in library.items(c).values():
+            if x['tab']==('Regras' if kind=='rules' else 'Capacidades'):row(x['id'],x['name'],x['status'])
+    elif kind in ('connections','manifests'):
+        access.check(c,project,actor,'Usar conexão')
+        for alias,x in connectors.records(c).items():
+            if access.row(c,project,actor)['sector']==x['sector']:
+                row(alias,alias if kind=='connections' else x['definition']['name'],x['definition']['version'])
+    elif kind=='metrics':
+        for x in c.execute('SELECT state,count(*) n FROM jobs GROUP BY state'):row(x['state'],x['state'],x['n'])
+    else:
+        for x in c.execute("SELECT seq,info FROM admin_log WHERE actor=%s AND area=%s AND action='propose'",(actor,AREA)):
+            row(x['info']['result']['id'],x['info']['proposal']['name'],'Pendente')
+    rows=sorted([x for x in result if x['id']>cursor and q.casefold() in x['label'].casefold()],key=lambda x:x['id'])
+    return dict(items=rows[:limit],cursor=rows[limit-1]['id'] if len(rows)>limit else '',version=version)
+
+
+class Change(BaseModel,extra='forbid'):
+    kind:str=Field(max_length=32)
+    name:str=Field(min_length=2,max_length=48)
+    key:str=Field(pattern='^[a-zA-Z0-9_-]{8,60}$')
+    expected:int=Field(ge=0)
+    parent:str=Field(default='',max_length=64)
+    action:str='create'
+
+
+def change(request,project,cmd):
+    kind=cmd.kind
+    require(kind in kinds and cmd.action in ('create','deactivate'),422)
+    scope=kind if cmd.action=='create' and kind in ('sectors','agents','tasks','skills') else 'propose'
+    with session(request,project,scope) as (c,org,g,version):
+        actor=g['actor']
+        key=digest([g['client'],cmd.key])
+        signature=digest(cmd.model_dump())
+        previous=c.execute("SELECT info FROM admin_log WHERE area=%s AND info->>'request'=%s",(AREA,key)).fetchone()
+        if previous:
+            require(previous['info']['hash']==signature,409)
+            return previous['info']['result']
+        require(version==cmd.expected,409,'Revisão desatualizada')
+        name=cmd.name.strip()
+        require(len(name)>=2,422)
+        def manage(area,op,**d):
+            return admin.manage(c,project,actor,admin.Operation(area=area,op=op,args=d,expected=version))['id']
+        state='Criado'
+        if scope=='sectors':
+            parent=cmd.parent or str(c.execute("SELECT id FROM nodes WHERE seed='default'").fetchone()['id'])
+            key_id=manage('Estrutura','create',kind='Setor',name=name,parent=parent,owner=actor)
+        elif scope=='agents':
+            key_id=manage(roster.AREA,'create',name=name,function='Analista',human=actor)
+            state='Inativo'
+        elif scope=='skills':
+            key_id=manage(skills.AREA,'draft',name=name,purpose=name,examples='Exemplo local',instructions='Solicite evidência de aceite',
+                variables='demanda',sources='DNA',contracts='Texto',tests='Revisão humana',scope='Organização',target=project)
+            state='Rascunho'
+        elif scope=='tasks':
+            require(re.fullmatch('D[0-9]{2,6}',cmd.parent),422,'Informe código da tarefa em parent')
+            event=backlog.execute(c,project,actor,backlog.Command(action='Cadastrar',code=cmd.parent,key=key,
+                reason='Cliente de serviço',evidence='Solicitação via API',content=backlog.Ticket(problema=name,
+                objetivo=name,perfis='Operador',fluxo='Triagem',regras='',referencias='DNA',prioridade='Média',responsavel=actor)))
+            key_id=event['code'];state=event['state']
+        else:
+            if cmd.action=='deactivate':
+                require('read' in g['scopes'])
+                access.check(c,project,actor,'Ler')
+                require(cmd.parent and page(c,org,project,g,version,kind,target=cmd.parent)['items'],404)
+            else:
+                require(not cmd.parent,422)
+            key_id=secrets.token_hex(12);state='Pendente'
+        result=dict(id=key_id,label=name,state=state)
+        info=dict(request=key,hash=signature,result=result,client=g['client'])
+        if scope=='propose':info['proposal']=dict(name=name,kind=kind,action=cmd.action,target=cmd.parent)
+        admin.log(c,org,actor,AREA,'propose' if scope=='propose' else 'create',info)
+        return result
+
+
+@router.get('/{project}/capabilities')
+def capabilities(project:str,request:Request):
+    with session(request,project,'read') as (_,__,g,version):
+        return dict(resources=kinds,scopes=g['scopes'],version=version,limit=50)
+
+
+@router.get('/{project}/resources/{kind}')
+def resources(project:str,kind:str,request:Request,q:str='',cursor:str='',limit:int=20):
+    return query(request,project,kind,q,cursor,limit)
+
+
+@router.post('/{project}/changes')
+def submit(project:str,cmd:Change,request:Request):
+    return change(request,project,cmd)
+
+
+schema=build_schema("""
+type Resource { id: ID!, label: String!, state: String! }
+type Page { items: [Resource!]!, cursor: String!, version: Int! }
+type Query { resources(kind: String!, q: String="", cursor: String="", limit:Int=20): Page! }
+input Change { kind: String!, name:String!, key:String!, expected:Int!, parent:String="", action:String="create" }
+type Mutation { change(input: Change!):Resource! }
+""")
+schema.query_type.fields['resources'].resolve=lambda _,info,**args:query(*info.context,**args)
+schema.mutation_type.fields['change'].resolve=lambda _,info,input:change(*info.context,Change.model_validate(input))
+
+
+class Graph(BaseModel,extra='forbid'):
+    query:str=Field(max_length=4096)
+    variables:dict={}
+
+
+@router.post('/{project}/graphql')
+def graph(project:str,body:Graph,request:Request):
+    try:
+        doc=parse(body.query,max_tokens=200)
+        require(len(doc.definitions)==1 and isinstance(doc.definitions[0],OperationDefinitionNode),422)
+        def complexity(selection,depth=1):
+            require(depth<=3,422)
+            total=0
+            for f in selection.selections:
+                require(isinstance(f,FieldNode) and not f.name.value.startswith('__'),422)
+                total+=1+(complexity(f.selection_set,depth+1) if f.selection_set else 0)
+            return total
+        root=doc.definitions[0].selection_set
+        require(len(root.selections)==1 and complexity(root)<=12 and not validate(schema,doc),422)
+        value=execute_sync(schema,doc,context_value=(request,project),variable_values=body.variables)
+        if value.errors:
+            error=value.errors[0].original_error
+            if isinstance(error,HTTPException):raise error
+            raise HTTPException(422,'Operação inválida')
+        return dict(data=value.data)
+    except (GraphQLError,RecursionError):
+        raise HTTPException(422,'Consulta inválida')

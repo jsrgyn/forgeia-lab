@@ -12,8 +12,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |36|Assistente de exportação seletiva em ZIP|VALIDADA|2026-12-18T23:19:19-03:00|etapa-36.md|Concluída|2c4eb51139e66c062f1e2b3c5f3ea6a65b540390a3265f835ed89cd913831c38|
 |37|Importação, comparação e promoção bidirecional|VALIDADA|2026-12-18T23:24:28-03:00|etapa-37.md|Concluída|6302af9f624d79af524da1842e84614dae66288b4b23bdce2e79d189b83c75d8|
 |38|Backup, restauração e recuperação|VALIDADA|2026-12-18T23:27:37-03:00|etapa-38.md|Concluída|a8eb065cd50774f3e130ea9c457cd5589754d4d74ee78d961e17bf77214a04c1|
-|39|Catálogo extensível de conectores|VALIDADA|2026-12-21T22:02:27-03:00|etapa-39.md|Confirmar envio e CI|d089f5ab85bf07ddded60b67c54506a04ae2a2fc524bb58c29726fc21d5974a5|
-|40|API autenticada REST e GraphQL|PENDENTE|2026-12-18T22:55:15-03:00|etapa-40.md|Confirmar publicação e CI da 39|4d7c2bc3c2b6dee0dbff93e5c7b1c5b5a34d7a1b99890d626a8f5502ee6cea3f|
+|39|Catálogo extensível de conectores|VALIDADA|2026-12-21T22:02:27-03:00|etapa-39.md|Concluída|d089f5ab85bf07ddded60b67c54506a04ae2a2fc524bb58c29726fc21d5974a5|
+|40|API autenticada REST e GraphQL|VALIDADA|2026-12-21T22:09:21-03:00|etapa-40.md|Confirmar envio e CI|4d7c2bc3c2b6dee0dbff93e5c7b1c5b5a34d7a1b99890d626a8f5502ee6cea3f|
 |41|Webhooks de saída e n8n|PENDENTE|2026-12-18T22:55:15-03:00|etapa-41.md|Confirmar publicação e CI da 40|b44294b6bb839f2ec4502b55b7359a35777ec6d6cc302c550562d029843f2ee2|
 |42|Webhooks de entrada e triagem de incidentes|PENDENTE|2026-12-18T22:55:15-03:00|etapa-42.md|Confirmar publicação e CI da 41|5a6454646586e79fa4f40504ed2207c48a1f3caab3385cfdfabc5d21e1b8b0bd|
 |43|Servidor MCP para assistentes externos|PENDENTE|2026-12-18T22:55:15-03:00|etapa-43.md|Confirmar publicação e CI da 42|0e7c70157fac1a632d38b33cab5c687792b55ff5db05cc2fe81afce9ce83fc34|
@@ -67,3 +67,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-18T23:27:47.722841-03:00 · 38 publicada 2c56508d79d6b107b369fd27fe99a42c99b56dd1 sem CI obrigatória. 39 EM EXECUÇÃO sobre essa base limpa.
 2026-12-21T21:59:53-03:00 · Retomada 39 após interrupção. SHA 38 confirmado no servidor. Seis arquivos locais preservados. Socket recusou conexão, Colima stop informou parada, hostagent exclusivo com descritores revogados.
 2026-12-21T22:02:27-03:00 · [39](etapa-39.md) VALIDADA. Três contratos locais, leitura por setor, rotação e revogação verificadas.
+
+2026-12-21T22:02:41.079004-03:00 · 39 publicada 66d66cce1b4b5a3ef8378088ebbc5c127e6cb88c sem CI obrigatória. 40 EM EXECUÇÃO sobre essa base limpa.
+
+2026-12-21T22:07:44-03:00 · 40. Primeira rodada passou nos 21 recursos e em quatro criações. Revisão adicionou validação do alvo de desativação, proteção do registro concorrente e erro sanitizado. Repetir integração e regressão.
+2026-12-21T22:09:21-03:00 · [40](etapa-40.md) VALIDADA. API v1, quatro criações comparadas com o portal e 21 consultas validadas.

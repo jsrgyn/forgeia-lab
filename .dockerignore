@@ -4,3 +4,4 @@
 !apps/api/**
 !apps/worker/
 !apps/worker/**
+!.local/deps40/graphql_core-3.2.6-py3-none-any.whl

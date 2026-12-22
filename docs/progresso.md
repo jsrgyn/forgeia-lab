@@ -317,3 +317,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-18T23:27:37-03:00 · [38](ciclo-3/etapa-38.md) · Backup criptografado, 24 comparações e restauração isolada sem reenvio.
 
 2026-12-21T22:02:27-03:00 · [39](ciclo-3/etapa-39.md) · Três contratos locais, leitura por setor, rotação e revogação verificadas.
+
+2026-12-21T22:09:21-03:00 · [40](ciclo-3/etapa-40.md) · API v1, quatro criações comparadas com o portal e 21 consultas validadas.

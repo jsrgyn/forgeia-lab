@@ -12,6 +12,23 @@ const handler=async (req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Cache-Control','no-store')
+  if(req.url.startsWith('/api/v1/')){
+    if(!port||req.headers.host!=='127.0.0.1:'+port||!['POST','GET'].includes(req.method)||
+      (req.headers.origin&&req.headers.origin!==protocol+'://'+req.headers.host))return res.writeHead(403).end()
+    const path=req.url.split('?')[0]
+    if(!/^\/api\/v1\/(openapi\.json|[A-Za-z]+\/(capabilities|graphql|changes|resources\/[a-z]+))$/.test(path))return res.writeHead(404).end()
+    if(req.url.length>2048)return res.writeHead(414).end()
+    try{
+      const headers={'content-type':'application/json',authorization:req.headers.authorization||''}
+      let body=''
+      req.setEncoding('utf8')
+      for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>8192)return res.writeHead(413).end()}
+      const r=await fetch('http://api:8000'+req.url,{method:req.method,headers,body:req.method==='POST'?body:undefined,redirect:'error',signal:AbortSignal.timeout(8000)})
+      res.setHeader('Content-Type','application/json')
+      if(r.headers.has('x-request-id'))res.setHeader('X-Request-ID',r.headers.get('x-request-id'))
+      return res.writeHead(r.status).end(await r.text())
+    }catch{return res.writeHead(502).end('{}')}
+  }
   if(req.method==='POST' && /^\/api\/(promotion|display|session|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}

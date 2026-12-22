@@ -44,3 +44,35 @@ def readiness():
     if isinstance(state, dict) and state["worker"] == "ok":
         return state
     return JSONResponse({"ready": False}, status_code=503)
+
+import service40
+from fastapi.openapi.utils import get_openapi
+from uuid import uuid4
+app.include_router(service40.router)
+
+
+@app.get('/api/v1/openapi.json')
+def public_schema():
+    spec=get_openapi(title='ForgeIA',version='1.0.0',routes=service40.router.routes)
+    spec.setdefault('components',{})['securitySchemes']={'service':{'type':'http','scheme':'bearer'}}
+    spec['security']=[{'service':[]}]
+    return spec
+
+
+@app.middleware('http')
+async def trace_service(request,call_next):
+    if not request.url.path.startswith('/api/v1/'):
+        return await call_next(request)
+    trace=uuid4().hex
+    try:
+        if int(request.headers.get('content-length','0'))>8192:
+            response=JSONResponse({'detail':'Corpo muito grande'},status_code=413)
+        else:
+            response=await call_next(request)
+    except (ValueError,TypeError,KeyError,psycopg.Error):
+        response=JSONResponse({'detail':'Operação recusada'},status_code=422)
+    trace=response.headers.get('X-Request-ID',trace)
+    if response.status_code==422:
+        response=JSONResponse({'detail':'Verifique os campos e limites da operação'},status_code=422)
+    response.headers['X-Request-ID']=trace
+    return response
