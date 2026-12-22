@@ -72,6 +72,11 @@ def inventory(c,org,project):
         body['node']=aliases.get(body['node'],body['node'])
         body['target']=aliases.get(body['target'],body['target'])
         put('Vínculos',x['duty']+' '+digest(body)[:12],body,[body['node'],body['target'],profiles])
+    import connectors
+    for row in connectors.records(c).values():
+        definition=put('Plugins',row['alias'],dict(manifest=row['definition'],enabled=False))
+        put('Aliases',row['alias'],dict(name=row['alias'],sector=row['sector'],enabled=False,
+            reference='vault/'+row['alias']),[definition])
     memory=put('Memória','Política de leitura',dict(mode='Textual',reindex=True))
     docs=[]
     for r in c.execute("""SELECT DISTINCT ON (d.data->>'key') d.data FROM ledger d

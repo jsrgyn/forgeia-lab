@@ -315,3 +315,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-18T23:24:28-03:00 · [37](ciclo-3/etapa-37.md) · Ida e volta de 58 objetos e transferência desconectada verificadas.
 
 2026-12-18T23:27:37-03:00 · [38](ciclo-3/etapa-38.md) · Backup criptografado, 24 comparações e restauração isolada sem reenvio.
+
+2026-12-21T22:02:27-03:00 · [39](ciclo-3/etapa-39.md) · Três contratos locais, leitura por setor, rotação e revogação verificadas.
