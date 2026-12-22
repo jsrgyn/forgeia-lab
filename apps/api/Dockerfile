@@ -6,6 +6,9 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 COPY .local/deps40/graphql_core-3.2.6-py3-none-any.whl /wheels/
 COPY apps/api/service.lock .
 RUN pip install --no-index --find-links=/wheels --no-cache-dir --require-hashes -r service.lock
+COPY .local/deps43/*.whl /wheels/
+COPY apps/api/mcp.lock .
+RUN pip install --no-index --find-links=/wheels --no-cache-dir --require-hashes -r mcp.lock && pip check
 COPY apps/api/ .
 COPY apps/worker/ ./worker/
 USER 10001:10001

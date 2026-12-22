@@ -76,3 +76,6 @@ async def trace_service(request,call_next):
         response=JSONResponse({'detail':'Verifique os campos e limites da operação'},status_code=422)
     response.headers['X-Request-ID']=trace
     return response
+
+import assistant43
+app.mount("/mcp",assistant43.endpoint)

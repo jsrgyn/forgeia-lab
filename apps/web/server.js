@@ -12,6 +12,24 @@ const handler=async (req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Cache-Control','no-store')
+  if(req.url==='/mcp/'){
+    const host='127.0.0.1:'+port
+    if(!port||req.headers.host!==host||(req.headers.origin&&req.headers.origin!==protocol+'://'+host))return res.writeHead(403).end()
+    if(req.method!=='POST')return res.writeHead(405,{Allow:'POST'}).end()
+    const headers={}
+    for(const [k,v] of Object.entries(req.headers)){
+      if(['authorization','accept','content-type','origin'].includes(k)||k.startsWith('mcp-'))headers[k]=v
+    }
+    headers['x-forgeia-host']=host
+    try{
+      const chunks=[]
+      let size=0
+      for await(const chunk of req){size+=chunk.length;if(size>8192)return res.writeHead(413).end();chunks.push(chunk)}
+      const r=await fetch('http://api:8000/mcp/',{method:'POST',headers,body:Buffer.concat(chunks),redirect:'error',signal:AbortSignal.timeout(10000)})
+      for(const [k,v] of r.headers)if(['content-type','www-authenticate','x-request-id'].includes(k)||k.startsWith('mcp-'))res.setHeader(k,v)
+      return res.writeHead(r.status).end(await r.text())
+    }catch{return res.writeHead(502).end()}
+  }
   const inbox=/^\/api\/inbox\/v1\/[ab][0-9a-f]{32}\/(events|status)$/.test(req.url)
   if(inbox||req.url.startsWith('/api/v1/')){
     if((inbox&&req.method!=='POST')||!port||req.headers.host!=='127.0.0.1:'+port||!['POST','GET'].includes(req.method)||

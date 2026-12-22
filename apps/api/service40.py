@@ -17,6 +17,7 @@ AREA='Clientes da API'
 router=APIRouter(prefix='/api/v1')
 ENV=os.getenv('FORGEIA_ENV','')
 AUD='forgeia-v1'
+MCP='forgeia-mcp'
 ISS='forgeia-'+ENV
 tokens={}
 lock=RLock()
@@ -30,7 +31,7 @@ def synchronized(function):
     return guarded
 
 
-scopes={'read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar'}
+scopes={'logs':'Exportar','read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar'}
 kinds='organizations sectors teams agents leaders supervisors orchestrators tasks activities queues processes skills documents instructions dna rules manifests contracts connections metrics proposals'.split()
 
 
@@ -38,14 +39,14 @@ kinds='organizations sectors teams agents leaders supervisors orchestrators task
 def clients(c,org,project,actor,cmd,version,log):
     require(ENV in ('simulation','staging'))
     account=access.row(c,project,actor)
-    permitted=[k for k,v in scopes.items() if v in access.effective(c,account)
+    permitted=[k for k,v in scopes.items() if v in access.effective(c,account,'Restrita' if k=='logs' else 'Interna')
                and (k!='tasks' or access.ROLES[project][actor]=='Autoria')]
     now=time.time()
     for k,x in list(tokens.items()):
         if x['exp']<=now:tokens.pop(k,None)
     own={k:v for k,v in tokens.items() if v['actor']==actor and v['org']==str(org)}
     if cmd.op=='list':
-        rows=[{k:x[k] for k in ('client','name','scopes','exp')} for x in own.values()]
+        rows=[{k:x[k] for k in ('client','name','scopes','exp','aud')} for x in own.values()]
         proposals=c.execute("SELECT seq,info->'proposal' proposal FROM admin_log WHERE area=%s AND action='propose' ORDER BY seq DESC LIMIT 25",(AREA,)).fetchall()
         return dict(version=version,records=rows,scopes=permitted,proposals=proposals,
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall())
@@ -60,10 +61,12 @@ def clients(c,org,project,actor,cmd,version,log):
     require(cmd.op=='issue' and len(tokens)<256 and len(own)<12,429)
     require(re.fullmatch('[a-z][a-z0-9-]{1,32}',d['name']) and type(d['ttl']) is int and 1<=d['ttl']<=600,422)
     require(isinstance(d['scopes'],list) and d['scopes'] and set(d['scopes'])<=set(permitted))
+    aud=d.get('aud',AUD)
+    require(aud==AUD or (aud==MCP and 'read' in d['scopes'] and set(d['scopes'])<={'read','propose','logs'}))
     raw=secrets.token_urlsafe(40)
     grant=dict(client=secrets.token_hex(12),name=d['name'],scopes=d['scopes'],exp=now+d['ttl'],
         actor=actor,generation=account['generation'],org=str(org),project=project,env=ENV,
-        iss=ISS,aud=AUD)
+        iss=ISS,aud=aud)
     log(c,org,actor,AREA,'issue',grant)
     tokens[digest(raw)]=dict(**grant,traffic=deque())
     return dict(bearer=raw,client=grant['client'],expires=grant['exp'])
@@ -81,8 +84,8 @@ def grant_for(request,project,scope,audience=AUD):
 
 
 @contextmanager
-def session(request,project,scope):
-    g=grant_for(request,project,scope)
+def session(request,project,scope,audience=AUD):
+    g=grant_for(request,project,scope,audience)
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
         access.check(c,project,g['actor'],scopes[scope],g['generation'])

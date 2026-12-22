@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+. ./env.sh
+sh prepare40
+python3 -m pip --isolated download --require-hashes --only-binary=:all: --no-deps \
+ --python-version 3.12 --platform manylinux_2_28_aarch64 --platform manylinux2014_aarch64 \
+ --dest .local/deps43 -r apps/api/mcp.lock
