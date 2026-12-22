@@ -27,7 +27,7 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |51|Suporte, logs e investigação de incidentes|VALIDADA|2026-12-21T23:15:31-03:00|etapa-51.md|Confirmar envio e CI|a50b1364eafa6ca8f5f856b474be6418e29d8bb8297ba70a1985e2d2921127df|
 |52|Analistas de dados e plataformas de BI|VALIDADA|2026-12-21T23:25:08-03:00|etapa-52.md|Confirmar envio e CI|4e12d64c5b3ad88b3d53b9af77d49a35b4eea44acdcdf9418ed569768d11cf30|
 |53|Ambientes de compilação, execução e formatos|VALIDADA|2026-12-21T23:34:22-03:00|etapa-53.md|Confirmar envio e CI|a15cfad9b10d1680ecf9afbcdf44a068058caeba8fcab4872e16ea72db0df17b|
-|54|Ensaio geral e decisão de prontidão|PENDENTE|2026-12-18T22:55:15-03:00|etapa-54.md|Confirmar publicação e CI da 53|fa3df942723fba872b876542970281dac3129364717d4c83b14afa6fe283f440|
+|54|Ensaio geral e decisão de prontidão|VALIDADA|2026-12-22T01:20:17-03:00|etapa-54.md|Confirmar envio e CI|fa3df942723fba872b876542970281dac3129364717d4c83b14afa6fe283f440|
 |55|README manuais e ultimo commit|PENDENTE|2026-12-18T22:55:15-03:00|etapa-55.md|Confirmar publicação e CI da 54|7d0257a2a6b6e61b637d606caf1364420b14371051151feb23a359f844f8482d|
 
 2026-12-18T22:56:49-03:00 · 31 VALIDADA tecnicamente. Compose válido, motor parado, 45 fontes Python e indicadores conferidos. [Auditoria](etapa-31.md).
@@ -123,3 +123,5 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 2026-12-21T23:25:08-03:00 · [52](etapa-52.md) VALIDADA. Referências de retrabalho e aprovação conferidas por SQL, Python em processo e Python isolado. Restrições de linha e coluna, consentimento e matriz de BI.
 2026-12-21T23:25:22-03:00 · 52 publicada afebf9a4f188f05fd6f4c9a249b963339685da7d sem CI obrigatória. 53 EM EXECUÇÃO sobre essa base limpa.
 2026-12-21T23:34:22-03:00 · [53](etapa-53.md) VALIDADA. Isolamento 12/12, 31 casos passaram e 10 bloqueados por imagem ausente. Limites, lock e relatório no QA e no agente.
+2026-12-21T23:34:33-03:00 · 53 publicada 94f546926891128ad1b606cf26631dd27c15cd8a sem CI obrigatória. 54 EM EXECUÇÃO sobre essa base limpa.
+2026-12-22T01:20:17-03:00 · [54](etapa-54.md) VALIDADA. Ensaio geral 56/57 OK e repetição 4/4 da promoção. Simulação APTO PARA ENSAIO, homologação PENDENTE, produção BLOQUEADO. Marketing configurável.
