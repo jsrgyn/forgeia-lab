@@ -42,7 +42,11 @@ try {
  await as('Carla')
  await load(v2)
  const fixed=page.locator('article').filter({hasText:name+' · Corrigido · SHA '+sha.slice(0,12)}).last()
- await fixed.getByLabel('Execução do reteste').selectOption({index:0})
+ // Execução v2 (passou) mais recente: o mesmo SHA pode ter execuções v1 que falharam em ensaios anteriores.
+ const runs=await fixed.getByLabel('Execução do reteste').locator('option').evaluateAll(o=>o.map(x=>[x.value,x.textContent]))
+ const pass=runs.filter(([,t])=>t.split(' · ')[1]==='v2').pop()
+ assert.ok(pass,'sem execução v2 para o SHA da correção')
+ await fixed.getByLabel('Execução do reteste').selectOption(pass[0])
  await fixed.getByRole('button',{name:'Registrar reteste'}).click();await ok()
  const closed=page.locator('article').filter({hasText:name+' · Fechado · SHA '+sha.slice(0,12)}).last()
  await closed.getByText('Aberto · Carla').waitFor()

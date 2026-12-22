@@ -15,7 +15,7 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 1 | Programação | Téo | superpowers (planejar e testar) | Programação | plano, TDD, depuração, revisão; runner 53, QA 50 | 68 | parcial | — | apps/api/designer.py (plano e revisão por pessoa distinta), apps/api/qa50.py (QA por SHA), apps/api/code_agent.py (contêiner sem rede); sem ciclo TDD como skill | Kit aprovado por pessoa distinta |
 | 2 | Programação | Téo | context7 (documentação por versão) | Programação | índice local por pacote e versão; adaptador MCP oficial opcional | 68 | ausente | — | sem evidência (editor47 versiona documentos internos, não bibliotecas) | Índice local; MCP oficial só com chave gratuita registrada |
 | 3 | Programação | Téo | mcp-builder | Programação | gerador de servidor MCP com SDK oficial | 60, 68 | ausente | — | apps/api/assistant43.py expõe servidor MCP próprio; não gera servidores | Rascunho até revisão |
-| 4 | Programação | Téo | skill-creator | Programação | criar, avaliar, medir e versionar skills | 57, 68 | parcial | — | apps/api/skills.py (Rascunho → Aprovada → Ativa, aprovador distinto, bloqueio); sem bateria de avaliação por skill | Aprovação distinta |
+| 4 | Programação | Téo | skill-creator | Programação | criar, avaliar, medir e versionar skills | 57, 68 | parcial | contrato local (57: criar, versionar, testar contra exemplos; medição na 68) | apps/api/kits57.py (skill versionada com entradas, saídas, exemplos e testes; envio só com testes aprovados; aprovador distinto), tests/kits57.py | Aprovação distinta |
 | 5 | Programação | Téo | webapp-testing | Programação | Playwright em navegador isolado | 68 | parcial | — | tests/tela*.mjs usam Playwright no host; não há ferramenta de agente nem navegador isolado em contêiner | Navegador em contêiner sem rede |
 | 6 | Programação | Téo | memoria-entre-conversas | Programação | resumos aprovados, busca, expiração, esquecimento | 68 | parcial | — | apps/api/memories.py (fontes aprovadas, expurgo lógico); sem resumo de sessão nem expiração | Isolamento por projeto |
 | 7 | Design | Lia | frontend-design | Design | direção visual com justificativa; tokens 49 | 69 | parcial | — | apps/api/design49.py (tokens DTCG, revisão WCAG automática) | Revisão por outra persona |
@@ -64,6 +64,10 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | Dados | Vera | dados sintéticos, perfil, consulta por alias, estatística, anomalias, visualização | 73 | parcial | — | apps/api/bi52.py, apps/api/databases48.py, data52.py (métricas por alias com conferência independente) | Alias somente leitura |
 | Direção (CEO) | Helena | OKRs, cenários, riscos, painel somente leitura, relatório | 77 | ausente | — | Visão geral e Fábrica ao vivo mostram indicadores, sem OKR nem cenários | Decisão humana |
 | Financeiro | Otávio | coberto por Finanças | 74 | ausente | — | sem evidência | — |
+
+## Atualização da etapa 57
+
+Base comum entregue em contrato local (apps/api/kits57.py). Cada habilidade da tabela passa a ser cadastrável como skill ou ferramenta, agrupada em kit da área e concedida à persona da coluna "Persona". As 10 personas (Téo, Lia, Rui, Bia, Caio, Vera, Otávio, Nina, Dora e Helena) existem em rascunho após a migração `c4-57`. A condição de ativação comum a todas as linhas é: kit aprovado e ativado por pessoa diferente do autor e atribuído à persona; sem isso, a recusa acontece no servidor. Só a linha 4 (skill-creator) mudou de nível; as demais continuam com o nível "—" até a etapa da sua área.
 
 ## Resumo da etapa 56
 

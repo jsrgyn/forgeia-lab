@@ -351,3 +351,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-22T01:52:18-03:00 · [55](ciclo-3/relatorio-final.md) · README, 16 manuais por função e relatório final do ciclo 3. Regressão final 57/57.
 
 2026-12-22T01:57:59-03:00 · [56](ciclo-4/etapa-56.md) · Ciclo 4 iniciado: diagnóstico, matriz de 42 habilidades, fontes de terceiros e linha de base.
+
+2026-12-22T03:41:21-03:00 · [57](ciclo-4/etapa-57.md) · Personas, skills, ferramentas e kits com aprovação distinta, permissões efetivas e migração reversível. Regressão 57/57.

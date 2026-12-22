@@ -32,7 +32,7 @@ def synchronized(function):
 
 
 scopes={'logs':'Exportar','read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar'}
-kinds='organizations sectors teams agents leaders supervisors orchestrators tasks activities queues processes skills documents instructions dna rules manifests contracts connections metrics proposals'.split()
+kinds='organizations sectors teams agents leaders supervisors orchestrators tasks activities queues processes skills documents instructions dna rules manifests contracts connections metrics proposals kits permissions'.split()
 
 
 @synchronized
@@ -142,6 +142,16 @@ def page(c,org,project,g,version,kind,q='',cursor='',limit=20,target=None):
         for alias,x in connectors.records(c).items():
             if access.row(c,project,actor)['sector']==x['sector']:
                 row(alias,alias if kind=='connections' else x['definition']['name'],x['definition']['version'])
+    elif kind in ('kits','permissions'):
+        import kits57
+        st=kits57.state(c,project)
+        if kind=='kits':
+            for x in st['items']['kit'].values():row(x['id'],x['name'],x['status'])
+        else:
+            agents=roster.roster(c,org,project)
+            for k in agents:
+                e=kits57.effective(st,k,agents)
+                for t,n in zip(e['tools'],e['tool_names']):row(k+':'+t,e['agent_name']+' · '+n,'permitido')
     elif kind=='metrics':
         for x in c.execute('SELECT state,count(*) n FROM jobs GROUP BY state'):row(x['state'],x['state'],x['n'])
     else:
