@@ -1,0 +1,22 @@
+#!/bin/sh
+# sh qa50 api v1|v2 · sh qa50 perf v2 [segundos<=5] [concorrência<=4]
+# Executa o runner em contêiner descartável, sem rede, sem privilégios e com limites.
+set -eu
+. ./engine.sh
+dir="$root/.local/share/33/qa"
+mkdir -p "$dir"
+image=$(cat "$root/.local/share/33/python.id")
+sha=$(git rev-parse HEAD)
+out="$dir/$1-$2-$(date +%s).json"
+docker run --rm --network none --read-only --tmpfs /tmp:size=16m --cap-drop ALL \
+  --security-opt no-new-privileges:true --pids-limit 64 --memory 256m --cpus 0.5 \
+  --user 10001:10001 "$image" timeout 20 python qa50runner.py "$@" > "$out.tmp"
+python3 - "$out.tmp" "$sha" "$image" <<'PY'
+import json,sys
+p,sha,image=sys.argv[1:]
+d=json.load(open(p))
+d.update(sha=sha,artifact=image,environment='runner isolado')
+json.dump(d,open(p,'w'),ensure_ascii=False)
+PY
+mv "$out.tmp" "$out"
+echo "$out"

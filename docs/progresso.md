@@ -337,3 +337,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-21T22:41:54-03:00 · [48](ciclo-3/etapa-48.md) · SQLite e PostgreSQL locais nos três perfis, cinco contratos e consultas restritas verificados.
 
 2026-12-21T23:00:27-03:00 · [49](ciclo-3/etapa-49.md) · Briefing a entrega em 390 px, SVG sanitizado e teste com pessoas separado da revisão automática.
+
+2026-12-21T23:07:44-03:00 · [50](ciclo-3/etapa-50.md) · Runner isolado, defeito e reteste com histórico, portão por SHA e QA humano obrigatório.

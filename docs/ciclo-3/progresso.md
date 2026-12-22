@@ -23,7 +23,7 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |47|Editor Markdown, DNA e documentação dos agentes|VALIDADA|2026-12-21T22:37:29-03:00|etapa-47.md|Concluída|6f9b324ee734245250c707284d7efdbdd8bb7cf11cf6227b09b11005f64bb46e|
 |48|Central de bancos de dados e aliases|VALIDADA|2026-12-21T22:41:54-03:00|etapa-48.md|Concluída|18724d704ab815e70f261c7df347533f7dac8baceaebcb709a310921ff53e7ef|
 |49|Agentes de design, UX, UI e usabilidade|VALIDADA|2026-12-21T23:00:27-03:00|etapa-49.md|Confirmar envio e CI|dd5fbf304bdbc882a40c9d00d9bea886ca1049b9e63f4c3dfcfdbfb07dfb8e64|
-|50|Ferramentas de QA e evidências|PENDENTE|2026-12-18T22:55:15-03:00|etapa-50.md|Confirmar publicação e CI da 49|84b1491023eea3c64d09eb883701864a398cc67d2fc176918d6fa458eede2115|
+|50|Ferramentas de QA e evidências|VALIDADA|2026-12-21T23:07:44-03:00|etapa-50.md|Confirmar envio e CI|84b1491023eea3c64d09eb883701864a398cc67d2fc176918d6fa458eede2115|
 |51|Suporte, logs e investigação de incidentes|PENDENTE|2026-12-18T22:55:15-03:00|etapa-51.md|Confirmar publicação e CI da 50|a50b1364eafa6ca8f5f856b474be6418e29d8bb8297ba70a1985e2d2921127df|
 |52|Analistas de dados e plataformas de BI|PENDENTE|2026-12-18T22:55:15-03:00|etapa-52.md|Confirmar publicação e CI da 51|4e12d64c5b3ad88b3d53b9af77d49a35b4eea44acdcdf9418ed569768d11cf30|
 |53|Ambientes de compilação, execução e formatos|PENDENTE|2026-12-18T22:55:15-03:00|etapa-53.md|Confirmar publicação e CI da 52|a15cfad9b10d1680ecf9afbcdf44a068058caeba8fcab4872e16ea72db0df17b|
@@ -115,3 +115,5 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 
 2026-12-21T22:53:30-03:00 · Retomada 49 por outro agente. SHA 48 confirmado no servidor, árvore limpa exceto este índice. VM forgeia-lab e três pilhas saudáveis.
 2026-12-21T23:00:27-03:00 · [49](etapa-49.md) VALIDADA. Briefing a entrega em 390 px, SVG sanitizado, revisão automática separada do teste com pessoas e aprovação invalidada por nova versão.
+2026-12-21T23:01:27-03:00 · 49 publicada 5eb79536c0ad0b063fe9b29195b9ea9a1581c22b sem CI obrigatória. 50 EM EXECUÇÃO sobre essa base limpa. k6, JMeter, Cypress e Newman ausentes no host; nada será instalado.
+2026-12-21T23:07:44-03:00 · [50](etapa-50.md) VALIDADA. Runner isolado sem rede, falha real com defeito e reteste, desempenho limitado, portão por SHA e QA humano.
