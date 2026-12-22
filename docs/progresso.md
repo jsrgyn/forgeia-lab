@@ -327,3 +327,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-21T22:21:18-03:00 · [43](ciclo-3/etapa-43.md) · SDK MCP oficial, dois perfis, conversa com Maria e proposta pendente validados.
 
 2026-12-21T22:26:39-03:00 · [44](ciclo-3/etapa-44.md) · Quatro contratos locais TLS e dois remetentes testados. Provedores externos não verificados.
+
+2026-12-21T22:30:03-03:00 · [45](ciclo-3/etapa-45.md) · Seis canais simulados, lembrete e cancelamento por decisão validados.

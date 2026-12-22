@@ -17,8 +17,8 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 |41|Webhooks de saída e n8n|VALIDADA|2026-12-21T22:12:59-03:00|etapa-41.md|Concluída|b44294b6bb839f2ec4502b55b7359a35777ec6d6cc302c550562d029843f2ee2|
 |42|Webhooks de entrada e triagem de incidentes|VALIDADA|2026-12-21T22:16:20-03:00|etapa-42.md|Concluída|5a6454646586e79fa4f40504ed2207c48a1f3caab3385cfdfabc5d21e1b8b0bd|
 |43|Servidor MCP para assistentes externos|VALIDADA|2026-12-21T22:21:18-03:00|etapa-43.md|Concluída|0e7c70157fac1a632d38b33cab5c687792b55ff5db05cc2fe81afce9ce83fc34|
-|44|Contas de e-mail e modelos de mensagem|VALIDADA|2026-12-21T22:26:39-03:00|etapa-44.md|Confirmar envio e CI|86808f1d29ab0558e2532ab3d163c85253a56bf832e1ac98c2984f0d4a8f24f5|
-|45|Notificações por canal e escalonamento|PENDENTE|2026-12-18T22:55:15-03:00|etapa-45.md|Confirmar publicação e CI da 44|b367fab380c896c60e818d05be3dd678ba46e0cd7692d5df96e740bf19c0e4cc|
+|44|Contas de e-mail e modelos de mensagem|VALIDADA|2026-12-21T22:26:39-03:00|etapa-44.md|Concluída|86808f1d29ab0558e2532ab3d163c85253a56bf832e1ac98c2984f0d4a8f24f5|
+|45|Notificações por canal e escalonamento|VALIDADA|2026-12-21T22:30:03-03:00|etapa-45.md|Confirmar envio e CI|b367fab380c896c60e818d05be3dd678ba46e0cd7692d5df96e740bf19c0e4cc|
 |46|Trello, Ads, GLPI, Wiki e Git|PENDENTE|2026-12-18T22:55:15-03:00|etapa-46.md|Confirmar publicação e CI da 45|8eeab111ea2815ecb2e8553e897c52844159bb01163d91203ef940ed6fe0964a|
 |47|Editor Markdown, DNA e documentação dos agentes|PENDENTE|2026-12-18T22:55:15-03:00|etapa-47.md|Confirmar publicação e CI da 46|6f9b324ee734245250c707284d7efdbdd8bb7cf11cf6227b09b11005f64bb46e|
 |48|Central de bancos de dados e aliases|PENDENTE|2026-12-18T22:55:15-03:00|etapa-48.md|Confirmar publicação e CI da 47|18724d704ab815e70f261c7df347533f7dac8baceaebcb709a310921ff53e7ef|
@@ -92,3 +92,6 @@ Base b1258c0c8aa66e0afa384be5f558c3d0a24ded96, árvore limpa. 31 publicada em 36
 
 2026-12-21T22:25:28-03:00 · 44. O seletor de Conta incluía o texto das opções no navegador. Conferida a tela e desativada a conta do teste interrompido. Seletores por início do rótulo passaram. Revalidar resolução localhost e renovação horária TLS.
 2026-12-21T22:26:39-03:00 · [44](etapa-44.md) VALIDADA. Quatro contratos locais TLS e dois remetentes testados. Provedores externos não verificados.
+
+2026-12-21T22:26:49.993358-03:00 · 44 publicada 95a9827d95bcc66a64669deae622b9d8d368f3f4 sem CI obrigatória. 45 EM EXECUÇÃO sobre essa base limpa.
+2026-12-21T22:30:03-03:00 · [45](etapa-45.md) VALIDADA. Seis canais simulados, lembrete e cancelamento por decisão validados.

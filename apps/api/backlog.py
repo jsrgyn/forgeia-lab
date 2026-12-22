@@ -185,6 +185,8 @@ def execute(c,project,user,cmd):
               (project,cmd.code,event['version'],user,cmd.key,signature,Jsonb(event)))
     import webhooks41
     webhooks41.enqueue(c,event)
+    import notify45
+    notify45.enqueue(c,event)
     return event
 
 @router.post('/backlog/{project}')
