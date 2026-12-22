@@ -19,3 +19,7 @@ assistant43.py e main.py montam o SDK. service40.py compartilha sessões, papéi
 O primeiro cliente falhou ao importar McpError. Corrigido para MCPError conforme o pacote. Build e pip check passaram. Cliente oficial passou duas vezes, inclusive após adicionar leitura do conteúdo aprovado e restringir busca idempotente à pergunta. Uma ferramenta para leitura e seis com propostas e logs. Onze consultas, documentos, Maria ativa e resposta Analista, pendência única após repetição, bloqueios de escrita, logs, origem inválida, audiência REST, Boreal, expiração e revogação verificados.
 
 Executar node tests/tela43.mjs após o cliente. Chromium confirmou pendência, emissão e revogação em 390 px. Regressão da 40 aprovada com service40.py, tela40.mjs, metrics.mjs, rls.py, connectors39.py, tela34.mjs, tela32.mjs e profiles32.py. Sete dimensões, imagens iguais e três bancos separados.
+
+## Correção na etapa 55
+
+tests/mcp43.py procurava Maria apenas na primeira página da visão ocupacao (20 itens por id). Com agentes de teste acumulados (22), Maria passou à página seguinte e o teste falhou na regressão final. O teste agora percorre o cursor até o fim. mcp43 OK e ensaio geral 57/57. Sem mudança no servidor.

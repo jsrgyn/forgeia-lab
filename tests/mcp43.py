@@ -68,7 +68,12 @@ async def demo():
             assert (await s.read_resource('forgeia://documentos/'+doc)).contents
             for view in 'agentes setores ocupacao volumetria entregas qualidade criticos favoraveis filas falhas sugestoes'.split():
                 result=await call(s,'consultar',view=view)
-                if view=='ocupacao':assert any(x['name']=='Maria' and x['active'] for x in result['items'])
+                if view=='ocupacao':
+                    items,page=list(result['items']),result['cursor']
+                    while page:
+                        more=await call(s,'consultar',view=view,cursor=page)
+                        items+=more['items'];page=more['cursor']
+                    assert any(x['name']=='Maria' and x['active'] for x in items)
             await denied(s,'registros')
             await denied(s,'confirmar',ticket='sem-acesso')
             print('Descoberta de leitura, documentos, 11 consultas, escrita e logs negados OK')
