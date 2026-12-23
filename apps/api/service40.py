@@ -142,6 +142,12 @@ def page(c,org,project,g,version,kind,q='',cursor='',limit=20,target=None):
         for alias,x in connectors.records(c).items():
             if access.row(c,project,actor)['sector']==x['sector']:
                 row(alias,alias if kind=='connections' else x['definition']['name'],x['definition']['version'])
+    elif kind in ('approved_personas','approved_kits'):
+        import kits57
+        st=kits57.state(c,project)
+        if st['enabled']:
+            for x in st['items'][kind[9:-1]].values():
+                if x['status']=='Ativo':row(x['id'],x['name'],x['status'])
     elif kind in ('kits','permissions'):
         import kits57
         st=kits57.state(c,project)

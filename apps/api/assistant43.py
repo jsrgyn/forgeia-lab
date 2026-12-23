@@ -13,11 +13,13 @@ HOST='127.0.0.1:'+os.getenv('FORGEIA_PORT','')
 ORIGIN=('http' if api.ENV=='simulation' else 'https')+'://'+HOST
 AREA='Assistentes MCP'
 Action=Literal['atribuir_trabalho','propor_agente','criar_setor','alterar_fluxo','montar_fila']
-View=Literal['agentes','setores','ocupacao','volumetria','entregas','qualidade','criticos','favoraveis','filas','falhas','sugestoes','permissoes']
+View=Literal['agentes','setores','ocupacao','volumetria','entregas','qualidade','criticos','favoraveis','filas','falhas','sugestoes','permissoes','personas','kits']
 
 
 def report(c,org,project,g,version,view,cursor,limit):
     require(1<=limit<=40 and len(cursor)<=100,422)
+    if view in ('personas','kits'):
+        return api.page(c,org,project,g,version,'approved_'+view,cursor=cursor,limit=limit)
     if view=='permissoes':
         return api.page(c,org,project,g,version,'permissions',cursor=cursor,limit=limit)
     if view in ('agentes','setores','filas'):

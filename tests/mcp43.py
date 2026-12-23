@@ -66,6 +66,9 @@ async def demo():
             assert docs['items']
             doc=docs['items'][0]['id']
             assert (await s.read_resource('forgeia://documentos/'+doc)).contents
+            for category in ("personas","kits"):
+                approved=await call(s,"consultar",view=category)
+                assert all(x["state"]=="Ativo" for x in approved["items"])
             for view in 'agentes setores ocupacao volumetria entregas qualidade criticos favoraveis filas falhas sugestoes'.split():
                 result=await call(s,'consultar',view=view)
                 if view=='ocupacao':

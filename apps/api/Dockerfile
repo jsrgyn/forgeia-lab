@@ -11,5 +11,6 @@ COPY apps/api/mcp.lock .
 RUN pip install --no-index --find-links=/wheels --no-cache-dir --require-hashes -r mcp.lock && pip check
 COPY apps/api/ .
 COPY apps/worker/ ./worker/
+RUN mkdir /channel && chown 10001:10001 /channel
 USER 10001:10001
 CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8000"]
