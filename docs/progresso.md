@@ -355,3 +355,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-22T03:41:21-03:00 · [57](ciclo-4/etapa-57.md) · Personas, skills, ferramentas e kits com aprovação distinta, permissões efetivas e migração reversível. Regressão 57/57.
 
 2026-12-22T07:10:51-03:00 · [58](ciclo-4/etapa-58.md) · Orquestrador geral e por área com plano aprovado por humano, execução durável simulada, revisão por outra persona e detecções. Regressão 57/57.
+
+2026-12-22T22:40:28-03:00 · [59](ciclo-4/etapa-59.md) · Central de APIs validada com loja fictícia local, kits separados, confirmação e revogação. Sem validação externa.

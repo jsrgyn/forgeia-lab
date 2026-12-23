@@ -56,6 +56,18 @@ def public_schema():
     spec=get_openapi(title='ForgeIA',version='1.0.0',routes=service40.router.routes)
     spec.setdefault('components',{})['securitySchemes']={'service':{'type':'http','scheme':'bearer'}}
     spec['security']=[{'service':[]}]
+    # Etapa 59: recursos enumerados (inclui kits e permissões) e webhooks assinados (etapa 41) no próprio contrato.
+    for item in spec.get('paths',{}).values():
+        for op in item.values():
+            for p in op.get('parameters',[]) if isinstance(op,dict) else []:
+                if p.get('name')=='kind':p['schema']={'type':'string','enum':service40.kinds,'title':'Kind'}
+    import webhooks41
+    spec['openapi']='3.1.0'
+    spec['info']['description']='API v1 do ForgeIA (laboratório). Escopos por credencial: '+', '.join(sorted(service40.scopes))+'.'
+    spec['webhooks']={e.lower():{'post':{'summary':'Evento '+e+' (CloudEvents, assinatura HMAC Standard Webhooks)',
+        'parameters':[{'name':h,'in':'header','required':True,'schema':{'type':'string'}} for h in ('webhook-id','webhook-timestamp','webhook-signature')],
+        'requestBody':{'content':{'application/cloudevents+json':{'schema':{'type':'object'}}}},
+        'responses':{'2XX':{'description':'Recebido'}}}} for e in webhooks41.EVENTS}
     return spec
 
 
