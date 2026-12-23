@@ -359,3 +359,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-22T22:40:28-03:00 · [59](ciclo-4/etapa-59.md) · Central de APIs validada com loja fictícia local, kits separados, confirmação e revogação. Sem validação externa.
 
 2026-12-22T23:04:28-03:00 · [60](ciclo-4/etapa-60.md) · MCP stdio e HTTP local, Builder, kits e reaprovação por hash.
+
+2026-12-22T23:08:28-03:00 · [61](ciclo-4/etapa-61.md) · Cinco modalidades simuladas com orçamento, retomada, proveniência e callbacks assinados.

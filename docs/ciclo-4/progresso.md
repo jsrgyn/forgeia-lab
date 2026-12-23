@@ -11,7 +11,7 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |58|Orquestradores, planejamento e revisão separada|VALIDADA|2026-12-22T07:10:51-03:00|etapa-58.md|Confirmar envio|72c3c733abff951788e77fc146220c79cba8418759e31896863e74ba3bb870c7|
 |59|Central de APIs de terceiros|VALIDADA|2026-12-22T22:40:28-03:00|etapa-59.md|Confirmar envio|1a21a21f38ce94ac71c3912b5f3cf04fd531b3f7ca7b4fab4b27f20b278561ea|
 |60|Central MCP de terceiros e MCP Builder|VALIDADA|2026-12-22T23:04:28-03:00|etapa-60.md|Confirmar envio|de75099322e15c74cfb857c525fc135ef57c3f3df455660c1978ff6e63db6a54|
-|61|Gateway multimodal de modelos de IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-61.md|Aguardar etapa anterior|90a29a4abd98bd430f311a93a3a65ee74988da1bc934818a59b83eb4d95bdc4a|
+|61|Gateway multimodal de modelos de IA|VALIDADA|2026-12-22T23:08:28-03:00|etapa-61.md|Confirmar envio|90a29a4abd98bd430f311a93a3a65ee74988da1bc934818a59b83eb4d95bdc4a|
 |62|Texto por IA e revisão linguística|PENDENTE|2026-12-22T01:53:07-03:00|etapa-62.md|Aguardar etapa anterior|94f81a16b869a3c5ab760235e5110f0db0d0f94132ed0a6e232346d4048e5559|
 |63|Imagens por IA, Canva e Nano Banana|PENDENTE|2026-12-22T01:53:07-03:00|etapa-63.md|Aguardar etapa anterior|80437921269814037a6e8a6e843c268c081d32df43e80bedbcb7632b22d62045|
 |64|Vídeo por IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-64.md|Aguardar etapa anterior|982eb329b1963069b3a89c42f8d5c7bb770e8f420767b3126265aa3d87190272|
@@ -44,3 +44,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-22T22:40:28-03:00 · [59](etapa-59.md) VALIDADA em simulação. GraphQL corrigido após falha de paginação. Servidor a22b9d, interface 390 e 1280 px, regressões de servidor 57 e 58.
 2026-12-22T22:58:09-03:00 · 59 publicada d6d6bef09e12f20ae9e6bf45e7c40f3088ef4e1a sem CI obrigatória detectada. 60 EM EXECUÇÃO.
 2026-12-22T23:04:28-03:00 · [60](etapa-60.md) VALIDADA. MCP stdio e HTTP local, Builder, kits e reaprovação por hash.
+2026-12-22T23:05:07-03:00 · 60 publicada 2fb50ed4690c100df5acba3f1fc2390c3b093d06 sem CI obrigatória detectada. 61 EM EXECUÇÃO.
+2026-12-22T23:08:28-03:00 · [61](etapa-61.md) VALIDADA. Cinco modalidades simuladas com orçamento, retomada, proveniência e callbacks assinados.

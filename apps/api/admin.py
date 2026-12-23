@@ -45,6 +45,9 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    import gateway61
+    if area==gateway61.AREA:
+        return gateway61.manage(c,org,project,person,command,version,log)
     import central60
     if area==central60.AREA:
         return central60.manage(c,org,project,person,command,version,log)
@@ -173,6 +176,9 @@ def admin(project:str,command:Operation,request:Request):
             catalog.authorize(c,request,project,person,'Ler')
             result=manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
         import webhooks41
+        import gateway61
+        if command.area==gateway61.AREA and command.op in ("submit","resume"):
+            gateway61.schedule(project,result)
         if command.area==webhooks41.AREA and command.op=='dispatch':
             return webhooks41.dispatch(project,person,result['id'])
         return result
