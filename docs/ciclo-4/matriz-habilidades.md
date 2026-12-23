@@ -20,7 +20,7 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 6 | Programação | Téo | memoria-entre-conversas | Programação | resumos aprovados, busca, expiração, esquecimento | 68 | parcial | — | apps/api/memories.py (fontes aprovadas, expurgo lógico); sem resumo de sessão nem expiração | Isolamento por projeto |
 | 7 | Design | Lia | frontend-design | Design | direção visual com justificativa; tokens 49 | 69 | parcial | — | apps/api/design49.py (tokens DTCG, revisão WCAG automática) | Revisão por outra persona |
 | 8 | Design | Lia | web-artifacts-builder | Design | HTML único autocontido | 69 | ausente | — | sem evidência | Sem publicação externa |
-| 9 | Design | Lia | canvas-design | Design | pôster PNG e PDF | 63, 66, 69 | ausente | — | design49 só confere PNG enviado; imagem da API sem Pillow nem gerador de PDF | Bibliotecas de imagem e PDF |
+| 9 | Design | Lia | canvas-design | Design | pôster PNG e PDF | 63, 66, 69 | ausente | local real | [Composição e exportação 63](etapa-63.md) | Kit da 69 pendente |
 | 10 | Design | Lia | algorithmic-art | Design | arte por código com semente (SVG, Canvas) | 69 | ausente | — | sem evidência (sanitizador SVG da 49 reutilizável) | — |
 | 11 | Design | Lia | ui-ux-guia-de-estilos | Design | catálogo próprio com contagem verificada | 69 | ausente | — | sem evidência | Catálogo próprio; não copiar o ui-ux-pro-max (MIT, apenas referência) |
 | 12 | Design | Lia | theme-factory | Design | 10 ou mais temas com contraste WCAG 2.2 | 69 | ausente | — | sem evidência (portal tem um tema) | Fontes de licença livre |

@@ -6,3 +6,4 @@
 !apps/worker/**
 !.local/deps40/graphql_core-3.2.6-py3-none-any.whl
 !.local/deps43/*.whl
+!.local/deps63/*.whl

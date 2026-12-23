@@ -13,7 +13,7 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |60|Central MCP de terceiros e MCP Builder|VALIDADA|2026-12-22T23:04:28-03:00|etapa-60.md|Confirmar envio|de75099322e15c74cfb857c525fc135ef57c3f3df455660c1978ff6e63db6a54|
 |61|Gateway multimodal de modelos de IA|VALIDADA|2026-12-22T23:08:28-03:00|etapa-61.md|Confirmar envio|90a29a4abd98bd430f311a93a3a65ee74988da1bc934818a59b83eb4d95bdc4a|
 |62|Texto por IA e revisão linguística|VALIDADA|2026-12-22T23:11:34-03:00|etapa-62.md|Confirmar envio|94f81a16b869a3c5ab760235e5110f0db0d0f94132ed0a6e232346d4048e5559|
-|63|Imagens por IA, Canva e Nano Banana|PENDENTE|2026-12-22T01:53:07-03:00|etapa-63.md|Aguardar etapa anterior|80437921269814037a6e8a6e843c268c081d32df43e80bedbcb7632b22d62045|
+|63|Imagens por IA, Canva e Nano Banana|VALIDADA|2026-12-22T23:15:59-03:00|etapa-63.md|Confirmar envio|80437921269814037a6e8a6e843c268c081d32df43e80bedbcb7632b22d62045|
 |64|Vídeo por IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-64.md|Aguardar etapa anterior|982eb329b1963069b3a89c42f8d5c7bb770e8f420767b3126265aa3d87190272|
 |65|Áudio por IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-65.md|Aguardar etapa anterior|05bd805329e224a814cafe3cb9edab7df369f79219629b8217405351b43ab756|
 |66|Motor de documentos DOCX, XLSX, PPTX e PDF|PENDENTE|2026-12-22T01:53:07-03:00|etapa-66.md|Aguardar etapa anterior|56abba2128cb2f8f6a3003855f5dce2ce92831f9289eb9867909304c9ab7e129|
@@ -48,3 +48,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-22T23:08:28-03:00 · [61](etapa-61.md) VALIDADA. Cinco modalidades simuladas com orçamento, retomada, proveniência e callbacks assinados.
 2026-12-22T23:08:56-03:00 · 61 publicada ebb482d63058eff3d3a05d2d1ca32372e0a1e9a0 sem CI obrigatória detectada. 62 EM EXECUÇÃO.
 2026-12-22T23:11:34-03:00 · [62](etapa-62.md) VALIDADA. Corretor local, guia versionado e revisão parcial. Corpus sintético com 12 acertos e cinco controles.
+2026-12-22T23:11:53-03:00 · 62 publicada 23c370cc476f29d65e2699c3bb13b186441faa79 sem CI obrigatória detectada. 63 EM EXECUÇÃO.
+2026-12-22T23:15:59-03:00 · [63](etapa-63.md) VALIDADA. Peça simulada aprovada em cinco formatos. Contratos Canva e Google locais sem fornecedor externo.
