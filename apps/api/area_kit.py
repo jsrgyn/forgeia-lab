@@ -14,7 +14,8 @@ def tool(name, description, inputs, outputs, external=False):
 
 
 class Kit:
-    def __init__(self,area,name,role,skills,tools,adapters=()):
+    def __init__(self,area,name,role,skills,tools,adapters=(),operator=None):
+        self.operator=operator
         self.area,self.name,self.role=area,name,role
         self.panel='Kit de '+area
         self.kit=area+' · '+name
@@ -27,7 +28,8 @@ class Kit:
         op,a=cmd.op,cmd.args
         args=(c,org,project,person)
         if op=='list':
-            return dict(version=version,audit=audit,status=skills68.status(c,org,project,self.area,self.kit,self.agent),
+            operator=skills68.status(c,org,project,self.area,self.kit,self.operator+" agente") if self.operator else None
+            return dict(version=version,audit=audit,operator=operator,status=skills68.status(c,org,project,self.area,self.kit,self.agent),
                         adapters=[t['name'] for t in self.adapters],**workflow(rows,person,op,a))
         require(gateway61.ENV=='simulation',403,'Apenas simulação')
         require(cmd.expected==version,409,'Atualize o módulo')
@@ -37,12 +39,16 @@ class Kit:
                          limits='Somente dados fictícios, sem efeitos externos',excellence='Resultados verificáveis com evidências',
                          reviewer='Qualidade',human='Lia')
             seed=skills68.seed(*args,self.area,persona,self.skills,self.tools,self.kit,log)
+            if self.operator:
+                other=dict(persona,name=self.operator,role="Verificação independente",area=self.area,human="Carla",reviewer=self.name)
+                seed["operator"]=skills68.upsert(*args,"persona",other,log)["id"]
             for t in self.adapters:
                 skills68.upsert(*args,'tool',t,log)
             return seed
         if op=='agents':
             access.check(c,project,person,'Estrutura')
-            return dict(agent=skills68.ensure_agent(*args,self.agent,'Documentador','Lia',log))
+            operator=skills68.ensure_agent(*args,self.operator+" agente","QA","Carla",log) if self.operator else None
+            return dict(operator=operator,agent=skills68.ensure_agent(*args,self.agent,'Documentador','Lia',log))
         if op=='evaluate':
             sk=kits57.state(c,project)['items']['skill'].get(a.get('id'))
             require(sk and sk['area']==self.area,404,'Habilidade não encontrada')

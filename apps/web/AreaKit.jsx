@@ -18,6 +18,7 @@ export function AreaKit({title,data,send,children}){
     <button onClick={()=>send('setup')}>Preparar rascunhos</button>
     <button onClick={()=>send('agents')}>Criar agente</button>
     <Status title={data.status.persona?.name||'Persona'} s={data.status} send={send}/>
+    {data.operator&&<p>Verificação independente · {data.operator.agent?.effective?.persona_name||"aguardando atribuição"}</p>}
     <p>Para ativar, avalie as habilidades e conclua revisão, aprovação e atribuição em Personas e kits.</p>
     {data.adapters.map(name=><p key={name}>{name} · desativado</p>)}
     {children}

@@ -45,7 +45,8 @@ def activate(kind, id):
     return item(kind, id)
 
 seed=soc('Lia','setup')
-agent=soc('Ana','agents')['agent']
+agents=soc("Ana","agents")
+agent=agents["agent"]
 for sk in seed['skills']:
     assert soc('Lia','evaluate',id=sk)['passed']
 for kind,ids in [('skill',seed['skills']),('tool',seed['tools']),('persona',[seed['persona']]),('kit',[seed['kit']])]:
@@ -55,3 +56,7 @@ kit('Ana','assign',type='agent',agent=agent,persona=seed['persona'])
 st=soc('Ana')
 assert st['status']['agent']['effective']['persona_name']==item('persona',seed['persona'])['name']
 print('Kit ativo',A)
+if seed.get('operator'):
+    activate('persona',seed['operator'])
+    kit('Ana','assign',type='kit',persona=seed['operator'],kit=seed['kit'],scope='organização',mode='conceder')
+    kit('Ana','assign',type='agent',agent=agents['operator'],persona=seed['operator'])

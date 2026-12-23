@@ -42,12 +42,12 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 28 | Finanças | Otávio | cash-flow-snapshot | Finanças | caixa 30/60/90 dias | 74 | ausente | local real | [74](etapa-74.md) duas execuções e 12 fórmulas | Kit de Otávio ativo, sem envio |
 | 29 | Finanças | Otávio | invoice-chase | Finanças | régua de cobrança sem envio | 74 | ausente | local real | [74](etapa-74.md) duas execuções e 12 fórmulas | Kit de Otávio ativo, sem envio |
 | 30 | Finanças | Otávio | pricing | Finanças | cenários de preço e margem | 74 | ausente | local real | [74](etapa-74.md) duas execuções e 12 fórmulas | Kit de Otávio ativo, sem envio |
-| 31 | Operações | Nina | process-doc | Operações | POPs | 75 | parcial | — | apps/api/editor47.py (tipo Procedimento, versões e revisão) | — |
-| 32 | Operações | Nina | incident-response | Operações | triagem até pós-mortem | 75 | parcial | — | apps/api/inbox42.py (triagem), apps/api/support51.py (investigação por trace, sem correção automática); sem pós-mortem | Suporte sem correção automática |
-| 33 | Operações | Nina | runbook | Operações | passo a passo com verificação e retorno | 75 | parcial | — | docs/ciclo-3/etapa-54.md (guia e contingência manuais); sem execução simulada por persona | — |
-| 34 | Operações | Nina | status-report | Operações | indicadores, riscos e decisões | 75 | parcial | — | apps/api/live.py, apps/api/bi52.py e Visão geral; sem relatório de status | — |
-| 35 | Operações | Nina | internal-comms | Operações | comunicados e perguntas frequentes | 62, 75 | ausente | — | sem evidência (modelos de e-mail da 44 reutilizáveis) | Revisão 62 |
-| 36 | Operações | Nina | xlsx | Operações | planilhas com fórmulas | 66, 75 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Motor de documentos 66 |
+| 31 | Operações | Nina | process-doc | Operações | POPs | 75 | parcial | local real | [75](etapa-75.md) exercício de incidente | Nina e Ivo ativos, sem correção automática |
+| 32 | Operações | Nina | incident-response | Operações | triagem até pós-mortem | 75 | parcial | local real | [75](etapa-75.md) exercício de incidente | Nina e Ivo ativos, sem correção automática |
+| 33 | Operações | Nina | runbook | Operações | passo a passo com verificação e retorno | 75 | parcial | local real | [75](etapa-75.md) exercício de incidente | Nina e Ivo ativos, sem correção automática |
+| 34 | Operações | Nina | status-report | Operações | indicadores, riscos e decisões | 75 | parcial | local real | [75](etapa-75.md) exercício de incidente | Nina e Ivo ativos, sem correção automática |
+| 35 | Operações | Nina | internal-comms | Operações | comunicados e perguntas frequentes | 62, 75 | ausente | local real | [75](etapa-75.md) exercício de incidente | Nina e Ivo ativos, sem correção automática |
+| 36 | Operações | Nina | xlsx | Operações | planilhas com fórmulas | 66, 75 | ausente | local real | [75](etapa-75.md) exercício de incidente | Nina e Ivo ativos, sem correção automática |
 | 37 | Jurídico | Dora | review-contract | Jurídico | análise por cláusula em DOCX rastreado | 66, 76 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Aprovação humana designada |
 | 38 | Jurídico | Dora | triage-nda | Jurídico | verde, amarelo, vermelho | 76 | ausente | — | sem evidência | — |
 | 39 | Jurídico | Dora | legal-risk-assessment | Jurídico | matriz probabilidade × impacto | 76 | ausente | — | sem evidência | — |

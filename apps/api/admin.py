@@ -45,6 +45,9 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    import ops75
+    if area==ops75.AREA:
+        return ops75.manage(c,org,project,person,command,version,log)
     import finance74
     if area==finance74.AREA:
         return finance74.manage(c,org,project,person,command,version,log)

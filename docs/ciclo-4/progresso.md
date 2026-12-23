@@ -24,8 +24,8 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |71|Kit de Social & Conteúdo|VALIDADA|2026-12-23T06:38:40-03:00|etapa-71.md|Publicado a857ab2|c172833c2719aa1ce000245556745b455841546074f43cd40bbf10a241403bdb|
 |72|Kit de Vendas|VALIDADA|2026-12-23T06:42:51-03:00|etapa-72.md|Publicado f589cad|87778e50fd8b51187c89dbfde31fcb2eeabbc94a9d7536dec7d2f624f0817b3a|
 |73|Kit de Dados, gerar e analisar|VALIDADA|2026-12-23T06:45:14-03:00|etapa-73.md|Publicado 5d95d8d|6c80267f07095e7e5bf606a037eafc8701f35930f08456c4daf7142698652a48|
-|74|Kit de Finanças|VALIDADA|2026-12-23T06:48:05-03:00|etapa-74.md|Confirmar envio|a39885da2fdc72b7327b84f3cc57daf28a2b792b91cccfa116338fb70d18a199|
-|75|Kit de Operações|PENDENTE|2026-12-22T01:53:07-03:00|etapa-75.md|Aguardar etapa anterior|764b913ed7e0fa8f99da06b788e5a637f0591df58c53d76e308e22d4c6cfc449|
+|74|Kit de Finanças|VALIDADA|2026-12-23T06:48:05-03:00|etapa-74.md|Publicado 9e6e7fe|a39885da2fdc72b7327b84f3cc57daf28a2b792b91cccfa116338fb70d18a199|
+|75|Kit de Operações|VALIDADA|2026-12-23T06:50:53-03:00|etapa-75.md|Confirmar envio|764b913ed7e0fa8f99da06b788e5a637f0591df58c53d76e308e22d4c6cfc449|
 |76|Kit Jurídico|PENDENTE|2026-12-22T01:53:07-03:00|etapa-76.md|Aguardar etapa anterior|a28837c0d36ac0fbb1dd7a9fce31292e7988be1892d6bc0f7a97a0a64ab1f489|
 |77|Direção, CEO planejar e gerenciar|PENDENTE|2026-12-22T01:53:07-03:00|etapa-77.md|Aguardar etapa anterior|f49c0d710dd903d824e0afdae654901cb6cbf8d51a9fb9ac7cb2c29c5ef908d8|
 |78|Integrar e ser integrado|PENDENTE|2026-12-22T01:53:07-03:00|etapa-78.md|Aguardar etapa anterior|e3789fee588bad202243eff3fa7a9581627d59f7aac8c9503b66f942896a6bd4|
@@ -72,3 +72,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-23T06:45:14-03:00 · [73](etapa-73.md) VALIDADA. Vera, SQL somente leitura, duas distribuições reproduzíveis, duas anomalias e indicadores rastreáveis.
 2026-12-23T06:45:25-03:00 · 73 publicada 5d95d8d16b6a5f18bacd2952f7e7e3c892a19ac3 sem CI obrigatória detectada. 74 EM EXECUÇÃO.
 2026-12-23T06:48:05-03:00 · [74](etapa-74.md) VALIDADA. Otávio, DRE e balanço reconciliados, CSV com três diferenças, 12 fórmulas vivas conferidas.
+2026-12-23T06:48:17-03:00 · 74 publicada 9e6e7fe05e2001962ec9d3635dc48f2506610629 sem CI obrigatória detectada. 75 EM EXECUÇÃO.
+2026-12-23T06:50:53-03:00 · [75](etapa-75.md) VALIDADA. Nina e Ivo, incidente simulado, retorno verificado, comunicado da 62 e pós-mortem aprovado.
