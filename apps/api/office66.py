@@ -278,12 +278,44 @@ def report(folder,a,desk):
     return raw,dict(pages=len(reader.pages))
 
 
+def finance(folder,a,desk):
+    wb=Workbook()
+    ws=wb.active
+    ws.title='Finanças'
+    ws.column_dimensions['A'].width=62
+    ws.column_dimensions['B'].width=22
+    ws.append(['BRL · America/Sao_Paulo · Apoio, não substitui contador','Valor'])
+    fields=['Capital inicial','Receita','Custos pagos','Despesas pagas','A receber','Orçamento de receita','Entradas mensais','Saídas mensais','Custo unitário']
+    if len(a['values'])!=len(fields) or any(type(x)!=int or not 0<=x<=100000000 for x in a['values']):raise ValueError()
+    for label,amount in zip(fields,a['values']):ws.append([label,amount/100])
+    formulas=[('Resultado','=B3-B4-B5'),('Caixa final','=B2+B3-B6-B4-B5'),('Ativo','=B12+B6'),
+              ('Patrimônio líquido','=B2+B11'),('Desvio de receita','=B3-B7'),('Fluxo líquido','=B12-B2'),
+              ('Caixa em 30 dias','=B12+B6+B8-B9'),('Caixa em 60 dias','=B17+B8-B9'),('Caixa em 90 dias','=B18+B8-B9')]
+    for name,n,margin in [('Essencial',1,20),('Equipe',5,30),('Escala',10,40)]:
+        formulas.append((name,f'=ROUND(B10*{n}*100/{100-margin},2)'))
+    for row in formulas:ws.append(row)
+    for cell in ws['B'][1:]:cell.number_format='#,##0.00'
+    for cell in ws[1]:cell.font=Font(bold=True,color='136659')
+    ws.freeze_panes='B2'
+    path=folder/'financas.xlsx'
+    wb.save(path)
+    calc=opened(desk,path.as_uri())
+    try:
+        calc.calculateAll()
+        sheet=calc.Sheets.getByIndex(0)
+        cells=[sheet.getCellByPosition(1,i) for i in range(10,22)]
+        if any(x.Error for x in cells):raise ValueError('Fórmula inválida')
+        cents=[round(x.Value*100) for x in cells]
+    finally:calc.close(True)
+    return path.read_bytes(),dict(cents=cents)
+
+
 def generate(a):
     fmt=a['format']
     checks={}
-    if fmt in ('DOCX','XLSX','PPTX','EBOOK','REPORT_DOCX','REPORT_PDF'):
+    if fmt in ('DOCX','XLSX','PPTX','EBOOK','REPORT_DOCX','REPORT_PDF','FINANCE'):
         with TemporaryDirectory() as root, desktop(Path(root)) as desk:
-            raw,checks={'DOCX':docx,'XLSX':xlsx,'PPTX':pptx,'EBOOK':ebook,'REPORT_DOCX':report,'REPORT_PDF':report}[fmt](Path(root),a,desk)
+            raw,checks={'DOCX':docx,'XLSX':xlsx,'PPTX':pptx,'EBOOK':ebook,'REPORT_DOCX':report,'REPORT_PDF':report,'FINANCE':finance}[fmt](Path(root),a,desk)
     elif fmt=='PDF':raw,checks=pdf(a)
     elif fmt=='CSV':
         b=io.StringIO()

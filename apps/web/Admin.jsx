@@ -1,3 +1,4 @@
+import FinanceKit from "./FinanceKit.jsx"
 import DataKit from "./DataKit.jsx"
 import SalesKit from "./SalesKit.jsx"
 import Technical from './Technical.jsx'
@@ -138,7 +139,7 @@ function Recovery({data}){
    <p>Confira FORGEIA_ENV no terminal. Restaure em destino vazio e reconcilie os efeitos antes de liberar filas. Consulte docs/ciclo-3/etapa-38.md.</p>
  </section>
 }
-const modules={'Kit de Dados':DataKit,'Kit de Vendas':SalesKit,'Kit de Social & Conteúdo':SocialKit,'Kit de Marketing':MarketingKit,'Kit de Design':DesignKit,'Kit de Programação':DevKit,'Ferramentas técnicas':Technical,'Documentos locais':Documents,'Áudio local':AudioLab,'Vídeo local':Video,'Estúdio de imagem':Studio,'Revisão de texto':TextReview,'Gateway de IA':Gateway,'Central MCP':CentralMCP,'Central de APIs':ApiCentral,'Personas e kits':Kits,'Orquestração':Orchestration,'Runtimes e formatos':Runtimes,'Analistas e BI':BI,'Suporte e logs':Support,'QA e evidências':QA,'Design e UX':Design,'Bancos de dados':Databases,'Serviços e Git':Services,'Notificações':Notify,'E-mail':Mail,'Entrada de incidentes':Inbox,'Webhooks de saída':Webhooks,'Clientes da API':Clients,'Central de integrações':Integrations,'Recuperação':Recovery,'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
+const modules={'Kit de Finanças':FinanceKit,'Kit de Dados':DataKit,'Kit de Vendas':SalesKit,'Kit de Social & Conteúdo':SocialKit,'Kit de Marketing':MarketingKit,'Kit de Design':DesignKit,'Kit de Programação':DevKit,'Ferramentas técnicas':Technical,'Documentos locais':Documents,'Áudio local':AudioLab,'Vídeo local':Video,'Estúdio de imagem':Studio,'Revisão de texto':TextReview,'Gateway de IA':Gateway,'Central MCP':CentralMCP,'Central de APIs':ApiCentral,'Personas e kits':Kits,'Orquestração':Orchestration,'Runtimes e formatos':Runtimes,'Analistas e BI':BI,'Suporte e logs':Support,'QA e evidências':QA,'Design e UX':Design,'Bancos de dados':Databases,'Serviços e Git':Services,'Notificações':Notify,'E-mail':Mail,'Entrada de incidentes':Inbox,'Webhooks de saída':Webhooks,'Clientes da API':Clients,'Central de integrações':Integrations,'Recuperação':Recovery,'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
 export default function Admin({post,session,initial}){
   const [area,setArea]=useState(initial||'Estrutura')
   const [data,setData]=useState()
@@ -154,7 +155,7 @@ export default function Admin({post,session,initial}){
       if(area==='Portabilidade'&&op!=='list')return await request(op,args)
       if(op!=='list'){
         result=await request(op,args)
-        notify(['Kit de Dados','Kit de Vendas','Central de APIs','Central MCP','Gateway de IA','Revisão de texto','Estúdio de imagem','Vídeo local','Áudio local','Documentos locais','Ferramentas técnicas','Kit de Programação','Kit de Design','Kit de Marketing','Kit de Social & Conteúdo'].includes(area)?'':result.refused?'Recusado: '+result.refused:['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search','contract','review','import','signoff','inject','authorize','purge','export','bi','ai','validate','migrate','rollback'].includes(op)||result.convite?JSON.stringify(result):'Registro salvo.')
+        notify(['Kit de Finanças','Kit de Dados','Kit de Vendas','Central de APIs','Central MCP','Gateway de IA','Revisão de texto','Estúdio de imagem','Vídeo local','Áudio local','Documentos locais','Ferramentas técnicas','Kit de Programação','Kit de Design','Kit de Marketing','Kit de Social & Conteúdo'].includes(area)?'':result.refused?'Recusado: '+result.refused:['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search','contract','review','import','signoff','inject','authorize','purge','export','bi','ai','validate','migrate','rollback'].includes(op)||result.convite?JSON.stringify(result):'Registro salvo.')
       }
       setData(await request('list',{}))
       return result

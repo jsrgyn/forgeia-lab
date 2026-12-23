@@ -387,3 +387,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-23T06:42:51-03:00 · [72](ciclo-4/etapa-72.md) · Caio, CRM sintético, proposta DOCX e PDF, funil, agendamento e consentimento verificados.
 
 2026-12-23T06:45:14-03:00 · [73](ciclo-4/etapa-73.md) · Vera, SQL somente leitura, duas distribuições reproduzíveis, duas anomalias e indicadores rastreáveis.
+
+2026-12-23T06:48:05-03:00 · [74](ciclo-4/etapa-74.md) · Otávio, DRE e balanço reconciliados, CSV com três diferenças, 12 fórmulas vivas conferidas.

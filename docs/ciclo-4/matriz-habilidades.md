@@ -36,12 +36,12 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 22 | Social & Conteúdo | Bia | video | Social & Conteúdo | roteiro e briefing para a 64 | 64, 71 | ausente | local real | [71](etapa-71.md) e997d1, calendário, carrossel, vídeo, PDF e sequência local | Kit ativo, revisão Tereza, aprovação humana e agendamento simulado |
 | 23 | Social & Conteúdo | Bia | lead-magnets | Social & Conteúdo | checklists, guias e e-books em PDF | 66, 71 | ausente | local real | [71](etapa-71.md) e997d1, calendário, carrossel, vídeo, PDF e sequência local | Kit ativo, revisão Tereza, aprovação humana e agendamento simulado |
 | 24 | Social & Conteúdo | Bia | emails | Social & Conteúdo | sequências com consentimento e descadastro, sem envio | 71 | parcial | local real | [71](etapa-71.md) e997d1, calendário, carrossel, vídeo, PDF e sequência local | Kit ativo, revisão Tereza, aprovação humana e agendamento simulado |
-| 25 | Finanças | Otávio | financial-statements | Finanças | DRE, balanço e fluxo em XLSX | 66, 74 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Motor de documentos 66 |
-| 26 | Finanças | Otávio | variance-analysis | Finanças | orçado × realizado | 74 | ausente | — | sem evidência | — |
-| 27 | Finanças | Otávio | reconciliation | Finanças | conciliação com OFX ou CSV fictício | 74 | ausente | — | sem evidência | — |
-| 28 | Finanças | Otávio | cash-flow-snapshot | Finanças | caixa 30/60/90 dias | 74 | ausente | — | sem evidência | — |
-| 29 | Finanças | Otávio | invoice-chase | Finanças | régua de cobrança sem envio | 74 | ausente | — | sem evidência | Sem envio real |
-| 30 | Finanças | Otávio | pricing | Finanças | cenários de preço e margem | 74 | ausente | — | sem evidência | — |
+| 25 | Finanças | Otávio | financial-statements | Finanças | DRE, balanço e fluxo em XLSX | 66, 74 | ausente | local real | [74](etapa-74.md) duas execuções e 12 fórmulas | Kit de Otávio ativo, sem envio |
+| 26 | Finanças | Otávio | variance-analysis | Finanças | orçado × realizado | 74 | ausente | local real | [74](etapa-74.md) duas execuções e 12 fórmulas | Kit de Otávio ativo, sem envio |
+| 27 | Finanças | Otávio | reconciliation | Finanças | conciliação com OFX ou CSV fictício | 74 | ausente | local real | [74](etapa-74.md) duas execuções e 12 fórmulas | Kit de Otávio ativo, sem envio |
+| 28 | Finanças | Otávio | cash-flow-snapshot | Finanças | caixa 30/60/90 dias | 74 | ausente | local real | [74](etapa-74.md) duas execuções e 12 fórmulas | Kit de Otávio ativo, sem envio |
+| 29 | Finanças | Otávio | invoice-chase | Finanças | régua de cobrança sem envio | 74 | ausente | local real | [74](etapa-74.md) duas execuções e 12 fórmulas | Kit de Otávio ativo, sem envio |
+| 30 | Finanças | Otávio | pricing | Finanças | cenários de preço e margem | 74 | ausente | local real | [74](etapa-74.md) duas execuções e 12 fórmulas | Kit de Otávio ativo, sem envio |
 | 31 | Operações | Nina | process-doc | Operações | POPs | 75 | parcial | — | apps/api/editor47.py (tipo Procedimento, versões e revisão) | — |
 | 32 | Operações | Nina | incident-response | Operações | triagem até pós-mortem | 75 | parcial | — | apps/api/inbox42.py (triagem), apps/api/support51.py (investigação por trace, sem correção automática); sem pós-mortem | Suporte sem correção automática |
 | 33 | Operações | Nina | runbook | Operações | passo a passo com verificação e retorno | 75 | parcial | — | docs/ciclo-3/etapa-54.md (guia e contingência manuais); sem execução simulada por persona | — |
@@ -63,7 +63,7 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | Vendas | Caio | CRM fictício, prospecção, qualificação, proposta, objeções, follow-up, previsão, funil | 72 | ausente | local real | [72](etapa-72.md) proposta e previsão conferidas | CRMs de terceiros só por 59 e 60, desativados |
 | Dados | Vera | dados sintéticos, perfil, consulta por alias, estatística, anomalias, visualização | 73 | parcial | local real | [73](etapa-73.md) | Alias somente leitura |
 | Direção (CEO) | Helena | OKRs, cenários, riscos, painel somente leitura, relatório | 77 | ausente | — | Visão geral e Fábrica ao vivo mostram indicadores, sem OKR nem cenários | Decisão humana |
-| Financeiro | Otávio | coberto por Finanças | 74 | ausente | — | sem evidência | — |
+| Financeiro | Otávio | coberto por Finanças | 74 | ausente | local real | [74](etapa-74.md) | Kit ativo |
 
 ## Atualização da etapa 57
 
