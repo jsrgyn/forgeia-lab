@@ -253,12 +253,37 @@ def ebook(folder,a,desk):
                     text=[t[:600] for t in text],chars=len(joined),label=a['label'] in ' '.join(joined.split()))
 
 
+def report(folder,a,desk):
+    """Documento com o mesmo corpo nas duas saídas, validado na conversão."""
+    lines=a['lines']
+    if not isinstance(lines,list) or not 1<=len(lines)<=80 or any(not isinstance(x,str) or len(x)>600 for x in lines):
+        raise ValueError('Corpo inválido')
+    doc=Document()
+    doc.core_properties.author=''
+    doc.core_properties.last_modified_by=''
+    doc.add_heading(a['title'],0)
+    for line in lines:doc.add_paragraph(line)
+    path=folder/'report.docx'
+    doc.save(path)
+    if a['format']=='REPORT_DOCX':
+        return path.read_bytes(),dict(paragraphs=len(doc.paragraphs))
+    writer=opened(desk,path.as_uri())
+    pdf=folder/'report.pdf'
+    try:writer.storeToURL(pdf.as_uri(),(prop('FilterName','writer_pdf_Export'),))
+    finally:writer.close(True)
+    raw=pdf.read_bytes()
+    reader=PdfReader(io.BytesIO(raw))
+    text=' '.join(' '.join(p.extract_text() for p in reader.pages).split())
+    if any(' '.join(x.split()) not in text for x in lines):raise ValueError('Conversão incompleta')
+    return raw,dict(pages=len(reader.pages))
+
+
 def generate(a):
     fmt=a['format']
     checks={}
-    if fmt in ('DOCX','XLSX','PPTX','EBOOK'):
+    if fmt in ('DOCX','XLSX','PPTX','EBOOK','REPORT_DOCX','REPORT_PDF'):
         with TemporaryDirectory() as root, desktop(Path(root)) as desk:
-            raw,checks={'DOCX':docx,'XLSX':xlsx,'PPTX':pptx,'EBOOK':ebook}[fmt](Path(root),a,desk)
+            raw,checks={'DOCX':docx,'XLSX':xlsx,'PPTX':pptx,'EBOOK':ebook,'REPORT_DOCX':report,'REPORT_PDF':report}[fmt](Path(root),a,desk)
     elif fmt=='PDF':raw,checks=pdf(a)
     elif fmt=='CSV':
         b=io.StringIO()

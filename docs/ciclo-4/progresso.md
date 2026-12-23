@@ -21,8 +21,8 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |68|Kit de Programação|VALIDADA|2026-12-23T01:22:54-03:00|etapa-68.md|Publicado b4f0ec9|2ccc4183c3081ca34317c1d45196e5201d6e62dfffbff09427889f44443d1a60|
 |69|Kit de Design|VALIDADA|2026-12-23T01:54:46-03:00|etapa-69.md|Publicado 1f4eb43|2aa06feccc1f3f503d3211015b1f6e77c20f6b2b2bfb9497d13e8847aeeba0a7|
 |70|Kit de Marketing|VALIDADA|2026-12-23T05:18:49-03:00|etapa-70.md|Publicado 295af43|224e470d5c39e6e4fe666fc484bb79ca9f1a9719d8186e052669a764d0d9e886|
-|71|Kit de Social & Conteúdo|VALIDADA|2026-12-23T06:38:40-03:00|etapa-71.md|Confirmar envio|c172833c2719aa1ce000245556745b455841546074f43cd40bbf10a241403bdb|
-|72|Kit de Vendas|PENDENTE|2026-12-22T01:53:07-03:00|etapa-72.md|Aguardar etapa anterior|87778e50fd8b51187c89dbfde31fcb2eeabbc94a9d7536dec7d2f624f0817b3a|
+|71|Kit de Social & Conteúdo|VALIDADA|2026-12-23T06:38:40-03:00|etapa-71.md|Publicado a857ab2|c172833c2719aa1ce000245556745b455841546074f43cd40bbf10a241403bdb|
+|72|Kit de Vendas|VALIDADA|2026-12-23T06:42:51-03:00|etapa-72.md|Confirmar envio|87778e50fd8b51187c89dbfde31fcb2eeabbc94a9d7536dec7d2f624f0817b3a|
 |73|Kit de Dados, gerar e analisar|PENDENTE|2026-12-22T01:53:07-03:00|etapa-73.md|Aguardar etapa anterior|6c80267f07095e7e5bf606a037eafc8701f35930f08456c4daf7142698652a48|
 |74|Kit de Finanças|PENDENTE|2026-12-22T01:53:07-03:00|etapa-74.md|Aguardar etapa anterior|a39885da2fdc72b7327b84f3cc57daf28a2b792b91cccfa116338fb70d18a199|
 |75|Kit de Operações|PENDENTE|2026-12-22T01:53:07-03:00|etapa-75.md|Aguardar etapa anterior|764b913ed7e0fa8f99da06b788e5a637f0591df58c53d76e308e22d4c6cfc449|
@@ -66,3 +66,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-23T06:31:52-03:00 · Revalidação 67–70. tech67 c09d91, devkit68 b48be9 e design69 82f765 passaram e os envios foram confirmados. Marketing falhou na captura, passou em c345f3 após correção da coleta de processos. Regressão de seis capturas e tela aprovadas.
 2026-12-23T06:32:39-03:00 · 70 publicada 295af4366e3a19d29dc48148b34c8cea7693d883 sem CI obrigatória detectada. 71 EM EXECUÇÃO.
 2026-12-23T06:38:40-03:00 · [71](etapa-71.md) VALIDADA localmente. e997d1, tela71 e arquivos71 em 390 e 1280 px, transporte 44 e documentos 66 aprovados. Redes externas inativas.
+2026-12-23T06:39:20-03:00 · 71 publicada a857ab26d66ad7b1b92769c2aea5a9cfde4cd6dd sem CI obrigatória detectada. 72 EM EXECUÇÃO.
+2026-12-23T06:42:51-03:00 · [72](etapa-72.md) VALIDADA. Caio, CRM sintético, proposta DOCX e PDF, funil, agendamento e consentimento verificados.

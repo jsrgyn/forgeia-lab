@@ -383,3 +383,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-23T06:31:52-03:00 · Auditoria 67–70. Publicadas 67–69. [70](ciclo-4/etapa-70.md) revalidada após corrigir o acúmulo de processos no navegador isolado. A autorização de Git abrange somente o ForgeIA, branches do roteiro e integração final na main após testes, sem implantação.
 
 2026-12-23T06:38:40-03:00 · [71](ciclo-4/etapa-71.md) Social e Conteúdo. Testados calendário de 30 dias, carrossel, vídeo, PDF e cinco e-mails em caixa local com descadastro. Ajustadas as tabelas para celular. Oito serviços saudáveis após disputa entre execuções do Compose.
+
+2026-12-23T06:42:51-03:00 · [72](ciclo-4/etapa-72.md) · Caio, CRM sintético, proposta DOCX e PDF, funil, agendamento e consentimento verificados.
