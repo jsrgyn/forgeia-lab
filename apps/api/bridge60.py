@@ -117,6 +117,9 @@ async def transport(req):
 
 
 async def execute(req):
+    if req.get("service")=="check62":
+        from check62 import check
+        return {"suggestions":check(req["text"],req["guide"])}
     async with transport(req) as streams:
         async with ClientSession(*streams) as client:
             info = await client.initialize()

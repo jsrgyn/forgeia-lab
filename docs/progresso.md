@@ -361,3 +361,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-22T23:04:28-03:00 · [60](ciclo-4/etapa-60.md) · MCP stdio e HTTP local, Builder, kits e reaprovação por hash.
 
 2026-12-22T23:08:28-03:00 · [61](ciclo-4/etapa-61.md) · Cinco modalidades simuladas com orçamento, retomada, proveniência e callbacks assinados.
+
+2026-12-22T23:11:34-03:00 · [62](ciclo-4/etapa-62.md) · Corretor local, guia versionado e revisão parcial. Corpus sintético com 12 acertos e cinco controles.

@@ -31,7 +31,7 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 17 | Marketing | Rui | ad-creative | Marketing | variantes dentro dos limites por rede; Ads 46 em simulação | 70 | dependente de fornecedor | — | apps/api/adapters46.py (Google Ads e Meta Ads só por contrato local); sem geração de variantes | Credencial autorizada para uso real |
 | 18 | Marketing | Rui | marketing-psychology | Marketing | lista versionada de práticas proibidas | 70 | ausente | — | sem evidência | — |
 | 19 | Social & Conteúdo | Bia | social | Social & Conteúdo | posts, carrosséis, roteiros por rede | 71 | ausente | — | sem evidência; rastreio 56 mostra etapa Conteúdo só como decisão humana | Agendamento simulado |
-| 20 | Social & Conteúdo | Bia | copywriting | Social & Conteúdo | texto pelo gateway e revisão 62 | 62, 71 | ausente | — | sem evidência | Gateway 61 em modo simulado |
+| 20 | Social & Conteúdo | Bia | copywriting | Social & Conteúdo | texto pelo gateway e revisão 62 | 62, 71 | ausente | local real | [Revisão 62](etapa-62.md) e gateway simulado | Kit e persona da 71 pendentes |
 | 21 | Social & Conteúdo | Bia | content-strategy | Social & Conteúdo | pilares, funil e calendário | 71 | ausente | — | sem evidência | — |
 | 22 | Social & Conteúdo | Bia | video | Social & Conteúdo | roteiro e briefing para a 64 | 64, 71 | ausente | — | sem evidência | FFmpeg em contêiner (decisão pendente) |
 | 23 | Social & Conteúdo | Bia | lead-magnets | Social & Conteúdo | checklists, guias e e-books em PDF | 66, 71 | ausente | — | sem evidência | Motor de documentos 66 |
