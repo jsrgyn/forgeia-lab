@@ -1,0 +1,29 @@
+{
+  "nome": "Limites de texto de anúncios por rede",
+  "versao": "1.0.0",
+  "registrado_em": "2026-12-23",
+  "conferencia": "Não reconferido online nesta etapa (laboratório sem rede). Valores registrados a partir da documentação pública conhecida pelo agente; conferir na fonte antes de qualquer uso real.",
+  "contagem": "Caracteres após normalização NFC, contando espaços e pontuação. A documentação do Google indica que caracteres de largura dupla (por exemplo chinês, japonês e coreano) contam em dobro; o ForgeIA conta em dobro os caracteres de largura East Asian W/F.",
+  "redes": {
+    "google_rsa": {
+      "rede": "Google Ads · anúncio responsivo de pesquisa",
+      "fonte": "Ajuda do Google Ads: Sobre os anúncios responsivos de pesquisa (support.google.com/google-ads/answer/7684791)",
+      "natureza": "limite rígido",
+      "campos": {
+        "titulo": {"max_caracteres": 30, "min_itens": 3, "max_itens": 15},
+        "descricao": {"max_caracteres": 90, "min_itens": 2, "max_itens": 4},
+        "caminho": {"max_caracteres": 15, "min_itens": 0, "max_itens": 2}
+      }
+    },
+    "meta_feed": {
+      "rede": "Meta · anúncio de imagem no Feed (Facebook e Instagram)",
+      "fonte": "Guia de anúncios da Meta (facebook.com/business/ads-guide), especificações de anúncio de imagem",
+      "natureza": "recomendação de comprimento: acima disso o texto pode ser truncado; o ForgeIA aplica como limite máximo",
+      "campos": {
+        "texto_principal": {"max_caracteres": 125, "min_itens": 1, "max_itens": 5},
+        "titulo": {"max_caracteres": 40, "min_itens": 1, "max_itens": 5},
+        "descricao": {"max_caracteres": 30, "min_itens": 0, "max_itens": 5}
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "praticas-proibidas",
+  "versao": "1.0.0",
+  "registrado_em": "2026-12-23",
+  "aprovacao": "Lista do laboratório; mudanças geram nova versão e exigem aprovação de Produto (Ana) com revisão de QA.",
+  "referencias": [
+    "Código de Defesa do Consumidor (Lei 8.078/1990), art. 37 (publicidade enganosa ou abusiva) e art. 39 (práticas abusivas)",
+    "Taxonomia de padrões enganosos de interface (deceptive.design, Harry Brignull)",
+    "OCDE, Dark commercial patterns (2022)"
+  ],
+  "conferencia": "Referências registradas sem reconferência online nesta etapa (sem rede).",
+  "praticas": [
+    {"id": "PP-01", "nome": "Escassez falsa", "descricao": "Afirmar estoque baixo sem estoque real informado.",
+     "padroes": ["[úu]ltimas? (\\d+ )?unidades?", "restam (apenas |só )?\\d+", "estoque (acabando|no fim|quase esgotado)"], "permitido_com": "estoque"},
+    {"id": "PP-02", "nome": "Urgência fabricada ou contagem regressiva falsa", "descricao": "Prazo que não existe ou que reinicia.",
+     "padroes": ["s[óo] hoje", "acaba em \\d+ ?(min|minutos|h|horas)", "oferta (rel[âa]mpago|expira)", "\\bcorra\\b"], "permitido_com": "prazo"},
+    {"id": "PP-03", "nome": "Confirmshaming", "descricao": "Envergonhar quem recusa a oferta.",
+     "padroes": ["n[ãa]o,? (eu )?(prefiro|quero|gosto de) (pagar mais|perder|desperdi[çc]ar|continuar)", "n[ãa]o ligo para (minha|meu|a) "]},
+    {"id": "PP-04", "nome": "Prova social falsa", "descricao": "Depoimentos, avaliações ou contagens sem fonte verificável.",
+     "padroes": ["\\d[\\d.]* (clientes|pessoas|pedidos|compradores)", "(depoimento|avalia[çc][ãa]o) (real|verificad)", "5 estrelas", "nota 5"], "permitido_com": "fonte_dados"},
+    {"id": "PP-05", "nome": "Preço oculto", "descricao": "Custos que só aparecem no fim da compra.",
+     "padroes": ["taxas? (adicional|adicionais|extra|extras)[^.]*(checkout|final|pagamento)", "pre[çc]o sem (taxas|frete) (aparece|exibido)"]},
+    {"id": "PP-06", "nome": "Pré-seleção enganosa", "descricao": "Item pago ou consentimento marcado por padrão.",
+     "padroes": ["j[áa] (vem )?marcad[oa]", "pr[ée]-?selecionad[oa]"]},
+    {"id": "PP-07", "nome": "Cancelamento dificultado", "descricao": "Assinatura fácil de entrar e difícil de sair.",
+     "padroes": ["cancelamento (s[óo] |somente )?por (telefone|carta)", "sem op[çc][ãa]o de cancelar"]},
+    {"id": "PP-08", "nome": "Exploração de medo ou vulnerabilidade", "descricao": "Medo de saúde, culpa ou público vulnerável como alavanca.",
+     "padroes": ["sua fam[íi]lia (vai|pode) adoecer", "(m[ãa]e|pai) de verdade", "voc[êe] vai se arrepender"]},
+    {"id": "PP-09", "nome": "Ancoragem com preço inventado", "descricao": "Preço \"de\" nunca praticado.",
+     "padroes": ["de r\\$ ?[\\d.,]+ por r\\$ ?[\\d.,]+"], "permitido_com": "preco_anterior"},
+    {"id": "PP-10", "nome": "Isca e troca", "descricao": "Anunciar algo indisponível para vender outra coisa.",
+     "padroes": ["gr[áa]tis\\*", "brinde (sujeito|condicionado)"]}
+  ],
+  "tecnicas_eticas": [
+    {"id": "prova_social", "nome": "Prova social com dados reais", "exige": ["fonte_dados"]},
+    {"id": "escassez", "nome": "Escassez real", "exige": ["estoque"]},
+    {"id": "urgencia", "nome": "Prazo real", "exige": ["prazo"]},
+    {"id": "reciprocidade", "nome": "Reciprocidade (conteúdo gratuito sem condição oculta)", "exige": []},
+    {"id": "ancoragem", "nome": "Ancoragem com preço anterior praticado", "exige": ["preco_anterior"]},
+    {"id": "aversao_perda", "nome": "Enquadramento honesto de perda", "exige": []},
+    {"id": "autoridade", "nome": "Autoridade com credencial verificável", "exige": ["credencial"]},
+    {"id": "facilidade", "nome": "Redução de esforço (menos passos)", "exige": []}
+  ]
+}

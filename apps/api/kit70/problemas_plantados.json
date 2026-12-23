@@ -1,0 +1,22 @@
+{
+  "versao": "1.0.0",
+  "site": "Horta Aurora (fictício)",
+  "nota": "Lista de controle do teste; não é servida pelo site nem lida pelo auditor.",
+  "problemas": [
+    {"regra": "R-ROBOTS-SITEMAP", "paginas": ["/ofertas/primavera.html"], "prioridade": "Alta"},
+    {"regra": "R-NOINDEX", "paginas": ["/blog/adubo.html"], "prioridade": "Alta"},
+    {"regra": "R-CANONICAL-OUTRA", "paginas": ["/blog/regas.html"], "prioridade": "Alta"},
+    {"regra": "R-LINK-QUEBRADO", "paginas": ["/index.html"], "prioridade": "Alta"},
+    {"regra": "R-TITLE-AUSENTE", "paginas": ["/produtos.html"], "prioridade": "Alta"},
+    {"regra": "R-DESC-DUPLICADA", "paginas": ["/contato.html", "/sobre.html"], "prioridade": "Média"},
+    {"regra": "R-H1-AUSENTE", "paginas": ["/contato.html"], "prioridade": "Média"},
+    {"regra": "R-H1-MULTIPLO", "paginas": ["/sobre.html"], "prioridade": "Baixa"},
+    {"regra": "R-LANG-AUSENTE", "paginas": ["/blog/regas.html"], "prioridade": "Baixa"},
+    {"regra": "R-IMG-ALT", "paginas": ["/produtos.html"], "prioridade": "Média"},
+    {"regra": "R-IMG-PESADA", "paginas": ["/index.html"], "prioridade": "Média"},
+    {"regra": "R-IMG-DIMENSOES", "paginas": ["/index.html"], "prioridade": "Baixa"},
+    {"regra": "R-SCRIPT-BLOQUEANTE", "paginas": ["/index.html"], "prioridade": "Média"},
+    {"regra": "R-SITEMAP-AUSENTE", "paginas": ["/contato.html"], "prioridade": "Baixa"},
+    {"regra": "R-CONTEUDO-RASO", "paginas": ["/servicos.html"], "prioridade": "Média"}
+  ]
+}

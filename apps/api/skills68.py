@@ -134,7 +134,7 @@ def seed(c,org,project,actor,area,persona,skills,tools,kit_name,log,verifier='n�
     return dict(persona=p['id'],skills=[x['id'] for x in made_skills],tools=[x['id'] for x in made_tools],kit=k['id'])
 
 
-KIT_TECH={'Programação':('shell','bash','Git','SQL','Prompts','HTML5','Dockerfile','Compose'),'Design':('HTML5','CSS','SVG')}
+KIT_TECH={'Programação':('shell','bash','Git','SQL','Prompts','HTML5','Dockerfile','Compose'),'Design':('HTML5','CSS','SVG'),'Marketing':('HTML5',)}
 
 
 def tools_from(c,project):

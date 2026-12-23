@@ -24,12 +24,12 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 10 | Design | Lia | algorithmic-art | Design | arte por código com semente (SVG, Canvas) | 69 | ausente | local real | [69](etapa-69.md): mulberry32 em Python e JavaScript, mesma semente gera SVG e captura Canvas idênticos, outra semente difere; SVG sem remoções no sanitizador da 49 | Kit Design · Lia ativo |
 | 11 | Design | Lia | ui-ux-guia-de-estilos | Design | catálogo próprio com contagem verificada | 69 | ausente | local real | [69](etapa-69.md): apps/api/kit69/guia.json com 40 entradas (8 categorias × 5), contagem conferida no servidor e na tela contra este registro | Catálogo próprio; ui-ux-pro-max (MIT) só como referência de formato |
 | 12 | Design | Lia | theme-factory | Design | 10 ou mais temas com contraste WCAG 2.2 | 69 | ausente | local real | [69](etapa-69.md): 12 temas, 13 pares cada recalculados de forma independente, fontes DejaVu e Liberation com licença registrada; tema aplicado ao portal e restaurado | Aplicação por Produto; fontes de licença livre |
-| 13 | Marketing | Rui | seo-audit | Marketing | rastreamento local de site fictício | 70 | ausente | — | sem evidência | Sites fictícios locais |
-| 14 | Marketing | Rui | programmatic-seo | Marketing | páginas em escala sem duplicação | 70 | ausente | — | sem evidência | — |
-| 15 | Marketing | Rui | ai-seo | Marketing | dados estruturados, fontes, perguntas frequentes | 70 | ausente | — | sem evidência | — |
-| 16 | Marketing | Rui | cro | Marketing | hipóteses e testes A/B sintéticos | 70 | ausente | — | sem evidência | Métricas sintéticas |
-| 17 | Marketing | Rui | ad-creative | Marketing | variantes dentro dos limites por rede; Ads 46 em simulação | 70 | dependente de fornecedor | — | apps/api/adapters46.py (Google Ads e Meta Ads só por contrato local); sem geração de variantes | Credencial autorizada para uso real |
-| 18 | Marketing | Rui | marketing-psychology | Marketing | lista versionada de práticas proibidas | 70 | ausente | — | sem evidência | — |
+| 13 | Marketing | Rui | seo-audit | Marketing | rastreamento local de site fictício | 70 | ausente | local real | [70](etapa-70.md): site Horta Aurora servido em 127.0.0.1 no contêiner, robots respeitado, 15/15 problemas plantados com prioridade e correção, 0 falsos positivos; motivos de não ranquear com métricas sintéticas | Kit Marketing · Rui ativo; agente Rui agente; revisão Nara |
+| 14 | Marketing | Rui | programmatic-seo | Marketing | páginas em escala sem duplicação | 70 | ausente | local real | [70](etapa-70.md): 50 páginas de CSV com slug, título e descrição únicos, Jaccard máximo 0,589 < 0,6, ≥ 120 palavras e 5 fatos; quase duplicata de controle (0,888) recusada; auditoria das 50 sem achados | Critérios do laboratório; sem publicação |
+| 15 | Marketing | Rui | ai-seo | Marketing | dados estruturados, fontes, perguntas frequentes | 70 | ausente | local real | [70](etapa-70.md): artigo com resposta curta, fontes com sha256, JSON-LD Organization/Article/FAQPage igual ao texto visível; adulterações reprovadas | Sem validador externo (rede) |
+| 16 | Marketing | Rui | cro | Marketing | hipóteses e testes A/B sintéticos | 70 | ausente | local real | [70](etapa-70.md): formulário analisado, hipótese Se/então/medido por com amostra de duas proporções (8 511 por variante) e teste z conferidos de forma independente; teste com amostra insuficiente inconclusivo | Métricas sintéticas |
+| 17 | Marketing | Rui | ad-creative | Marketing | variantes dentro dos limites por rede; Ads 46 em simulação | 70 | dependente de fornecedor | local real (variantes); contrato local (Google Ads e Meta) | [70](etapa-70.md): 15 títulos ≤ 30, 4 descrições ≤ 90, 3 variantes Meta; acima do limite ou com prática proibida recusados; limites v1.0.0 não reconferidos online; contrato da 46 com enabled=false, sent=false | Conta de anunciante e credencial autorizadas para uso real |
+| 18 | Marketing | Rui | marketing-psychology | Marketing | lista versionada de práticas proibidas | 70 | ausente | local real | [70](etapa-70.md): praticas-proibidas v1.0.0 (10 práticas), técnicas éticas exigem evidência, recusa 422 com id e versão registrada só com hash e tamanho | Mudança da lista por Produto com revisão de QA |
 | 19 | Social & Conteúdo | Bia | social | Social & Conteúdo | posts, carrosséis, roteiros por rede | 71 | ausente | — | sem evidência; rastreio 56 mostra etapa Conteúdo só como decisão humana | Agendamento simulado |
 | 20 | Social & Conteúdo | Bia | copywriting | Social & Conteúdo | texto pelo gateway e revisão 62 | 62, 71 | ausente | local real | [Revisão 62](etapa-62.md) e gateway simulado | Kit e persona da 71 pendentes |
 | 21 | Social & Conteúdo | Bia | content-strategy | Social & Conteúdo | pilares, funil e calendário | 71 | ausente | — | sem evidência | — |
@@ -80,6 +80,10 @@ Base técnica em nível local real (apps/api/tech67.py e serviço tools67): HTML
 ## Atualização da etapa 69
 
 Linhas 7–12 (Design) em nível local real: persona Lia com o kit "Design · Lia" (6 skills avaliadas, 8 ferramentas) no agente Lia agente e revisora Mila (kit "Revisão de design") no agente Mila agente. Canva continua como adaptador desativado (ferramenta canva-connect em rascunho, fora do kit). [Evidência](etapa-69.md).
+
+## Atualização da etapa 70
+
+Linhas 13–18 (Marketing) em nível local real: persona Rui (estrategista de marketing; não é a pessoa Rui da Engenharia) com o kit "Marketing · Rui" (6 skills avaliadas, 8 ferramentas) no agente Rui agente e revisora Nara (kit "Revisão de marketing") no agente Nara agente. Google Ads e Meta continuam como contrato local desativado (google-ads-api e meta-marketing-api em rascunho, fora do kit). [Evidência](etapa-70.md).
 
 ## Resumo da etapa 56
 

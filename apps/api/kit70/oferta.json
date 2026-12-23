@@ -1,0 +1,10 @@
+{
+  "produto": "Kit Horta de Varanda",
+  "marca": "Horta Aurora",
+  "preco": "R$ 189,90",
+  "url": "https://horta-aurora.example/produtos.html",
+  "beneficios": ["3 vasos autoirrigáveis", "Mudas da estação", "Montagem em casa", "Guia de cultivo incluso", "Água para 4 dias", "Substrato orgânico"],
+  "chamadas": ["Monte sua horta", "Peça seu kit", "Comece a plantar", "Veja os kits"],
+  "provas": {"pedidos_28d": 1240, "fonte_dados": "metricas sinteticas do laboratorio (kit70/metricas.csv, 28 dias)"},
+  "nota": "Dados fictícios. O domínio .example é reservado e não recebe tráfego."
+}

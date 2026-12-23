@@ -377,3 +377,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-23T01:22:54-03:00 · [68](ciclo-4/etapa-68.md) · Kit de Programação: TDD até QA, documentação por versão, Playwright isolado, memória com esquecimento real e avaliação de skills. Commit local.
 
 2026-12-23T01:54:46-03:00 · [69](ciclo-4/etapa-69.md) · Kit de Design: HTML autocontido, pôster PNG e PDF, arte reproduzível pela semente, 12 temas WCAG 2.2 com fontes livres, tema do portal reversível e revisão por outra persona. Commit local.
+
+2026-12-23T05:18:49-03:00 · [70](ciclo-4/etapa-70.md) · Kit de Marketing: auditoria SEO local com 15/15 problemas plantados, 50 páginas programáticas sem duplicata, conteúdo citável com JSON-LD, CRO com hipótese mensurável, anúncios nos limites registrados e recusa de padrão manipulativo. Commit local.
