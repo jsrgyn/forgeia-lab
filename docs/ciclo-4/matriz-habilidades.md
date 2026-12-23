@@ -73,6 +73,10 @@ Base comum entregue em contrato local (apps/api/kits57.py). Cada habilidade da t
 
 Orquestrador geral e orquestradores por área (apps/api/orch58.py) transformam pedidos em planos com persona, kit, critérios e testes previstos. Nada executa sem aprovação humana, e cada entrega é revisada por outra persona e pelo verificador declarado no kit. Isso cobre a parte "planejar e revisar" da linha 1 (superpowers) em contrato local; TDD e depuração ficam para a 68. Nenhuma outra linha mudou de nível. A condição de ativação comum passa a incluir: kit com verificador declarado e persona atribuída a agente ativo.
 
+## Atualização da etapa 67
+
+Base técnica em nível local real (apps/api/tech67.py e serviço tools67): HTML5, CSS, SVG, Markdown, JSON, YAML, SQL, Dockerfile, Compose, Git, shell, bash, PowerShell, SSH e prompts, com linters abertos e execução sem rede. Cada tipo é registrável como ferramenta tec-&lt;tipo&gt; no catálogo da 57 e só chega a uma persona por kit aprovado. Habilidades apoiadas: superpowers e webapp-testing (68), mcp-builder (Compose e Dockerfile), dados (SQL por alias, 73). Condição: perfil simulation; produção apenas em destino descartável. [Evidência](etapa-67.md).
+
 ## Resumo da etapa 56
 
 | Situação | Quantidade (42 obrigatórias) |

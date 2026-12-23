@@ -1,0 +1,284 @@
+"""Serviço sem rede da etapa 67. Linters e execução isolada recebem o texto como arquivo, nunca como comando do serviço.
+
+Protocolo: uma linha JSON {"tool": ..., "source": ...} por conexão no socket /tools/service.sock; resposta em uma linha JSON.
+Cada pedido usa diretório temporário próprio, ambiente limpo, limites por processo e grupo encerrado no fim.
+"""
+import json,os,re,resource,shlex,signal,socketserver,subprocess,tempfile,time
+from pathlib import Path
+
+PATH='/tools/service.sock'
+OUT=8000
+PWSH='/opt/pwsh/pwsh'
+BASE_ENV={'PATH':'/usr/local/bin:/usr/bin:/bin','LANG':'C.UTF-8','LC_ALL':'C.UTF-8',
+          'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT':'1','POWERSHELL_TELEMETRY_OPTOUT':'1',
+          'DOTNET_CLI_TELEMETRY_OPTOUT':'1','PSModulePath':'/opt/psmodules'}
+GIT_ALLOWED={'status','log','diff','add','commit','branch','switch','checkout','show','rev-parse','push','tag','mv','restore'}
+SSH_HOST='laboratorio-efemero'
+
+
+def limits(cpu,memory,fsize=1<<20):
+    # RLIMIT_NPROC conta processos do UID em todo o kernel da VM; a contenção de processos é o pids_limit do contêiner.
+    def apply():
+        resource.setrlimit(resource.RLIMIT_CPU,(cpu,cpu))
+        # CoreCLR (PowerShell) cria mapeamento duplo maior que 1 MiB; o tmpfs de /tmp limita a escrita.
+        if fsize:resource.setrlimit(resource.RLIMIT_FSIZE,(fsize,fsize))
+        resource.setrlimit(resource.RLIMIT_NOFILE,(256,256))
+        resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+        if memory:resource.setrlimit(resource.RLIMIT_AS,(memory,memory))
+    return apply
+
+
+def run(cmd,cwd,seconds=5,data=None,env=None,memory=512<<20,fsize=1<<20):
+    """Executa com sessão própria; no tempo esgotado mata o grupo inteiro."""
+    start=time.monotonic()
+    p=subprocess.Popen(cmd,cwd=cwd,env=dict(BASE_ENV,HOME=str(cwd),TMPDIR=str(cwd),**(env or {})),
+        stdin=subprocess.PIPE if data is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+        start_new_session=True,preexec_fn=limits(seconds+1,memory,fsize),close_fds=True)
+    try:
+        out,err=p.communicate(data.encode() if data is not None else None,timeout=seconds)
+        code=p.returncode
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid,signal.SIGKILL)
+        out,err=p.communicate()
+        code=124
+    try:os.killpg(p.pid,signal.SIGKILL)
+    except ProcessLookupError:pass
+    return dict(exit=code,stdout=out.decode(errors='replace')[:OUT],stderr=err.decode(errors='replace')[:OUT],
+                seconds=round(time.monotonic()-start,3))
+
+
+def finding(rule,level,line,message):
+    return dict(rule=str(rule),level=str(level).lower(),line=int(line or 0),message=str(message)[:300])
+
+
+def html(src,d):
+    (d/'page.html').write_text(src)
+    r=run(['tidy','-q','-e','--show-warnings','yes','--gnu-emacs','yes','page.html'],d)
+    found=[]
+    for x in r['stderr'].splitlines():
+        m=re.match(r'page\.html:(\d+):\d+: (Error|Warning|Info): (.*)',x)
+        if m:found.append(finding('tidy',m[2],m[1],m[3]))
+    fmt=run(['tidy','-q','-i','--tidy-mark','no','--show-warnings','no','--wrap','100','page.html'],d)
+    return dict(linter='HTML Tidy',findings=found,ok=r['exit']<2,formatted=fmt['stdout'] or src)
+
+
+def css(src,d):
+    import tinycss2
+    rules=tinycss2.parse_stylesheet(src,skip_comments=True,skip_whitespace=True)
+    found,out=[],[]
+    for r in rules:
+        if r.type=='error':
+            found.append(finding('css-parse','error',r.source_line,r.message));continue
+        if r.type=='at-rule':
+            out.append('@'+r.at_keyword+tinycss2.serialize(r.prelude).rstrip()+';');continue
+        decls=tinycss2.parse_declaration_list(r.content or [],skip_comments=True,skip_whitespace=True)
+        body=[]
+        for x in decls:
+            if x.type=='error':found.append(finding('css-declaration','error',x.source_line,x.message))
+            elif x.type=='declaration':body.append(f'  {x.lower_name}: {tinycss2.serialize(x.value).strip()}'+(' !important' if x.important else '')+';')
+        if not body:found.append(finding('css-empty','warning',r.source_line,'Bloco sem declarações'))
+        out.append(tinycss2.serialize(r.prelude).strip()+' {\n'+'\n'.join(body)+'\n}')
+    if not rules:found.append(finding('css-empty','error',1,'Folha vazia'))
+    return dict(linter='tinycss2 '+tinycss2.VERSION,findings=found,ok=not any(f['level']=='error' for f in found),formatted='\n\n'.join(out))
+
+
+def markdown(src,d):
+    (d/'doc.md').write_text(src if src.endswith('\n') else src+'\n')
+    r=run(['mdl','-j','-r','~MD013','doc.md'],d,seconds=10)
+    found=[]
+    try:
+        for x in json.loads(r['stdout'] or '[]'):found.append(finding(x.get('rule'),'warning',x.get('line'),x.get('description')))
+    except ValueError:found.append(finding('mdl','error',0,r['stderr'] or 'saída inesperada'))
+    return dict(linter='markdownlint (mdl)',findings=found,ok=r['exit']==0 and not found,
+                formatted='\n'.join(x.rstrip() for x in src.splitlines())+'\n')
+
+
+def yaml(src,d):
+    (d/'doc.yaml').write_text(src if src.endswith('\n') else src+'\n')
+    conf='{extends: default, rules: {document-start: disable, line-length: {max: 160}}}'
+    r=run(['yamllint','-f','parsable','-d',conf,'doc.yaml'],d,seconds=10)
+    found=[]
+    for x in r['stdout'].splitlines():
+        m=re.match(r'doc\.yaml:(\d+):\d+: \[(error|warning)\] (.*)',x)
+        if m:found.append(finding('yamllint',m[2],m[1],m[3]))
+    import yaml as Y
+    try:data=json.loads(json.dumps(Y.safe_load(src),default=str))
+    except Y.YAMLError:data=None
+    return dict(linter='yamllint',findings=found,ok=not any(f['level']=='error' for f in found),formatted=src,data=data)
+
+
+def sql(src,d):
+    (d/'query.sql').write_text(src.strip()+'\n')
+    r=run(['sqlfluff','lint','--dialect','sqlite','--format','json','--disable-progress-bar','--nocolor','query.sql'],d,seconds=30,memory=0)
+    found=[]
+    try:
+        for f in json.loads(r['stdout'] or '[]'):
+            for v in f.get('violations',[]):
+                code=v.get('code','')
+                found.append(finding(code,'error' if code.startswith(('PRS','TMP')) else 'warning',v.get('start_line_no') or v.get('line_no'),v.get('description')))
+    except ValueError:found.append(finding('sqlfluff','error',0,r['stderr'][-300:] or 'saída inesperada'))
+    fmt=run(['sqlfluff','format','--dialect','sqlite','--disable-progress-bar','--nocolor','-'],d,data=src.strip()+'\n',seconds=30,memory=0)
+    return dict(linter='SQLFluff (sqlite)',findings=found,ok=not any(f['level']=='error' for f in found),
+                formatted=fmt['stdout'].strip() or src.strip())
+
+
+def dockerfile(src,d):
+    r=run(['hadolint','--no-color','-f','json','-'],d,data=src,seconds=15,memory=0)
+    found=[]
+    try:
+        for x in json.loads(r['stdout'] or '[]'):found.append(finding(x.get('code'),x.get('level'),x.get('line'),x.get('message')))
+    except ValueError:found.append(finding('hadolint','error',0,r['stderr'][-300:] or 'saída inesperada'))
+    return dict(linter='hadolint',findings=found,ok=r['exit'] in (0,1) and not any(f['level']=='error' for f in found),formatted=src)
+
+
+def shell(src,d,dialect):
+    r=run(['shellcheck','-f','json1','-s',dialect,'-'],d,data=src,seconds=10)
+    found=[]
+    try:
+        for x in json.loads(r['stdout'] or '{}').get('comments',[]):found.append(finding('SC%d'%x['code'],x['level'],x['line'],x['message']))
+    except ValueError:found.append(finding('shellcheck','error',0,r['stderr'][-300:]))
+    ok=not any(f['level']=='error' for f in found)
+    result=dict(linter='ShellCheck',findings=found,ok=ok,formatted=src)
+    if ok:
+        (d/'script').write_text(src)
+        result['run']=run(['bash','--noprofile','--norc','script'] if dialect=='bash' else ['sh','script'],d)
+    return result
+
+
+def powershell(src,d):
+    (d/'script.ps1').write_text(src)
+    cmd=('$r=Invoke-ScriptAnalyzer -Path ./script.ps1 -Severity Error,Warning,ParseError;'
+         '@($r|ForEach-Object{[pscustomobject]@{RuleName=$_.RuleName;Severity=[string]$_.Severity;Line=$_.Line;Message=$_.Message}})|ConvertTo-Json -Compress -AsArray')
+    r=run([PWSH,'-NoLogo','-NoProfile','-NonInteractive','-Command',cmd],d,seconds=60,memory=0,fsize=0)
+    found=[]
+    try:
+        for x in json.loads(r['stdout'] or '[]'):found.append(finding(x['RuleName'],x['Severity'],x['Line'],x['Message']))
+    except ValueError:found.append(finding('PSScriptAnalyzer','error',0,(r['stderr'] or r['stdout'])[-300:] or 'sem saída'))
+    ok=r['exit']==0 and not any(f['level'] in ('error','parseerror') for f in found)
+    result=dict(linter='PSScriptAnalyzer 1.25.0',findings=found,ok=ok,formatted=src)
+    if ok:result['run']=run([PWSH,'-NoLogo','-NoProfile','-NonInteractive','-File','./script.ps1'],d,seconds=20,memory=0,fsize=0)
+    return result
+
+
+def git(src,d):
+    """Somente repositório descartável em /tmp e remoto bare local 'lab'."""
+    env={'GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':'/dev/null','GIT_TERMINAL_PROMPT':'0','GIT_ALLOW_PROTOCOL':'file',
+         'GIT_AUTHOR_NAME':'Lab','GIT_AUTHOR_EMAIL':'lab@forgeia.invalid','GIT_COMMITTER_NAME':'Lab','GIT_COMMITTER_EMAIL':'lab@forgeia.invalid'}
+    repo,bare=d/'repo',d/'bare.git'
+    for c in (['git','init','-q','-b','main','repo'],['git','init','-q','--bare','bare.git']):run(c,d,env=env)
+    (repo/'LEIA-ME.md').write_text('# Repositório descartável\n')
+    for c in (['git','add','LEIA-ME.md'],['git','commit','-qm','inicial'],['git','remote','add','lab',str(bare)]):run(c,repo,env=env)
+    steps,found=[],[]
+    for n,line in enumerate([x for x in src.splitlines() if x.strip()][:12],1):
+        try:args=shlex.split(line)
+        except ValueError:found.append(finding('git-parse','error',n,'Aspas desbalanceadas'));break
+        if args[:1]==['write']:
+            # write ARQUIVO TEXTO: cria arquivo dentro do repositório descartável.
+            name=args[1] if len(args)>2 else ''
+            if not re.fullmatch(r'[\w.-]{1,40}',name):found.append(finding('git-path','error',n,'Nome de arquivo inválido'));break
+            (repo/name).write_text(' '.join(args[2:])+'\n');steps.append(dict(line=line,exit=0,stdout=''));continue
+        if len(args)<2 or args[0]!='git' or args[1] not in GIT_ALLOWED:
+            found.append(finding('git-command','error',n,'Subcomando fora da lista: '+' '.join(args[:2])));break
+        if any(a.startswith(('-c','--exec-path','--git-dir','--work-tree','-C','--upload-pack','--receive-pack','--config','--namespace'))
+               or '://' in a or a.startswith(('/','~','..')) or '..' in a.split('/') or a.startswith('ext::') for a in args[2:]):
+            found.append(finding('git-option','error',n,'Opção, caminho ou destino não autorizado'));break
+        if args[1]=='push' and (len(args)<3 or args[2]!='lab'):
+            found.append(finding('git-remote','error',n,'Push somente para o bare descartável lab'));break
+        r=run(args,repo,env=env,seconds=8)
+        steps.append(dict(line=line,exit=r['exit'],stdout=(r['stdout']+r['stderr'])[:1500]))
+        if r['exit']:found.append(finding('git-exit','error',n,'Comando terminou com código %d'%r['exit']));break
+    heads=run(['git','for-each-ref','--format=%(refname:short) %(objectname:short)'],bare,env=env)['stdout'].split('\n')
+    return dict(linter='git '+run(['git','--version'],d)['stdout'].split()[-1],findings=found,ok=not found,
+                formatted=src,steps=steps,bare=[x for x in heads if x])
+
+
+def ssh(src,d):
+    """Host efêmero no próprio contêiner sem rede: chaves novas por pedido, host conhecido fixado, tudo apagado no fim."""
+    try:args=shlex.split(src.strip())
+    except ValueError:args=[]
+    if len(args)<3 or args[0]!='ssh' or args[1]!=SSH_HOST or args[2].startswith('-'):
+        return dict(linter='OpenSSH',ok=False,formatted=src,findings=[finding('ssh-form','error',1,'Use: ssh '+SSH_HOST+' COMANDO, sem opções')])
+    remote=' '.join(shlex.quote(a) for a in args[2:])
+    check=shell(remote,d,'sh')
+    if not check['ok']:return dict(check,linter='OpenSSH + ShellCheck',run=None)
+    keys=d/'k';keys.mkdir(mode=0o700)
+    for name in ('host','client'):run(['ssh-keygen','-q','-t','ed25519','-N','','-C','efemera','-f',str(keys/name)],d)
+    (keys/'authorized_keys').write_text((keys/'client.pub').read_text())
+    port=20000+int.from_bytes(os.urandom(2),'big')%20000
+    (keys/'known_hosts').write_text(f'[127.0.0.1]:{port} '+' '.join((keys/'host.pub').read_text().split()[:2])+'\n')
+    (keys/'sshd_config').write_text(f'''ListenAddress 127.0.0.1:{port}
+HostKey {keys}/host
+AuthorizedKeysFile {keys}/authorized_keys
+PidFile {keys}/sshd.pid
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+StrictModes no
+PermitTTY no
+AllowTcpForwarding no
+AllowStreamLocalForwarding no
+AllowAgentForwarding no
+X11Forwarding no
+PermitTunnel no
+PermitUserEnvironment no
+MaxSessions 1
+LogLevel ERROR
+''')
+    sshd=subprocess.Popen(['/usr/sbin/sshd','-D','-e','-f',str(keys/'sshd_config')],cwd=d,env=dict(BASE_ENV,HOME=str(d)),
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,start_new_session=True)
+    try:
+        import socket
+        for _ in range(50):
+            with socket.socket() as s:
+                if s.connect_ex(('127.0.0.1',port))==0:break
+            time.sleep(.1)
+        fp=run(['ssh-keygen','-l','-f',str(keys/'host.pub')],d)['stdout'].split()[1]
+        r=run(['ssh','-F','none','-i',str(keys/'client'),'-o','IdentitiesOnly=yes','-o','IdentityAgent=none','-o','BatchMode=yes',
+               '-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile='+str(keys/'known_hosts'),'-o','ConnectTimeout=3',
+               '-o','LogLevel=ERROR','-p',str(port),'lab@127.0.0.1',remote],d,seconds=10)
+    finally:
+        os.killpg(sshd.pid,signal.SIGKILL);sshd.wait()
+        for f in keys.iterdir():f.unlink()
+        keys.rmdir()
+    return dict(linter='OpenSSH + ShellCheck',findings=check['findings'],ok=r['exit']==0,formatted=src,run=r,
+                host_key=fp,ephemeral_removed=not keys.exists())
+
+
+def versions(d):
+    v=lambda c:(run(c,d,seconds=30,memory=0)['stdout'] or '').strip().splitlines()[:1]
+    return dict(ok=True,versions={'tidy':v(['tidy','-v']),'shellcheck':v(['sh','-c','shellcheck --version | sed -n 2p']),
+        'yamllint':v(['yamllint','--version']),'sqlfluff':v(['sqlfluff','--version']),'mdl':v(['mdl','--version']),
+        'hadolint':v(['hadolint','--version']),'git':v(['git','--version']),'openssh':v(['sh','-c','ssh -V 2>&1']),
+        'pwsh':(run([PWSH,'-NoProfile','-Version'],d,seconds=30,memory=0,fsize=0)['stdout'] or '').strip().splitlines()[:1]})
+
+
+TOOLS={'HTML5':html,'CSS':css,'Markdown':markdown,'YAML':yaml,'Compose':yaml,'SQL':sql,'Dockerfile':dockerfile,
+       'shell':lambda s,d:shell(s,d,'sh'),'bash':lambda s,d:shell(s,d,'bash'),'PowerShell':powershell,'Git':git,'SSH':ssh}
+
+
+class Handler(socketserver.StreamRequestHandler):
+    def handle(self):
+        try:
+            req=json.loads(self.rfile.readline(70000))
+            tool,src=req.get('tool'),req.get('source','')
+            with tempfile.TemporaryDirectory(dir='/tmp') as folder:
+                d=Path(folder)
+                if tool=='versions':out=versions(d)
+                else:
+                    if tool not in TOOLS or not isinstance(src,str) or len(src)>16000:raise ValueError('pedido inválido')
+                    out=TOOLS[tool](src,d)
+            out['cleaned']=not Path(folder).exists()
+        except Exception as e:  # o chamador recebe apenas a classe do erro
+            out=dict(ok=False,error=type(e).__name__,findings=[finding('serviço','error',0,type(e).__name__)])
+        self.wfile.write(json.dumps(out,ensure_ascii=False).encode()+b'\n')
+
+
+class Server(socketserver.ThreadingUnixStreamServer):
+    daemon_threads=True
+
+
+if __name__=='__main__':
+    Path(PATH).unlink(missing_ok=True)
+    os.umask(0o077)  # API e serviço usam o mesmo UID 10001
+    with Server(PATH,Handler) as server:
+        server.serve_forever()

@@ -157,6 +157,15 @@ if name == 'simulation':
         healthcheck=dict(test=['CMD','/usr/bin/python3','-c','from pathlib import Path; assert Path("/office/service.sock").is_socket()'],interval='5s'))
     services['api']['volumes'].append('office66:/office:ro')
     services['api']['depends_on']['office66']={'condition':'service_healthy'}
+    tools_id=(root/'tools.id').read_text().strip()
+    if not re.fullmatch('sha256:[a-f0-9]{64}',tools_id):sys.exit('Imagem de ferramentas técnicas inválida')
+    config['volumes']['tools67']={}
+    services['tools67']=dict(image=tools_id,network_mode='none',read_only=True,volumes=['tools67:/tools'],
+        tmpfs=['/tmp:rw,nosuid,size=128m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
+        pids_limit=128,mem_limit='768m',cpus=1,pull_policy='never',stop_grace_period='3s',
+        healthcheck=dict(test=['CMD','/usr/bin/python3','-c','from pathlib import Path; assert Path("/tools/service.sock").is_socket()'],interval='5s'))
+    services['api']['volumes'].append('tools67:/tools:ro')
+    services['api']['depends_on']['tools67']={'condition':'service_healthy'}
     config['volumes']['mcp60'] = {}
     services['mcp60'] = dict(image=services['api']['image'], command=['python','-B','bridge60.py'],
         network_mode='none', read_only=True, tmpfs=['/tmp:rw,noexec,nosuid,size=16m'],

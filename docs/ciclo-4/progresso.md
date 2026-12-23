@@ -17,7 +17,7 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |64|Vídeo por IA|VALIDADA|2026-12-22T23:19:40-03:00|etapa-64.md|Confirmar envio|982eb329b1963069b3a89c42f8d5c7bb770e8f420767b3126265aa3d87190272|
 |65|Áudio por IA|VALIDADA|2026-12-22T23:22:35-03:00|etapa-65.md|Confirmar envio|05bd805329e224a814cafe3cb9edab7df369f79219629b8217405351b43ab756|
 |66|Motor de documentos DOCX, XLSX, PPTX e PDF|VALIDADA|2026-12-22T23:28:25-03:00|etapa-66.md|Confirmar envio|56abba2128cb2f8f6a3003855f5dce2ce92831f9289eb9867909304c9ab7e129|
-|67|Ferramentas técnicas avançadas|PENDENTE|2026-12-22T01:53:07-03:00|etapa-67.md|Aguardar etapa anterior|d0c41997d66d0de017f8e5500df5705dddba2148719f5badc31134467c974423|
+|67|Ferramentas técnicas avançadas|VALIDADA|2026-12-23T00:30:33-03:00|etapa-67.md|Commit local; envio pelo usuário|d0c41997d66d0de017f8e5500df5705dddba2148719f5badc31134467c974423|
 |68|Kit de Programação|PENDENTE|2026-12-22T01:53:07-03:00|etapa-68.md|Aguardar etapa anterior|2ccc4183c3081ca34317c1d45196e5201d6e62dfffbff09427889f44443d1a60|
 |69|Kit de Design|PENDENTE|2026-12-22T01:53:07-03:00|etapa-69.md|Aguardar etapa anterior|2aa06feccc1f3f503d3211015b1f6e77c20f6b2b2bfb9497d13e8847aeeba0a7|
 |70|Kit de Marketing|PENDENTE|2026-12-22T01:53:07-03:00|etapa-70.md|Aguardar etapa anterior|224e470d5c39e6e4fe666fc484bb79ca9f1a9719d8186e052669a764d0d9e886|
@@ -56,3 +56,6 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-22T23:22:35-03:00 · [65](etapa-65.md) VALIDADA. Narração tonal simulada, normalização FFmpeg e recuperação de texto pelo sinal.
 2026-12-22T23:22:53-03:00 · 65 publicada 24a46dc6234da483eccda6c4312349139f99b024 sem CI obrigatória detectada. 66 EM EXECUÇÃO.
 2026-12-22T23:28:25-03:00 · [66](etapa-66.md) VALIDADA. Sete formatos validados, Writer aceitou revisões e Calc recalculou fórmulas.
+2026-12-22T23:28:45-03:00 · 66 publicada c1aacbcc845e1887be0c74fb59d952f397b11920 sem CI obrigatória detectada. 67 EM EXECUÇÃO.
+2026-12-23T00:05:00-03:00 · Retomada por outro agente. Auditoria de 56–66: 10 testes de servidor e 10 de tela passaram de novo na pilha de simulação (tela58 depende de rodar orch58 antes, como documentado). Rascunho não versionado da 67 substituído. AGENTS.md proíbe push e acesso a Git remoto: a partir da 67 os commits ficam locais e o envio é do usuário.
+2026-12-23T00:30:33-03:00 · [67](etapa-67.md) VALIDADA. 15 ferramentas com linters abertos, execução no serviço tools67 sem rede, seis categorias de abuso recusadas e registradas, prompts versionados.
