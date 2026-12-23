@@ -1,6 +1,6 @@
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /packages
-COPY checksums *.deb hadolint-linux-arm64 powershell-7.7.1-linux-arm64.tar.gz PSScriptAnalyzer.1.25.0.nupkg ./
+COPY checksums *.deb hadolint-linux-arm64 powershell-7.7.1-linux-arm64.tar.gz PSScriptAnalyzer.1.25.0.nupkg playwright-core-1.56.1.tgz ./
 RUN sha256sum -c checksums --quiet && export DEBIAN_FRONTEND=noninteractive \
  && apt-get install -y --no-install-recommends /packages/*.deb \
  && install -m 0555 hadolint-linux-arm64 /usr/local/bin/hadolint \
@@ -8,9 +8,10 @@ RUN sha256sum -c checksums --quiet && export DEBIAN_FRONTEND=noninteractive \
  && tar -xzf powershell-7.7.1-linux-arm64.tar.gz -C /opt/pwsh && chmod 0555 /opt/pwsh/pwsh \
  && python3 -c "import zipfile;zipfile.ZipFile('PSScriptAnalyzer.1.25.0.nupkg').extractall('/opt/psmodules/PSScriptAnalyzer/1.25.0')" \
  && rm -f /opt/psmodules/PSScriptAnalyzer/1.25.0/'[Content_Types].xml' && rm -rf /opt/psmodules/PSScriptAnalyzer/1.25.0/_rels /opt/psmodules/PSScriptAnalyzer/1.25.0/package \
+ && mkdir -p /opt/webtest/node_modules/playwright-core && tar -xzf playwright-core-1.56.1.tgz -C /opt/webtest/node_modules/playwright-core --strip-components=1 \
  && useradd -u 10001 -M -d /tmp -s /bin/sh lab && mkdir -p /tools /run/sshd && chown 10001:10001 /tools \
  && rm -rf /packages /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
-COPY tools67.py /srv/tools67.py
+COPY tools67.py webtest68.mjs /srv/
 WORKDIR /
 USER 10001:10001
 ENV HOME=/tmp DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 POWERSHELL_TELEMETRY_OPTOUT=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 PSModulePath=/opt/psmodules

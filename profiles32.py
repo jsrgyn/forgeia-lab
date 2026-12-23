@@ -162,7 +162,8 @@ if name == 'simulation':
     config['volumes']['tools67']={}
     services['tools67']=dict(image=tools_id,network_mode='none',read_only=True,volumes=['tools67:/tools'],
         tmpfs=['/tmp:rw,nosuid,size=128m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
-        pids_limit=128,mem_limit='768m',cpus=1,pull_policy='never',stop_grace_period='3s',
+        # Etapa 68: Chromium e Node somam centenas de threads (contadas no pids_limit); 512 ainda contém fork bomb.
+        pids_limit=512,mem_limit='1024m',cpus=1,pull_policy='never',stop_grace_period='3s',
         healthcheck=dict(test=['CMD','/usr/bin/python3','-c','from pathlib import Path; assert Path("/tools/service.sock").is_socket()'],interval='5s'))
     services['api']['volumes'].append('tools67:/tools:ro')
     services['api']['depends_on']['tools67']={'condition':'service_healthy'}

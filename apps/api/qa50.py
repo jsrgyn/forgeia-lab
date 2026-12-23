@@ -9,7 +9,7 @@ import access,backlog,roster
 AREA='QA e evidências'
 ENV=os.getenv('FORGEIA_ENV')
 STATUSES=('passou','falhou','instável','pulado','indisponível','sem teste')
-PIPELINES={'runtimes53':'Runtimes isolados · compilação e formatos','qa50-api':'Runner isolado · API','qa50-perf':'Runner isolado · desempenho','tela50':'Playwright local · funcional'}
+PIPELINES={'runtimes53':'Runtimes isolados · compilação e formatos','qa50-api':'Runner isolado · API','qa50-perf':'Runner isolado · desempenho','tela50':'Playwright local · funcional','devkit68':'Serviço isolado tools67 · TDD do kit de Programação'}
 TOOLS=['Jira','Zephyr','Xray','TestRail','Qase','Cypress','Postman','Insomnia','JMeter','k6','Jenkins']
 # Editions are separated because their APIs differ. None was verified against a real account.
 MANAGEMENT={
@@ -128,23 +128,31 @@ def state(c,project):
     return out
 
 
-def gate(s,sha):
-    """Release gate per commit: every mandatory case needs a passing execution for that SHA."""
+def in_scope(case,requirement):
+    """Casos de demandas do kit de Programação (DEV-) só entram no portão da própria demanda."""
+    if not case['mandatory'] or not case['active']:return False
+    if requirement:return case['requirement']==requirement
+    return not str(case['requirement']).startswith('DEV-')
+
+
+def gate(s,sha,requirement=None):
+    """Release gate per commit: every mandatory case needs a passing execution for that SHA.
+    Etapa 68: requirement limita o portão aos casos de uma demanda (padrão: todos)."""
     reasons=[]
     results={}
     for e in sorted(s['execution'].values(),key=lambda x:x['at']):
         if e['sha']==sha:
             for r in e['results']:results[r['name']]=(r['status'],e['id'])
     for case in s['case'].values():
-        if not case['mandatory'] or not case['active']:continue
+        if not in_scope(case,requirement):continue
         status=results.get(case['name'],('sem teste',None))[0]
         if status!='passou':reasons.append(f"{case['name']}: {status}")
     open_defects=[d['id'] for d in s['defect'].values() if d['status']!='Fechado']
     if open_defects:reasons.append(f'{len(open_defects)} defeito(s) aberto(s)')
-    if not any(x['mandatory'] and x['active'] for x in s['case'].values()):reasons.append('Plano sem caso obrigatório')
+    if not any(in_scope(x,requirement) for x in s['case'].values()):reasons.append('Plano sem caso obrigatório')
     human=next((x for x in s['signoff'].values() if x['sha']==sha),None)
     evidence='Completa' if not reasons else 'Bloqueada'
-    return dict(sha=sha,evidence=evidence,reasons=reasons,human=human,
+    return dict(sha=sha,requirement=requirement,evidence=evidence,reasons=reasons,human=human,
                 release='Liberável para a janela semanal' if not reasons and human else 'Bloqueada' if reasons else 'Aguardando QA humano')
 
 
@@ -181,7 +189,8 @@ def manage(c,org,project,actor,cmd,version,log):
     if op=='case':
         require(qa,403,'Casos mantidos pela Qualidade, independentes da programação')
         requirement=a.get('requirement','')
-        require(requirement in backlog.history(c),422,'Requisito inexistente')
+        import devkit68
+        require(requirement in backlog.history(c) or devkit68.demand_exists(c,project,requirement),422,'Requisito inexistente')
         name=str(a.get('name',''))[:120].strip()
         require(name,422)
         existing=next((x for x in s['case'].values() if x['name']==name),None)
@@ -247,12 +256,12 @@ def manage(c,org,project,actor,cmd,version,log):
     if op=='signoff':
         require(qa,403,'Aprovação humana pela Qualidade')
         sha=a.get('sha','')
-        g=gate(s,sha)
+        g=gate(s,sha,a.get('requirement'))
         require(g['evidence']=='Completa',409,'Evidência obrigatória ausente: '+'; '.join(g['reasons']))
         fixers={h['actor'] for d in s['defect'].values() for h in d['history'] if h['status']=='Corrigido'}
         require(actor not in fixers,403,'Aprovação independente de quem corrigiu')
-        save('signoff',dict(id=digest([sha]),sha=sha,actor=actor,at=now(),note=str(a.get('note',''))[:200]))
-        return gate(state(c,project),sha)
+        save('signoff',dict(id=digest([sha]),sha=sha,actor=actor,at=now(),note=str(a.get('note',''))[:200],requirement=a.get('requirement')))
+        return gate(state(c,project),sha,a.get('requirement'))
     require(False,404,'Operação inexistente')
 
 

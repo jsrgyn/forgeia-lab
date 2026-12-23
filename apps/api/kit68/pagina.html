@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Código de cliente</title>
+<style>body{font:16px sans-serif;margin:24px;color:#102030}label,button{display:block;margin:8px 0}#resultado{font-weight:bold}</style></head>
+<body><main><h1>Validar código de cliente</h1>
+<label for="codigo">Código do cliente</label><input id="codigo" autocomplete="off">
+<button type="button" onclick="validar()">Validar</button>
+<p id="resultado" role="status"></p></main>
+<script>function validar(){const v=document.getElementById('codigo').value;
+document.getElementById('resultado').textContent=/^C[0-9]{3}$/.test(v)?'Código válido':'Código inválido'}</script>
+</body></html>

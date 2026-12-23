@@ -7,7 +7,7 @@ mkdir -p "$dest"
 awk '{print $1, $2}' apps/api/tools67.lock | xargs -P 6 -n 2 sh -ec '
   case "$2" in
     debian/pool/main/*|debian-security/pool/updates/main/*) url="https://deb.debian.org/$2";;
-    https://github.com/hadolint/hadolint/releases/download/*|https://github.com/PowerShell/PowerShell/releases/download/*|https://github.com/PowerShell/PSScriptAnalyzer/releases/download/*) url="$2";;
+    https://github.com/hadolint/hadolint/releases/download/*|https://github.com/PowerShell/PowerShell/releases/download/*|https://github.com/PowerShell/PSScriptAnalyzer/releases/download/*|https://registry.npmjs.org/playwright-core/-/*) url="$2";;
     *) echo "origem fora da lista: $2"; exit 2;;
   esac
   name=$(basename "$2" | sed "s/%7e/~/g; s/%3a/:/g")
@@ -19,6 +19,6 @@ awk '{print $1, $2}' apps/api/tools67.lock | xargs -P 6 -n 2 sh -ec '
   fi
 ' fetch67
 cp apps/api/Dockerfile67 "$dest/Dockerfile"
-cp apps/api/tools67.py "$dest/"
+cp apps/api/tools67.py apps/api/webtest68.mjs "$dest/"
 awk '{n=split($2,p,"/"); f=p[n]; gsub("%7e","~",f); gsub("%3a",":",f); print $1 "  " f}' apps/api/tools67.lock > "$dest/checksums"
 docker build --network none --iidfile .local/share/33/tools.id "$dest"

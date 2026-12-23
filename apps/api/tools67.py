@@ -28,7 +28,7 @@ def limits(cpu,memory,fsize=1<<20):
     return apply
 
 
-def run(cmd,cwd,seconds=5,data=None,env=None,memory=512<<20,fsize=1<<20):
+def run(cmd,cwd,seconds=5,data=None,env=None,memory=512<<20,fsize=1<<20,limit=OUT):
     """Executa com sessão própria; no tempo esgotado mata o grupo inteiro."""
     start=time.monotonic()
     p=subprocess.Popen(cmd,cwd=cwd,env=dict(BASE_ENV,HOME=str(cwd),TMPDIR=str(cwd),**(env or {})),
@@ -43,7 +43,7 @@ def run(cmd,cwd,seconds=5,data=None,env=None,memory=512<<20,fsize=1<<20):
         code=124
     try:os.killpg(p.pid,signal.SIGKILL)
     except ProcessLookupError:pass
-    return dict(exit=code,stdout=out.decode(errors='replace')[:OUT],stderr=err.decode(errors='replace')[:OUT],
+    return dict(exit=code,stdout=out.decode(errors='replace')[:limit],stderr=err.decode(errors='replace')[:OUT],
                 seconds=round(time.monotonic()-start,3))
 
 
@@ -252,20 +252,69 @@ def versions(d):
         'pwsh':(run([PWSH,'-NoProfile','-Version'],d,seconds=30,memory=0,fsize=0)['stdout'] or '').strip().splitlines()[:1]})
 
 
+# Etapa 68 · kit de Programação: TDD em repositório descartável e testes de navegador sem rede.
+def tdd(src,d):
+    """source: JSON {files:{nome.py: texto}, test: modulo_de_teste, message}. Commit real e unittest isolado."""
+    import xml.etree.ElementTree as ET
+    spec=json.loads(src)
+    files=spec.get('files') or {}
+    if not files or len(files)>8 or not all(re.fullmatch(r'[a-z_][a-z0-9_]{0,30}\.py',n) and isinstance(t,str) and len(t)<20000 for n,t in files.items()):
+        return dict(ok=False,findings=[finding('tdd-files','error',0,'Arquivos inválidos')],formatted='')
+    test=spec.get('test','')
+    if test+'.py' not in files:return dict(ok=False,findings=[finding('tdd-test','error',0,'Módulo de teste ausente')],formatted='')
+    env={'GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':'/dev/null','GIT_AUTHOR_NAME':'Téo (persona)','GIT_AUTHOR_EMAIL':'teo@forgeia.invalid',
+         'GIT_COMMITTER_NAME':'Téo (persona)','GIT_COMMITTER_EMAIL':'teo@forgeia.invalid','GIT_AUTHOR_DATE':'2026-12-23T00:00:00-03:00',
+         'GIT_COMMITTER_DATE':'2026-12-23T00:00:00-03:00'}
+    repo=d/'repo';repo.mkdir()
+    run(['git','init','-q','-b','main'],repo,env=env)
+    for n,t in files.items():(repo/n).write_text(t)
+    run(['git','add','.'],repo,env=env)
+    run(['git','commit','-qm',str(spec.get('message','tdd'))[:72]],repo,env=env)
+    sha=run(['git','rev-parse','HEAD'],repo,env=env)['stdout'].strip()
+    # -E e -s ignoram ambiente e site do usuário; -m mantém o diretório do repositório no sys.path (-I o removeria).
+    r=run(['/usr/bin/python3','-E','-s','-B','-m','unittest','-v',test],repo,seconds=20)
+    cases=[]
+    for line in r['stderr'].splitlines():
+        m=re.match(r'(test\w+) \(([\w.]+)\)(?:\n.*)? \.\.\. (ok|FAIL|ERROR|skipped.*)$',line)
+        if m:cases.append(dict(name=m[1],status={'ok':'passou','FAIL':'falhou','ERROR':'falhou'}.get(m[3],'pulado')))
+    suite=ET.Element('testsuite',name=test,tests=str(len(cases)),failures=str(sum(x['status']=='falhou' for x in cases)))
+    for x in cases:
+        tc=ET.SubElement(suite,'testcase',name=x['name'],classname=test)
+        if x['status']=='falhou':ET.SubElement(tc,'failure',message='falhou no runner isolado')
+    junit=ET.tostring(suite,encoding='unicode')
+    return dict(linter='unittest (Python '+run(['/usr/bin/python3','-V'],d)['stdout'].split()[-1]+')',ok=r['exit']==0 and bool(cases),
+                findings=[finding(x['name'],'error',0,'falhou') for x in cases if x['status']=='falhou'],formatted='',sha=sha,
+                cases=cases,junit=junit,run=dict(r,stderr=r['stderr'][-3000:]))
+
+
+def webtest(src,d):
+    """source: JSON {html, steps}. Chromium do Debian com Playwright, rede bloqueada pelo contêiner e por rota."""
+    spec=json.loads(src)
+    if not isinstance(spec.get('html'),str) or not isinstance(spec.get('steps'),list) or len(spec['steps'])>20:
+        return dict(ok=False,findings=[finding('webtest','error',0,'Página ou passos inválidos')],formatted='')
+    r=run(['node','/srv/webtest68.mjs'],d,data=json.dumps(spec),seconds=45,memory=0,fsize=0,
+          env={'NODE_PATH':'/opt/webtest/node_modules'},limit=3_000_000)  # captura PNG em base64
+    try:out=json.loads(r['stdout'].strip().splitlines()[-1])
+    except (ValueError,IndexError):out=dict(passed=False,steps=[],error=r['stderr'][-400:])
+    return dict(linter='Playwright 1.56.1 + Chromium (Debian)',ok=bool(out.get('passed')),formatted='',
+                findings=[finding('webtest','error',0,out.get('error',''))] if out.get('error') else [],
+                steps=out.get('steps',[]),screenshot=out.get('screenshot'),browser=out.get('browser'),blocked=out.get('blocked',0))
+
+
 TOOLS={'HTML5':html,'CSS':css,'Markdown':markdown,'YAML':yaml,'Compose':yaml,'SQL':sql,'Dockerfile':dockerfile,
-       'shell':lambda s,d:shell(s,d,'sh'),'bash':lambda s,d:shell(s,d,'bash'),'PowerShell':powershell,'Git':git,'SSH':ssh}
+       'tdd':tdd,'webtest':webtest,'shell':lambda s,d:shell(s,d,'sh'),'bash':lambda s,d:shell(s,d,'bash'),'PowerShell':powershell,'Git':git,'SSH':ssh}
 
 
 class Handler(socketserver.StreamRequestHandler):
     def handle(self):
         try:
-            req=json.loads(self.rfile.readline(70000))
+            req=json.loads(self.rfile.readline(140000))
             tool,src=req.get('tool'),req.get('source','')
             with tempfile.TemporaryDirectory(dir='/tmp') as folder:
                 d=Path(folder)
                 if tool=='versions':out=versions(d)
                 else:
-                    if tool not in TOOLS or not isinstance(src,str) or len(src)>16000:raise ValueError('pedido inválido')
+                    if tool not in TOOLS or not isinstance(src,str) or len(src)>(60000 if tool in ('tdd','webtest') else 16000):raise ValueError('pedido inválido')
                     out=TOOLS[tool](src,d)
             out['cleaned']=not Path(folder).exists()
         except Exception as e:  # o chamador recebe apenas a classe do erro

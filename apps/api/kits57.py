@@ -4,6 +4,7 @@ Persona = papel; Skill = instrução declarativa versionada; Ferramenta = contra
 Kit = conjunto versionado de skills e ferramentas por área. Um agente só usa o que o kit ativo da sua persona concede.
 Estado em admin_log por snapshots versionados (sem tabela nova). Humanos aprovam; agentes nunca concedem a si mesmos.
 """
+import json
 import os
 from uuid import uuid4
 from jsonschema import Draft202012Validator
@@ -28,7 +29,7 @@ CATALOG = [('Programação', 'Téo', 'engenheiro de software'), ('Design', 'Lia'
 FIELDS = {
     'area': {'name'},
     'persona': {'name', 'area', 'role', 'tone', 'responsibilities', 'limits', 'excellence', 'reviewer', 'human'},
-    'skill': {'name', 'area', 'instructions', 'inputs', 'outputs', 'examples', 'tests', 'source'},
+    'skill': {'name', 'area', 'instructions', 'inputs', 'outputs', 'examples', 'tests', 'source', 'handler', 'params'},
     'tool': {'name', 'risk', 'executor', 'input', 'output', 'scopes', 'limits', 'cost', 'origin', 'license'},
     'kit': {'name', 'area', 'skills', 'tools', 'verifier'},
 }
@@ -100,6 +101,16 @@ def clean(kind, data, s):
         d['tests'] = list(d.get('tests') or [])
         require(d['tests'] and all(isinstance(t, dict) and t.get('input') and t.get('expect') for t in d['tests']),
                 422, 'Skill exige ao menos um teste com entrada e resultado esperado')
+        # Etapa 68: skill executável por handler local, avaliada por versão antes do envio.
+        if d.get('handler') is not None:
+            import skills68
+            skills68.load()
+            require(d['handler'] in skills68.HANDLERS, 422, 'Handler inexistente')
+            d['params'] = d.get('params') or {}
+            require(isinstance(d['params'], dict) and len(json.dumps(d['params'])) <= 2000, 422, 'Parâmetros inválidos')
+        else:
+            d.pop('handler', None)
+            d.pop('params', None)
     if kind == 'tool':
         require(d.get('risk') in RISKS, 422, 'Classe de risco inválida')
         require(d.get('executor') in EXECUTORS, 422, 'Executor inválido')
@@ -307,7 +318,13 @@ def manage(c, org, project, actor, cmd, version, log):
             require(actor == cur['author'], 403, 'Somente o autor envia para revisão')
             if kind == 'kit':
                 require(cur['skills'] or cur['tools'], 422, 'Kit vazio')
-            if kind == 'skill':
+            if kind == 'skill' and cur.get('handler'):
+                import skills68
+                ev = skills68.latest(c, project, cur['id'], cur['version'])
+                require(ev, 409, 'Avalie a skill antes de enviar')
+                require(ev['passed'], 422, f'Skill reprovada na avaliação ({ev["score"]:.0%})')
+                extra['evaluation'] = {k: ev[k] for k in ('id', 'score', 'tests', 'params_sha256')}
+            elif kind == 'skill':
                 extra['test_results'] = [dict(input=t['input'], expect=t['expect'],
                                               passed=any(t['expect'] in str(e.get('output', '')) for e in cur['examples']
                                                          if str(e.get('input')) == str(t['input'])))

@@ -1,0 +1,10 @@
+{"aurora-sdk": {
+  "1.4.0": [
+    {"titulo": "cliente.buscar(codigo)", "texto": "Retorna o cadastro pelo código C seguido de três dígitos. Levanta CodigoInvalido para formato diferente.", "termos": ["cliente", "código", "buscar", "validar"]},
+    {"titulo": "CodigoInvalido", "texto": "Exceção da versão 1.x para códigos fora do padrão C000.", "termos": ["erro", "código", "validar"]}],
+  "2.0.0": [
+    {"titulo": "clientes.obter(id)", "texto": "Na 2.0 a busca usa identificador numérico. O código C000 deixou de ser aceito.", "termos": ["cliente", "obter", "id"]},
+    {"titulo": "Migração 1.x para 2.0", "texto": "Substitua cliente.buscar por clientes.obter e converta o código para id.", "termos": ["migração", "cliente", "código"]}]},
+ "boreal-ui": {
+  "0.9.1": [
+    {"titulo": "Campo com rótulo", "texto": "Todo campo precisa de rótulo visível associado por for/id para leitores de tela e testes por rótulo.", "termos": ["rótulo", "campo", "acessibilidade", "teste"]}]}}

@@ -49,8 +49,10 @@ view = send('Ana')
 areas = {x['name'] for x in view['items']['area'] if x['status'] == 'Ativo'}
 assert {'Programação', 'Design', 'Marketing', 'Social & Conteúdo', 'Vendas', 'Dados', 'Finanças', 'Operações',
         'Jurídico', 'Direção'} <= areas
-assert sum(x['origin'] == 'c4-57' and x['status'] == 'Rascunho' for x in view['items']['persona'] if 'origin' in x) >= 10
-print('Migração: 10 áreas e personas do catálogo em rascunho')
+# A migração cria as 10 personas do catálogo em rascunho; a partir da 68 os kits por área as ativam pelo fluxo normal.
+catalog = [x for x in view['items']['persona'] if x.get('origin') == 'c4-57']
+assert len(catalog) >= 10 and all(x['status'] != 'Revogado' for x in catalog), [(x['name'], x['status']) for x in catalog]
+print('Migração: 10 áreas e personas do catálogo (criadas em rascunho; ativas conforme os kits por área)')
 
 # Persona, skill e ferramentas por Lia (autora); aprovação por Ana; ativação por Davi.
 persona = send('Lia', 'create', type='persona', data=dict(name='Rui ' + tag, area='Marketing', role='estrategista de marketing',
