@@ -20,8 +20,8 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |67|Ferramentas técnicas avançadas|VALIDADA|2026-12-23T00:30:33-03:00|etapa-67.md|Publicado f00549e|d0c41997d66d0de017f8e5500df5705dddba2148719f5badc31134467c974423|
 |68|Kit de Programação|VALIDADA|2026-12-23T01:22:54-03:00|etapa-68.md|Publicado b4f0ec9|2ccc4183c3081ca34317c1d45196e5201d6e62dfffbff09427889f44443d1a60|
 |69|Kit de Design|VALIDADA|2026-12-23T01:54:46-03:00|etapa-69.md|Publicado 1f4eb43|2aa06feccc1f3f503d3211015b1f6e77c20f6b2b2bfb9497d13e8847aeeba0a7|
-|70|Kit de Marketing|VALIDADA|2026-12-23T05:18:49-03:00|etapa-70.md|Correção testada, confirmar envio|224e470d5c39e6e4fe666fc484bb79ca9f1a9719d8186e052669a764d0d9e886|
-|71|Kit de Social & Conteúdo|PENDENTE|2026-12-22T01:53:07-03:00|etapa-71.md|Aguardar etapa anterior|c172833c2719aa1ce000245556745b455841546074f43cd40bbf10a241403bdb|
+|70|Kit de Marketing|VALIDADA|2026-12-23T05:18:49-03:00|etapa-70.md|Publicado 295af43|224e470d5c39e6e4fe666fc484bb79ca9f1a9719d8186e052669a764d0d9e886|
+|71|Kit de Social & Conteúdo|VALIDADA|2026-12-23T06:38:40-03:00|etapa-71.md|Confirmar envio|c172833c2719aa1ce000245556745b455841546074f43cd40bbf10a241403bdb|
 |72|Kit de Vendas|PENDENTE|2026-12-22T01:53:07-03:00|etapa-72.md|Aguardar etapa anterior|87778e50fd8b51187c89dbfde31fcb2eeabbc94a9d7536dec7d2f624f0817b3a|
 |73|Kit de Dados, gerar e analisar|PENDENTE|2026-12-22T01:53:07-03:00|etapa-73.md|Aguardar etapa anterior|6c80267f07095e7e5bf606a037eafc8701f35930f08456c4daf7142698652a48|
 |74|Kit de Finanças|PENDENTE|2026-12-22T01:53:07-03:00|etapa-74.md|Aguardar etapa anterior|a39885da2fdc72b7327b84f3cc57daf28a2b792b91cccfa116338fb70d18a199|
@@ -64,3 +64,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-23T01:54:46-03:00 · [69](etapa-69.md) VALIDADA. Lia e Mila ativas; app HTML único sem rede, pôster PNG e PDF A4, arte por semente igual em SVG e Canvas, 12 temas aferidos, guia com 40 entradas conferidas, tema aplicado ao portal e restaurado; revisão por Mila (Carla) e aprovação de Ana.
 2026-12-23T05:18:49-03:00 · [70](etapa-70.md) VALIDADA. Rui e Nara ativos; site fictício rastreado em 127.0.0.1 com 15/15 problemas plantados priorizados e corrigíveis; 50 páginas programáticas sem duplicata (máx. 0,589); 15 títulos ≤ 30 e 4 descrições ≤ 90 (limites não reconferidos online); hipótese CRO com amostra calculada; recusa 422 de padrão manipulativo registrada por hash; Ads 46 só em contrato desativado.
 2026-12-23T06:31:52-03:00 · Revalidação 67–70. tech67 c09d91, devkit68 b48be9 e design69 82f765 passaram e os envios foram confirmados. Marketing falhou na captura, passou em c345f3 após correção da coleta de processos. Regressão de seis capturas e tela aprovadas.
+2026-12-23T06:32:39-03:00 · 70 publicada 295af4366e3a19d29dc48148b34c8cea7693d883 sem CI obrigatória detectada. 71 EM EXECUÇÃO.
+2026-12-23T06:38:40-03:00 · [71](etapa-71.md) VALIDADA localmente. e997d1, tela71 e arquivos71 em 390 e 1280 px, transporte 44 e documentos 66 aprovados. Redes externas inativas.

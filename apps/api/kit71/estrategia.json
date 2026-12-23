@@ -1,0 +1,50 @@
+{
+  "id": "estrategia-conteudo-horta-aurora",
+  "versao": "1.0.0",
+  "dias": 30,
+  "tolerancia_pilar": 1,
+  "max_repeticao_pilar": 2,
+  "funil": ["Topo", "Meio", "Fundo"],
+  "cta": {
+    "Topo": "Salve este post para consultar depois.",
+    "Meio": "Baixe o e-book gratuito com o checklist completo (link na bio).",
+    "Fundo": "Conheça o kit faça você mesmo da Horta Aurora."
+  },
+  "rotacao": [["instagram", "post"], ["linkedin", "texto"], ["instagram", "reels"], ["x", "texto"], ["youtube", "shorts"], ["instagram", "carrossel"], ["linkedin", "artigo curto"]],
+  "horarios": {"instagram": "12:00", "linkedin": "08:30", "x": "18:00", "youtube": "19:00"},
+  "pilares": [
+    {"id": "educar", "nome": "Educar", "peso": 0.4, "funil": "Topo", "hashtag": "#CultivoEmCasa", "temas": [
+      {"tema": "Rega na medida certa", "gancho": "Regar todo dia pode afogar o manjericão.", "dica": "Enfie o dedo dois centímetros no substrato: se estiver úmido, espere mais um dia."},
+      {"tema": "Luz para cada tempero", "gancho": "Nem todo tempero quer sol o dia inteiro.", "dica": "Alecrim e tomilho pedem sol direto; salsinha e cebolinha aceitam meia-sombra."},
+      {"tema": "Substrato que respira", "gancho": "Terra compactada sufoca a raiz.", "dica": "Misture terra vegetal com húmus e um pouco de areia grossa para a água escoar."},
+      {"tema": "Pragas sem veneno", "gancho": "Pulgão apareceu? Calma.", "dica": "Lave as folhas com água e sabão neutro e afaste o vaso dos outros por uma semana."},
+      {"tema": "Colheita no ponto", "gancho": "Colher do jeito certo faz a planta crescer mais.", "dica": "Corte acima de um par de folhas e nunca leve mais de um terço da planta."},
+      {"tema": "Vaso e drenagem", "gancho": "Vaso bonito sem furo é armadilha.", "dica": "Escolha vasos com furos e coloque argila expandida no fundo."},
+      {"tema": "Adubação leve", "gancho": "Adubo demais queima a folha.", "dica": "Use húmus de minhoca uma vez por mês e regue logo depois."},
+      {"tema": "Mudas ou sementes", "gancho": "Começar por muda encurta o caminho.", "dica": "Para a primeira horta prefira mudas; sementes ficam para o segundo mês."}
+    ]},
+    {"id": "inspirar", "nome": "Inspirar", "peso": 0.25, "funil": "Topo", "hashtag": "#VarandaVerde", "temas": [
+      {"tema": "Varanda de um metro", "gancho": "Um metro de parapeito cabe uma horta inteira.", "dica": "Jardineiras penduradas liberam o chão e aproveitam a luz da manhã."},
+      {"tema": "Cozinha com cheiro de horta", "gancho": "Tempero colhido na hora muda o almoço.", "dica": "Deixe os vasos de uso diário perto da janela da cozinha."},
+      {"tema": "Primeira colheita", "gancho": "A primeira colheita chega antes do que parece.", "dica": "Rúcula e cebolinha ficam prontas em poucas semanas."},
+      {"tema": "Horta vertical", "gancho": "Parede vazia vira horta vertical.", "dica": "Painéis de madeira tratada com bolsos de feltro seguram bem os temperos."},
+      {"tema": "Rotina de cinco minutos", "gancho": "Cinco minutos de manhã bastam.", "dica": "Olhe as folhas e o substrato enquanto o café passa."},
+      {"tema": "Cores na varanda", "gancho": "Horta também enfeita.", "dica": "Capuchinha e manjericão roxo colorem a varanda e vão para o prato."}
+    ]},
+    {"id": "comunidade", "nome": "Comunidade", "peso": 0.2, "funil": "Meio", "hashtag": "#ComunidadeHorta", "temas": [
+      {"tema": "Mostre a sua varanda", "gancho": "Queremos ver a sua horta de varanda.", "dica": "Marque a Horta Aurora e conte qual tempero cresceu primeiro."},
+      {"tema": "Dúvidas da semana", "gancho": "Separamos as dúvidas mais comuns da semana.", "dica": "Folha amarela costuma ser excesso de água ou falta de luz."},
+      {"tema": "Troca de mudas", "gancho": "Sobrou muda? Troque com o vizinho.", "dica": "Estacas de alecrim e hortelã enraízam em um copo com água."},
+      {"tema": "Diário da horta", "gancho": "Anotar ajuda a errar menos.", "dica": "Registre rega e colheita no checklist do e-book gratuito."},
+      {"tema": "Erros que ensinam", "gancho": "Todo mundo já perdeu um manjericão.", "dica": "Conte o que aconteceu e a comunidade ajuda a descobrir o motivo."},
+      {"tema": "Encontro virtual", "gancho": "Encontro virtual da comunidade na quinta.", "dica": "Traga a sua dúvida e uma foto da varanda."}
+    ]},
+    {"id": "converter", "nome": "Converter", "peso": 0.15, "funil": "Fundo", "hashtag": "#KitHortaAurora", "temas": [
+      {"tema": "O que vem no kit", "gancho": "Tudo para a primeira horta em uma caixa.", "dica": "Jardineira com reservatório, substrato, quatro mudas e guia de cultivo."},
+      {"tema": "Montagem em casa", "gancho": "Montagem em menos de uma hora.", "dica": "O passo a passo vem no guia e no vídeo curto do kit."},
+      {"tema": "Reservatório de água", "gancho": "Viajou no fim de semana? O reservatório segura a rega.", "dica": "Ele mantém o substrato úmido por alguns dias sem encharcar."},
+      {"tema": "Escolha das mudas", "gancho": "Você escolhe as mudas da estação.", "dica": "As opções mudam conforme o clima da sua região."},
+      {"tema": "Suporte depois da compra", "gancho": "Dúvida depois de montar? A gente responde.", "dica": "O canal de suporte atende por mensagem em dias úteis."}
+    ]}
+  ]
+}

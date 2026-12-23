@@ -1,0 +1,24 @@
+{
+  "remetente": "Horta Aurora <conteudo@example.invalid>",
+  "segmento": "iniciante",
+  "gatilho": "download_ebook",
+  "parada": ["descadastro", "pedido"],
+  "assunto_max": 60,
+  "emails": [
+    {"n": 1, "dia": 0, "assunto": "Seu e-book da horta de varanda chegou", "preheader": "O guia e o checklist para começar ainda nesta semana",
+     "corpo": ["Obrigado por baixar o e-book Horta de varanda em 15 minutos por semana.", "{mensagem}", "Comece pelo primeiro capítulo: ele mostra como observar o sol da sua varanda antes de comprar qualquer vaso."],
+     "cta": "Abrir o e-book"},
+    {"n": 2, "dia": 2, "assunto": "Quanto sol a sua varanda recebe?", "preheader": "Um teste simples de um dia para escolher os temperos",
+     "corpo": ["Anote em que horário o sol chega e quando vai embora.", "Com quatro horas de sol direto a maioria dos temperos de folha cresce bem. Com menos que isso prefira salsinha e cebolinha."],
+     "cta": "Ver a lista de temperos por luz"},
+    {"n": 3, "dia": 5, "assunto": "A regra do dedo para não errar na rega", "preheader": "Menos água do que parece e na hora certa",
+     "corpo": ["Toque o substrato antes de regar: se os dois primeiros centímetros estiverem secos regue até escorrer pelos furos.", "Regue de manhã cedo ou no fim da tarde para a água chegar à raiz."],
+     "cta": "Baixar o checklist de rega"},
+    {"n": 4, "dia": 9, "assunto": "Monte a primeira jardineira em uma hora", "preheader": "Passo a passo com o kit ou com o que você já tem",
+     "corpo": ["O kit DIY da Horta Aurora traz jardineira com reservatório, substrato e quatro mudas da estação.", "Se preferir usar o que já tem em casa o capítulo dois do e-book mostra a mistura de substrato."],
+     "cta": "Conhecer o kit"},
+    {"n": 5, "dia": 14, "assunto": "Duas semanas de horta: conte como está", "preheader": "Seu retorno ajuda a melhorar o próximo guia",
+     "corpo": ["Já são duas semanas desde o download do e-book.", "Responda contando qual tempero cresceu primeiro e qual deu mais trabalho. Seu retorno ajuda a melhorar o próximo guia."],
+     "cta": "Responder à pesquisa"}
+  ]
+}

@@ -1,0 +1,7 @@
+id,apelido,endereco,segmento,consentimento,evento,dia_evento,origem_consentimento
+L01,Lead 01,lead01@example.invalid,iniciante,sim,download_ebook,0,formulário do e-book com caixa desmarcada por padrão
+L02,Lead 02,lead02@example.invalid,iniciante,sim,download_ebook,0,formulário do e-book com caixa desmarcada por padrão
+L03,Lead 03,lead03@example.invalid,iniciante,sim,download_ebook,1,formulário do e-book com caixa desmarcada por padrão
+L04,Lead 04,lead04@example.invalid,iniciante,nao,download_ebook,0,não marcou a caixa de consentimento
+L05,Lead 05,lead05@example.invalid,experiente,sim,download_ebook,0,formulário do e-book com caixa desmarcada por padrão
+L06,Lead 06,lead06@example.invalid,iniciante,sim,inscricao_evento,0,formulário do encontro virtual

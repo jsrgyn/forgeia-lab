@@ -1,0 +1,16 @@
+{
+  "id": "guia-marca-horta-aurora",
+  "versao": "1.0.0",
+  "registrado_em": "2026-12-23",
+  "marca": "Horta Aurora",
+  "ficticia": "Marca fictícia do laboratório ForgeIA; dados inventados.",
+  "tema_design69": "menta",
+  "idioma": "pt-BR",
+  "voz": ["acolhedora", "prática", "honesta"],
+  "glossario": {"kit DIY": "kit faça você mesmo", "feedback": "retorno"},
+  "proibidos": ["imperdível", "milagroso", "garantido"],
+  "hashtags": {"fixas": ["#HortaAurora", "#HortaDeVaranda"], "max_por_post": 5},
+  "assinatura": "Horta Aurora · conteúdo de demonstração com dados fictícios",
+  "rotulo_ia": "Gerado por IA (simulação local) · revisão humana obrigatória antes de uso externo",
+  "aprovacao": "Guia do laboratório; mudanças geram nova versão e exigem aprovação de Produto (Ana) com revisão de QA."
+}

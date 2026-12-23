@@ -1,0 +1,27 @@
+{
+  "tipo": "ebook",
+  "titulo": "Horta de varanda em 15 minutos por semana",
+  "subtitulo": "Guia e checklist para quem nunca plantou",
+  "capitulos": [
+    {"titulo": "Comece pelo lugar certo", "paragrafos": [
+      "Antes de comprar qualquer vaso observe a varanda por um dia inteiro. Anote em que horário o sol bate e por quanto tempo ele fica. Quatro horas de sol direto já sustentam a maioria dos temperos de folha.",
+      "Vento forte resseca as folhas e derruba vasos leves. Se a varanda for muito aberta prefira jardineiras pesadas e presas ao parapeito pelo lado de dentro.",
+      "{mensagem}"],
+      "checklist": ["Anotar as horas de sol direto", "Conferir se há ponto de água por perto", "Medir o espaço livre no parapeito", "Escolher três temperos para começar", "Separar um regador pequeno"]},
+    {"titulo": "Vasos e substrato", "paragrafos": [
+      "Todo vaso precisa de furos no fundo. Uma camada de argila expandida evita que a água pare junto da raiz.",
+      "Misture terra vegetal com húmus de minhoca em partes iguais e acrescente um pouco de areia grossa. O substrato deve ficar fofo mesmo depois de regado.",
+      "Jardineiras com reservatório ajudam quem viaja no fim de semana porque mantêm a umidade sem encharcar."],
+      "checklist": ["Vasos com furos", "Argila expandida no fundo", "Substrato fofo e escuro", "Pratinho sem água parada", "Etiqueta com nome e data de plantio"]},
+    {"titulo": "Rega e luz no dia a dia", "paragrafos": [
+      "A regra mais simples é tocar o substrato. Se os dois primeiros centímetros estiverem secos regue até a água sair pelos furos.",
+      "Regue de manhã cedo ou no fim da tarde. Folhas molhadas no sol forte podem queimar e a água evapora antes de chegar à raiz.",
+      "Gire os vasos uma vez por semana para que a planta cresça por igual e não tombe em direção à luz."],
+      "checklist": ["Tocar o substrato antes de regar", "Regar até escorrer pelos furos", "Evitar regar no sol forte", "Girar os vasos uma vez por semana", "Anotar a rega no diário"]},
+    {"titulo": "Colheita e cuidados semanais", "paragrafos": [
+      "Colha sempre acima de um par de folhas e nunca leve mais de um terço da planta. Assim ela rebrota e produz por mais tempo.",
+      "Uma vez por semana procure folhas amarelas, manchas ou insetos embaixo das folhas. Problemas pegos cedo se resolvem com água e sabão neutro.",
+      "Reserve quinze minutos no mesmo dia da semana para olhar a horta com calma, adubar quando for o caso e planejar a próxima muda."],
+      "checklist": ["Colher acima de um par de folhas", "Retirar folhas amarelas", "Olhar embaixo das folhas", "Adubar com húmus uma vez por mês", "Planejar a próxima muda"]}
+  ]
+}

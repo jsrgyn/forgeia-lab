@@ -47,7 +47,17 @@ def sample():
     return m.as_bytes(policy=policy.SMTP)
 
 
-def exchange(protocol,account,token,op,mail=None,invalid=False):
+def received(raw):
+    """Mensagem como a caixa local a recebeu (SMTP DATA sem o ponto de escape), só cabeçalhos selecionados e texto."""
+    from email.parser import BytesParser
+    raw=b'\n'.join(x[1:] if x.startswith(b'..') else x for x in raw.split(b'\n'))
+    msg=BytesParser(policy=policy.default).parsebytes(raw)
+    part=msg.get_body(('plain',)) if msg.is_multipart() else msg
+    keep=('From','To','Subject','List-Unsubscribe','List-Unsubscribe-Post','X-ForgeIA-Contato','X-ForgeIA-Sequencia','X-ForgeIA-Rotulo')
+    return dict(headers={k:str(msg[k]) for k in keep if msg[k] is not None},text=(part.get_content() if part else '')[:6000],bytes=len(raw))
+
+
+def exchange(protocol,account,token,op,mail=None,invalid=False,inspect=False):
     tls,trust=contexts(int(time.time()//3600))
     if invalid:trust=ssl.create_default_context()
     user=account['sender']
@@ -181,7 +191,9 @@ def exchange(protocol,account,token,op,mail=None,invalid=False):
                         gmail('POST','messages/send',json.dumps(dict(raw=base64.urlsafe_b64encode(mail.as_bytes()).decode())))
                 else:require(False,422)
                 require(len(captured)==int(op=='deliver'),502)
-                return dict(tls=True,auth=True,resolution=HOST,capability=protocol,delivered=len(captured))
+                result=dict(tls=True,auth=True,resolution=HOST,capability=protocol,delivered=len(captured))
+                if inspect:result['captured']=[received(x) for x in captured]  # etapa 71: o que a caixa local recebeu
+                return result
             finally:
                 server.shutdown()
                 thread.join(2)

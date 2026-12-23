@@ -1,0 +1,43 @@
+{
+  "nome": "Limites de texto e mídia por rede social",
+  "versao": "1.0.0",
+  "registrado_em": "2026-12-23",
+  "data_de_conferencia": "2026-12-23",
+  "conferencia": "Não reconferido online nesta etapa (laboratório sem rede). Valores registrados a partir da documentação pública conhecida pelo agente; conferir na fonte antes de qualquer uso real.",
+  "contagem": "Caracteres após normalização NFC, contando espaços, quebras de linha e pontuação; caracteres de largura East Asian W/F contam em dobro (mesma regra da etapa 70). O X pondera URLs e alguns caracteres de forma própria; o ForgeIA usa esta contagem simplificada e não publica links no texto.",
+  "redes": {
+    "instagram": {
+      "rede": "Instagram · feed, carrossel e Reels",
+      "fonte": "Central de Ajuda do Instagram (legenda e hashtags) e documentação de publicação de conteúdo da Instagram Graph API (carrossel)",
+      "natureza": "limite rígido",
+      "formatos": ["carrossel", "post", "reels"],
+      "campos": {
+        "legenda": {"max_caracteres": 2200},
+        "hashtags": {"max_itens": 30},
+        "carrossel": {"min_itens": 2, "max_itens": 10}
+      },
+      "observacao": "A Meta anunciou em 2024 carrosséis com mais itens no aplicativo; o ForgeIA aplica 10 itens, o limite registrado para a API de publicação, como máximo conservador."
+    },
+    "linkedin": {
+      "rede": "LinkedIn · publicação de página ou perfil",
+      "fonte": "Ajuda do LinkedIn: publicar e compartilhar conteúdo",
+      "natureza": "limite rígido",
+      "formatos": ["texto", "artigo curto"],
+      "campos": {"texto": {"max_caracteres": 3000}}
+    },
+    "x": {
+      "rede": "X · post padrão (conta sem assinatura)",
+      "fonte": "Central de Ajuda do X: como publicar um post",
+      "natureza": "limite rígido (contagem ponderada simplificada)",
+      "formatos": ["texto"],
+      "campos": {"texto": {"max_caracteres": 280}, "imagens": {"max_itens": 4}}
+    },
+    "youtube": {
+      "rede": "YouTube · Shorts e vídeos",
+      "fonte": "Ajuda do YouTube: título e descrição do vídeo; YouTube Data API v3 (videos.insert)",
+      "natureza": "limite rígido",
+      "formatos": ["shorts"],
+      "campos": {"titulo": {"max_caracteres": 100}, "descricao": {"max_caracteres": 5000}}
+    }
+  }
+}

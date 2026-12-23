@@ -205,12 +205,60 @@ def pdf(a):
         rotation=finished.pages[1].rotation,split=base64.b64encode(part.getvalue()).decode())
 
 
+def ebook(folder,a,desk):
+    """Etapa 71: e-book montado em DOCX (python-docx) e exportado para PDF pelo Writer; texto conferido com pypdf."""
+    from docx.shared import Pt,RGBColor
+    from docx.enum.text import WD_BREAK
+    book=a['ebook']
+    color=RGBColor.from_string(str(book.get('cor','0b6b4f')).lstrip('#')[:6])
+    doc=Document()
+    doc.core_properties.author=''
+    doc.core_properties.last_modified_by=''
+    doc.core_properties.title=a['title'][:120]
+    for name in ('Normal','Title','Heading 1','Heading 2','List Bullet'):
+        fonts=doc.styles[name].element.get_or_add_rPr().get_or_add_rFonts()
+        for k in ('asciiTheme','hAnsiTheme','eastAsiaTheme','cstheme'):fonts.attrib.pop(qn('w:'+k),None)
+        for k in ('ascii','hAnsi','eastAsia','cs'):fonts.set(qn('w:'+k),'Liberation Sans')
+    doc.styles['Normal'].font.size=Pt(11)
+    for name in ('Title','Heading 1','Heading 2'):doc.styles[name].font.color.rgb=color
+    doc.add_heading(a['title'][:120],0)
+    for line in [book.get('subtitulo',''),book.get('marca',''),a['label']]:
+        if line:doc.add_paragraph(str(line)[:300])
+    for ch in book['capitulos'][:12]:
+        doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+        doc.add_heading(str(ch['titulo'])[:120],1)
+        for p in ch.get('paragrafos',[])[:12]:doc.add_paragraph(str(p)[:1500])
+        if ch.get('checklist'):
+            doc.add_heading('Checklist',2)
+            for item in ch['checklist'][:20]:doc.add_paragraph('[ ] '+str(item)[:200],style='List Bullet')
+    foot=doc.sections[0].footer.paragraphs[0]
+    foot.text=a['label']
+    path=folder/'ebook.docx'
+    doc.save(path)
+    writer=opened(desk,path.as_uri())
+    target=folder/'ebook.pdf'
+    writer.storeToURL(target.as_uri(),(prop('FilterName','writer_pdf_Export'),))
+    writer.close(True)
+    raw=target.read_bytes()
+    reader=PdfReader(io.BytesIO(raw))
+    text=[p.extract_text() or '' for p in reader.pages]
+    fonts=set()
+    for p in reader.pages:
+        for f in ((p.get('/Resources') or {}).get('/Font') or {}).values():
+            fonts.add(str(f.get_object().get('/BaseFont','')).split('+')[-1])
+    joined='\n'.join(text)
+    missing=[c['titulo'] for c in book['capitulos'] if ' '.join(str(c['titulo']).split()) not in ' '.join(joined.split())]
+    if not raw.startswith(b'%PDF-') or len(reader.pages)<len(book['capitulos'])+1 or missing:raise ValueError('E-book incompleto')
+    return raw,dict(pages=len(reader.pages),fonts=sorted(fonts),producer=str((reader.metadata or {}).get('/Producer','')),
+                    text=[t[:600] for t in text],chars=len(joined),label=a['label'] in ' '.join(joined.split()))
+
+
 def generate(a):
     fmt=a['format']
     checks={}
-    if fmt in ('DOCX','XLSX','PPTX'):
+    if fmt in ('DOCX','XLSX','PPTX','EBOOK'):
         with TemporaryDirectory() as root, desktop(Path(root)) as desk:
-            raw,checks={'DOCX':docx,'XLSX':xlsx,'PPTX':pptx}[fmt](Path(root),a,desk)
+            raw,checks={'DOCX':docx,'XLSX':xlsx,'PPTX':pptx,'EBOOK':ebook}[fmt](Path(root),a,desk)
     elif fmt=='PDF':raw,checks=pdf(a)
     elif fmt=='CSV':
         b=io.StringIO()
