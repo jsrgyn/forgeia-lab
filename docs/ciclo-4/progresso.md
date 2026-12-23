@@ -16,7 +16,7 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |63|Imagens por IA, Canva e Nano Banana|VALIDADA|2026-12-22T23:15:59-03:00|etapa-63.md|Confirmar envio|80437921269814037a6e8a6e843c268c081d32df43e80bedbcb7632b22d62045|
 |64|Vídeo por IA|VALIDADA|2026-12-22T23:19:40-03:00|etapa-64.md|Confirmar envio|982eb329b1963069b3a89c42f8d5c7bb770e8f420767b3126265aa3d87190272|
 |65|Áudio por IA|VALIDADA|2026-12-22T23:22:35-03:00|etapa-65.md|Confirmar envio|05bd805329e224a814cafe3cb9edab7df369f79219629b8217405351b43ab756|
-|66|Motor de documentos DOCX, XLSX, PPTX e PDF|PENDENTE|2026-12-22T01:53:07-03:00|etapa-66.md|Aguardar etapa anterior|56abba2128cb2f8f6a3003855f5dce2ce92831f9289eb9867909304c9ab7e129|
+|66|Motor de documentos DOCX, XLSX, PPTX e PDF|VALIDADA|2026-12-22T23:28:25-03:00|etapa-66.md|Confirmar envio|56abba2128cb2f8f6a3003855f5dce2ce92831f9289eb9867909304c9ab7e129|
 |67|Ferramentas técnicas avançadas|PENDENTE|2026-12-22T01:53:07-03:00|etapa-67.md|Aguardar etapa anterior|d0c41997d66d0de017f8e5500df5705dddba2148719f5badc31134467c974423|
 |68|Kit de Programação|PENDENTE|2026-12-22T01:53:07-03:00|etapa-68.md|Aguardar etapa anterior|2ccc4183c3081ca34317c1d45196e5201d6e62dfffbff09427889f44443d1a60|
 |69|Kit de Design|PENDENTE|2026-12-22T01:53:07-03:00|etapa-69.md|Aguardar etapa anterior|2aa06feccc1f3f503d3211015b1f6e77c20f6b2b2bfb9497d13e8847aeeba0a7|
@@ -54,3 +54,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-22T23:19:40-03:00 · [64](etapa-64.md) VALIDADA. Vídeos FFmpeg em três proporções, legendas, narração tonal e contrato local.
 2026-12-22T23:20:00-03:00 · 64 publicada ae95e6fb65ab108418e25924a270d9ae7ac01261 sem CI obrigatória detectada. 65 EM EXECUÇÃO.
 2026-12-22T23:22:35-03:00 · [65](etapa-65.md) VALIDADA. Narração tonal simulada, normalização FFmpeg e recuperação de texto pelo sinal.
+2026-12-22T23:22:53-03:00 · 65 publicada 24a46dc6234da483eccda6c4312349139f99b024 sem CI obrigatória detectada. 66 EM EXECUÇÃO.
+2026-12-22T23:28:25-03:00 · [66](etapa-66.md) VALIDADA. Sete formatos validados, Writer aceitou revisões e Calc recalculou fórmulas.

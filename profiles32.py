@@ -148,6 +148,15 @@ for service, spec in services.items():
     if 'healthcheck' in spec:
         spec['healthcheck']['interval']='2s'
 if name == 'simulation':
+    office_id=(root/'office.id').read_text().strip()
+    if not re.fullmatch('sha256:[a-f0-9]{64}',office_id):sys.exit('Imagem de documentos inválida')
+    config['volumes']['office66']={}
+    services['office66']=dict(image=office_id,network_mode='none',read_only=True,volumes=['office66:/office'],
+        tmpfs=['/tmp:rw,noexec,nosuid,size=128m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
+        pids_limit=96,mem_limit='512m',cpus=1,pull_policy='never',stop_grace_period='3s',
+        healthcheck=dict(test=['CMD','/usr/bin/python3','-c','from pathlib import Path; assert Path("/office/service.sock").is_socket()'],interval='5s'))
+    services['api']['volumes'].append('office66:/office:ro')
+    services['api']['depends_on']['office66']={'condition':'service_healthy'}
     config['volumes']['mcp60'] = {}
     services['mcp60'] = dict(image=services['api']['image'], command=['python','-B','bridge60.py'],
         network_mode='none', read_only=True, tmpfs=['/tmp:rw,noexec,nosuid,size=16m'],

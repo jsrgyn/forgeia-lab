@@ -369,3 +369,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-22T23:19:40-03:00 · [64](ciclo-4/etapa-64.md) · Vídeos FFmpeg em três proporções, legendas, narração tonal e contrato local.
 
 2026-12-22T23:22:35-03:00 · [65](ciclo-4/etapa-65.md) · Narração tonal simulada, normalização FFmpeg e recuperação de texto pelo sinal.
+
+2026-12-22T23:28:25-03:00 · [66](ciclo-4/etapa-66.md) · Sete formatos validados, Writer aceitou revisões e Calc recalculou fórmulas.

@@ -34,9 +34,9 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 20 | Social & Conteúdo | Bia | copywriting | Social & Conteúdo | texto pelo gateway e revisão 62 | 62, 71 | ausente | local real | [Revisão 62](etapa-62.md) e gateway simulado | Kit e persona da 71 pendentes |
 | 21 | Social & Conteúdo | Bia | content-strategy | Social & Conteúdo | pilares, funil e calendário | 71 | ausente | — | sem evidência | — |
 | 22 | Social & Conteúdo | Bia | video | Social & Conteúdo | roteiro e briefing para a 64 | 64, 71 | ausente | local real | [Montagem 64](etapa-64.md) | Kit da 71 pendente |
-| 23 | Social & Conteúdo | Bia | lead-magnets | Social & Conteúdo | checklists, guias e e-books em PDF | 66, 71 | ausente | — | sem evidência | Motor de documentos 66 |
+| 23 | Social & Conteúdo | Bia | lead-magnets | Social & Conteúdo | checklists, guias e e-books em PDF | 66, 71 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Motor de documentos 66 |
 | 24 | Social & Conteúdo | Bia | emails | Social & Conteúdo | sequências com consentimento e descadastro, sem envio | 71 | parcial | — | apps/api/mail44.py (contas, rotas, modelos, entrega controlada), apps/api/notify45.py (consentimento); sem sequências nem descadastro | Sem envio real |
-| 25 | Finanças | Otávio | financial-statements | Finanças | DRE, balanço e fluxo em XLSX | 66, 74 | ausente | — | sem evidência; imagem sem openpyxl | Motor de documentos 66 |
+| 25 | Finanças | Otávio | financial-statements | Finanças | DRE, balanço e fluxo em XLSX | 66, 74 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Motor de documentos 66 |
 | 26 | Finanças | Otávio | variance-analysis | Finanças | orçado × realizado | 74 | ausente | — | sem evidência | — |
 | 27 | Finanças | Otávio | reconciliation | Finanças | conciliação com OFX ou CSV fictício | 74 | ausente | — | sem evidência | — |
 | 28 | Finanças | Otávio | cash-flow-snapshot | Finanças | caixa 30/60/90 dias | 74 | ausente | — | sem evidência | — |
@@ -47,13 +47,13 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 33 | Operações | Nina | runbook | Operações | passo a passo com verificação e retorno | 75 | parcial | — | docs/ciclo-3/etapa-54.md (guia e contingência manuais); sem execução simulada por persona | — |
 | 34 | Operações | Nina | status-report | Operações | indicadores, riscos e decisões | 75 | parcial | — | apps/api/live.py, apps/api/bi52.py e Visão geral; sem relatório de status | — |
 | 35 | Operações | Nina | internal-comms | Operações | comunicados e perguntas frequentes | 62, 75 | ausente | — | sem evidência (modelos de e-mail da 44 reutilizáveis) | Revisão 62 |
-| 36 | Operações | Nina | xlsx | Operações | planilhas com fórmulas | 66, 75 | ausente | — | imagem sem openpyxl | Motor de documentos 66 |
-| 37 | Jurídico | Dora | review-contract | Jurídico | análise por cláusula em DOCX rastreado | 66, 76 | ausente | — | sem evidência | Aprovação humana designada |
+| 36 | Operações | Nina | xlsx | Operações | planilhas com fórmulas | 66, 75 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Motor de documentos 66 |
+| 37 | Jurídico | Dora | review-contract | Jurídico | análise por cláusula em DOCX rastreado | 66, 76 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Aprovação humana designada |
 | 38 | Jurídico | Dora | triage-nda | Jurídico | verde, amarelo, vermelho | 76 | ausente | — | sem evidência | — |
 | 39 | Jurídico | Dora | legal-risk-assessment | Jurídico | matriz probabilidade × impacto | 76 | ausente | — | sem evidência | — |
 | 40 | Jurídico | Dora | compliance-check | Jurídico | LGPD, publicidade, acessibilidade | 76 | ausente | — | sem evidência (revisão WCAG da 49 reutilizável) | Bloqueio de lançamento |
-| 41 | Jurídico | Dora | docx | Jurídico | Word com controle de alterações | 66, 76 | ausente | — | imagem sem python-docx; LibreOffice ausente | Motor de documentos 66 |
-| 42 | Jurídico | Dora | pdf | Jurídico | ler, mesclar e preencher | 66, 76 | ausente | — | imagem sem pypdf | Motor de documentos 66 |
+| 41 | Jurídico | Dora | docx | Jurídico | Word com controle de alterações | 66, 76 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Motor de documentos 66 |
+| 42 | Jurídico | Dora | pdf | Jurídico | ler, mesclar e preencher | 66, 76 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Motor de documentos 66 |
 
 ## Áreas extras
 

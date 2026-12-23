@@ -1,0 +1,9 @@
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+WORKDIR /packages
+COPY checksums *.deb ./
+RUN sha256sum -c checksums --quiet && export DEBIAN_FRONTEND=noninteractive && apt-get install -y --no-install-recommends /packages/*.deb
+RUN mkdir /office && chown 10001:10001 /office
+COPY office66.py /srv/office66.py
+USER 10001:10001
+ENV HOME=/tmp
+CMD ["/usr/bin/python3","-B","/srv/office66.py"]

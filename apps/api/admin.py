@@ -45,6 +45,9 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    import documents66
+    if area==documents66.AREA:
+        return documents66.manage(c,org,project,person,command,version,log)
     import audio65
     if area==audio65.AREA:
         return audio65.manage(c,org,project,person,command,version,log)
@@ -173,11 +176,14 @@ def manage(c,project,person,command,session_key=None):
     return result
 
 
+@router.post('/documents/{project}')
 @router.post('/editor/{project}')
 @router.post('/runtimes/{project}')
 @router.post('/admin/{project}')
 def admin(project:str,command:Operation,request:Request):
     person=identity(request,project)
+    if request.url.path.startswith('/api/documents/'):
+        require(command.area=='Documentos locais')
     if request.url.path.startswith('/api/editor/'):
         require(command.area=='Biblioteca editorial')
     if request.url.path.startswith('/api/runtimes/'):

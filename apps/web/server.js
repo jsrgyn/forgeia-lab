@@ -56,15 +56,15 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status).end(await r.text())
     }catch(e){console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.writeHead(502).end('{}')}
   }
-  if(req.method==='POST' && /^\/api\/(editor|runtimes|promotion|display|session|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
+  if(req.method==='POST' && /^\/api\/(documents|editor|runtimes|promotion|display|session|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
     for(const k of ['cookie','origin','x-csrf','x-lab']) if(req.headers[k]) headers[k]=req.headers[k]
     try {
       let body=''
       req.setEncoding('utf8')
-      for await(const chunk of req){body+=chunk;if(body.length>(req.url.startsWith('/api/promotion/')?3000000:req.url.startsWith('/api/editor/')?260000:req.url.startsWith('/api/runtimes/')?65536:8192))return res.writeHead(413).end()}
-      const r=await fetch('http://api:8000'+req.url,{method:'POST',headers,body,signal:AbortSignal.timeout(8000)})
+      for await(const chunk of req){body+=chunk;if(body.length>(req.url.startsWith('/api/documents/')?420000:req.url.startsWith('/api/promotion/')?3000000:req.url.startsWith('/api/editor/')?260000:req.url.startsWith('/api/runtimes/')?65536:8192))return res.writeHead(413).end()}
+      const r=await fetch('http://api:8000'+req.url,{method:'POST',headers,body,signal:AbortSignal.timeout(req.url.startsWith('/api/documents/')?30000:8000)})
       for(const h of ['content-type','set-cookie','content-disposition','retry-after']) if(r.headers.has(h)) res.setHeader(h,r.headers.get(h))
       if(r.headers.get('content-type')?.startsWith('text/event-stream')){
         res.writeHead(r.status)

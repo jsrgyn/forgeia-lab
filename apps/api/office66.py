@@ -1,0 +1,238 @@
+"""Serviço sem rede. Apenas arquivos construídos pelo laboratório entram no LibreOffice."""
+import base64,csv,io,json,os,re,socketserver,stat,subprocess,time,uuid,zipfile
+from contextlib import contextmanager
+from html import escape
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from datetime import datetime,timezone
+from hashlib import sha256
+import uno
+from com.sun.star.beans import PropertyValue
+from docx import Document
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.opc.part import Part
+from docx.opc.packuri import PackURI
+from openpyxl import Workbook,load_workbook
+from openpyxl.chart import BarChart,Reference
+from openpyxl.styles import Font
+from openpyxl.worksheet.datavalidation import DataValidation
+from reportlab.pdfgen import canvas
+from pypdf import PdfReader,PdfWriter
+
+PATH='/office/service.sock'
+
+
+def prop(name,value):
+    p=PropertyValue()
+    p.Name=name
+    p.Value=value
+    return p
+
+
+@contextmanager
+def desktop(folder):
+    pipe='pipe,name=lab'+uuid.uuid4().hex
+    proc=subprocess.Popen(['soffice','--headless','--norestore','--nodefault','--nofirststartwizard',
+        '-env:UserInstallation='+(folder/'profile').as_uri(),'--accept='+pipe+';urp;StarOffice.ComponentContext'],
+        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        ctx=uno.getComponentContext()
+        resolver=ctx.ServiceManager.createInstanceWithContext('com.sun.star.bridge.UnoUrlResolver',ctx)
+        for _ in range(100):
+            try:
+                remote=resolver.resolve('uno:'+pipe+';urp;StarOffice.ComponentContext')
+                break
+            except Exception:
+                time.sleep(.08)
+        else:raise RuntimeError('LibreOffice indisponível')
+        desk=remote.ServiceManager.createInstanceWithContext('com.sun.star.frame.Desktop',remote)
+        try:yield desk
+        finally:desk.terminate()
+    finally:
+        try:proc.wait(3)
+        except subprocess.TimeoutExpired:proc.terminate()
+
+
+def opened(desk,url):
+    doc=desk.loadComponentFromURL(url,'_blank',0,(prop('Hidden',True),prop('MacroExecutionMode',0),prop('UpdateDocMode',0)))
+    if not doc:raise ValueError('Abertura recusada')
+    return doc
+
+
+def docx(folder,a,desk):
+    doc=Document()
+    doc.core_properties.author=''
+    doc.core_properties.last_modified_by=''
+    doc.add_heading(a['title'],0)
+    doc.add_paragraph('Sumário',style='Heading 2')
+    toc=OxmlElement('w:fldSimple')
+    toc.set(qn('w:instr'),'TOC '+chr(92)+'o "1-2"')
+    doc.add_paragraph()._p.append(toc)
+    doc.add_paragraph('1. Resumo')
+    doc.add_heading('Resumo',1)
+    p=doc.add_paragraph()
+    for i,kind in enumerate(('del','ins')):
+        change=OxmlElement('w:'+kind)
+        for k,v in [('id',str(i+1)),('author',a['author']),('date',datetime.now(timezone.utc).isoformat())]:
+            change.set(qn('w:'+k),v)
+        run=OxmlElement('w:r')
+        text=OxmlElement('w:delText' if kind=='del' else 'w:t')
+        text.text=a['old'] if kind=='del' else a['text']
+        run.append(text)
+        change.append(run)
+        p._p.append(change)
+    doc.settings.element.append(OxmlElement('w:trackRevisions'))
+    ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+    xml=f'<w:comments xmlns:w="{ns}"><w:comment w:id="5" w:author="Revisão"><w:p><w:r><w:t>Conferir a redação.</w:t></w:r></w:p></w:comment></w:comments>'
+    part=Part(PackURI('/word/comments.xml'),'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml',xml.encode(),doc.part.package)
+    doc.part.relate_to(part,'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments')
+    ref=OxmlElement('w:commentReference')
+    ref.set(qn('w:id'),'5')
+    p.add_run()._r.append(ref)
+    path=folder/'review.docx'
+    doc.save(path)
+    original=path.read_bytes()
+    writer=opened(desk,path.as_uri())
+    count=writer.Redlines.Count
+    ctx=writer.CurrentController.Frame
+    dispatch=uno.getComponentContext().ServiceManager.createInstanceWithContext('com.sun.star.frame.DispatchHelper',uno.getComponentContext())
+    dispatch.executeDispatch(ctx,'.uno:AcceptAllTrackedChanges','',0,())
+    if count<2 or writer.Redlines.Count or a['text'] not in writer.Text.String:raise ValueError('Revisão não aplicada')
+    writer.storeToURL((folder/'accepted.docx').as_uri(),(prop('FilterName','Office Open XML Text'),))
+    writer.close(True)
+    return original,dict(redlines=count,accepted=True,original_preserved=path.read_bytes()==original)
+
+
+def xlsx(folder,a,desk):
+    wb=Workbook()
+    wb.properties.creator=''
+    sheet=wb.active
+    sheet.title='Resumo'
+    sheet.append(['Item','Quantidade','Preço','Total'])
+    for i,n in enumerate(a['values'],2):
+        sheet.append(['Item '+str(i-1),n,2,f'=B{i}*C{i}'])
+        sheet[f'D{i}'].number_format='#,##0.00'
+    last=sheet.max_row
+    sheet.append(['Soma',None,None,f'=SUM(D2:D{last})'])
+    for cell in sheet[1]:cell.font=Font(bold=True,color='136659')
+    val=DataValidation(type='whole',operator='between',formula1='0',formula2='100000')
+    sheet.add_data_validation(val)
+    val.add('B2:B'+str(last))
+    graph=BarChart()
+    graph.add_data(Reference(sheet,min_col=4,min_row=1,max_row=last),titles_from_data=True)
+    graph.set_categories(Reference(sheet,min_col=1,min_row=2,max_row=last))
+    sheet.add_chart(graph,'F2')
+    path=folder/'source.xlsx'
+    wb.save(path)
+    calc=opened(desk,path.as_uri())
+    s=calc.Sheets.getByIndex(0)
+    total=s.getCellByPosition(3,last)
+    calc.calculateAll()
+    before=total.Value
+    s.getCellByPosition(1,1).Value+=1
+    calc.calculateAll()
+    after=total.Value
+    s.getCellByPosition(1,1).Value-=1
+    calc.calculateAll()
+    path=folder/'calculated.xlsx'
+    calc.storeToURL(path.as_uri(),(prop('FilterName','Calc MS Excel 2007 XML'),))
+    calc.close(True)
+    cached=load_workbook(path,data_only=True).active[f'D{last+1}'].value
+    live=load_workbook(path).active
+    if not (before==sum(a['values'])*2==cached and after==before+2 and live[f'D{last+1}'].data_type=='f'
+            and live._charts and live.data_validations.count):raise ValueError('Falha de recálculo')
+    return path.read_bytes(),dict(total=before,changed=after,cached=cached)
+
+
+def pptx(folder,a,desk):
+    doc=opened(desk,'private:factory/simpress')
+    page=doc.DrawPages.getByIndex(0)
+    for i,content in enumerate((a['title'],a['text'])):
+        shape=doc.createInstance('com.sun.star.drawing.TextShape')
+        point=uno.createUnoStruct('com.sun.star.awt.Point')
+        point.X,point.Y=1500,1500+i*3300
+        size=uno.createUnoStruct('com.sun.star.awt.Size')
+        size.Width,size.Height=page.Width-3000,3000
+        shape.Position,shape.Size=point,size
+        page.add(shape)
+        shape.String=content
+        shape.CharHeight=32 if i==0 else 18
+    path=folder/'summary.pptx'
+    doc.storeToURL(path.as_uri(),(prop('FilterName','Impress MS PowerPoint 2007 XML'),))
+    doc.close(True)
+    return path.read_bytes(),dict(slides=1)
+
+
+def pdf(a):
+    def page(text,field=False):
+        b=io.BytesIO()
+        cv=canvas.Canvas(b,pagesize=(595,842))
+        cv.setAuthor('')
+        cv.drawString(48,760,text)
+        if field:
+            cv.drawString(48,714,a['text'][:80])
+            cv.acroForm.textfield(name='projeto',x=48,y=660,width=320,height=30)
+        if not field and text.startswith("Item |"):
+            for i,n in enumerate(a['values']):
+                cv.drawString(48,742-i*13,f'Item {i+1} | {n}')
+        cv.showPage()
+        cv.save()
+        b.seek(0)
+        return PdfReader(b)
+    first=page(a['title'],True)
+    second=page('Item | Quantidade')
+    stamp=page('SIMULAÇÃO · sem assinatura válida')
+    writer=PdfWriter()
+    writer.append(first)
+    writer.append(second)
+    writer.update_page_form_field_values(writer.pages[0],{'projeto':a['project']},auto_regenerate=False)
+    writer.pages[1].rotate(90)
+    writer.pages[1].merge_page(stamp.pages[0])
+    writer.add_metadata({'/Author':'','/Creator':''})
+    buf=io.BytesIO()
+    writer.write(buf)
+    buf.seek(0)
+    finished=PdfReader(buf)
+    value=finished.get_fields()['projeto']['/V']
+    if value!=a['project'] or len(finished.pages)!=2:raise ValueError('Campo inválido')
+    split=PdfWriter()
+    split.add_page(finished.pages[1])
+    part=io.BytesIO()
+    split.write(part)
+    lines=[p.extract_text() for p in finished.pages]
+    return buf.getvalue(),dict(field=value,text=lines,table=[x.split(' | ') for x in lines[1].splitlines() if ' | ' in x],
+        rotation=finished.pages[1].rotation,split=base64.b64encode(part.getvalue()).decode())
+
+
+def generate(a):
+    fmt=a['format']
+    checks={}
+    if fmt in ('DOCX','XLSX','PPTX'):
+        with TemporaryDirectory() as root, desktop(Path(root)) as desk:
+            raw,checks={'DOCX':docx,'XLSX':xlsx,'PPTX':pptx}[fmt](Path(root),a,desk)
+    elif fmt=='PDF':raw,checks=pdf(a)
+    elif fmt=='CSV':
+        b=io.StringIO()
+        csv.writer(b).writerows([['Item','Quantidade']]+[[i,n] for i,n in enumerate(a['values'],1)])
+        raw=b.getvalue().encode()
+    elif fmt=='HTML':raw=f'<meta charset="utf-8"><h1>{escape(a["title"])}</h1><p>{escape(a["text"])}</p>'.encode()
+    elif fmt=='MD':raw=('# '+a['title']+'\n\n'+a['text']).encode()
+    else:raise ValueError()
+    return dict(content=base64.b64encode(raw).decode(),hash=sha256(raw).hexdigest(),checks=checks)
+
+
+class Handler(socketserver.StreamRequestHandler):
+    def handle(self):
+        self.request.settimeout(20)
+        try:result=generate(json.loads(self.rfile.readline(32000)))
+        except Exception as exc:
+            result={'error':type(exc).__name__}
+        self.wfile.write(json.dumps(result).encode()+b'\n')
+
+
+if __name__=='__main__':
+    if os.path.exists(PATH) and stat.S_ISSOCK(os.lstat(PATH).st_mode):
+        os.replace(PATH,PATH+'.previous')
+    os.umask(0o077)
+    with socketserver.UnixStreamServer(PATH,Handler) as s:s.serve_forever()
