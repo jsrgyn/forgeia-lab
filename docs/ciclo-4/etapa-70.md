@@ -143,3 +143,20 @@ Em imagens reconstruídas, sem injeção:
 ## Publicação
 
 Commit local na branch forgeia/ciclo-4-56-80, sem push (AGENTS.md): o envio fica com o usuário. Sem CI obrigatória detectada.
+
+## Revalidação de 23/12 após uso acumulado
+
+Sobre f24ff095, a captura na linha 186 de tests/marketing70.py falhou. O contêiner tools67 acumulava 401 processos zumbis com limite de 512 tarefas. Em profiles32.py, init=True habilita a coleta dos filhos órfãos sem ampliar permissões, rede ou limite. Para reverter, retirar essa opção e recriar o serviço no perfil de simulação, com risco de esgotar tarefas novamente.
+
+Na raiz, com o portal de simulação disponível, execute em ordem
+
+```sh
+. ./engine.sh
+FORGEIA_ENV=simulation sh lab32 validate
+FORGEIA_ENV=simulation sh lab32 up
+docker exec -i forgeia33-simulation-api-1 python -B -u - < tests/marketing70.py
+sh tests/processos70.sh
+node tests/tela70.mjs
+```
+
+Execução c345f3 aprovada. Seis capturas adicionais de 390 px, zero zumbis, rede none e limite 512. Tela aprovada em 390 e 1280 px sem rolagem horizontal. Conferência visual em 390 px mostrou título, aviso da simulação e ações legíveis. Não houve envio de anúncios.

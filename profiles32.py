@@ -160,7 +160,7 @@ if name == 'simulation':
     tools_id=(root/'tools.id').read_text().strip()
     if not re.fullmatch('sha256:[a-f0-9]{64}',tools_id):sys.exit('Imagem de ferramentas técnicas inválida')
     config['volumes']['tools67']={}
-    services['tools67']=dict(image=tools_id,network_mode='none',read_only=True,volumes=['tools67:/tools'],
+    services['tools67']=dict(image=tools_id,init=True,network_mode='none',read_only=True,volumes=['tools67:/tools'],
         tmpfs=['/tmp:rw,nosuid,size=128m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
         # Etapa 68: Chromium e Node somam centenas de threads (contadas no pids_limit); 512 ainda contém fork bomb.
         pids_limit=512,mem_limit='1024m',cpus=1,pull_policy='never',stop_grace_period='3s',
