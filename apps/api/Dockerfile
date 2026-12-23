@@ -12,6 +12,9 @@ RUN pip install --no-index --find-links=/wheels --no-cache-dir --require-hashes 
 COPY .local/deps63/*.whl /wheels/
 COPY apps/api/image63.lock .
 RUN pip install --no-index --find-links=/wheels --no-cache-dir --require-hashes -r image63.lock
+COPY .local/deps64/*.whl /wheels/
+COPY apps/api/video64.lock .
+RUN pip install --no-index --find-links=/wheels --no-cache-dir --require-hashes -r video64.lock
 COPY apps/api/ .
 COPY apps/worker/ ./worker/
 RUN mkdir /channel && chown 10001:10001 /channel

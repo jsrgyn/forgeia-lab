@@ -14,7 +14,7 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |61|Gateway multimodal de modelos de IA|VALIDADA|2026-12-22T23:08:28-03:00|etapa-61.md|Confirmar envio|90a29a4abd98bd430f311a93a3a65ee74988da1bc934818a59b83eb4d95bdc4a|
 |62|Texto por IA e revisão linguística|VALIDADA|2026-12-22T23:11:34-03:00|etapa-62.md|Confirmar envio|94f81a16b869a3c5ab760235e5110f0db0d0f94132ed0a6e232346d4048e5559|
 |63|Imagens por IA, Canva e Nano Banana|VALIDADA|2026-12-22T23:15:59-03:00|etapa-63.md|Confirmar envio|80437921269814037a6e8a6e843c268c081d32df43e80bedbcb7632b22d62045|
-|64|Vídeo por IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-64.md|Aguardar etapa anterior|982eb329b1963069b3a89c42f8d5c7bb770e8f420767b3126265aa3d87190272|
+|64|Vídeo por IA|VALIDADA|2026-12-22T23:19:40-03:00|etapa-64.md|Confirmar envio|982eb329b1963069b3a89c42f8d5c7bb770e8f420767b3126265aa3d87190272|
 |65|Áudio por IA|PENDENTE|2026-12-22T01:53:07-03:00|etapa-65.md|Aguardar etapa anterior|05bd805329e224a814cafe3cb9edab7df369f79219629b8217405351b43ab756|
 |66|Motor de documentos DOCX, XLSX, PPTX e PDF|PENDENTE|2026-12-22T01:53:07-03:00|etapa-66.md|Aguardar etapa anterior|56abba2128cb2f8f6a3003855f5dce2ce92831f9289eb9867909304c9ab7e129|
 |67|Ferramentas técnicas avançadas|PENDENTE|2026-12-22T01:53:07-03:00|etapa-67.md|Aguardar etapa anterior|d0c41997d66d0de017f8e5500df5705dddba2148719f5badc31134467c974423|
@@ -50,3 +50,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-22T23:11:34-03:00 · [62](etapa-62.md) VALIDADA. Corretor local, guia versionado e revisão parcial. Corpus sintético com 12 acertos e cinco controles.
 2026-12-22T23:11:53-03:00 · 62 publicada 23c370cc476f29d65e2699c3bb13b186441faa79 sem CI obrigatória detectada. 63 EM EXECUÇÃO.
 2026-12-22T23:15:59-03:00 · [63](etapa-63.md) VALIDADA. Peça simulada aprovada em cinco formatos. Contratos Canva e Google locais sem fornecedor externo.
+2026-12-22T23:16:23-03:00 · 63 publicada 28be65c7af944253996863e3d6ff8eac97889cb9 sem CI obrigatória detectada. 64 EM EXECUÇÃO.
+2026-12-22T23:19:40-03:00 · [64](etapa-64.md) VALIDADA. Vídeos FFmpeg em três proporções, legendas, narração tonal e contrato local.

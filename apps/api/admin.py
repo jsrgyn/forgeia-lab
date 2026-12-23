@@ -45,6 +45,9 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    import video64
+    if area==video64.AREA:
+        return video64.manage(c,org,project,person,command,version,log)
     import image63
     if area==image63.AREA:
         return image63.manage(c,org,project,person,command,version,log)
@@ -182,6 +185,9 @@ def admin(project:str,command:Operation,request:Request):
             catalog.authorize(c,request,project,person,'Ler')
             result=manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
         import webhooks41
+        import video64
+        if command.area==video64.AREA and command.op in ("submit","resume"):
+            video64.schedule(result)
         import gateway61
         if command.area==gateway61.AREA and command.op in ("submit","resume"):
             gateway61.schedule(project,result)

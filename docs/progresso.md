@@ -365,3 +365,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-22T23:11:34-03:00 · [62](ciclo-4/etapa-62.md) · Corretor local, guia versionado e revisão parcial. Corpus sintético com 12 acertos e cinco controles.
 
 2026-12-22T23:15:59-03:00 · [63](ciclo-4/etapa-63.md) · Peça simulada aprovada em cinco formatos. Contratos Canva e Google locais sem fornecedor externo.
+
+2026-12-22T23:19:40-03:00 · [64](ciclo-4/etapa-64.md) · Vídeos FFmpeg em três proporções, legendas, narração tonal e contrato local.
