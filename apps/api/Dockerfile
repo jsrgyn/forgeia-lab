@@ -15,6 +15,9 @@ RUN pip install --no-index --find-links=/wheels --no-cache-dir --require-hashes 
 COPY .local/deps64/*.whl /wheels/
 COPY apps/api/video64.lock .
 RUN pip install --no-index --find-links=/wheels --no-cache-dir --require-hashes -r video64.lock
+COPY .local/deps69/ /usr/share/fonts/dejavu69/
+COPY apps/api/fonts69.lock /usr/share/fonts/dejavu69.lock
+RUN cd /usr/share/fonts/dejavu69 && sha256sum -c ../dejavu69.lock
 COPY apps/api/ .
 COPY apps/worker/ ./worker/
 RUN mkdir /channel && chown 10001:10001 /channel

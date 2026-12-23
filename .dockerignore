@@ -8,3 +8,4 @@
 !.local/deps43/*.whl
 !.local/deps63/*.whl
 !.local/deps64/*.whl
+!.local/deps69/*

@@ -18,12 +18,12 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 4 | Programação | Téo | skill-creator | Programação | criar, avaliar, medir e versionar skills | 57, 68 | parcial | local real | [68](etapa-68.md): reprovada 0% e envio recusado, nova versão 100% | Avaliação aprovada da versão antes do envio |
 | 5 | Programação | Téo | webapp-testing | Programação | Playwright em navegador isolado | 68 | parcial | local real | [68](etapa-68.md): Playwright 1.56.1 + Chromium 156 no tools67 sem rede, captura PNG | Perfil simulation |
 | 6 | Programação | Téo | memoria-entre-conversas | Programação | resumos aprovados, busca, expiração, esquecimento | 68 | parcial | local real | [68](etapa-68.md): aprovação por outra pessoa, nova sessão, Boreal isolado, esquecida e expirada | Tabela memory68 (migração 0012) |
-| 7 | Design | Lia | frontend-design | Design | direção visual com justificativa; tokens 49 | 69 | parcial | — | apps/api/design49.py (tokens DTCG, revisão WCAG automática) | Revisão por outra persona |
-| 8 | Design | Lia | web-artifacts-builder | Design | HTML único autocontido | 69 | ausente | — | sem evidência | Sem publicação externa |
-| 9 | Design | Lia | canvas-design | Design | pôster PNG e PDF | 63, 66, 69 | ausente | local real | [Composição e exportação 63](etapa-63.md) | Kit da 69 pendente |
-| 10 | Design | Lia | algorithmic-art | Design | arte por código com semente (SVG, Canvas) | 69 | ausente | — | sem evidência (sanitizador SVG da 49 reutilizável) | — |
-| 11 | Design | Lia | ui-ux-guia-de-estilos | Design | catálogo próprio com contagem verificada | 69 | ausente | — | sem evidência | Catálogo próprio; não copiar o ui-ux-pro-max (MIT, apenas referência) |
-| 12 | Design | Lia | theme-factory | Design | 10 ou mais temas com contraste WCAG 2.2 | 69 | ausente | — | sem evidência (portal tem um tema) | Fontes de licença livre |
+| 7 | Design | Lia | frontend-design | Design | direção visual com justificativa; tokens 49 | 69 | parcial | local real | [69](etapa-69.md): skill frontend-design escolhe direção do guia pelos termos do briefing, justifica com contraste aferido e gera tokens DTCG aceitos pela 49 | Kit Design · Lia ativo; agente Lia agente; revisão Mila |
+| 8 | Design | Lia | web-artifacts-builder | Design | HTML único autocontido | 69 | ausente | local real | [69](etapa-69.md): app em um único HTML com CSP default-src 'none', sem http(s) nem //, renderizado no Chromium isolado (4 passos, 0 requisições) | Sem publicação externa; revisão humana antes de uso externo |
+| 9 | Design | Lia | canvas-design | Design | pôster PNG e PDF | 63, 66, 69 | ausente | local real | [69](etapa-69.md): pôster A4 1240×1754 PNG e PDF de 1 página conferidos (xref, MediaBox, imagem igual ao PNG), ilustração aprovada da 63 | Fontes DejaVu na imagem (sh prepare69) |
+| 10 | Design | Lia | algorithmic-art | Design | arte por código com semente (SVG, Canvas) | 69 | ausente | local real | [69](etapa-69.md): mulberry32 em Python e JavaScript, mesma semente gera SVG e captura Canvas idênticos, outra semente difere; SVG sem remoções no sanitizador da 49 | Kit Design · Lia ativo |
+| 11 | Design | Lia | ui-ux-guia-de-estilos | Design | catálogo próprio com contagem verificada | 69 | ausente | local real | [69](etapa-69.md): apps/api/kit69/guia.json com 40 entradas (8 categorias × 5), contagem conferida no servidor e na tela contra este registro | Catálogo próprio; ui-ux-pro-max (MIT) só como referência de formato |
+| 12 | Design | Lia | theme-factory | Design | 10 ou mais temas com contraste WCAG 2.2 | 69 | ausente | local real | [69](etapa-69.md): 12 temas, 13 pares cada recalculados de forma independente, fontes DejaVu e Liberation com licença registrada; tema aplicado ao portal e restaurado | Aplicação por Produto; fontes de licença livre |
 | 13 | Marketing | Rui | seo-audit | Marketing | rastreamento local de site fictício | 70 | ausente | — | sem evidência | Sites fictícios locais |
 | 14 | Marketing | Rui | programmatic-seo | Marketing | páginas em escala sem duplicação | 70 | ausente | — | sem evidência | — |
 | 15 | Marketing | Rui | ai-seo | Marketing | dados estruturados, fontes, perguntas frequentes | 70 | ausente | — | sem evidência | — |
@@ -76,6 +76,10 @@ Orquestrador geral e orquestradores por área (apps/api/orch58.py) transformam p
 ## Atualização da etapa 67
 
 Base técnica em nível local real (apps/api/tech67.py e serviço tools67): HTML5, CSS, SVG, Markdown, JSON, YAML, SQL, Dockerfile, Compose, Git, shell, bash, PowerShell, SSH e prompts, com linters abertos e execução sem rede. Cada tipo é registrável como ferramenta tec-&lt;tipo&gt; no catálogo da 57 e só chega a uma persona por kit aprovado. Habilidades apoiadas: superpowers e webapp-testing (68), mcp-builder (Compose e Dockerfile), dados (SQL por alias, 73). Condição: perfil simulation; produção apenas em destino descartável. [Evidência](etapa-67.md).
+
+## Atualização da etapa 69
+
+Linhas 7–12 (Design) em nível local real: persona Lia com o kit "Design · Lia" (6 skills avaliadas, 8 ferramentas) no agente Lia agente e revisora Mila (kit "Revisão de design") no agente Mila agente. Canva continua como adaptador desativado (ferramenta canva-connect em rascunho, fora do kit). [Evidência](etapa-69.md).
 
 ## Resumo da etapa 56
 

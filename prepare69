@@ -1,0 +1,20 @@
+#!/bin/sh
+# Etapa 69: fontes DejaVu para os pôsteres, extraídas do pacote Debian fonts-dejavu-core 2.37-8 já baixado e
+# conferido pela etapa 67 (SHA-256 em apps/api/tools67.lock). Sem rede. Licença Bitstream Vera; alterações DejaVu em
+# domínio público (arquivo copyright do pacote acompanha as fontes na imagem).
+set -eu
+root=$(pwd)
+deb=.local/deps67/packages/fonts-dejavu-core_2.37-8_all.deb
+[ -f "$deb" ] || { echo "Pacote ausente: rode sh prepare67"; exit 1; }
+sum=$(awk '/fonts-dejavu-core_2.37-8_all.deb/{print $1}' apps/api/tools67.lock)
+echo "$sum  $deb" | shasum -a 256 -c -
+tmp=$(mktemp -d)
+trap 'rm -r "$tmp"' EXIT
+cd "$tmp"
+ar x "$root/$deb" data.tar.xz
+tar -xf data.tar.xz ./usr/share/fonts/truetype/dejavu ./usr/share/doc/fonts-dejavu-core/copyright
+cd "$root"
+mkdir -p .local/deps69
+cp "$tmp"/usr/share/fonts/truetype/dejavu/*.ttf .local/deps69/
+cp "$tmp"/usr/share/doc/fonts-dejavu-core/copyright .local/deps69/copyright
+(cd .local/deps69 && shasum -a 256 -c "$root/apps/api/fonts69.lock")

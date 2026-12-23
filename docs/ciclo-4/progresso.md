@@ -19,7 +19,7 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |66|Motor de documentos DOCX, XLSX, PPTX e PDF|VALIDADA|2026-12-22T23:28:25-03:00|etapa-66.md|Confirmar envio|56abba2128cb2f8f6a3003855f5dce2ce92831f9289eb9867909304c9ab7e129|
 |67|Ferramentas técnicas avançadas|VALIDADA|2026-12-23T00:30:33-03:00|etapa-67.md|Commit local f00549e; envio pelo usuário|d0c41997d66d0de017f8e5500df5705dddba2148719f5badc31134467c974423|
 |68|Kit de Programação|VALIDADA|2026-12-23T01:22:54-03:00|etapa-68.md|Commit local; envio pelo usuário|2ccc4183c3081ca34317c1d45196e5201d6e62dfffbff09427889f44443d1a60|
-|69|Kit de Design|PENDENTE|2026-12-22T01:53:07-03:00|etapa-69.md|Aguardar etapa anterior|2aa06feccc1f3f503d3211015b1f6e77c20f6b2b2bfb9497d13e8847aeeba0a7|
+|69|Kit de Design|VALIDADA|2026-12-23T01:54:46-03:00|etapa-69.md|Commit local; envio pelo usuário|2aa06feccc1f3f503d3211015b1f6e77c20f6b2b2bfb9497d13e8847aeeba0a7|
 |70|Kit de Marketing|PENDENTE|2026-12-22T01:53:07-03:00|etapa-70.md|Aguardar etapa anterior|224e470d5c39e6e4fe666fc484bb79ca9f1a9719d8186e052669a764d0d9e886|
 |71|Kit de Social & Conteúdo|PENDENTE|2026-12-22T01:53:07-03:00|etapa-71.md|Aguardar etapa anterior|c172833c2719aa1ce000245556745b455841546074f43cd40bbf10a241403bdb|
 |72|Kit de Vendas|PENDENTE|2026-12-22T01:53:07-03:00|etapa-72.md|Aguardar etapa anterior|87778e50fd8b51187c89dbfde31fcb2eeabbc94a9d7536dec7d2f624f0817b3a|
@@ -61,3 +61,4 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-23T00:30:33-03:00 · [67](etapa-67.md) VALIDADA. 15 ferramentas com linters abertos, execução no serviço tools67 sem rede, seis categorias de abuso recusadas e registradas, prompts versionados.
 2026-12-23T00:31:34-03:00 · 67 commit local f00549e023af2ea724f50de73723ef23be7bc2f6, ENVIO PENDENTE (AGENTS.md). 68 EM EXECUÇÃO.
 2026-12-23T01:22:54-03:00 · [68](etapa-68.md) VALIDADA. Téo e Ada ativos, TDD até QA da 50 liberável, documentação por versão, Playwright isolado com captura, memória esquecida e expirada, skill reprovada antes da correção.
+2026-12-23T01:54:46-03:00 · [69](etapa-69.md) VALIDADA. Lia e Mila ativas; app HTML único sem rede, pôster PNG e PDF A4, arte por semente igual em SVG e Canvas, 12 temas aferidos, guia com 40 entradas conferidas, tema aplicado ao portal e restaurado; revisão por Mila (Carla) e aprovação de Ana.

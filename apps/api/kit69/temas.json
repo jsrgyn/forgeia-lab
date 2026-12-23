@@ -1,0 +1,341 @@
+{
+ "fontes": {
+  "DejaVu Sans": {
+   "licenca": "Bitstream Vera (alterações DejaVu em domínio público)",
+   "livre": true,
+   "fonte": "Debian fonts-dejavu-core 2.37-8 (https://dejavu-fonts.github.io/)",
+   "disponivel": [
+    "navegador isolado tools67",
+    "pôster (imagem da API, sh prepare69)"
+   ],
+   "generica": "sans-serif"
+  },
+  "DejaVu Serif": {
+   "licenca": "Bitstream Vera (alterações DejaVu em domínio público)",
+   "livre": true,
+   "fonte": "Debian fonts-dejavu-core 2.37-8 (https://dejavu-fonts.github.io/)",
+   "disponivel": [
+    "navegador isolado tools67",
+    "pôster (imagem da API, sh prepare69)"
+   ],
+   "generica": "serif"
+  },
+  "DejaVu Sans Mono": {
+   "licenca": "Bitstream Vera (alterações DejaVu em domínio público)",
+   "livre": true,
+   "fonte": "Debian fonts-dejavu-mono 2.37-8",
+   "disponivel": [
+    "navegador isolado tools67"
+   ],
+   "generica": "monospace"
+  },
+  "Liberation Sans": {
+   "licenca": "SIL Open Font License 1.1",
+   "livre": true,
+   "fonte": "Debian fonts-liberation 2.1.5-3 (https://github.com/liberationfonts/liberation-fonts)",
+   "disponivel": [
+    "LibreOffice isolado office66"
+   ],
+   "generica": "sans-serif"
+  },
+  "Liberation Serif": {
+   "licenca": "SIL Open Font License 1.1",
+   "livre": true,
+   "fonte": "Debian fonts-liberation 2.1.5-3 (https://github.com/liberationfonts/liberation-fonts)",
+   "disponivel": [
+    "LibreOffice isolado office66"
+   ],
+   "generica": "serif"
+  }
+ },
+ "temas": [
+  {
+   "id": "noite-aurora",
+   "nome": "Noite Aurora",
+   "modo": "escuro",
+   "cores": {
+    "fundo": "#101723",
+    "superficie": "#1a2536",
+    "texto": "#eef4ff",
+    "suave": "#b4c3d8",
+    "destaque": "#69dfcb",
+    "botao": "#24334a",
+    "texto_botao": "#ffffff",
+    "foco": "#ffdb86",
+    "aviso": "#ffd19b",
+    "borda": "#6f84a3"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Sans",
+    "corpo": "DejaVu Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 17,
+    "escala": 1.25
+   }
+  },
+  {
+   "id": "papel",
+   "nome": "Papel",
+   "modo": "claro",
+   "cores": {
+    "fundo": "#faf7f2",
+    "superficie": "#ffffff",
+    "texto": "#1d1b18",
+    "suave": "#57524a",
+    "destaque": "#8a3b12",
+    "botao": "#2f3a4a",
+    "texto_botao": "#ffffff",
+    "foco": "#1f5fbf",
+    "aviso": "#8a4b00",
+    "borda": "#7d7568"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Serif",
+    "corpo": "DejaVu Serif",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 18,
+    "escala": 1.2
+   }
+  },
+  {
+   "id": "oceano-claro",
+   "nome": "Oceano claro",
+   "modo": "claro",
+   "cores": {
+    "fundo": "#f2f7fb",
+    "superficie": "#ffffff",
+    "texto": "#0d2233",
+    "suave": "#3d5568",
+    "destaque": "#005f73",
+    "botao": "#0a3d5c",
+    "texto_botao": "#ffffff",
+    "foco": "#b3261e",
+    "aviso": "#8c4a00",
+    "borda": "#6b8597"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Sans",
+    "corpo": "Liberation Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 17,
+    "escala": 1.25
+   }
+  },
+  {
+   "id": "floresta",
+   "nome": "Floresta",
+   "modo": "escuro",
+   "cores": {
+    "fundo": "#0f1f1a",
+    "superficie": "#17302a",
+    "texto": "#e9f5ef",
+    "suave": "#b5d0c4",
+    "destaque": "#9be28a",
+    "botao": "#234238",
+    "texto_botao": "#ffffff",
+    "foco": "#ffd166",
+    "aviso": "#ffcf8a",
+    "borda": "#6f9a8a"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Serif",
+    "corpo": "DejaVu Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 17,
+    "escala": 1.25
+   }
+  },
+  {
+   "id": "solar",
+   "nome": "Solar",
+   "modo": "claro",
+   "cores": {
+    "fundo": "#fffbeb",
+    "superficie": "#ffffff",
+    "texto": "#231a00",
+    "suave": "#5c4d1f",
+    "destaque": "#9a3412",
+    "botao": "#7c2d12",
+    "texto_botao": "#ffffff",
+    "foco": "#1d4ed8",
+    "aviso": "#92400e",
+    "borda": "#8a7a4a"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Sans",
+    "corpo": "DejaVu Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 17,
+    "escala": 1.333
+   }
+  },
+  {
+   "id": "ameixa",
+   "nome": "Ameixa",
+   "modo": "escuro",
+   "cores": {
+    "fundo": "#1c1226",
+    "superficie": "#2a1c38",
+    "texto": "#f6eefc",
+    "suave": "#cfbfe0",
+    "destaque": "#f0a6ff",
+    "botao": "#3d2a52",
+    "texto_botao": "#ffffff",
+    "foco": "#ffe08a",
+    "aviso": "#ffc9a3",
+    "borda": "#8f78a8"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Serif",
+    "corpo": "Liberation Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 17,
+    "escala": 1.25
+   }
+  },
+  {
+   "id": "grafite",
+   "nome": "Grafite",
+   "modo": "escuro",
+   "cores": {
+    "fundo": "#121212",
+    "superficie": "#1e1e1e",
+    "texto": "#f2f2f2",
+    "suave": "#bdbdbd",
+    "destaque": "#8ab4f8",
+    "botao": "#2c2c2c",
+    "texto_botao": "#ffffff",
+    "foco": "#fdd663",
+    "aviso": "#f6c27a",
+    "borda": "#7a7a7a"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Sans",
+    "corpo": "DejaVu Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 16,
+    "escala": 1.2
+   }
+  },
+  {
+   "id": "alto-contraste",
+   "nome": "Alto contraste",
+   "modo": "escuro",
+   "cores": {
+    "fundo": "#000000",
+    "superficie": "#0a0a0a",
+    "texto": "#ffffff",
+    "suave": "#e0e0e0",
+    "destaque": "#ffff00",
+    "botao": "#1a1a1a",
+    "texto_botao": "#ffffff",
+    "foco": "#00ffff",
+    "aviso": "#ffb000",
+    "borda": "#ffffff"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Sans",
+    "corpo": "DejaVu Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 19,
+    "escala": 1.25
+   }
+  },
+  {
+   "id": "areia",
+   "nome": "Areia",
+   "modo": "claro",
+   "cores": {
+    "fundo": "#f5f1e8",
+    "superficie": "#fffdf8",
+    "texto": "#26221b",
+    "suave": "#5b5446",
+    "destaque": "#2d5a3d",
+    "botao": "#2d5a3d",
+    "texto_botao": "#ffffff",
+    "foco": "#a4262c",
+    "aviso": "#7a4100",
+    "borda": "#857c69"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Serif",
+    "corpo": "Liberation Serif",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 18,
+    "escala": 1.2
+   }
+  },
+  {
+   "id": "coral",
+   "nome": "Coral",
+   "modo": "claro",
+   "cores": {
+    "fundo": "#fff5f2",
+    "superficie": "#ffffff",
+    "texto": "#2b1410",
+    "suave": "#5e3b34",
+    "destaque": "#b42318",
+    "botao": "#7a271a",
+    "texto_botao": "#ffffff",
+    "foco": "#1d4ed8",
+    "aviso": "#8a4a00",
+    "borda": "#93736c"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Sans",
+    "corpo": "Liberation Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 17,
+    "escala": 1.25
+   }
+  },
+  {
+   "id": "indigo",
+   "nome": "Índigo",
+   "modo": "escuro",
+   "cores": {
+    "fundo": "#0e1330",
+    "superficie": "#182050",
+    "texto": "#eef0ff",
+    "suave": "#c0c6ee",
+    "destaque": "#9fb4ff",
+    "botao": "#2a3577",
+    "texto_botao": "#ffffff",
+    "foco": "#ffd75e",
+    "aviso": "#ffcc99",
+    "borda": "#7f8bd0"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Sans",
+    "corpo": "DejaVu Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 17,
+    "escala": 1.333
+   }
+  },
+  {
+   "id": "menta",
+   "nome": "Menta",
+   "modo": "claro",
+   "cores": {
+    "fundo": "#effaf5",
+    "superficie": "#ffffff",
+    "texto": "#0f2a20",
+    "suave": "#3b5a4d",
+    "destaque": "#0b6b4f",
+    "botao": "#0b4f3a",
+    "texto_botao": "#ffffff",
+    "foco": "#6d28d9",
+    "aviso": "#7c4a03",
+    "borda": "#6c8f80"
+   },
+   "tipografia": {
+    "titulo": "DejaVu Sans",
+    "corpo": "Liberation Sans",
+    "mono": "DejaVu Sans Mono",
+    "base_px": 17,
+    "escala": 1.2
+   }
+  }
+ ]
+}

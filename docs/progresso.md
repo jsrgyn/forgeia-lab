@@ -375,3 +375,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-23T00:30:33-03:00 · [67](ciclo-4/etapa-67.md) · 15 ferramentas técnicas com linters abertos, serviço isolado sem rede, SSH efêmero e Git descartável. Commit local, sem push (AGENTS.md).
 
 2026-12-23T01:22:54-03:00 · [68](ciclo-4/etapa-68.md) · Kit de Programação: TDD até QA, documentação por versão, Playwright isolado, memória com esquecimento real e avaliação de skills. Commit local.
+
+2026-12-23T01:54:46-03:00 · [69](ciclo-4/etapa-69.md) · Kit de Design: HTML autocontido, pôster PNG e PDF, arte reproduzível pela semente, 12 temas WCAG 2.2 com fontes livres, tema do portal reversível e revisão por outra persona. Commit local.

@@ -1,6 +1,7 @@
 import Admin from './Admin.jsx'
 import Queue from './Queue.jsx'
 import React,{useState} from 'react'
+import {loadPortalTheme} from './theme69.js'
 
 const titles={global:'Global',sistema:'Sistema',modulo:'Módulo',metamodelo:'Metamodelo MySQL',fisico:'Relações físicas',codigo:'Regras do código'}
 const kinds={approval:'Aprovação',alert:'Alerta',search:'Busca',conflict:'Conflito'}
@@ -19,10 +20,11 @@ export default function Catalog(){
   const [official,setOfficial]=useState(false)
   const [description,describe]=useState('')
   const [simulation,mode]=useState(false)
+  const [session,setSession]=useState(null)
+  React.useEffect(()=>{loadPortalTheme(post,session)},[session])
   React.useEffect(()=>{post('session/mode').then(r=>{mode(r.simulation);setOfficial(r.official)}).catch(()=>setMessage('Modo indisponível'))},[])
   const [project,setProject]=useState('')
   const [page,setPage]=useState('Visão geral')
-  const [session,setSession]=useState(null)
   const [data,setData]=useState(null)
   const [tab,setTab]=useState('Atividades')
   const [message,setMessage]=useState('')

@@ -1,0 +1,383 @@
+{
+ "nome": "Guia de estilos UI/UX do ForgeIA",
+ "versao": "1.0",
+ "origem": "Catálogo próprio do laboratório; ui-ux-pro-max (MIT) apenas como referência de formato, sem cópia de conteúdo",
+ "contagem_declarada": 40,
+ "categorias": [
+  "Acessibilidade",
+  "Componentes",
+  "Cor",
+  "Direção visual",
+  "Formulários",
+  "Layout",
+  "Movimento e retorno",
+  "Tipografia"
+ ],
+ "entradas": [
+  {
+   "id": "DV-01",
+   "categoria": "Direção visual",
+   "nome": "Editorial sereno",
+   "quando_usar": "Conteúdo longo, leitura atenta, público que valoriza confiança",
+   "evitar": "Excesso de cor e animações que disputam com o texto",
+   "verificacao": "Medida de linha entre 45 e 75 caracteres; serifa só em títulos e corpo longo",
+   "termos": [
+    "leitura",
+    "confiança",
+    "institucional",
+    "relatório",
+    "sereno",
+    "calmo"
+   ],
+   "tema": "papel"
+  },
+  {
+   "id": "DV-02",
+   "categoria": "Direção visual",
+   "nome": "Técnico preciso",
+   "quando_usar": "Painéis, ferramentas internas e operação com muitos dados",
+   "evitar": "Decoração sem função e contraste baixo em tabelas",
+   "verificacao": "Grade de 8 px; números tabulares; estados de erro visíveis",
+   "termos": [
+    "painel",
+    "dados",
+    "operação",
+    "técnico",
+    "ferramenta",
+    "monitorar"
+   ],
+   "tema": "grafite"
+  },
+  {
+   "id": "DV-03",
+   "categoria": "Direção visual",
+   "nome": "Natureza acolhedora",
+   "quando_usar": "Saúde, bem-estar, educação e serviços de cuidado",
+   "evitar": "Verdes saturados sobre verde e ícones infantis",
+   "verificacao": "Verde de destaque com contraste 4.5:1 sobre o fundo",
+   "termos": [
+    "saúde",
+    "cuidado",
+    "bem-estar",
+    "acolhedor",
+    "clínica",
+    "educação"
+   ],
+   "tema": "menta"
+  },
+  {
+   "id": "DV-04",
+   "categoria": "Direção visual",
+   "nome": "Energia vibrante",
+   "quando_usar": "Campanhas, eventos e lançamentos de curta duração",
+   "evitar": "Usar vermelho e laranja como únicos sinais de estado",
+   "verificacao": "Destaque quente com texto escuro; estados também por ícone e texto",
+   "termos": [
+    "evento",
+    "campanha",
+    "lançamento",
+    "energia",
+    "festival",
+    "vibrante"
+   ],
+   "tema": "solar"
+  },
+  {
+   "id": "DV-05",
+   "categoria": "Direção visual",
+   "nome": "Noturno focado",
+   "quando_usar": "Uso prolongado, ambientes escuros e equipes de plantão",
+   "evitar": "Branco puro em grandes áreas e sombras pesadas",
+   "verificacao": "Texto claro 4.5:1; foco amarelo 3:1 sobre fundo e superfície",
+   "termos": [
+    "noturno",
+    "plantão",
+    "foco",
+    "escuro",
+    "monitoramento",
+    "concentração"
+   ],
+   "tema": "noite-aurora"
+  },
+  {
+   "id": "LY-01",
+   "categoria": "Layout",
+   "nome": "Coluna única em 390 px",
+   "quando_usar": "Telas estreitas e fluxos sequenciais",
+   "evitar": "Rolagem horizontal e tabelas largas sem alternativa",
+   "verificacao": "Sem rolagem horizontal em 320 e 390 px (WCAG 1.4.10)"
+  },
+  {
+   "id": "LY-02",
+   "categoria": "Layout",
+   "nome": "Grade fluida de cartões",
+   "quando_usar": "Listas de itens comparáveis",
+   "evitar": "Cartões de alturas muito diferentes sem alinhamento",
+   "verificacao": "repeat(auto-fit,minmax(min(210px,100%),1fr))"
+  },
+  {
+   "id": "LY-03",
+   "categoria": "Layout",
+   "nome": "Hierarquia por espaço",
+   "quando_usar": "Separar grupos sem linhas extras",
+   "evitar": "Espaços iguais entre grupos diferentes",
+   "verificacao": "Espaço entre grupos maior que dentro do grupo"
+  },
+  {
+   "id": "LY-04",
+   "categoria": "Layout",
+   "nome": "Ações no fim do fluxo",
+   "quando_usar": "Formulários e confirmações",
+   "evitar": "Botão principal escondido ou duplicado",
+   "verificacao": "Ação principal após os campos, ordem de foco igual à visual"
+  },
+  {
+   "id": "LY-05",
+   "categoria": "Layout",
+   "nome": "Largura de leitura",
+   "quando_usar": "Texto corrido e documentação",
+   "evitar": "Linhas acima de 90 caracteres",
+   "verificacao": "max-width em ch entre 45 e 75"
+  },
+  {
+   "id": "TP-01",
+   "categoria": "Tipografia",
+   "nome": "Escala modular",
+   "quando_usar": "Definir tamanhos de títulos a partir da base",
+   "evitar": "Tamanhos arbitrários por tela",
+   "verificacao": "Base 16 a 19 px e razão 1.2 a 1.333"
+  },
+  {
+   "id": "TP-02",
+   "categoria": "Tipografia",
+   "nome": "Fonte livre local",
+   "quando_usar": "Qualquer peça do laboratório",
+   "evitar": "Fontes remotas ou de licença restrita",
+   "verificacao": "Família do catálogo de fontes com licença livre registrada"
+  },
+  {
+   "id": "TP-03",
+   "categoria": "Tipografia",
+   "nome": "Altura de linha confortável",
+   "quando_usar": "Parágrafos e listas",
+   "evitar": "Linhas coladas abaixo de 1.4",
+   "verificacao": "line-height de 1.5 no corpo"
+  },
+  {
+   "id": "TP-04",
+   "categoria": "Tipografia",
+   "nome": "Números tabulares",
+   "quando_usar": "Tabelas, valores e horários",
+   "evitar": "Colunas desalinhadas",
+   "verificacao": "font-variant-numeric: tabular-nums"
+  },
+  {
+   "id": "TP-05",
+   "categoria": "Tipografia",
+   "nome": "Texto redimensionável",
+   "quando_usar": "Todo texto da interface",
+   "evitar": "Texto em imagem e tamanhos fixos em px no corpo",
+   "verificacao": "Zoom de 200% sem perda (WCAG 1.4.4)"
+  },
+  {
+   "id": "CR-01",
+   "categoria": "Cor",
+   "nome": "Contraste de texto",
+   "quando_usar": "Texto normal sobre fundo e superfície",
+   "evitar": "Cinza claro sobre branco",
+   "verificacao": "4.5:1 aferido (WCAG 1.4.3)"
+  },
+  {
+   "id": "CR-02",
+   "categoria": "Cor",
+   "nome": "Contraste de componentes",
+   "quando_usar": "Bordas de campos, foco e ícones",
+   "evitar": "Bordas decorativas abaixo de 3:1",
+   "verificacao": "3:1 aferido (WCAG 1.4.11)"
+  },
+  {
+   "id": "CR-03",
+   "categoria": "Cor",
+   "nome": "Cor não é o único sinal",
+   "quando_usar": "Estados de erro, sucesso e alerta",
+   "evitar": "Distinguir estados só por vermelho e verde",
+   "verificacao": "Texto ou ícone junto da cor (WCAG 1.4.1)"
+  },
+  {
+   "id": "CR-04",
+   "categoria": "Cor",
+   "nome": "Paleta curta",
+   "quando_usar": "Peças e telas do produto",
+   "evitar": "Mais de três cores de destaque",
+   "verificacao": "Fundo, superfície, texto, suave, destaque, botão, foco, aviso e borda"
+  },
+  {
+   "id": "CR-05",
+   "categoria": "Cor",
+   "nome": "Modo escuro coerente",
+   "quando_usar": "Temas escuros",
+   "evitar": "Inverter cores sem reaferir contraste",
+   "verificacao": "Mesmos pares aferidos no tema escuro"
+  },
+  {
+   "id": "CP-01",
+   "categoria": "Componentes",
+   "nome": "Botão primário",
+   "quando_usar": "Uma ação principal por contexto",
+   "evitar": "Vários botões primários lado a lado",
+   "verificacao": "Texto do botão 4.5:1 sobre o fundo do botão"
+  },
+  {
+   "id": "CP-02",
+   "categoria": "Componentes",
+   "nome": "Cartão de resumo",
+   "quando_usar": "Indicadores e itens de lista",
+   "evitar": "Cartão inteiro clicável sem rótulo",
+   "verificacao": "Título como nome acessível"
+  },
+  {
+   "id": "CP-03",
+   "categoria": "Componentes",
+   "nome": "Aviso de estado",
+   "quando_usar": "Retorno após ação",
+   "evitar": "Aviso que some antes de ser lido",
+   "verificacao": "role=status ou alert conforme urgência"
+  },
+  {
+   "id": "CP-04",
+   "categoria": "Componentes",
+   "nome": "Imagem com descrição",
+   "quando_usar": "Pôsteres, artes e capturas",
+   "evitar": "Texto alternativo vazio em imagem informativa",
+   "verificacao": "alt descreve a função (WCAG 1.1.1)"
+  },
+  {
+   "id": "CP-05",
+   "categoria": "Componentes",
+   "nome": "Navegação por abas",
+   "quando_usar": "Alternar seções de um módulo",
+   "evitar": "Abas sem estado selecionado",
+   "verificacao": "aria-pressed ou aria-selected visível"
+  },
+  {
+   "id": "FM-01",
+   "categoria": "Formulários",
+   "nome": "Rótulo visível",
+   "quando_usar": "Todo campo",
+   "evitar": "Placeholder como único rótulo",
+   "verificacao": "label associado ao campo (WCAG 3.3.2)"
+  },
+  {
+   "id": "FM-02",
+   "categoria": "Formulários",
+   "nome": "Erro identificado",
+   "quando_usar": "Validação de entrada",
+   "evitar": "Mensagem genérica sem campo",
+   "verificacao": "Texto do erro junto do campo (WCAG 3.3.1)"
+  },
+  {
+   "id": "FM-03",
+   "categoria": "Formulários",
+   "nome": "Alvo de toque",
+   "quando_usar": "Botões e controles",
+   "evitar": "Alvos menores que 24 px",
+   "verificacao": "Mínimo 24 × 24 px, preferido 44 px (WCAG 2.5.8)"
+  },
+  {
+   "id": "FM-04",
+   "categoria": "Formulários",
+   "nome": "Valores padrão seguros",
+   "quando_usar": "Formulários de simulação",
+   "evitar": "Padrão que dispara efeito externo",
+   "verificacao": "Padrão sem envio e sem publicação"
+  },
+  {
+   "id": "FM-05",
+   "categoria": "Formulários",
+   "nome": "Confirmação de ação irreversível",
+   "quando_usar": "Exclusões e publicações",
+   "evitar": "Confirmar sem dizer o efeito",
+   "verificacao": "Texto que nomeia o efeito e o alvo"
+  },
+  {
+   "id": "AC-01",
+   "categoria": "Acessibilidade",
+   "nome": "Foco visível",
+   "quando_usar": "Navegação por teclado",
+   "evitar": "outline:none sem substituto",
+   "verificacao": "Contorno 3 px com 3:1 (WCAG 2.4.7 e 2.4.11)"
+  },
+  {
+   "id": "AC-02",
+   "categoria": "Acessibilidade",
+   "nome": "Ordem de leitura",
+   "quando_usar": "Toda tela",
+   "evitar": "Ordem visual diferente da ordem do DOM",
+   "verificacao": "Tab percorre na ordem visual"
+  },
+  {
+   "id": "AC-03",
+   "categoria": "Acessibilidade",
+   "nome": "Movimento reduzido",
+   "quando_usar": "Animações e transições",
+   "evitar": "Animação obrigatória",
+   "verificacao": "prefers-reduced-motion respeitado"
+  },
+  {
+   "id": "AC-04",
+   "categoria": "Acessibilidade",
+   "nome": "Idioma declarado",
+   "quando_usar": "Documentos e apps gerados",
+   "evitar": "Página sem lang",
+   "verificacao": "lang=\"pt-BR\" na raiz"
+  },
+  {
+   "id": "AC-05",
+   "categoria": "Acessibilidade",
+   "nome": "Revisão com pessoas",
+   "quando_usar": "Antes de liberar",
+   "evitar": "Tratar verificação automática como teste com pessoas",
+   "verificacao": "Registro separado na etapa 49"
+  },
+  {
+   "id": "MV-01",
+   "categoria": "Movimento e retorno",
+   "nome": "Retorno imediato",
+   "quando_usar": "Cliques e envios",
+   "evitar": "Silêncio após ação",
+   "verificacao": "Estado de carregamento em até 100 ms"
+  },
+  {
+   "id": "MV-02",
+   "categoria": "Movimento e retorno",
+   "nome": "Transição curta",
+   "quando_usar": "Abrir e fechar painéis",
+   "evitar": "Transições acima de 300 ms",
+   "verificacao": "Duração entre 150 e 250 ms"
+  },
+  {
+   "id": "MV-03",
+   "categoria": "Movimento e retorno",
+   "nome": "Progresso honesto",
+   "quando_usar": "Tarefas longas",
+   "evitar": "Barra que não reflete o andamento",
+   "verificacao": "Etapas nomeadas e contagem real"
+  },
+  {
+   "id": "MV-04",
+   "categoria": "Movimento e retorno",
+   "nome": "Sem pisca-pisca",
+   "quando_usar": "Qualquer peça",
+   "evitar": "Mais de três flashes por segundo",
+   "verificacao": "WCAG 2.3.1"
+  },
+  {
+   "id": "MV-05",
+   "categoria": "Movimento e retorno",
+   "nome": "Desfazer quando possível",
+   "quando_usar": "Alterações locais",
+   "evitar": "Ação sem caminho de volta",
+   "verificacao": "Opção de restaurar o padrão registrada"
+  }
+ ]
+}
