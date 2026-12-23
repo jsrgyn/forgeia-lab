@@ -26,8 +26,8 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |73|Kit de Dados, gerar e analisar|VALIDADA|2026-12-23T06:45:14-03:00|etapa-73.md|Publicado 5d95d8d|6c80267f07095e7e5bf606a037eafc8701f35930f08456c4daf7142698652a48|
 |74|Kit de Finanças|VALIDADA|2026-12-23T06:48:05-03:00|etapa-74.md|Publicado 9e6e7fe|a39885da2fdc72b7327b84f3cc57daf28a2b792b91cccfa116338fb70d18a199|
 |75|Kit de Operações|VALIDADA|2026-12-23T06:50:53-03:00|etapa-75.md|Publicado 644b231|764b913ed7e0fa8f99da06b788e5a637f0591df58c53d76e308e22d4c6cfc449|
-|76|Kit Jurídico|VALIDADA|2026-12-23T06:52:57-03:00|etapa-76.md|Confirmar envio|a28837c0d36ac0fbb1dd7a9fce31292e7988be1892d6bc0f7a97a0a64ab1f489|
-|77|Direção, CEO planejar e gerenciar|PENDENTE|2026-12-22T01:53:07-03:00|etapa-77.md|Aguardar etapa anterior|f49c0d710dd903d824e0afdae654901cb6cbf8d51a9fb9ac7cb2c29c5ef908d8|
+|76|Kit Jurídico|VALIDADA|2026-12-23T06:52:57-03:00|etapa-76.md|Publicado 7fb46f1|a28837c0d36ac0fbb1dd7a9fce31292e7988be1892d6bc0f7a97a0a64ab1f489|
+|77|Direção, CEO planejar e gerenciar|VALIDADA|2026-12-23T06:55:39-03:00|etapa-77.md|Confirmar envio|f49c0d710dd903d824e0afdae654901cb6cbf8d51a9fb9ac7cb2c29c5ef908d8|
 |78|Integrar e ser integrado|PENDENTE|2026-12-22T01:53:07-03:00|etapa-78.md|Aguardar etapa anterior|e3789fee588bad202243eff3fa7a9581627d59f7aac8c9503b66f942896a6bd4|
 |79|Ensaio geral e decisão de prontidão do ciclo 4|PENDENTE|2026-12-22T01:53:07-03:00|etapa-79.md|Aguardar etapa anterior|d13d1b560bb5095ad3d3fb175c2ed780860faf963db2f9b286ff9c496de1dc36|
 |80|README manuais e ultimo commit|PENDENTE|2026-12-22T01:53:07-03:00|etapa-80.md|Aguardar etapa anterior|5c947dd3349313a7a875714d275c11f5b458fd6dcb889d627df3f0cb46240a91|
@@ -76,3 +76,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-23T06:50:53-03:00 · [75](etapa-75.md) VALIDADA. Nina e Ivo, incidente simulado, retorno verificado, comunicado da 62 e pós-mortem aprovado.
 2026-12-23T06:51:05-03:00 · 75 publicada 644b2312368123a37e1d80a18e5af5173734e68e sem CI obrigatória detectada. 76 EM EXECUÇÃO.
 2026-12-23T06:52:57-03:00 · [76](etapa-76.md) VALIDADA. Dora, três riscos plantados detectados, NDAs, DOCX rastreado, PDF e bloqueio de aprovação verificados.
+2026-12-23T06:53:08-03:00 · 76 publicada 7fb46f1884aca951e7622f6adcdac1526fe6bfc9 sem CI obrigatória detectada. 77 EM EXECUÇÃO.
+2026-12-23T06:55:39-03:00 · [77](etapa-77.md) VALIDADA. Helena, nove áreas, três OKRs e três cenários, 466 registros de origem inalterados.
