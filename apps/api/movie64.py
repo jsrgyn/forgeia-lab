@@ -58,11 +58,18 @@ def render(job):
         root=Path(folder)
         for i,line in enumerate(lines):
             card(line,i,profile).save(root/f'{i}.png')
-        soundtrack(root/'track.wav',lines,seconds)
+        if job.get('audio'):
+            import sound65, hashlib
+            wav=b64decode(sound65.render(job['audio'])['content'])
+            if hashlib.sha256(wav).hexdigest()!=job['audio_hash']:
+                raise ValueError('Narração divergente')
+            (root/'track.wav').write_bytes(wav)
+        else:
+            soundtrack(root/'track.wav',lines,seconds)
         target=root/'video.mp4'
         subprocess.run([exe,'-loglevel','error','-framerate',f'1/{seconds}','-i',str(root/'%d.png'),
             '-i',str(root/'track.wav'),'-vf','fps=12,format=yuv420p','-c:v','libx264','-threads','1',
-            '-c:a','aac','-b:a','48k','-t',str(len(lines)*seconds),'-movflags','+faststart',str(target)],
+            '-af','apad','-c:a','aac','-b:a','48k','-t',str(len(lines)*seconds),'-movflags','+faststart',str(target)],
             check=True,timeout=20,capture_output=True)
         raw=target.read_bytes()
         probe=subprocess.run([exe,'-i',str(target),'-map','0:v','-map','0:a','-f','null','-'],capture_output=True,
@@ -71,5 +78,5 @@ def render(job):
             raise ValueError('Formato ou duração divergente')
         return dict(content=b64encode(raw).decode(),thumbnail=b64encode((root/'0.png').read_bytes()).decode(),
             srt=captions(lines,seconds),vtt=captions(lines,seconds,True),width=w,height=h,
-            checks={'legendas':True,'faixa de áudio':True,'contraste':'branco em #101927','voz':'simulação tonal sem fala'},
+            checks={'legendas':True,'faixa de áudio':True,'contraste':'branco em #101927','voz':job.get('audio_hash','simulação tonal sem fala')},
             ffmpeg=imageio_ffmpeg.get_ffmpeg_version())

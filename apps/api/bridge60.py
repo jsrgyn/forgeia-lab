@@ -117,6 +117,9 @@ async def transport(req):
 
 
 async def execute(req):
+    if req.get("service")=="audio65":
+        from sound65 import render
+        return render(req["job"])
     if req.get("service")=="video64":
         from movie64 import render
         return render(req["job"])

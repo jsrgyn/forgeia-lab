@@ -59,7 +59,7 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 
 | Área | Persona | Escopo | Etapa | Situação 56 | Nível | Evidência | Condição |
 |---|---|---|---|---|---|---|---|
-| Conteúdo | Bia | coberto por Social & Conteúdo e kits multimodais | 62–65, 71 | ausente | — | sem evidência | — |
+| Conteúdo | Bia | coberto por Social & Conteúdo e kits multimodais | 62–65, 71 | ausente | contrato local | [Texto](etapa-62.md), [imagem](etapa-63.md), [vídeo](etapa-64.md) e [áudio](etapa-65.md) | Kit da 71 pendente |
 | Vendas | Caio | CRM fictício, prospecção, qualificação, proposta, objeções, follow-up, previsão, funil | 72 | ausente | — | sem evidência | CRMs de terceiros só por 59 e 60, desativados |
 | Dados | Vera | dados sintéticos, perfil, consulta por alias, estatística, anomalias, visualização | 73 | parcial | — | apps/api/bi52.py, apps/api/databases48.py, data52.py (métricas por alias com conferência independente) | Alias somente leitura |
 | Direção (CEO) | Helena | OKRs, cenários, riscos, painel somente leitura, relatório | 77 | ausente | — | Visão geral e Fábrica ao vivo mostram indicadores, sem OKR nem cenários | Decisão humana |

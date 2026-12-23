@@ -9,9 +9,9 @@ AREA='Vídeo local'
 MODEL='gemini-omni-1.2-flash'
 
 
-def records(c,project):
+def records(c,project,area=AREA):
     rows=c.execute("SELECT seq,actor,action,created,info FROM admin_log WHERE area=%s AND info->>'project'=%s AND info->>'env'=%s ORDER BY seq",
-        (AREA,project,gateway61.ENV)).fetchall()
+        (area,project,gateway61.ENV)).fetchall()
     return {x['info']['id']:x['info'] for x in rows},[{k:x[k] for k in ('seq','actor','action','created')} for x in rows[-30:][::-1]]
 
 
@@ -70,7 +70,7 @@ def produce(job):
     with socket.socket(socket.AF_UNIX) as sock:
         sock.settimeout(35)
         sock.connect(PATH)
-        sock.sendall(json.dumps(dict(service='video64',job={k:job[k] for k in ('scenes','profile','seconds')})).encode()+b'\n')
+        sock.sendall(json.dumps(dict(service='video64',job={k:job[k] for k in ('scenes','profile','seconds','audio','audio_hash') if k in job})).encode()+b'\n')
         output=json.loads(sock.makefile('rb').readline(5_000_000))
     if job['request']:
         # Mesmo contrato do campo output_video.data do SDK, alimentado pelo render local.
@@ -81,7 +81,7 @@ def produce(job):
     return output,hashlib.sha256(raw).hexdigest()
 
 
-def complete(job):
+def complete(job,area=AREA,producer=produce):
     import admin
     time.sleep(1)
     project,actor=job['project'],job['author']
@@ -90,13 +90,13 @@ def complete(job):
         org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
         c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(str(org),))
         access.check(c,project,actor,'Executar')
-        item=records(c,project)[0][job['id']]
+        item=records(c,project,area)[0][job['id']]
         return org if item['status']=='Na fila' and item['attempt']==job['attempt'] else None
     with connect() as db:
         if not current(db.cursor(row_factory=dict_row)):
             return
     try:
-        output,checksum=produce(job)
+        output,checksum=producer(job)
     except (OSError,ValueError,KeyError):
         output=None
     with connect() as db:
@@ -104,9 +104,9 @@ def complete(job):
         org=current(c)
         if not org:return
         if output:
-            admin.log(c,org,actor,AREA,'asset',dict(id='file-'+job['id'],kind='file',project=project,env=gateway61.ENV,**output))
+            admin.log(c,org,actor,area,'asset',dict(id='file-'+job['id'],kind='file',project=project,env=gateway61.ENV,**output))
             job=dict(job,hash=checksum,checks=output['checks'],engine=output['ffmpeg'])
-        admin.log(c,org,actor,AREA,'result',dict(job,status='Concluído' if output else 'Falha',finished=time.time()))
+        admin.log(c,org,actor,area,'result',dict(job,status='Concluído' if output else 'Falha',finished=time.time()))
 
 
 def schedule(job):
