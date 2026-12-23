@@ -14,8 +14,8 @@ try {
   const [n,title,trigger,check]=process.argv.slice(2)
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await click('Kit de '+title)
-  await page.getByRole('heading',{name:'Kit de '+title,exact:true}).waitFor()
+  await click((title==='Jurídico'?'Kit Jurídico':'Kit de '+title))
+  await page.getByRole('heading',{name:(title==='Jurídico'?'Kit Jurídico':'Kit de '+title),exact:true}).waitFor()
   if(trigger)await page.getByRole('button',{name:trigger,exact:true}).first().click()
   const target=page.getByText(check,{exact:true}).first()
   await target.waitFor({timeout:15000})

@@ -391,3 +391,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-23T06:48:05-03:00 · [74](ciclo-4/etapa-74.md) · Otávio, DRE e balanço reconciliados, CSV com três diferenças, 12 fórmulas vivas conferidas.
 
 2026-12-23T06:50:53-03:00 · [75](ciclo-4/etapa-75.md) · Nina e Ivo, incidente simulado, retorno verificado, comunicado da 62 e pós-mortem aprovado.
+
+2026-12-23T06:52:57-03:00 · [76](ciclo-4/etapa-76.md) · Dora, três riscos plantados detectados, NDAs, DOCX rastreado, PDF e bloqueio de aprovação verificados.

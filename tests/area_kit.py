@@ -2,7 +2,7 @@ from fastapi import HTTPException
 from admin import manage, Operation
 from catalog import connect, dict_row
 import kits57,sys
-A,K=sys.argv[1],kits57.AREA
+A,K=sys.argv[1].replace('Kit de Jurídico','Kit Jurídico'),kits57.AREA
 
 
 

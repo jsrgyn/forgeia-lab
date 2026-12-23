@@ -48,12 +48,12 @@ Base do diagnóstico: d83e341. Evidência "sem evidência" significa que nada no
 | 34 | Operações | Nina | status-report | Operações | indicadores, riscos e decisões | 75 | parcial | local real | [75](etapa-75.md) exercício de incidente | Nina e Ivo ativos, sem correção automática |
 | 35 | Operações | Nina | internal-comms | Operações | comunicados e perguntas frequentes | 62, 75 | ausente | local real | [75](etapa-75.md) exercício de incidente | Nina e Ivo ativos, sem correção automática |
 | 36 | Operações | Nina | xlsx | Operações | planilhas com fórmulas | 66, 75 | ausente | local real | [75](etapa-75.md) exercício de incidente | Nina e Ivo ativos, sem correção automática |
-| 37 | Jurídico | Dora | review-contract | Jurídico | análise por cláusula em DOCX rastreado | 66, 76 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Aprovação humana designada |
-| 38 | Jurídico | Dora | triage-nda | Jurídico | verde, amarelo, vermelho | 76 | ausente | — | sem evidência | — |
-| 39 | Jurídico | Dora | legal-risk-assessment | Jurídico | matriz probabilidade × impacto | 76 | ausente | — | sem evidência | — |
-| 40 | Jurídico | Dora | compliance-check | Jurídico | LGPD, publicidade, acessibilidade | 76 | ausente | — | sem evidência (revisão WCAG da 49 reutilizável) | Bloqueio de lançamento |
-| 41 | Jurídico | Dora | docx | Jurídico | Word com controle de alterações | 66, 76 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Motor de documentos 66 |
-| 42 | Jurídico | Dora | pdf | Jurídico | ler, mesclar e preencher | 66, 76 | ausente | local real | [Motor de formatos 66](etapa-66.md), atribuição ao kit ainda pendente | Motor de documentos 66 |
+| 37 | Jurídico | Dora | review-contract | Jurídico | análise por cláusula em DOCX rastreado | 66, 76 | ausente | local real | [76](etapa-76.md) 10267664bc10 | Dora ativa, conferência de Carla e aprovação de Ana |
+| 38 | Jurídico | Dora | triage-nda | Jurídico | verde, amarelo, vermelho | 76 | ausente | local real | [76](etapa-76.md) 10267664bc10 | Dora ativa, conferência de Carla e aprovação de Ana |
+| 39 | Jurídico | Dora | legal-risk-assessment | Jurídico | matriz probabilidade × impacto | 76 | ausente | local real | [76](etapa-76.md) 10267664bc10 | Dora ativa, conferência de Carla e aprovação de Ana |
+| 40 | Jurídico | Dora | compliance-check | Jurídico | LGPD, publicidade, acessibilidade | 76 | ausente | local real | [76](etapa-76.md) 10267664bc10 | Dora ativa, conferência de Carla e aprovação de Ana |
+| 41 | Jurídico | Dora | docx | Jurídico | Word com controle de alterações | 66, 76 | ausente | local real | [76](etapa-76.md) 10267664bc10 | Dora ativa, conferência de Carla e aprovação de Ana |
+| 42 | Jurídico | Dora | pdf | Jurídico | ler, mesclar e preencher | 66, 76 | ausente | local real | [76](etapa-76.md) 10267664bc10 | Dora ativa, conferência de Carla e aprovação de Ana |
 
 ## Áreas extras
 
