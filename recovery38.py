@@ -22,7 +22,7 @@ for path in (vault,store,public):
 key=vault/'private.pem'
 cert=vault/'public.pem'
 pg='postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
-tables='admin_log affiliations alembic_version assignments defects demand_events effects event_outbox grants_lab heartbeat jobs lab_orgs ledger live_clock live_events members modules nodes org_events principals projects queue_members selection_flags'.split()
+tables='admin_log affiliations alembic_version assignments defects demand_events effects event_outbox grants_lab heartbeat jobs lab_orgs ledger live_clock live_events members memory68 modules nodes org_events principals projects queue_members selection_flags'.split()
 def run(*args,data=None):
     return subprocess.run(args,input=data,capture_output=True,check=True,timeout=180).stdout
 
@@ -48,12 +48,12 @@ def report(state,**details):
     print(json.dumps(value,ensure_ascii=False))
 
 
-def inventory(container,snap=None):
+def inventory(container,snap=None,*,names=None):
     # Hash rows on the DB side. Only aggregate counts and digests leave the server.
     prefix="BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; "
     if snap:prefix+="SET TRANSACTION SNAPSHOT '"+snap+"';"
     parts=[]
-    for name in tables:
+    for name in (tables if names is None else names):
         parts.append(f"""select '{name}',count(*),encode(sha256(convert_to(coalesce(string_agg(h,'' order by h),''),'UTF8')),'hex')
             from (select encode(sha256(convert_to(to_jsonb(t)::text,'UTF8')),'hex') h from public.{name} t) as rows""")
     parts.append("""select 'policies',count(*),encode(sha256(convert_to(string_agg(to_jsonb(p)::text,'' order by tablename,policyname),'UTF8')),'hex')
@@ -150,8 +150,14 @@ def restore(ref,sanitize=False):
         docker('exec','-i',name,'sh','-ec','cat >/tmp/restore.list',data=clean)
         opts+=['-L','/tmp/restore.list']
         docker('exec','-i',name,'pg_restore','-U','postgres','-d','lab',*opts,data=dump)
-        actual=inventory(name)
         expected=meta['inventory']
+        # Older snapshots predate the dedicated memory table. Only accept the
+        # previous inventory when both manifest and restored schema agree.
+        restored=sql(name,"select tablename from pg_tables where schemaname='public' order by 1").splitlines()
+        legacy=[t for t in tables if t!='memory68']
+        if restored not in (tables,legacy) or set(expected)!=set(restored)|{'policies'}:
+            raise ValueError('Inventário de restauração divergente')
+        actual=inventory(name,names=restored)
         if sanitize:
             if actual['principals'][0]:raise ValueError('Contas importadas')
             expected.pop('principals');actual.pop('principals')
