@@ -4,12 +4,25 @@ import access,backlog,gateway61,image63
 from bridge60 import PATH
 from catalog import require,connect,dict_row
 from movie64 import PROFILES
+from psycopg.errors import QueryCanceled
 
 AREA='Vídeo local'
 MODEL='gemini-omni-1.2-flash'
 
 
 def records(c,project,area=AREA):
+    # Retry only a timed-out read. The savepoint keeps the outer transaction,
+    # its organization context and any preceding writes intact.
+    try:
+        with c.connection.transaction():
+            return _read_records(c,project,area)
+    except QueryCanceled as error:
+        if 'statement timeout' not in str(error):
+            raise
+    return _read_records(c,project,area)
+
+
+def _read_records(c,project,area):
     # Keep first-seen order and the full audit tail, but only transfer the
     # latest payload per id. Historical media may be several MB per revision.
     rows=c.execute("""

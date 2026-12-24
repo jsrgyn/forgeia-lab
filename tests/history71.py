@@ -18,3 +18,22 @@ with connect() as db:
             for key,seq in latest.items():
                 assert items[key]==c.execute('SELECT info FROM admin_log WHERE seq=%s',(seq,)).fetchone()['info']
             print(project,area,len(history),len(items),len(audit))
+
+# Force one real timeout inside the savepoint without changing shared settings.
+from unittest.mock import patch
+read=video64._read_records
+attempts=[]
+def slow_once(c,project,area):
+    attempts.append(area)
+    if len(attempts)==1:
+        c.execute("SET LOCAL statement_timeout='2ms'")
+        c.execute("SELECT pg_sleep(0.1)")
+    return read(c,project,area)
+with connect() as db:
+    c=db.cursor(row_factory=dict_row)
+    manage(c,'Aurora','Ana',Operation(area='Interoperabilidade'))
+    baseline=read(c,'Aurora',social71.AREA)
+    with patch.object(video64,'_read_records',slow_once):
+        assert video64.records(c,'Aurora',social71.AREA)==baseline
+    assert len(attempts)==2
+    print('Timeout de leitura recuperado uma vez, mesma organização e conteúdo')

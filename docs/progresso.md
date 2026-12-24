@@ -403,3 +403,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-23T22:29:50-03:00 · 79 VALIDADA localmente. Usuário autorizou substituir push e CI por commits e testes locais até a 86. Campanha cfa0903547, dez áreas, dois planos entregues, 12 regressões, telas e restauração atual e anterior conferidas. Inventário da 38 corrigido para memory68. Ver docs/ciclo-4/etapa-79.md.
 
 2026-12-23T22:41:20-03:00 · Reabertura 71 durante regressão da 80. Consulta de históricos da 64 excedeu 3 s em Social. Agora retorna só o último conteúdo por identificador. tests/history71.py comparou 139/112/24 eventos com 68/43/12 itens atuais de vídeo, social e áudio em Aurora e zero em Boreal. Ordem e cauda de auditoria preservadas.
+
+2026-12-23T22:44:20-03:00 · 71 em correção na 80. Segunda tentativa 89213d79cd também excedeu o tempo na consulta. Nova tentativa única só para leitura expirada, com savepoint. tests/history71.py reproduziu timeout real em transação local e confirmou recuperação idêntica.
