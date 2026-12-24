@@ -81,3 +81,7 @@ Três tentativas por ciclo com espera de dois e quatro segundos. Falhas esgotada
 ## Ciclo 4 · ferramentas de mídia e documentos
 
 Em 22/12/2026 o usuário autorizou baixar pacotes livres públicos verificados, incluindo FFmpeg, LibreOffice e bibliotecas de documentos e imagem, e instalá-los exclusivamente nas imagens do laboratório. Conferir fonte, versão, licença e integridade. Sem modelos ou pesos, serviços pagos ou instalações no host. O processamento de dados permanece local e isolado.
+
+## Ciclos 81–118 · publicação, destino e dependências
+
+Em 24/12/2026 o usuário decidiu: commits locais por etapa, sem push nem acesso de escrita ao remoto, conforme AGENTS.md. Recibos ficam como ENVIO PENDENTE. O destino de integração do roteiro 87–118 é main, porque refs/heads/master não existe no servidor. Não criar master. Autorizados downloads públicos verificados de Tesseract OCR (português e inglês, pacotes Debian conferidos por hash) e CodeMirror 6 (npm, MIT), somente nas imagens do laboratório.

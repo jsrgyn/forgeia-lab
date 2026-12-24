@@ -13,7 +13,7 @@ SPECIALTIES={'Analista':'Produto','Arquiteto':'Engenharia','Líder técnico':'En
              'Programador':'Engenharia','QA':'Qualidade','Documentador':'Produto',
              'Implantação':'Operações','Suporte':'Suporte','Conhecimento':'Engenharia',
              'Designer':'Produto','Pesquisa UX':'Produto','UI':'Produto','Acessibilidade':'Qualidade',
-             'Analista de dados':'Produto','Revisor de dados':'Qualidade'}
+             'Analista de dados':'Produto','Revisor de dados':'Qualidade','DBA':'Engenharia'}
 
 class Strict(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)

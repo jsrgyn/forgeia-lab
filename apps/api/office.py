@@ -21,6 +21,17 @@ def manage(c,org,project,actor,cmd,version,log):
     tasks={x['info']['item']['id']:x['info']['item'] for x in c.execute(
         'SELECT info FROM admin_log WHERE area=%s ORDER BY seq',(delegation.AREA,))}
     people=[]
+    import profiles83
+    cards={}
+    if profiles83.ENV in ('simulation','staging'):
+        ps=profiles83.state(c,project)
+        for k,a in ps['assignment'].items():
+            last={}
+            for e in sorted(ps['evaluation'].values(),key=lambda e:e['at']):
+                if e['agent']==k:last[e['exercise']]=e
+            cards[k]=dict(principal=ps['profile'].get(a['principal'],{}).get('name',''),
+                specializations=[ps['profile'][x]['name'] for x in a['specializations'] if x in ps['profile']],
+                evaluations=[dict(title=profiles83.EXERCISES[x]['title'],score=e['score']) for x,e in last.items()])
     for key,r in agents.items():
         if r['status']=='Inativo':
             continue
@@ -40,7 +51,7 @@ def manage(c,org,project,actor,cmd,version,log):
             status={'Programador':'Programando','QA':'Testando','Arquiteto':'Planejando','Líder técnico':'Planejando'}.get(r['function'],'Lendo')
         people.append({**{k:r[k] for k in ('id','name','area','function','level','human','skills','tool')},
             'state':status,'message':msg,'jobs':active,'model':task['model'] if task and task.get('model') else 'Simulação',
-            'deadline':task['deadline'] if task else None,
+            'deadline':task['deadline'] if task else None,'profile':cards.get(key),
             'history':[dict(code=j['code'],state=j['state'],version=j['version']) for j in work if j['agent']==key][:12]})
     account=access.row(c,project,actor)
     return dict(version=version,demo=demonstration(),canEdit='Gerenciar modelo' in access.effective(c,account),people=people,

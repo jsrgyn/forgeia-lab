@@ -166,6 +166,7 @@ export default function Office({post,session,rows,online}){
    <p>{person.function} · {person.human} · {person.state}</p>
    <p>Ferramenta {person.tool||'nenhuma'} · Habilidades {person.skills} · Modelo {person.model}</p>
    <p>Prazo {person.deadline?new Date(person.deadline*1000).toLocaleString('pt-BR'):'não definido'}</p>
+   {person.profile&&<p>Personalidade {person.profile.principal} · Especializações {person.profile.specializations.join(', ')||'nenhuma'} · {person.profile.evaluations.map(e=>e.title+' '+e.score+'/100').join(' · ')||'sem avaliação medida'}</p>}
    {person.history.map((j,i)=><p key={i}>{j.code} v{j.version} · {j.state}</p>)}
    {mode==='Ao vivo'&&data.canEdit&&<form onSubmit={disable}>
     <label>Transferir {person.jobs.length} tarefa(s)<select name="target" required={!!person.jobs.length}><option value="">Sem destino</option>{people.filter(x=>x.function===person.function&&x.level===person.level&&x.id!==person.id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
