@@ -186,3 +186,7 @@ Dados fictícios de Aurora. Cada passo foi ensaiado nos testes indicados; a liga
 O que existe: o arquivo [n8n41.json](../ciclo-3/n8n41.json), fluxo `ForgeIA - recepção local após validação`, com `"active": false`, dois nós ligados — `Entrada validada` (`n8n-nodes-base.webhook`, POST, caminho `forgeia-local-v1`) → `Fim sem efeitos` (`n8n-nodes-base.noOp`).
 
 O que foi verificado: apenas o intercâmbio por arquivo — JSON válido e a ligação dos dois nós. **Não verificado**: importação real no n8n (Import from File), execução, e qualquer envio do ForgeIA para o n8n (o destino de saída aceita só `local:reference`). Antes de qualquer integração seria necessário autorizar um destino e encaminhar somente eventos já autenticados e deduplicados. Se for testar, use instância isolada, mantenha o fluxo inativo e não aponte para dados reais.
+
+## Evento de kit
+
+Consulte /api/v1/asyncapi.json no portal local. Para lab.forgeia.kit.v1, valide a assinatura sobre os bytes recebidos e confira id e correlation antes de aceitar o evento. O [receptor de demonstração](../../examples/sdk78.py) usa apenas loopback. [Ensaio 78](../ciclo-4/etapa-78.md).

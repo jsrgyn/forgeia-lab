@@ -1,6 +1,6 @@
 # Manuais do ForgeIA Lab
 
-Guias para quem nunca usou a plataforma, escritos a partir do código da revisão do ciclo 3 (etapas 31–55). Todos os dados são fictícios: organizações Aurora (Fábrica de Software) e Boreal (Agência de Marketing), pessoas Ana, Lia, Rui, Carla, Davi, Bia, Eva, Bruno, Ivo e Teo. Nenhum guia contém token, senha ou dado de cliente.
+Guias para quem nunca usou a plataforma, escritos a partir do código dos ciclos 3 e 4 (etapas 31–80). Todos os dados são fictícios: organizações Aurora (Fábrica de Software) e Boreal (Agência de Marketing), pessoas Ana, Lia, Rui, Carla, Davi, Bia, Eva, Bruno, Ivo e Teo. Nenhum guia contém token, senha ou dado de cliente.
 
 Antes de começar, leia a decisão de prontidão da [etapa 54](../ciclo-3/etapa-54.md): simulação **APTO PARA ENSAIO**, homologação **PENDENTE** e produção **BLOQUEADO**. Documentar um procedimento não autoriza executá-lo em produção.
 
@@ -17,7 +17,7 @@ Antes de começar, leia a decisão de prontidão da [etapa 54](../ciclo-3/etapa-
 | Suporte | [13 · Webhooks e n8n](13-webhooks-n8n.md) (entrada de incidentes) | [08 · Suporte e logs](08-ferramentas-conexoes.md#6-suporte-e-logs-etapa-51) |
 | Quem procura um recurso específico | [16 · Inventário de recursos](16-inventario-recursos.md) | — |
 
-## Lista completa
+## Guias 01 a 16
 
 | Nº | Guia | Assunto |
 |---|---|---|
@@ -50,7 +50,7 @@ Antes de começar, leia a decisão de prontidão da [etapa 54](../ciclo-3/etapa-
 
 ## Convenções de situação
 
-Cada guia termina com uma seção **Situação**, que usa as classes abaixo.
+Os guias usam as classes abaixo para indicar o que foi verificado.
 
 - **Real no laboratório:** executado e testado localmente.
 - **Contrato local:** adaptador implementado e validado contra contrato local; integração externa não verificada.
@@ -59,3 +59,23 @@ Cada guia termina com uma seção **Situação**, que usa as classes abaixo.
 - **Dependente de plano:** requer plano ou edição comercial do fornecedor.
 - **Ausente:** não existe no código.
 - **Não testado:** descrito a partir do código, sem execução no ensaio.
+
+## Ciclo 4 por função e área
+
+Quem configura começa nos guias 17 a 21. Autoria e revisão usam 22 a 29. Operações e auditoria consultam o [inventário 30](30-inventario.md) e a [decisão por área](../ciclo-4/etapa-79.md).
+
+| Procedimento | Área ou módulo |
+|---|---|
+| [17 · Personas, habilidades e kits](17-personas.md) | Personas e kits |
+| [18 · Planos e revisão cruzada](18-planos.md) | Orquestração |
+| [19 · Conexões e ferramentas de API](19-apis.md) | Central de APIs |
+| [20 · Servidor local e MCP Builder](20-central-mcp.md) | Central MCP |
+| [21 · Provedores, cotas e orçamento](21-gateway.md) | Gateway de IA |
+| [22 · Revisão e guia de estilo](22-texto.md) | Revisão de texto |
+| [23 · Imagem, marca e exportação](23-imagens.md) | Estúdio de imagem |
+| [24 · Vídeo, som e legendas](24-midia.md) | Vídeo local |
+| [25 · Modelos de documentos e arquivos](25-documentos.md) | Documentos locais |
+| [26 · Análise e execução técnica isolada](26-tecnicas.md) | Ferramentas técnicas |
+| [27 · Programação e Design](27-programacao-design.md) | Programação e Design |
+| [28 · Marketing, Social e Vendas](28-campanha.md) | Campanha |
+| [29 · Dados, Finanças, Operações, Jurídico e Direção](29-gestao.md) | Gestão |

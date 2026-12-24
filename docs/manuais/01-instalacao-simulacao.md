@@ -158,3 +158,11 @@ Os logs não contêm corpo de requisição nem segredos (auditoria por identific
 | Sequência completa a partir de cópia limpa (passos 2–7 em host novo) | **Não testada** de ponta a ponta no ciclo 3; derivada de `prepare`, `prepare43`, `lab` e do README |
 | Linux, WSL2 ou outra raiz | **Não testado**; scripts presos a esta raiz |
 | Integrações externas | **Ausentes**; apenas contratos locais |
+
+## Dependências adicionais do ciclo 4
+
+Na raiz do laboratório, confira primeiro o destino pelo [início rápido](../../README.md). Para uma instalação nova, os pacotes públicos verificados e as imagens locais precisam estar disponíveis antes de compilar sem rede. Não execute preparação sobre uma pilha existente por rotina.
+
+1. Confira as instruções de pacotes das etapas [63](../ciclo-4/etapa-63.md) e [64](../ciclo-4/etapa-64.md) para sh prepare63 e sh prepare64.
+2. Prepare os serviços das etapas [66](../ciclo-4/etapa-66.md) e [67](../ciclo-4/etapa-67.md) com sh prepare66 e sh prepare67. Para fontes confira [69](../ciclo-4/etapa-69.md) e sh prepare69.
+3. Siga o build do perfil local e verifique os oito serviços da simulação. Se faltar uma imagem ou um pacote, confira a etapa específica antes de tentar novamente. A preparação de uma VM vazia não foi repetida na revisão 80.

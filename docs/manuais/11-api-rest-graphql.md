@@ -213,3 +213,13 @@ A resposta é `Pendente`. A proposta aparece em **Propostas para revisão**; o r
 2. **Revogar**: em **Clientes da API**, botão **Revogar &lt;nome&gt;**. A próxima chamada responde 401.
 3. **Desfazer cadastros de teste**: não há exclusão pela API. Use propostas `deactivate` ou os fluxos normais de cada módulo.
 4. **Voltar o software**: revogar clientes e voltar às imagens da etapa 39, preservando o diário ([etapa 40](../ciclo-3/etapa-40.md), item 6).
+
+## Avaliação de Marketing
+
+1. Em Clientes da API, Lia seleciona a Destino REST e GraphQL (forgeia-v1) e o escopo kit-run. Restrinja a concessão à simulação. O kit Marketing precisa estar ativo com Rui.
+2. O [cliente local](../../examples/sdk78.py) envia o corpo abaixo por POST a `/api/v1/Aurora/kit-run`. No GraphQL use a mutação runKit com os mesmos campos e peça accepted, event, trace e receipt.
+3. Confira o recibo 202 e a correlação. A mesma chave e texto recuperam a resposta. Outro texto com a chave usada retorna 409. Revogue a concessão ao encerrar.
+
+```json
+{"key":"horta_demo_01","text":"Confira o calendário de plantio."}
+```

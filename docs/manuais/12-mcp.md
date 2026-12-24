@@ -178,3 +178,7 @@ Bloqueio sem escopo: com acesso só `read`, as ferramentas `registros`, `pergunt
 1. **Clientes da API → Revogar &lt;nome&gt;**. A próxima chamada responde 401 (verificado).
 2. Propostas pendentes não são apagadas; trate-as em **Propostas para revisão** e no módulo responsável.
 3. Para voltar o software, revogar acessos e restaurar as imagens da etapa 42 sem apagar o diário ([etapa 43](../ciclo-3/etapa-43.md), item 7).
+
+## Marketing local
+
+Para executar a avaliação de Marketing, selecione o destino MCP (forgeia-mcp) e os escopos read e kit-run. Confira executar_marketing no cliente. O [guia 20](20-central-mcp.md) traz o contrato de transporte e o processo de revogação.

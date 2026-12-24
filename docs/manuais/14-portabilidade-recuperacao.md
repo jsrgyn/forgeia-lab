@@ -186,3 +186,7 @@ Arquivos `<REF>.cms` (CMS AES-256-GCM) e `<REF>.sig` em `.local/recovery/<ambien
 - Configuração importada: **Restaurar versão** anterior (acrescenta registro).
 - Banco: restaurar em volume novo e só então Operações decide a troca. Volumes `forgeia38-…` não são apagados.
 - Software: voltar às imagens da etapa anterior sem remover cópias, volumes ou chaves ([etapa 38](../ciclo-3/etapa-38.md)).
+
+## Pacotes e memória
+
+O [guia 17](17-personas.md) descreve o ZIP de kits assinado. O backup do esquema com memory68 verifica 24 tabelas e as políticas. A [etapa 79](../ciclo-4/etapa-79.md) confere também cópias anteriores de 23 tabelas. Não promova cópias antigas sem revisão de retenção da memória.

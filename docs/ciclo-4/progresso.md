@@ -6,17 +6,17 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 
 |Etapa|Título|Estado|Data|Evidência|Próxima ação|SHA-256 do prompt|
 |---|---|---|---|---|---|---|
-|56|Auditoria do ciclo 4 e linha de base|VALIDADA|2026-12-22T01:57:59-03:00|etapa-56.md|Confirmar envio|08ce1d049ec19371ba5d2a5034aea7896ad18cbbeac5572514e495ea5a538e91|
-|57|Personas, skills e kits de ferramentas|VALIDADA|2026-12-22T03:41:21-03:00|etapa-57.md|Confirmar envio|0c8a1bb93d50d81a2b0e00d5199982cfc7b39ab04398a3b88a0c22e6714550ab|
-|58|Orquestradores, planejamento e revisão separada|VALIDADA|2026-12-22T07:10:51-03:00|etapa-58.md|Confirmar envio|72c3c733abff951788e77fc146220c79cba8418759e31896863e74ba3bb870c7|
-|59|Central de APIs de terceiros|VALIDADA|2026-12-22T22:40:28-03:00|etapa-59.md|Confirmar envio|1a21a21f38ce94ac71c3912b5f3cf04fd531b3f7ca7b4fab4b27f20b278561ea|
-|60|Central MCP de terceiros e MCP Builder|VALIDADA|2026-12-22T23:04:28-03:00|etapa-60.md|Confirmar envio|de75099322e15c74cfb857c525fc135ef57c3f3df455660c1978ff6e63db6a54|
-|61|Gateway multimodal de modelos de IA|VALIDADA|2026-12-22T23:08:28-03:00|etapa-61.md|Confirmar envio|90a29a4abd98bd430f311a93a3a65ee74988da1bc934818a59b83eb4d95bdc4a|
-|62|Texto por IA e revisão linguística|VALIDADA|2026-12-22T23:11:34-03:00|etapa-62.md|Confirmar envio|94f81a16b869a3c5ab760235e5110f0db0d0f94132ed0a6e232346d4048e5559|
-|63|Imagens por IA, Canva e Nano Banana|VALIDADA|2026-12-22T23:15:59-03:00|etapa-63.md|Confirmar envio|80437921269814037a6e8a6e843c268c081d32df43e80bedbcb7632b22d62045|
-|64|Vídeo por IA|VALIDADA|2026-12-22T23:19:40-03:00|etapa-64.md|Confirmar envio|982eb329b1963069b3a89c42f8d5c7bb770e8f420767b3126265aa3d87190272|
-|65|Áudio por IA|VALIDADA|2026-12-22T23:22:35-03:00|etapa-65.md|Confirmar envio|05bd805329e224a814cafe3cb9edab7df369f79219629b8217405351b43ab756|
-|66|Motor de documentos DOCX, XLSX, PPTX e PDF|VALIDADA|2026-12-22T23:28:25-03:00|etapa-66.md|Confirmar envio|56abba2128cb2f8f6a3003855f5dce2ce92831f9289eb9867909304c9ab7e129|
+|56|Auditoria do ciclo 4 e linha de base|VALIDADA|2026-12-22T01:57:59-03:00|etapa-56.md|Ver histórico abaixo|08ce1d049ec19371ba5d2a5034aea7896ad18cbbeac5572514e495ea5a538e91|
+|57|Personas, skills e kits de ferramentas|VALIDADA|2026-12-22T03:41:21-03:00|etapa-57.md|Ver histórico abaixo|0c8a1bb93d50d81a2b0e00d5199982cfc7b39ab04398a3b88a0c22e6714550ab|
+|58|Orquestradores, planejamento e revisão separada|VALIDADA|2026-12-22T07:10:51-03:00|etapa-58.md|Ver histórico abaixo|72c3c733abff951788e77fc146220c79cba8418759e31896863e74ba3bb870c7|
+|59|Central de APIs de terceiros|VALIDADA|2026-12-22T22:40:28-03:00|etapa-59.md|Ver histórico abaixo|1a21a21f38ce94ac71c3912b5f3cf04fd531b3f7ca7b4fab4b27f20b278561ea|
+|60|Central MCP de terceiros e MCP Builder|VALIDADA|2026-12-22T23:04:28-03:00|etapa-60.md|Ver histórico abaixo|de75099322e15c74cfb857c525fc135ef57c3f3df455660c1978ff6e63db6a54|
+|61|Gateway multimodal de modelos de IA|VALIDADA|2026-12-22T23:08:28-03:00|etapa-61.md|Ver histórico abaixo|90a29a4abd98bd430f311a93a3a65ee74988da1bc934818a59b83eb4d95bdc4a|
+|62|Texto por IA e revisão linguística|VALIDADA|2026-12-22T23:11:34-03:00|etapa-62.md|Ver histórico abaixo|94f81a16b869a3c5ab760235e5110f0db0d0f94132ed0a6e232346d4048e5559|
+|63|Imagens por IA, Canva e Nano Banana|VALIDADA|2026-12-22T23:15:59-03:00|etapa-63.md|Ver histórico abaixo|80437921269814037a6e8a6e843c268c081d32df43e80bedbcb7632b22d62045|
+|64|Vídeo por IA|VALIDADA|2026-12-22T23:19:40-03:00|etapa-64.md|Ver histórico abaixo|982eb329b1963069b3a89c42f8d5c7bb770e8f420767b3126265aa3d87190272|
+|65|Áudio por IA|VALIDADA|2026-12-22T23:22:35-03:00|etapa-65.md|Ver histórico abaixo|05bd805329e224a814cafe3cb9edab7df369f79219629b8217405351b43ab756|
+|66|Motor de documentos DOCX, XLSX, PPTX e PDF|VALIDADA|2026-12-22T23:28:25-03:00|etapa-66.md|Ver histórico abaixo|56abba2128cb2f8f6a3003855f5dce2ce92831f9289eb9867909304c9ab7e129|
 |67|Ferramentas técnicas avançadas|VALIDADA|2026-12-23T00:30:33-03:00|etapa-67.md|Publicado f00549e|d0c41997d66d0de017f8e5500df5705dddba2148719f5badc31134467c974423|
 |68|Kit de Programação|VALIDADA|2026-12-23T01:22:54-03:00|etapa-68.md|Publicado b4f0ec9|2ccc4183c3081ca34317c1d45196e5201d6e62dfffbff09427889f44443d1a60|
 |69|Kit de Design|VALIDADA|2026-12-23T01:54:46-03:00|etapa-69.md|Publicado 1f4eb43|2aa06feccc1f3f503d3211015b1f6e77c20f6b2b2bfb9497d13e8847aeeba0a7|
@@ -27,10 +27,10 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |74|Kit de Finanças|VALIDADA|2026-12-23T06:48:05-03:00|etapa-74.md|Publicado 9e6e7fe|a39885da2fdc72b7327b84f3cc57daf28a2b792b91cccfa116338fb70d18a199|
 |75|Kit de Operações|VALIDADA|2026-12-23T06:50:53-03:00|etapa-75.md|Publicado 644b231|764b913ed7e0fa8f99da06b788e5a637f0591df58c53d76e308e22d4c6cfc449|
 |76|Kit Jurídico|VALIDADA|2026-12-23T06:52:57-03:00|etapa-76.md|Publicado 7fb46f1|a28837c0d36ac0fbb1dd7a9fce31292e7988be1892d6bc0f7a97a0a64ab1f489|
-|77|Direção, CEO planejar e gerenciar|VALIDADA|2026-12-23T06:55:39-03:00|etapa-77.md|Confirmar envio|f49c0d710dd903d824e0afdae654901cb6cbf8d51a9fb9ac7cb2c29c5ef908d8|
+|77|Direção, CEO planejar e gerenciar|VALIDADA|2026-12-23T06:55:39-03:00|etapa-77.md|Ver histórico abaixo|f49c0d710dd903d824e0afdae654901cb6cbf8d51a9fb9ac7cb2c29c5ef908d8|
 |78|Integrar e ser integrado|VALIDADA|2026-12-23T22:22:41-03:00|etapa-78.md|Validada localmente|e3789fee588bad202243eff3fa7a9581627d59f7aac8c9503b66f942896a6bd4|
 |79|Ensaio geral e decisão de prontidão do ciclo 4|VALIDADA|2026-12-23T22:29:50-03:00|etapa-79.md|Validada localmente|d13d1b560bb5095ad3d3fb175c2ed780860faf963db2f9b286ff9c496de1dc36|
-|80|README manuais e ultimo commit|PENDENTE|2026-12-22T01:53:07-03:00|etapa-80.md|Aguardar etapa anterior|5c947dd3349313a7a875714d275c11f5b458fd6dcb889d627df3f0cb46240a91|
+|80|README manuais e ultimo commit|VALIDADA|2026-12-23T22:48:23-03:00|etapa-80.md|Seguir para 81 local|5c947dd3349313a7a875714d275c11f5b458fd6dcb889d627df3f0cb46240a91|
 
 Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654d46e…, FONTES.txt c75216c0da3b77d7…, GIT.txt 782f88afd1e46843…, INICIAR.txt 189224fd80303de6…, LEIA-ME.txt 2f497fb884a0c4a2…, MESTRE.txt f0937f89bb4364aa…
 2026-12-22T01:53:07-03:00 · 56 EM EXECUÇÃO. Ciclo 3 confirmado no servidor (d83e341, ForgeIA-Step: 55, relatório final, README e índice dos manuais presentes).
@@ -85,3 +85,5 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-23T22:22:41-03:00 · 78 validada localmente. VM recuperada. ZIP, transferência 6 skills/8 ferramentas, REST, GraphQL, MCP, webhooks, cliente separado, regressões 43/59/60 e telas 390/1280 passaram. Ver docs/ciclo-4/etapa-78.md. Sem push ou CI remota.
 
 2026-12-23T22:29:50-03:00 · 79 VALIDADA localmente. Usuário autorizou substituir push e CI por commits e testes locais até a 86. Campanha cfa0903547, dez áreas, dois planos entregues, 12 regressões, telas e restauração atual e anterior conferidas. Inventário da 38 corrigido para memory68. Ver docs/ciclo-4/etapa-79.md.
+
+2026-12-23T22:48:23-03:00 · 80 VALIDADA localmente. Campanha 54e1858d94 em cópia versionada de 07f791c, 12 regressões, contratos de três perfis, telas e 30 guias. Produção não acessada. Ver docs/ciclo-4/relatorio-final.md.

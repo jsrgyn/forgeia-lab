@@ -407,3 +407,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-23T22:44:20-03:00 · 71 em correção na 80. Segunda tentativa 89213d79cd também excedeu o tempo na consulta. Nova tentativa única só para leitura expirada, com savepoint. tests/history71.py reproduziu timeout real em transação local e confirmou recuperação idêntica.
 
 2026-12-23T22:46:45-03:00 · Reabertura 66 durante a 80. Na campanha a231b3f9f3 Social passou, porém Operações recebeu 422 no XLSX. Encontrados 83 zumbis no office66. Com init ativo, sh tests/processos66.sh validou seis planilhas sem zumbis, limite 96 e rede none.
+
+2026-12-23T22:48:23-03:00 · 80 VALIDADA localmente. Campanha 54e1858d94 em cópia versionada de 07f791c, 12 regressões, contratos de três perfis, telas e 30 guias. Produção não acessada. Ver docs/ciclo-4/relatorio-final.md.

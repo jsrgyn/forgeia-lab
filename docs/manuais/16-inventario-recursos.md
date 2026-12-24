@@ -1,6 +1,6 @@
 # 16 · Inventário de recursos
 
-Este manual cruza o que existe de fato no código (rotas, menus, módulos de Administração, comandos, variáveis e conectores) com o manual que ensina a usar cada item. Se um item não aparece aqui, ele não existe na revisão documentada. Levantamento feito a partir de `apps/web/Board.jsx` (menus), `apps/web/Admin.jsx` (linha `const modules=`), dos decoradores `@router` em `apps/api/*.py`, de `apps/web/server.js` e dos scripts da raiz.
+Este manual cruza o que existe de fato no código (rotas, menus, módulos de Administração, comandos, variáveis e conectores) com o manual que ensina a usar cada item. Este catálogo descreve a base do ciclo 3. Levantamento feito a partir de `apps/web/Board.jsx` (menus), `apps/web/Admin.jsx` (linha `const modules=`), dos decoradores `@router` em `apps/api/*.py`, de `apps/web/server.js` e dos scripts da raiz.
 
 ## Situação
 
@@ -146,3 +146,7 @@ A lista completa, com a classificação de cada produto (Figma, Canva, Jira, Xra
 | Web Push no navegador | Ausente ([09](09-comunicacao.md)) |
 | Login em produção | Recusado por desenho, sem provedor oficial ([03](03-producao.md)) |
 | Testes das etapas 13–30 | Rodam na pilha `lab-ciclo` (4175) e não foram repetidos no ensaio 54 em 4232 |
+
+## Complemento do ciclo 4
+
+As rotas, os controles de ativação e os kits das etapas 56 a 80 estão no [inventário 30](30-inventario.md). Consulte os dois inventários em conjunto.

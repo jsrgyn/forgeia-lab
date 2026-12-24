@@ -4,12 +4,48 @@
 
 ![Estado](https://img.shields.io/badge/estado-laborat%C3%B3rio%20validado-blue)
 ![Etapas](https://img.shields.io/badge/etapas-11%E2%80%9355%20validadas-success)
-![Regressão final](https://img.shields.io/badge/regress%C3%A3o%20final-57%2F57%20OK-success)
+![Regressão histórica do ciclo 3](https://img.shields.io/badge/regress%C3%A3o%20final-57%2F57%20OK-success)
 ![Produção](https://img.shields.io/badge/produ%C3%A7%C3%A3o-BLOQUEADO-lightgrey)
 
-**Manuais por função (ciclo 3):** [docs/manuais/README.md](docs/manuais/README.md) · **Manual de uso das etapas 11–30:** [docs/MANUAL.md](docs/MANUAL.md) · **Relatório final do ciclo 3:** [docs/ciclo-3/relatorio-final.md](docs/ciclo-3/relatorio-final.md)
+**Manuais por função (ciclos 3 e 4):** [docs/manuais/README.md](docs/manuais/README.md) · **Manual de uso das etapas 11–30:** [docs/MANUAL.md](docs/MANUAL.md) · **Relatório final do ciclo 3:** [docs/ciclo-3/relatorio-final.md](docs/ciclo-3/relatorio-final.md)
 
 ---
+
+## Ciclo 4 · agência local e ensaio integrado
+
+Comece pelo [índice por função](docs/manuais/README.md), consulte o [inventário de módulos](docs/manuais/30-inventario.md) e leia o [relatório do ciclo 4](docs/ciclo-4/relatorio-final.md) antes de avaliar um piloto. O perfil de simulação usa pessoas fictícias. O ensaio não autoriza produção.
+
+| Capacidade | O que foi verificado | Limite |
+|---|---|---|
+| Personas, skills, kits e planos | Aprovações e vínculos persistidos, dez áreas e revisão separada | Propostas dos orquestradores simuladas |
+| Centrais de APIs e MCP | HTTP local, OpenAPI, assinatura, descoberta e Builder | Destinos fictícios e ferramentas aprovadas |
+| Gateway multimodal | Cota, reserva, retomada, proveniência e revisão | Provedores simulados, sem pesos de modelos |
+| Texto, imagem, vídeo e áudio | Revisão por regras, peças e arquivos locais, FFmpeg e WAV tonal | Sem comprovação de IA comercial ou voz natural |
+| Documentos e ferramentas técnicas | DOCX, XLSX, PPTX, PDF e análises em serviços isolados | Dockerfile e Compose somente analisados |
+| Integração de kits | ZIP assinado, homologação isolada e execução de Marketing por REST, GraphQL e MCP | Sem publicação externa |
+
+O portal encaminha requisições à API. PostgreSQL guarda o diário por organização. A API e o worker usam as imagens do laboratório. Na simulação, os serviços mcp60, office66 e tools67 atendem tarefas específicas. O portal é o único ponto de acesso do operador. Não monte o socket do motor em agentes.
+
+### Retomar uma instalação provisionada
+
+Na raiz `/Volumes/MyDisc/Projetos/forgeia-lab`, confira a VM exclusiva e as dependências do [guia de instalação](docs/manuais/01-instalacao-simulacao.md). Versões observadas nesta revisão em macOS arm64 foram Docker Engine 29.5.2 e Compose 5.8.1. Nos contêineres foram observados Python 3.12.16, Node 22.24.0 e PostgreSQL 17.12.
+
+```sh
+pwd -P
+. ./engine.sh
+docker info --format '{{.Name}}' # prossiga apenas com colima-forgeia-lab
+export FORGEIA_ENV=simulation
+sh lab32 validate
+sh lab32 health
+# Se os serviços estiverem parados
+sh lab32 up
+# Se o portal ainda não responder, em terminal separado com o mesmo perfil
+sh lab32 portal
+```
+
+Acesse http://127.0.0.1:4232 e escolha o perfil local. Homologação usa https://127.0.0.1:4233 e acesso próprio. Para atualizar, faça backup, execute `sh lab32 build`, valide e suba novamente apenas o perfil escolhido. Para parar use `FORGEIA_ENV=simulation sh lab32 stop` e encerre a ponte no terminal correspondente. Preserve volumes.
+
+O [ensaio 79](docs/ciclo-4/etapa-79.md) explica como executar regressão, campanha e recuperação. A [matriz de habilidades](docs/ciclo-4/matriz-habilidades.md) identifica as dependências de cada kit. Os números históricos dos ciclos anteriores têm escopo próprio.
 
 ## Sumário
 
