@@ -312,6 +312,7 @@ def finance(folder,a,desk):
 
 def generate(a):
     fmt=a['format']
+    if fmt in LIBRARY:return LIBRARY[fmt](a)
     if fmt=='EXTRACT_PDF':
         data=base64.b64decode(a['data'],validate=True)
         if len(data)>200000 or not data.startswith(b'%PDF-'):raise ValueError()
@@ -333,6 +334,218 @@ def generate(a):
     elif fmt=='MD':raw=('# '+a['title']+'\n\n'+a['text']).encode()
     else:raise ValueError()
     return dict(content=base64.b64encode(raw).decode(),hash=sha256(raw).hexdigest(),checks=checks)
+
+
+# --- Etapa 83 · biblioteca de arquivos: inspeção, OCR, XML/XSD/WSDL, OpenAPI e legados -------------------
+LIMIT=200000
+FORMULA=('=','+','-','@','\t','\r')
+
+
+def raw_of(a,limit=LIMIT):
+    data=base64.b64decode(a['data'],validate=True)
+    if not data or len(data)>limit:raise ValueError('tamanho')
+    return data
+
+
+def decode(data):
+    for enc in ('utf-8-sig','utf-8','cp1252','latin-1'):
+        try:return data.decode(enc),enc.replace('-sig','')
+        except UnicodeDecodeError:pass
+    raise ValueError('codificação')
+
+
+def kind_of(value):
+    if value=='':return 'vazio'
+    if re.fullmatch(r'0\d+',value):return 'texto (zeros à esquerda)'
+    if re.fullmatch(r'-?\d+',value):return 'inteiro'
+    if re.fullmatch(r'-?\d+[.,]\d+',value):return 'decimal'
+    if re.fullmatch(r'\d{4}-\d{2}-\d{2}',value):return 'data'
+    return 'texto'
+
+
+def inspect_text(a):
+    import yaml
+    data=raw_of(a)
+    text,enc=decode(data)
+    fmt=a['kind']
+    out=dict(encoding=enc,bytes=len(data),lines=text.count('\n')+1,format=fmt,warnings=[])
+    if fmt in ('CSV','TSV'):
+        sample=text[:5000]
+        delimiter='\t' if fmt=='TSV' else csv.Sniffer().sniff(sample,delimiters=',;|').delimiter
+        rows=list(csv.reader(io.StringIO(text),delimiter=delimiter))
+        if len(rows)>5000:raise ValueError('linhas')
+        header=csv.Sniffer().has_header(sample) if len(rows)>1 else False
+        cols=rows[0] if header else ['coluna_'+str(i+1) for i in range(len(rows[0]))]
+        body=rows[1:] if header else rows
+        types={c:sorted({kind_of(r[i]) for r in body if i<len(r)}) for i,c in enumerate(cols)}
+        mapping=a.get('mapping') or {}
+        cols2=[mapping.get(c,c) for c in cols]
+        risky=sum(1 for r in body for v in r if v.startswith(FORMULA))
+        safe=io.StringIO()
+        w=csv.writer(safe)
+        w.writerow(cols2)
+        for r in body:w.writerow(["'"+v if v.startswith(FORMULA) else v for v in r])
+        out.update(delimiter=delimiter,header=header,columns=cols2,types=types,rows=len(body),
+            preview=body[:5],formula_cells=risky,export=base64.b64encode(safe.getvalue().encode()).decode())
+        if risky:out['warnings'].append(f'{risky} células iniciadas por = + - @ foram prefixadas na exportação')
+        if any('zeros' in x for v in types.values() for x in v):out['warnings'].append('Zeros à esquerda preservados como texto')
+    elif fmt=='JSON':
+        value=json.loads(text)
+        out.update(kind=type(value).__name__,keys=list(value)[:50] if isinstance(value,dict) else None,items=len(value) if isinstance(value,(list,dict)) else None)
+    elif fmt=='YAML':
+        value=yaml.safe_load(text)  # sem tags de objeto Python
+        out.update(kind=type(value).__name__,keys=list(value)[:50] if isinstance(value,dict) else None)
+    elif fmt in ('TXT','MD'):
+        out.update(headings=[l for l in text.splitlines() if l.startswith('#')][:50])
+    else:raise ValueError('formato')
+    return out
+
+
+def tesseract(image,lang,rotate=0):
+    """OCR local. Retorna texto e confiança média por palavra (TSV do Tesseract)."""
+    from PIL import Image
+    with TemporaryDirectory() as root:
+        src=Path(root)/'in.png'
+        img=Image.open(image)
+        if img.width*img.height>12_000_000:raise ValueError('imagem grande')
+        if rotate:img=img.rotate(-rotate,expand=True)
+        img.convert('L').save(src)
+        r=subprocess.run(['tesseract',str(src),'stdout','-l',lang,'--psm','6','tsv'],capture_output=True,timeout=40,
+            env={'OMP_THREAD_LIMIT':'1','PATH':'/usr/bin:/bin'})
+        if r.returncode:raise ValueError('ocr')
+    words,confs,lines,last=[],[],[],None
+    for row in csv.DictReader(io.StringIO(r.stdout.decode()),delimiter='\t',quoting=csv.QUOTE_NONE):
+        if row.get('level')!='5' or not (row.get('text') or '').strip():continue
+        key=(row['block_num'],row['par_num'],row['line_num'])
+        if key!=last:lines.append([]);last=key
+        lines[-1].append(row['text']);confs.append(float(row['conf']))
+    text='\n'.join(' '.join(l) for l in lines)
+    return text,round(sum(confs)/len(confs),1) if confs else None,len(confs)
+
+
+def ocr(a):
+    data=raw_of(a,LIMIT)
+    lang='+'.join(x for x in a.get('languages',['por','eng']) if x in ('por','eng')) or 'por'
+    rotate=int(a.get('rotate',0))
+    if rotate not in (0,90,180,270):raise ValueError('rotação')
+    pages=[]
+    if data.startswith(b'%PDF-'):
+        reader=PdfReader(io.BytesIO(data),strict=True)
+        if reader.is_encrypted or len(reader.pages)>12:raise ValueError('pdf')
+        wanted=a.get('pages') or list(range(1,len(reader.pages)+1))
+        for n in wanted:
+            if not 1<=n<=len(reader.pages):raise ValueError('página')
+            native=(reader.pages[n-1].extract_text() or '').strip()
+            if native:
+                pages.append(dict(page=n,origin='texto nativo',text=native,confidence=None,review=False));continue
+            with TemporaryDirectory() as root:
+                src=Path(root)/'in.pdf';src.write_bytes(data)
+                subprocess.run(['pdftoppm','-r','200','-gray','-png','-f',str(n),'-l',str(n),'-singlefile',str(src),str(Path(root)/'p')],
+                    check=True,timeout=40,capture_output=True)
+                text,conf,count=tesseract(Path(root)/'p.png',lang,rotate)
+            pages.append(dict(page=n,origin='OCR '+lang,text=text,confidence=conf,words=count,review=conf is None or conf<80))
+    else:
+        if not (data[:8]==b'\x89PNG\r\n\x1a\n' or data[:3]==b'\xff\xd8\xff' or data[:4] in (b'II*\x00',b'MM\x00*')):raise ValueError('imagem')
+        text,conf,count=tesseract(io.BytesIO(data),lang,rotate)
+        pages.append(dict(page=1,origin='OCR '+lang,text=text,confidence=conf,words=count,review=conf is None or conf<80))
+    md='\n\n'.join(f'## Página {p["page"]} · {p["origin"]}\n\n'+p['text'] for p in pages)
+    return dict(pages=pages,markdown=md,engine='Tesseract 5.5.0',status='Rascunho para revisão humana')
+
+
+def xml_parser(schema=False):
+    from lxml import etree
+    return etree.XMLParser(resolve_entities=False,no_network=True,load_dtd=False,dtd_validation=False,huge_tree=False,remove_comments=False)
+
+
+def xml_tool(a):
+    from lxml import etree
+    data=raw_of(a)
+    allowed={k:base64.b64decode(v,validate=True) for k,v in (a.get('catalog') or {}).items()}
+    class Catalog(etree.Resolver):
+        def resolve(self,url,pubid,context):
+            name=url.rsplit('/',1)[-1]
+            if name in allowed:return self.resolve_string(allowed[name],context)
+            raise ValueError('Importação fora do catálogo permitido: '+name)
+    parser=xml_parser()
+    parser.resolvers.add(Catalog())
+    out=dict(errors=[])
+    try:
+        doc=etree.fromstring(data,parser)
+    except etree.XMLSyntaxError as e:
+        return dict(valid=False,errors=[dict(line=e.position[0],column=e.position[1],message=str(e.msg))])
+    def tree(node,depth=0):
+        if depth>6:return []
+        return [dict(tag=etree.QName(c).localname,attributes=dict(c.attrib),children=tree(c,depth+1)) for c in node if isinstance(c.tag,str)][:50]
+    out.update(valid=True,root=etree.QName(doc).localname,tree=tree(doc),pretty=etree.tostring(doc,pretty_print=True).decode()[:20000])
+    if a.get('xsd'):
+        xsd_doc=etree.fromstring(base64.b64decode(a['xsd'],validate=True),parser)
+        schema=etree.XMLSchema(xsd_doc)
+        ok=schema.validate(doc)
+        out.update(valid=ok,errors=[dict(line=e.line,column=e.column,message=e.message) for e in schema.error_log])
+    if etree.QName(doc).localname=='definitions':
+        ns={'w':'http://schemas.xmlsoap.org/wsdl/','s':'http://schemas.xmlsoap.org/wsdl/soap/','xs':'http://www.w3.org/2001/XMLSchema'}
+        out['wsdl']=dict(
+            operations=[dict(name=o.get('name'),input=(o.find('w:input',ns).get('message') if o.find('w:input',ns) is not None else None),
+                output=(o.find('w:output',ns).get('message') if o.find('w:output',ns) is not None else None)) for o in doc.findall('w:portType/w:operation',ns)],
+            messages=[dict(name=m.get('name'),parts=[dict(p.attrib) for p in m.findall('w:part',ns)]) for m in doc.findall('w:message',ns)],
+            types=[e.get('name') for e in doc.findall('w:types/xs:schema/xs:element',ns)],
+            bindings=[dict(name=b.get('name'),type=b.get('type'),style=(b.find('s:binding',ns).get('style') if b.find('s:binding',ns) is not None else None),
+                transport=(b.find('s:binding',ns).get('transport') if b.find('s:binding',ns) is not None else None)) for b in doc.findall('w:binding',ns)],
+            services=[dict(name=x.get('name'),address=[ad.get('location') for ad in x.findall('w:port/s:address',ns)]) for x in doc.findall('w:service',ns)],
+            calls='nenhuma: a leitura do contrato não chama o serviço')
+    return out
+
+
+def openapi(a):
+    import yaml
+    text,_=decode(raw_of(a))
+    spec=yaml.safe_load(text)
+    if not isinstance(spec,dict):raise ValueError('estrutura')
+    errors=[]
+    version=str(spec.get('openapi',''))
+    if not re.fullmatch(r'3\.(0|1)\.\d+',version):errors.append('Campo openapi 3.0.x ou 3.1.x obrigatório')
+    if not isinstance(spec.get('info'),dict) or not spec['info'].get('title') or not spec['info'].get('version'):errors.append('info.title e info.version obrigatórios')
+    paths=spec.get('paths') if isinstance(spec.get('paths'),dict) else {}
+    if not paths:errors.append('paths vazio')
+    ops=[]
+    for path,item in paths.items():
+        for method,op in (item or {}).items():
+            if method not in ('get','post','put','patch','delete','head','options'):continue
+            params=[dict(name=p.get('name'),location=p.get('in'),required=p.get('required',False),schema=p.get('schema',{}).get('type')) for p in op.get('parameters',[]) if isinstance(p,dict)]
+            ops.append(dict(id=op.get('operationId') or f'{method}_{path}',method=method.upper(),path=path,summary=op.get('summary',''),
+                parameters=params,body=bool(op.get('requestBody')),responses=sorted(map(str,(op.get('responses') or {}).keys())),
+                mutation=method not in ('get','head','options'),
+                example=f'curl -X {method.upper()} "$BASE_URL{path}" -H "Authorization: Bearer $REFERENCIA_DO_COFRE"'))
+            if not op.get('responses'):errors.append(f'{method.upper()} {path} sem responses')
+    schemas=sorted(((spec.get('components') or {}).get('schemas') or {}).keys())
+    return dict(valid=not errors,errors=errors,title=(spec.get('info') or {}).get('title'),version=version,
+        servers=[x.get('url') for x in spec.get('servers',[]) if isinstance(x,dict)],operations=ops,schemas=schemas,
+        calls='nenhuma: importar não executa operações')
+
+
+def legacy(a):
+    data=raw_of(a)
+    kind=a['kind']
+    filters={'DOC':('docx','MS Word 2007 XML'),'XLS':('xlsx','Calc MS Excel 2007 XML')}
+    if kind not in filters:raise ValueError('legado')
+    if not data.startswith(b'\xd0\xcf\x11\xe0'):raise ValueError('assinatura OLE')
+    ext,flt=filters[kind]
+    warnings=[]
+    if b'VBA' in data or b'_VBA_PROJECT' in data or b'Macros' in data:warnings.append('Macros detectadas e não executadas; não existem na cópia')
+    with TemporaryDirectory() as root, desktop(Path(root)) as desk:
+        src=Path(root)/('in.'+kind.lower());src.write_bytes(data)
+        doc=opened(desk,src.as_uri())
+        try:
+            out=Path(root)/('out.'+ext)
+            doc.storeToURL(out.as_uri(),(prop('FilterName',flt),))
+        finally:doc.close(True)
+        raw=out.read_bytes()
+    warnings.append('Layout, fórmulas específicas e objetos incorporados podem mudar; confira a prévia')
+    return dict(content=base64.b64encode(raw).decode(),hash=sha256(raw).hexdigest(),original=sha256(data).hexdigest(),
+        format=ext.upper(),warnings=warnings)
+
+
+LIBRARY={'LIB_INSPECT':inspect_text,'LIB_OCR':ocr,'LIB_XML':xml_tool,'LIB_OPENAPI':openapi,'LIB_LEGACY':legacy}
 
 
 class Handler(socketserver.StreamRequestHandler):

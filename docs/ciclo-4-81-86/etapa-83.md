@@ -1,6 +1,6 @@
 # 83 · Personalidades, especializações e DBA
 
-Estado: em execução. Incremento 83a validado localmente em 2026-12-24 (-03:00) sobre 888960a. Complemento (biblioteca de arquivos, OCR, XML/XSD/WSDL, OpenAPI, landing pages e conector Google) pendente nos incrementos 83b e 83c. Sem push (decisão de 24/12 em docs/decisoes.md).
+Estado: em execução. 83a (97f4d30) e 83b validados localmente em 2026-12-24 (-03:00). Conector Google Drive e Workspace pendente no incremento 83c. Sem push (decisão de 24/12 em docs/decisoes.md).
 
 ## 83a · Núcleo
 
@@ -31,3 +31,22 @@ Correção durante a validação: o campo de tipo do perfil colidia com o tipo d
 ## Limites
 
 As respostas dos agentes vêm de provedor simulado determinístico; a nota mede esse provedor, não um modelo real. MySQL 5.7, Oracle e SQL Server não existem no laboratório: partes específicas são validação estática declarada em cada verificação. Escalas de ciclo de vida a conferir na fonte oficial. A edição Markdown do perfil usa área de texto até o editor da 84.
+
+## 83b · Biblioteca de arquivos
+
+- Dependências: Tesseract 5.5.0 com dados por, eng e osd (Apache-2.0), Leptonica 1.84.1 (BSD-2), poppler-utils 25.03 (GPL), PyYAML 6.0.2 (MIT), da distribuição Debian 13. Hashes SHA256 tirados dos índices assinados do apt e acrescentados a `apps/api/office66.lock`; `sh prepare66` baixa e confere cada pacote. Só na imagem office66 (sem rede, somente leitura, 96 processos, 512 MB). O Impress foi recusado porque arrastaria a atualização do LibreOffice validado para 26.8; PPT legado fica indisponível na matriz.
+- `apps/api/office66.py`: inspeção de TXT, MD, CSV, TSV, JSON e YAML (codificação, delimitador, cabeçalho, tipos, zeros à esquerda, mapeamento de colunas, exportação com prefixo em células iniciadas por = + - @ e tabulações); OCR com texto nativo primeiro, pdftoppm a 200 dpi só nas páginas sem texto, Tesseract por+eng com confiança média por página, rotação, seleção de páginas, até 12 páginas; XML com lxml sem entidades, sem rede e sem DTD, erros com linha e coluna, validação XSD, importações só de catálogo enviado, inspeção WSDL de operações, mensagens, tipos, bindings e endereços sem chamada; OpenAPI 3.0/3.1 por safe_load com endpoints, parâmetros, corpo, respostas e esquemas; DOC e XLS para DOCX e XLSX pelo LibreOffice isolado com macros desativadas e sem atualização de vínculos.
+- `apps/api/library83.py`, Administração → Biblioteca de arquivos: matriz real de capacidades; cada resultado é cópia com relatório e hash do original; OCR entra como rascunho e só outra pessoa com "Aprovar entrega" aprova; ferramentas só para operações OpenAPI selecionadas, criadas em rascunho em Personas e kits, consulta como leitura e mutação como efeito externo, destino restrito a domínios .invalid, .test ou .local e credencial apenas por referência; landing page HTML/CSS autocontida com CSP sem recursos externos, sem script, formulário e rastreamento desligados, contraste mínimo 4,5:1, versões e ZIP.
+- Tela `apps/web/FileLibrary.jsx` com prévia da landing em iframe sem permissões (sandbox vazio) em 390, 800 e 1280 px e revisão do OCR lado a lado.
+
+```sh
+sh prepare66
+sh lab32 build && FORGEIA_ENV=simulation sh lab32 up
+(echo "DOC='$(base64 < fixtures/library83/legado.doc | tr -d '\n')'"; cat tests/library83.py) | docker exec -i forgeia33-simulation-api-1 python -Bu -
+node tests/tela83b.mjs
+sh tests/processos66.sh
+```
+
+Observado: CSV cp1252 com ";" detectado, zeros preservados, uma fórmula neutralizada; YAML com tag Python recusado; 200 001 bytes recusado. PDF misto: página 1 texto nativo sem OCR; página 2 digitalizada lida por OCR com confiança 93,3; imagem girada 90° lida após correção; Ana sem permissão e Davi sobre o próprio OCR recusados, Davi aprova o de Ana. XML malformado com linha 1; entidade externa não resolvida; XSD recusa quantidade 0 e aceita 3; include externo recusado; WSDL com ConsultarPrazo e binding rpc. OpenAPI válida com duas operações; 2.0 inválida; domínio real e credencial literal recusados; GET leitura e POST efeito externo em rascunho. DOC fictício (fixtures/library83/legado.doc, 9 KB) convertido em DOCX com o texto e o hash do original inalterado; arquivo não OLE recusado. Landing sem script nem URL externa, contraste 16,56:1, contraste insuficiente e link recusados, versão 2, ZIP com index.html e LEIA-ME. Teo (Boreal) não aprova OCR de Aurora. Tela: CSV protegido, prévia isolada sem requisição externa, ZIP baixado, sem rolagem horizontal em 390×850, 850×390, 800 e 1280. Regressão 12/12, documents66, extract81, rag81, profiles83 e processos66 sem zumbis.
+
+Limites 83b: PDF pesquisável e correção automática de inclinação não implementados (rotação manual sim). Confiança é a média do Tesseract, não garantia. Ativos do Drive na landing dependem do 83c.

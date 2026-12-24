@@ -1,0 +1,40 @@
+// Etapa 83 · Biblioteca de arquivos na tela: CSV protegido, landing com prévia isolada e ZIP, em 390, 850x390, 800 e 1280 px.
+import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
+try{
+ const page=await browser.newPage({acceptDownloads:true})
+ const origin='http://127.0.0.1:4232'
+ const errors=[],outside=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+ page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
+ await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin||u.protocol==='data:'||u.href==='about:srcdoc')return r.continue();outside.push(u.href);return r.abort()})
+ await page.goto(origin)
+ const click=name=>page.getByRole('button',{name,exact:true}).click()
+ await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
+ await click('Administração')
+ await click('Biblioteca de arquivos')
+ await page.getByRole('heading',{name:'Biblioteca de arquivos'}).waitFor()
+ await page.getByLabel('Tipo').selectOption('CSV')
+ await page.getByLabel('Arquivo',{exact:true}).setInputFiles({name:'clientes.csv',mimeType:'text/csv',buffer:Buffer.from('codigo;cliente\n00123;Lua\n00456;=SOMA(1)\n')})
+ await click('Processar cópia')
+ await page.getByText(/células iniciadas por = \+ - @ foram prefixadas/).waitFor()
+ await page.getByText('Zeros à esquerda preservados como texto').waitFor()
+ await page.getByRole('tab',{name:'Landing page'}).click()
+ await click('Gerar nova versão')
+ const frame=page.getByTitle('Prévia isolada da landing page')
+ await frame.waitFor()
+ assert.equal(await frame.getAttribute('sandbox'),'')
+ await page.frameLocator('iframe[title="Prévia isolada da landing page"]').getByRole('heading',{name:'Horta Fictícia'}).waitFor()
+ for(const [width,height] of [[390,850],[850,390],[800,850],[1280,850]]){
+   await page.setViewportSize({width,height})
+   await frame.evaluate(el=>el.scrollIntoView({block:'center'}))
+   await page.screenshot({path:`.local/tmp/biblioteca83-${width}x${height}.png`})
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+ }
+ const [zip]=await Promise.all([page.waitForEvent('download'),click('Exportar ZIP')])
+ assert.match(zip.suggestedFilename(),/horta-ficticia\.zip/)
+ assert.deepEqual(errors,[]);assert.deepEqual(outside,[])
+ console.log('CSV protegido, landing com prévia isolada sem tráfego externo e ZIP baixado em 390, 850x390, 800 e 1280')
+}finally{await browser.close()}
