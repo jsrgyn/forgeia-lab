@@ -9,7 +9,7 @@ function Avatar({agent}){
   <path stroke="white" strokeWidth="4" d="M15 18v7m18-7v7M19 31h10"/>
  </svg>
 }
-export default function Roster({data,send}){
+export default function Roster({data,send,navigate}){
  return <>
   <h2>Agentes</h2>
   <details><summary>Cadastrar agente</summary>
@@ -32,6 +32,7 @@ export default function Roster({data,send}){
   {data.records.map(r=><details key={r.id}><summary><Avatar agent={r}/>{r.name} · {r.function} · {r.status}</summary>
     <p>{r.scope} · {r.area} · {r.level} · {r.human} · {r.shift} · Capacidade {r.capacity} · Prioridade {r.priority}</p>
     <p>{r.skills} · {r.limits} · {r.documents} · Serviço {r.service||'revogado'}</p>
+    <button onClick={()=>navigate('Conhecimento e RAG',r.id)}>Conhecimento e RAG</button>
     <p>Superior {data.records.find(x=>x.id===r.superior)?.name||'sem superior'} · Subordinados {data.records.filter(x=>x.superior===r.id).map(x=>x.name).join(', ')||'nenhum'}</p>
     {r.git&&<><p>Autoria não autentica. Perfil Git local simulado.</p><pre>{JSON.stringify(r.git,null,2)}</pre></>}
     <p>Tarefas {data.jobs.filter(j=>j.agent===r.id).map(j=>j.code+' '+j.state).join(', ')||'nenhuma'}</p>

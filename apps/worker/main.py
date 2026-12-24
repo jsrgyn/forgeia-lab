@@ -18,11 +18,33 @@ import telemetry
 @telemetry.span("worker")
 def process(job):
     from durable import recover,checkpoint
+    mode=os.environ.get("ANALISTA_PROVIDER","fake")
+    knowledge=None
+    if os.getenv("FORGEIA_ENV")=="simulation":
+        from bindings82 import worker
+        from fastapi import HTTPException
+        try:
+            knowledge=worker(job,mode)
+        except HTTPException:
+            from agents import Contract
+            blocked=Contract.model_validate(job["payload"])
+            blocked.saida={"pergunta":"Confirme as regras e as fontes obrigatórias da atividade."}
+            blocked.incertezas=[blocked.saida["pergunta"]]
+            return blocked.model_dump()
     prior=recover(job)
     if prior is not None:
         return prior
     start=time.monotonic()
-    result=run(job["payload"],os.environ.get("ANALISTA_PROVIDER","fake"))
+    if knowledge and job['specialty']!='Analista':
+        import providers
+        from catalog import digest
+        data=providers.context(job['project'],job['payload']['entrada']['objetivo'],'','')
+        providers.attach(data,knowledge)
+        if not data['bloqueado']:
+            providers.fake(data)
+            knowledge['receipt']['input']=digest(data['conhecimento'])
+    result=run(job["payload"],mode,knowledge)
+    if knowledge:result.saida['recuperacao']=knowledge['receipt']
     # Latência sintética para observar a posse e a recuperação no laboratório.
     for _ in range(24):
         if stopping:

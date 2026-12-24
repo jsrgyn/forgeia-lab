@@ -135,7 +135,15 @@ def suggest(role,mode,data):
     return result,audit
 
 
-def run(payload,mode="fake"):
+def attach(data,knowledge):
+    if data.get("bloqueado") or not knowledge:
+        return
+    data["conhecimento"]=knowledge["parts"]
+    if len(encode(data))>3000:
+        raise ValueError("Contexto excessivo")
+
+
+def run(payload,mode="fake",knowledge=None):
     from agents import simulate
     job=simulate(payload)
     if job.especialidade!="Analista":
@@ -147,7 +155,13 @@ def run(payload,mode="fake"):
         raise ValueError("Documento sem aprovação")
     data=context(job.demanda.projeto,job.entrada.objetivo,job.entrada.regras,
                  json.dumps({k:doc.body[k] for k in ("limite","formato") if k in doc.body},ensure_ascii=False))
+    if knowledge:
+        if mode!='fake':raise ValueError('Provedor sem autorização')
+        attach(data,knowledge)
     result,audit=suggest(job.especialidade,mode,data)
+    if knowledge and not data['bloqueado']:
+        from catalog import digest
+        audit['retrieval']=dict(knowledge['receipt'],input=digest(data['conhecimento']))
     if mode=="local" or data["bloqueado"]:
         job.saida={}
         job.incertezas=[]

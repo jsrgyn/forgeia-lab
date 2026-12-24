@@ -153,6 +153,11 @@ def build(c, org, project, actor, a):
 def execute(c, org, project, p, t, now):
     """Uma tentativa. Retorna o efeito (novo ou já existente) ou levanta falha simulada."""
     key = f'{t["id"]}:{t["cycle"]}'
+    if t.get('agent') and ENV=='simulation' and key not in p['effects']:
+        import bindings82
+        proof=bindings82.invoke(c,org,project,p['requester'],t['agent'],sanitize(p['request'],400),key,
+            dict(process='Orquestração',workflow=p['id'],stage=t['area'],orchestrator=t['orchestrator'],event='execução'))
+        if proof:t['retrieval']=proof
     if key in p['effects']:
         return p['effects'][key], False
     if t['tool']:

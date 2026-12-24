@@ -45,6 +45,8 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    import bindings82
+    if area==bindings82.AREA:return bindings82.manage(c,org,project,person,command,version,log,session_key)
     import rag81
     if area==rag81.AREA:return rag81.manage(c,org,project,person,command,version,log)
     import interop78

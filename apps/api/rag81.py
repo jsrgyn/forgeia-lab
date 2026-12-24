@@ -221,7 +221,7 @@ def manage(c,org,project,actor,cmd,version,log):
             gen=s['generation']
             docs=current(s)
             indexed=[x for k,x in gen.get('items',{}).items() if k in docs and docs[k]['hash']==x['hash'] and docs[k]['version']==x['version']]
-            rows.append(dict({k:v for k,v in s.items() if k not in ('docs','generation','previous','versions')},
+            rows.append(dict({k:v for k,v in s.items() if k not in ('docs','generation','previous','versions','bindings','proposals')},
                 active=bool(s['active'] and s['online'] and indexed and s['agent'] in pool),count=len(indexed),
                 docs=[visible(d) for d in docs.values()],fragments=sum(len(x['parts']) for x in indexed),
                 bytes=len(json.dumps(s).encode()),updated=gen.get('at'),cost=None,rollback=bool(s['previous'])))
