@@ -41,6 +41,7 @@ def records(c):
 
 def available(c):
     out={'fake':dict(name='Simulador',id='fake')}
+    out['local81']=dict(id='local81',name='Local · vetorização por termos',model='termos-pt')
     for r in connections.records(c).values():
         if r['ref'] and r['status']!='Revogado' and date.fromisoformat(r['expires'])>date.today():
             out[r['id']]=dict(name=r['provider']+' · '+r['model'],id=r['id'],model=r['model'],remote=True)
@@ -84,6 +85,9 @@ def manage(c,org,project,actor,cmd,version,log):
         spec=Model.model_validate(d)
         source=sources.get(spec.connection)
         require(source and spec.output<=spec.context and spec.profile in PROFILES,422)
+        if spec.connection=='local81':
+            require(spec.profile=='Embeddings' and spec.embeddings and spec.revision=='1' and
+                    spec.policy=='Somente local' and spec.output in (128,256,512),422)
         require(spec.connection=='fake' or source['model']==spec.model,409)
         require(not (source.get('remote') and spec.policy=='Somente local'))
         r=dict(**spec.model_dump(mode='json'),id=str(uuid4()),name=spec.profile+' · '+spec.model,verified=[],status='Informado')

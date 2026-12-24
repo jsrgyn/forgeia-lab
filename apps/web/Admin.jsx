@@ -1,3 +1,4 @@
+import Retrieval from './Retrieval.jsx'
 import Interop from "./Interop.jsx"
 import DirectionKit from "./DirectionKit.jsx"
 import LegalKit from "./LegalKit.jsx"
@@ -143,7 +144,7 @@ function Recovery({data}){
    <p>Confira FORGEIA_ENV no terminal. Restaure em destino vazio e reconcilie os efeitos antes de liberar filas. Consulte docs/ciclo-3/etapa-38.md.</p>
  </section>
 }
-const modules={'Interoperabilidade':Interop,'Kit de Direção':DirectionKit,'Kit Jurídico':LegalKit,'Kit de Operações':OpsKit,'Kit de Finanças':FinanceKit,'Kit de Dados':DataKit,'Kit de Vendas':SalesKit,'Kit de Social & Conteúdo':SocialKit,'Kit de Marketing':MarketingKit,'Kit de Design':DesignKit,'Kit de Programação':DevKit,'Ferramentas técnicas':Technical,'Documentos locais':Documents,'Áudio local':AudioLab,'Vídeo local':Video,'Estúdio de imagem':Studio,'Revisão de texto':TextReview,'Gateway de IA':Gateway,'Central MCP':CentralMCP,'Central de APIs':ApiCentral,'Personas e kits':Kits,'Orquestração':Orchestration,'Runtimes e formatos':Runtimes,'Analistas e BI':BI,'Suporte e logs':Support,'QA e evidências':QA,'Design e UX':Design,'Bancos de dados':Databases,'Serviços e Git':Services,'Notificações':Notify,'E-mail':Mail,'Entrada de incidentes':Inbox,'Webhooks de saída':Webhooks,'Clientes da API':Clients,'Central de integrações':Integrations,'Recuperação':Recovery,'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
+const modules={'Conhecimento · RAG':Retrieval,'Interoperabilidade':Interop,'Kit de Direção':DirectionKit,'Kit Jurídico':LegalKit,'Kit de Operações':OpsKit,'Kit de Finanças':FinanceKit,'Kit de Dados':DataKit,'Kit de Vendas':SalesKit,'Kit de Social & Conteúdo':SocialKit,'Kit de Marketing':MarketingKit,'Kit de Design':DesignKit,'Kit de Programação':DevKit,'Ferramentas técnicas':Technical,'Documentos locais':Documents,'Áudio local':AudioLab,'Vídeo local':Video,'Estúdio de imagem':Studio,'Revisão de texto':TextReview,'Gateway de IA':Gateway,'Central MCP':CentralMCP,'Central de APIs':ApiCentral,'Personas e kits':Kits,'Orquestração':Orchestration,'Runtimes e formatos':Runtimes,'Analistas e BI':BI,'Suporte e logs':Support,'QA e evidências':QA,'Design e UX':Design,'Bancos de dados':Databases,'Serviços e Git':Services,'Notificações':Notify,'E-mail':Mail,'Entrada de incidentes':Inbox,'Webhooks de saída':Webhooks,'Clientes da API':Clients,'Central de integrações':Integrations,'Recuperação':Recovery,'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
 export default function Admin({post,session,initial}){
   const [area,setArea]=useState(initial||'Estrutura')
   const [data,setData]=useState()
@@ -151,7 +152,7 @@ export default function Admin({post,session,initial}){
   const [message,notify]=useState('')
   const [busy,wait]=useState(false)
   async function send(op='list',args={}){
-    const request=(action,params)=>post((area==='Documentos locais'?'documents/':area==='Biblioteca editorial'?'editor/':area==='Runtimes e formatos'?'runtimes/':'admin/')+session.project,{area,op:action,args:params,expected:data?.version||0},session.csrf)
+    const request=(action,params)=>post((area==='Conhecimento · RAG'?'rag/':area==='Documentos locais'?'documents/':area==='Biblioteca editorial'?'editor/':area==='Runtimes e formatos'?'runtimes/':'admin/')+session.project,{area,op:action,args:params,expected:data?.version||0},session.csrf)
     wait(true);fail('');notify('')
     try{
       let result

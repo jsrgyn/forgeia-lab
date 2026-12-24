@@ -22,7 +22,7 @@ for path in (vault,store,public):
 key=vault/'private.pem'
 cert=vault/'public.pem'
 pg='postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
-tables='admin_log affiliations alembic_version assignments defects demand_events effects event_outbox grants_lab heartbeat jobs lab_orgs ledger live_clock live_events members memory68 modules nodes org_events principals projects queue_members selection_flags'.split()
+tables='admin_log affiliations alembic_version assignments defects demand_events effects event_outbox grants_lab heartbeat jobs lab_orgs ledger live_clock live_events members memory68 modules nodes org_events principals projects queue_members rag81 selection_flags'.split()
 def run(*args,data=None):
     return subprocess.run(args,input=data,capture_output=True,check=True,timeout=180).stdout
 
@@ -154,8 +154,9 @@ def restore(ref,sanitize=False):
         # Older snapshots predate the dedicated memory table. Only accept the
         # previous inventory when both manifest and restored schema agree.
         restored=sql(name,"select tablename from pg_tables where schemaname='public' order by 1").splitlines()
-        legacy=[t for t in tables if t!='memory68']
-        if restored not in (tables,legacy) or set(expected)!=set(restored)|{'policies'}:
+        legacy=[t for t in tables if t not in ('memory68','rag81')]
+        before81=[t for t in tables if t!='rag81']
+        if restored not in (tables,before81,legacy) or set(expected)!=set(restored)|{'policies'}:
             raise ValueError('Inventário de restauração divergente')
         actual=inventory(name,names=restored)
         if sanitize:

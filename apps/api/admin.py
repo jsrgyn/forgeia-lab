@@ -45,6 +45,8 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    import rag81
+    if area==rag81.AREA:return rag81.manage(c,org,project,person,command,version,log)
     import interop78
     if area==interop78.AREA:
         return interop78.manage(c,org,project,person,command,version,log)
@@ -215,9 +217,12 @@ def manage(c,project,person,command,session_key=None):
 @router.post('/documents/{project}')
 @router.post('/editor/{project}')
 @router.post('/runtimes/{project}')
+@router.post('/rag/{project}')
 @router.post('/admin/{project}')
 def admin(project:str,command:Operation,request:Request):
     person=identity(request,project)
+    if request.url.path.startswith('/api/rag/'):
+        require(command.area=='Conhecimento · RAG')
     if request.url.path.startswith('/api/documents/'):
         require(command.area=='Documentos locais')
     if request.url.path.startswith('/api/editor/'):
@@ -229,6 +234,8 @@ def admin(project:str,command:Operation,request:Request):
             c=db.cursor(row_factory=dict_row)
             catalog.authorize(c,request,project,person,'Ler')
             result=manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
+        import rag81
+        if command.area==rag81.AREA and result.get("ticket"):rag81.schedule(project,person,result)
         import webhooks41
         import video64
         import audio65

@@ -1,0 +1,292 @@
+"""Local retrieval for a single organization, environment, project and assigned agent."""
+import json, time, uuid
+from datetime import date
+from typing import Literal
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel,Field,ConfigDict
+from fastapi import HTTPException
+import access,backlog,gateway61,model_profiles,roster
+from catalog import connect,dict_row,digest,require
+from retrieval81 import FORMATS,CATEGORIES,LocalTerms,clean,extract,index,terms
+
+AREA='Conhecimento · RAG'
+ENV=gateway61.ENV
+SCOPES=['Global','Organização','Fábrica','Setor','Projeto','Módulo','Agente']
+SAMPLE='O prazo de revisão das mudas é de quarenta dias.'
+MODES=['Textual','Vetorial','Híbrida']
+
+
+class Settings(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    alias:str=Field(pattern='^[a-z][a-z0-9-]{2,39}$')
+    name:str=Field(min_length=2,max_length=75)
+    description:str=Field(default='',max_length=200)
+    agent:str
+    scope:str='Agente'
+    collection:str=Field(default='Manuais',min_length=1,max_length=64)
+    dimension:Literal[128,256,512]=256
+    size:int=Field(default=450,ge=120,le=2000)
+    overlap:int=Field(default=40,ge=0,le=200)
+    limit:int=Field(default=5,ge=1,le=12)
+    minimum:float=Field(default=.18,ge=0,le=1)
+    context:int=Field(default=2000,ge=200,le=8000)
+    retention:int=Field(default=30,ge=1,le=365)
+    rerank:bool=True
+    default:bool=False
+    mode:Literal['Textual','Vetorial','Híbrida']='Híbrida'
+
+
+def agents(c,org,project):
+    return {k:r for k,r in roster.roster(c,org,project).items() if r['status']=='Ativo' and r['validated']}
+
+
+def states(c,org,project):
+    return {r['alias']:r['state'] for r in c.execute(
+        'SELECT alias,state FROM rag81 WHERE org=%s AND project=%s AND env=%s',(org,project,ENV))}
+
+
+def store(c,org,project,s):
+    c.execute("""INSERT INTO rag81(org,project,env,alias,state) VALUES(%s,%s,%s,%s,%s)
+        ON CONFLICT(org,project,env,alias) DO UPDATE SET state=excluded.state""",
+        (org,project,ENV,s['alias'],Jsonb(s)))
+
+
+def allowed(actor,s,agent,pool):
+    return agent==s['agent'] and agent in pool and actor in (s['owner'],pool[agent]['human'])
+
+
+def profile(c,org,project,actor,dim,log):
+    for p in model_profiles.records(c).values():
+        if p['connection']=='local81' and p['output']==dim and p['revision']=='1' and p['embeddings']:
+            return p['id']
+    from admin import Operation
+    n=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    cmd=Operation(area=model_profiles.AREA,op='create',expected=n,args=dict(profile='Embeddings',
+        connection='local81',model='termos-pt',revision='1',parameters='TF normalizado L2',context=8192,
+        output=dim,tools=False,structured=False,embeddings=True,unit='termos',pricing=str(date.today()),policy='Somente local'))
+    return model_profiles.manage(c,org,project,actor,cmd,n,log)['id']
+
+
+def engine(c,s):
+    p=model_profiles.records(c).get(s['profile'])
+    require(s['online'] and p and p['connection']=='local81' and p['embeddings'] and
+        p['revision']=='1' and p['model']=='termos-pt' and p['output']==s['dimension'],409,'Provedor indisponível ou incompatível')
+    return LocalTerms(s['dimension'])
+
+
+def current(s):
+    return {k:d for k,d in s['docs'].items() if d['expires']>time.time()}
+
+
+def visible(doc):
+    return {k:doc[k] for k in ('title','version','format','category','license','hash','expires','language')}
+
+
+def search(c,org,project,actor,s,a):
+    access.check(c,project,actor,'Usar conexão')
+    agent=a.get('agent')
+    require(allowed(actor,s,agent,agents(c,org,project)),403,'Agente fora do vínculo')
+    require(s['active'] and s['generation']['dimension']==s['dimension'],409,'Índice indisponível')
+    require(a.get('collection',s['collection'])==s['collection'],403)
+    mode=a.get('mode',s['mode'])
+    require(mode in MODES,422)
+    q=gateway61.safe(a['question'])
+    start=time.monotonic()
+    model=engine(c,s)
+    qv=model.encode(q)
+    qt=set(terms(q))
+    hits=[]
+    for name,d in current(s).items():
+        if a.get('category') and d['category']!=a['category']:continue
+        stored=s['generation']['items'].get(name)
+        if not stored or stored['hash']!=d['hash'] or stored['version']!=d['version']:continue
+        for n,part in enumerate(stored['parts']):
+            if a.get('section') and a['section'].casefold() not in part['section'].casefold():continue
+            text=part['section']+' '+part['text']
+            lexical=len(qt.intersection(terms(text)))/max(1,len(qt))
+            vector=model.score(qv,part['vector'])
+            score={'Textual':lexical,'Vetorial':vector,'Híbrida':(lexical+vector)/2}[mode]
+            if s['rerank'] and q.casefold() in text.casefold():score=min(1,score+.1)
+            if score<=0 or score<s['minimum']:continue
+            snippet=part['text']
+            if a.get('related'):
+                snippet='\n'.join(x['text'] for x in stored['parts'][max(n-1,0):n+2] if x['section']==part['section'])
+            hits.append(dict(source=name,version=d['version'],hash=d['hash'],section=part['section'],
+                             text=snippet,score=round(score,5),part=n))
+    rank=sorted(hits,key=lambda x:(-x['score'],x['source'],x['part']))
+    result=[]
+    remaining=s['context']
+    for hit in rank:
+        if len(result)>=s['limit']:break
+        if len(hit['text'])>remaining:continue
+        remaining-=len(hit['text'])
+        result.append(hit)
+    return dict(hits=result,ms=round((time.monotonic()-start)*1000,2),characters=s['context']-remaining,
+                gap='' if result else 'Nenhum trecho autorizado acima do limite',mode=mode,query=digest(q))
+
+
+def build(s,model):
+    cfg=s
+    prev=s.get('generation') or {}
+    items={}
+    for name,d in current(s).items():
+        old=prev.get('items',{}).get(name)
+        if old and prev['dimension']==cfg['dimension'] and old['hash']==d['hash'] and old['version']==d['version'] and not s['job']['full']:
+            items[name]=old
+        else:items[name]=dict(hash=d['hash'],version=d['version'],parts=index(d,cfg,model))
+    require(items,409,'Nenhum documento vigente')
+    return dict(id=uuid.uuid4().hex,items=items,dimension=cfg['dimension'],at=time.time())
+
+
+def load_job(c,project,actor,alias,ticket,lock=False):
+    backlog.context(c,project,actor)
+    org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
+    if lock:c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(str(org),))
+    s=states(c,org,project).get(alias)
+    if not s or s['job']['id']!=ticket or s['job']['status']!='Na fila':return org,None
+    return org,s
+
+
+def finish(project,actor,alias,ticket):
+    from admin import log
+    for attempt in (1,2):
+        error=None
+        try:
+            with connect() as db:
+                c=db.cursor(row_factory=dict_row)
+                org,s=load_job(c,project,actor,alias,ticket)
+                if not s:return
+                access.check(c,project,actor,'Gerenciar modelo')
+                require(s['owner']==actor,403)
+                model=engine(c,s)
+            # Work on a snapshot. Searches can still use the last published generation.
+            new=build(s,model)
+        except HTTPException as e:
+            error=e
+        with connect() as db:
+            c=db.cursor(row_factory=dict_row)
+            org,s=load_job(c,project,actor,alias,ticket,True)
+            if not s:return
+            job=s['job']
+            job['attempt']=attempt
+            try:
+                if error:raise error
+                access.check(c,project,actor,'Gerenciar modelo')
+                engine(c,s)
+                proposed=dict(s,generation=new,active=True)
+                if job['wizard']:
+                    test=search(c,org,project,actor,proposed,dict(agent=s['agent'],question='prazo revisão mudas'))
+                    require(test['hits'] and SAMPLE in test['hits'][0]['text'],409,'Prova de recuperação falhou')
+                s.update(previous=s['generation'] if s.get('generation',{}).get('dimension')==s['dimension'] else {},
+                         generation=new,active=True)
+                job.update(status='Concluído',error='')
+            except HTTPException as e:
+                job.update(status='Falha' if attempt==2 else 'Na fila',error=str(e.detail)[:100])
+            store(c,org,project,s)
+            log(c,org,actor,AREA,'index',dict(alias=alias,id=ticket,status=job['status'],attempt=attempt))
+            if job['status']!='Na fila':return
+        time.sleep(.3)
+
+
+def schedule(project,actor,result):
+    return gateway61.POOL.submit(finish,project,actor,result['alias'],result['ticket'])
+
+
+def put(s,title,text,category,fmt,license):
+    require(category in CATEGORIES and license in ('Própria','CC0'),422,'Confira a categoria e os direitos')
+    require(len(s['docs'])<40 or title in s['docs'],409,'Limite local de fontes')
+    h=digest(text)
+    require(not any(d['hash']==h for d in current(s).values()),409,'Documento duplicado')
+    s['versions'][title]=s['versions'].get(title,0)+1
+    s['docs'][title]=dict(title=title,text=text,version=s['versions'][title],hash=h,format=fmt,category=category,
+        language='pt' if any(w in text.lower().split() for w in ('de','para','o','a','da','do')) else 'indeterminado',
+        license=license,expires=time.time()+86400*s['retention'])
+
+
+def manager_permission(c,project,actor):
+    return access.ADMIN in access.row(c,project,actor)['roles']
+
+
+def manage(c,org,project,actor,cmd,version,log):
+    require(ENV=='simulation',403,'Central disponível somente em simulação')
+    access.check(c,project,actor,'Ler')
+    a,op=cmd.args,cmd.op
+    pool=agents(c,org,project)
+    all_states=states(c,org,project)
+    if op=='list':
+        rows=[]
+        manager=manager_permission(c,project,actor)
+        for s in all_states.values():
+            if not allowed(actor,s,s['agent'],pool) and actor!=s['owner']:continue
+            gen=s['generation']
+            docs=current(s)
+            indexed=[x for k,x in gen.get('items',{}).items() if k in docs and docs[k]['hash']==x['hash'] and docs[k]['version']==x['version']]
+            rows.append(dict({k:v for k,v in s.items() if k not in ('docs','generation','previous','versions')},
+                active=bool(s['active'] and s['online'] and indexed and s['agent'] in pool),count=len(indexed),
+                docs=[visible(d) for d in docs.values()],fragments=sum(len(x['parts']) for x in indexed),
+                bytes=len(json.dumps(s).encode()),updated=gen.get('at'),cost=None,rollback=bool(s['previous'])))
+        audit=c.execute('SELECT seq,actor,created,action FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall()
+        return dict(version=version,audit=audit,configs=rows,agents={k:v['name'] for k,v in pool.items() if v['human']==actor or manager},scopes=SCOPES,categories=CATEGORIES,formats=FORMATS,modes=MODES,env=ENV)
+    require(cmd.expected==version,409,'Atualize o módulo')
+    alias=a['alias']
+    s=all_states.get(alias)
+    if op in ('search','rate'):
+        require(s and allowed(actor,s,a.get('agent'),pool),403)
+        if op=='rate':
+            require(type(a.get('useful')) is bool,422)
+            log(c,org,actor,AREA,'rate',dict(alias=alias,agent=s['agent'],useful=a['useful']))
+            return {}
+        value=search(c,org,project,actor,s,a)
+        log(c,org,actor,AREA,'search',dict(alias=alias,agent=s['agent'],query=value['query'],ms=value['ms'],
+            characters=value['characters'],sources=[(digest(x['source']),x['version']) for x in value['hits']]))
+        return value
+    access.check(c,project,actor,'Gerenciar modelo')
+    if op=='wizard':
+        require(manager_permission(c,project,actor),403)
+        cfg=Settings.model_validate(a).model_dump()
+        require(not s and cfg['agent'] in pool and cfg['scope'] in SCOPES and cfg['overlap']<cfg['size']<=cfg['context'],422)
+        for f in ('name','description','collection'):
+            if cfg[f]:clean(cfg[f])
+        if cfg['default']:require(not any(x['default'] and x['agent']==cfg['agent'] for x in all_states.values()),409,'Padrão já definido')
+        s=dict(**cfg,id=uuid.uuid4().hex,owner=actor,env=ENV,project=project,sector=pool[cfg['agent']]['area'],
+            profile=profile(c,org,project,actor,cfg['dimension'],log),online=True,active=False,docs={},versions={},
+            generation={},previous={},model='termos-pt',revision='1',normalization='L2',provider='local81',
+            backend='PostgreSQL JSONB',strategy='Seção e parágrafo',privacy='Somente local',frequency='Por alteração')
+        put(s,'Mudas',SAMPLE,'Manuais','txt','Própria')
+    else:
+        require(s and s['owner']==actor,403)
+        if op in ('disable','remove','dimension','provider','rollback'):
+            s['job']['status']='Cancelado' if s['job']['status']=='Na fila' else s['job']['status']
+        if op=='ingest':
+            title=clean(a['title'])
+            require(len(title)<=100 and a.get('rights') is True,422)
+            try:text=extract(a['format'],a['body'])
+            except HTTPException:raise
+            except Exception:require(False,422,'Arquivo recusado')
+            put(s,title,text,a['category'],a['format'],a['license'])
+        elif op=='remove':
+            title=a['title']
+            require(title in s['docs'],404)
+            s['docs'].pop(title)
+            for gen in (s['generation'],s['previous']):gen.get('items',{}).pop(title,None)
+            s['active']=bool(s['active'] and current(s))
+        elif op=='rollback':
+            require(s['previous'] and s['previous']['dimension']==s['dimension'],409)
+            require(all(k in current(s) and s['docs'][k]['version']==v['version'] for k,v in s['previous']['items'].items()),409,'Fontes mudaram')
+            s['generation'],s['previous']=s['previous'],s['generation']
+        elif op=='provider':
+            s['online']=not s['online']
+        elif op=='dimension':
+            require(a['dimension'] in (128,256,512) and a['dimension']!=s['dimension'],422)
+            s.update(dimension=a['dimension'],active=False,profile=profile(c,org,project,actor,a['dimension'],log))
+        elif op=='disable':s['active']=False
+        else:require(op=='reindex',422)
+    result=dict(alias=alias)
+    if op in ('wizard','ingest','reindex','dimension'):
+        ticket=uuid.uuid4().hex
+        s['job']=dict(id=ticket,status='Na fila',full=op!='ingest',wizard=op=='wizard' or not s['generation'])
+        result['ticket']=ticket
+    elif s['job']['status']=='Na fila':s['job']['status']='Cancelado'
+    store(c,org,project,s)
+    log(c,org,actor,AREA,op,dict(alias=alias,id=s['id'],dimension=s['dimension']))
+    return result

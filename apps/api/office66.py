@@ -312,6 +312,14 @@ def finance(folder,a,desk):
 
 def generate(a):
     fmt=a['format']
+    if fmt=='EXTRACT_PDF':
+        data=base64.b64decode(a['data'],validate=True)
+        if len(data)>200000 or not data.startswith(b'%PDF-'):raise ValueError()
+        reader=PdfReader(io.BytesIO(data),strict=True)
+        if reader.is_encrypted or len(reader.pages)>12:raise ValueError()
+        text='\n'.join(page.extract_text() or '' for page in reader.pages)
+        if len(text)>32000:raise ValueError()
+        return dict(text=text)
     checks={}
     if fmt in ('DOCX','XLSX','PPTX','EBOOK','REPORT_DOCX','REPORT_PDF','FINANCE'):
         with TemporaryDirectory() as root, desktop(Path(root)) as desk:
@@ -330,7 +338,7 @@ def generate(a):
 class Handler(socketserver.StreamRequestHandler):
     def handle(self):
         self.request.settimeout(20)
-        try:result=generate(json.loads(self.rfile.readline(32000)))
+        try:result=generate(json.loads(self.rfile.readline(300000)))
         except Exception as exc:
             result={'error':type(exc).__name__}
         self.wfile.write(json.dumps(result).encode()+b'\n')
