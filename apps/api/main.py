@@ -67,7 +67,7 @@ def public_schema():
     spec['webhooks']={e.lower():{'post':{'summary':'Evento '+e+' (CloudEvents, assinatura HMAC Standard Webhooks)',
         'parameters':[{'name':h,'in':'header','required':True,'schema':{'type':'string'}} for h in ('webhook-id','webhook-timestamp','webhook-signature')],
         'requestBody':{'content':{'application/cloudevents+json':{'schema':{'type':'object'}}}},
-        'responses':{'2XX':{'description':'Recebido'}}}} for e in webhooks41.EVENTS}
+        'responses':{'2XX':{'description':'Recebido'}}}} for e in webhooks41.EVENTS+['lab.forgeia.kit.v1']}
     return spec
 
 

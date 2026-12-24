@@ -395,3 +395,7 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-23T06:52:57-03:00 · [76](ciclo-4/etapa-76.md) · Dora, três riscos plantados detectados, NDAs, DOCX rastreado, PDF e bloqueio de aprovação verificados.
 
 2026-12-23T06:55:39-03:00 · [77](ciclo-4/etapa-77.md) · Helena, nove áreas, três OKRs e três cenários, 466 registros de origem inalterados.
+
+2026-12-23T21:56:59-03:00 · 78 BLOQUEADA sobre 976c807. Validação de dependências reforçada. 12 casos isolados passaram. Colima exclusivo com ha.sock recusando conexão, integração e telas pendentes. AGENTS.md impede publicação exigida antes da 79. Ver docs/ciclo-4/etapa-78.md.
+
+2026-12-23T22:22:41-03:00 · 78 validada localmente. VM recuperada. ZIP, transferência 6 skills/8 ferramentas, REST, GraphQL, MCP, webhooks, cliente separado, regressões 43/59/60 e telas 390/1280 passaram. Ver docs/ciclo-4/etapa-78.md. Sem push ou CI remota.

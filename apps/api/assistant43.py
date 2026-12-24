@@ -89,6 +89,14 @@ def server(request,project,grant,trace,pending):
             require(x,404)
             return output({k:x[k] for k in ('slug','revision','markdown','external','hash')})
 
+    if 'kit-run' in grant['scopes']:
+        @m.tool()
+        def executar_marketing(key:str,text:str)->str:
+            """Avalie texto sintético pelas regras de Marketing. Sem publicação."""
+            import interop78
+            with session('kit-run') as (c,org,g,_):
+                return output(interop78.execute(c,org,project,g,key,text,trace))
+
     if 'logs' in grant['scopes']:
         @m.tool()
         def registros(cursor:str='',limit:int=20)->str:

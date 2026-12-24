@@ -28,7 +28,7 @@ Estados: PENDENTE, EM EXECUÇÃO, EM CORREÇÃO, VALIDADA, VALIDADA COM RESSALVA
 |75|Kit de Operações|VALIDADA|2026-12-23T06:50:53-03:00|etapa-75.md|Publicado 644b231|764b913ed7e0fa8f99da06b788e5a637f0591df58c53d76e308e22d4c6cfc449|
 |76|Kit Jurídico|VALIDADA|2026-12-23T06:52:57-03:00|etapa-76.md|Publicado 7fb46f1|a28837c0d36ac0fbb1dd7a9fce31292e7988be1892d6bc0f7a97a0a64ab1f489|
 |77|Direção, CEO planejar e gerenciar|VALIDADA|2026-12-23T06:55:39-03:00|etapa-77.md|Confirmar envio|f49c0d710dd903d824e0afdae654901cb6cbf8d51a9fb9ac7cb2c29c5ef908d8|
-|78|Integrar e ser integrado|PENDENTE|2026-12-22T01:53:07-03:00|etapa-78.md|Aguardar etapa anterior|e3789fee588bad202243eff3fa7a9581627d59f7aac8c9503b66f942896a6bd4|
+|78|Integrar e ser integrado|EM EXECUÇÃO|2026-12-23T06:55:56-03:00|etapa-78.md|Implementar e testar|e3789fee588bad202243eff3fa7a9581627d59f7aac8c9503b66f942896a6bd4|
 |79|Ensaio geral e decisão de prontidão do ciclo 4|PENDENTE|2026-12-22T01:53:07-03:00|etapa-79.md|Aguardar etapa anterior|d13d1b560bb5095ad3d3fb175c2ed780860faf963db2f9b286ff9c496de1dc36|
 |80|README manuais e ultimo commit|PENDENTE|2026-12-22T01:53:07-03:00|etapa-80.md|Aguardar etapa anterior|5c947dd3349313a7a875714d275c11f5b458fd6dcb889d627df3f0cb46240a91|
 
@@ -78,3 +78,8 @@ Arquivos auxiliares: CATALOGO.txt 40e2a9e05577e570…, CORRECAO.txt a5fd89082654
 2026-12-23T06:52:57-03:00 · [76](etapa-76.md) VALIDADA. Dora, três riscos plantados detectados, NDAs, DOCX rastreado, PDF e bloqueio de aprovação verificados.
 2026-12-23T06:53:08-03:00 · 76 publicada 7fb46f1884aca951e7622f6adcdac1526fe6bfc9 sem CI obrigatória detectada. 77 EM EXECUÇÃO.
 2026-12-23T06:55:39-03:00 · [77](etapa-77.md) VALIDADA. Helena, nove áreas, três OKRs e três cenários, 466 registros de origem inalterados.
+2026-12-23T06:55:56-03:00 · 77 publicada 976c8072e417ece2b3ede31093fba5d9a6f710a0 sem CI obrigatória detectada. 78 EM EXECUÇÃO.
+
+2026-12-23T21:56:59-03:00 · 78 BLOQUEADA sobre 976c807. Validação de dependências reforçada. 12 casos isolados passaram. Colima exclusivo com ha.sock recusando conexão, integração e telas pendentes. AGENTS.md impede publicação exigida antes da 79. Ver docs/ciclo-4/etapa-78.md.
+
+2026-12-23T22:22:41-03:00 · 78 validada localmente. VM recuperada. ZIP, transferência 6 skills/8 ferramentas, REST, GraphQL, MCP, webhooks, cliente separado, regressões 43/59/60 e telas 390/1280 passaram. Ver docs/ciclo-4/etapa-78.md. Sem push ou CI remota.

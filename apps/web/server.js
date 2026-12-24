@@ -35,7 +35,7 @@ const handler=async (req,res)=>{
     if((inbox&&req.method!=='POST')||!port||req.headers.host!=='127.0.0.1:'+port||!['POST','GET'].includes(req.method)||
       (req.headers.origin&&req.headers.origin!==protocol+'://'+req.headers.host))return res.writeHead(403).end()
     const path=req.url.split('?')[0]
-    if(!inbox&&!/^\/api\/v1\/(openapi\.json|[A-Za-z]+\/(capabilities|graphql|changes|resources\/[a-z]+))$/.test(path))return res.writeHead(404).end()
+    if(!inbox&&!/^\/api\/v1\/(openapi\.json|asyncapi\.json|[A-Za-z]+\/(capabilities|graphql|kit-run|changes|resources\/[a-z]+))$/.test(path))return res.writeHead(404).end()
     if(req.url.length>2048)return res.writeHead(414).end()
     try{
       const headers={'content-type':'application/json',authorization:req.headers.authorization||''}

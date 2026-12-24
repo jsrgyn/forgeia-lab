@@ -9,16 +9,16 @@ try {
   const click=name=>page.getByRole('button',{name,exact:true}).click()
   const login=async who=>{await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who);await page.getByRole('button',{name:'Administração',exact:true}).waitFor()}
   await page.goto('http://127.0.0.1:4232/')
-  await login('Lia')
+  await login(process.argv[6]||'Lia')
   await click('Administração')
   const [n,title,trigger,check]=process.argv.slice(2)
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await click((title==='Jurídico'?'Kit Jurídico':'Kit de '+title))
-  await page.getByRole('heading',{name:(title==='Jurídico'?'Kit Jurídico':'Kit de '+title),exact:true}).waitFor()
+  await click((title==='Interoperabilidade'?title:title==='Jurídico'?'Kit Jurídico':'Kit de '+title))
+  await page.getByRole('heading',{name:(title==='Interoperabilidade'?title:title==='Jurídico'?'Kit Jurídico':'Kit de '+title),exact:true}).waitFor()
   if(trigger)await page.getByRole('button',{name:trigger,exact:true}).first().click()
   const target=page.getByText(check,{exact:true}).first()
-  await target.waitFor({timeout:15000})
+  await target.waitFor({timeout:15000}).catch(async e=>{console.error(await page.getByRole('alert').allTextContents(),errors);throw e})
   for(const w of [390,1280]){
     await page.setViewportSize({width:w,height:844})
     await target.evaluate(el=>el.scrollIntoView({block:'center'}))

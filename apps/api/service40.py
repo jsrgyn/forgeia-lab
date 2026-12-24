@@ -31,7 +31,7 @@ def synchronized(function):
     return guarded
 
 
-scopes={'logs':'Exportar','read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar'}
+scopes={'kit-run':'Executar','logs':'Exportar','read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar'}
 kinds='organizations sectors teams agents leaders supervisors orchestrators tasks activities queues processes skills documents instructions dna rules manifests contracts connections metrics proposals kits permissions'.split()
 
 
@@ -62,14 +62,18 @@ def clients(c,org,project,actor,cmd,version,log):
     require(re.fullmatch('[a-z][a-z0-9-]{1,32}',d['name']) and type(d['ttl']) is int and 1<=d['ttl']<=600,422)
     require(isinstance(d['scopes'],list) and d['scopes'] and set(d['scopes'])<=set(permitted))
     aud=d.get('aud',AUD)
-    require(aud==AUD or (aud==MCP and 'read' in d['scopes'] and set(d['scopes'])<={'read','propose','logs'}))
+    require(aud==AUD or (aud==MCP and 'read' in d['scopes'] and set(d['scopes'])<={'read','propose','logs','kit-run'}))
     raw=secrets.token_urlsafe(40)
     grant=dict(client=secrets.token_hex(12),name=d['name'],scopes=d['scopes'],exp=now+d['ttl'],
         actor=actor,generation=account['generation'],org=str(org),project=project,env=ENV,
         iss=ISS,aud=aud)
     log(c,org,actor,AREA,'issue',grant)
+    if d.get('receiver')=='demo78':
+        require(ENV=='simulation' and 'kit-run' in d['scopes'],403)
+        # Somente para o receptor de demonstração em loopback. Nunca persistido no diário.
+        grant['callback']=secrets.token_hex(32)
     tokens[digest(raw)]=dict(**grant,traffic=deque())
-    return dict(bearer=raw,client=grant['client'],expires=grant['exp'])
+    return dict(bearer=raw,client=grant['client'],expires=grant['exp'],**({'callback':grant['callback']} if 'callback' in grant else {}))
 
 
 @synchronized
@@ -246,7 +250,8 @@ type Resource { id: ID!, label: String!, state: String! }
 type Page { items: [Resource!]!, cursor: String!, version: Int! }
 type Query { resources(kind: String!, q: String="", cursor: String="", limit:Int=20): Page! }
 input Change { kind: String!, name:String!, key:String!, expected:Int!, parent:String="", action:String="create" }
-type Mutation { change(input: Change!):Resource! }
+type KitResult { trace:String!, accepted:Boolean!, event:String!, receipt:Int!, version:String! }
+type Mutation { runKit(key:String!,text:String!):KitResult! change(input: Change!):Resource! }
 """)
 schema.query_type.fields['resources'].resolve=lambda _,info,**args:query(*info.context,**args)
 schema.mutation_type.fields['change'].resolve=lambda _,info,input:change(*info.context,Change.model_validate(input))
@@ -279,3 +284,33 @@ def graph(project:str,body:Graph,request:Request):
         return dict(data=value.data)
     except (GraphQLError,RecursionError):
         raise HTTPException(422,'Consulta inválida')
+
+
+class KitRun(BaseModel,extra='forbid'):
+    key:str=Field(pattern='^[a-zA-Z0-9_-]{8,64}$')
+    text:str=Field(min_length=1,max_length=400)
+
+
+def run_kit(request,project,key,text):
+    import interop78,uuid
+    with session(request,project,'kit-run') as (c,org,g,_):
+        return interop78.execute(c,org,project,g,key,text,uuid.uuid4().hex)
+
+
+@router.post('/{project}/kit-run',description='Marketing v1.0.0 · escopo kit-run. Chave idempotente por cliente. Depreciação anunciada antes da retirada.')
+def kit_run(project:str,cmd:KitRun,request:Request):
+    from fastapi.responses import JSONResponse
+    value=run_kit(request,project,cmd.key,cmd.text)
+    return JSONResponse(value,headers={'X-Request-ID':value['trace']})
+
+
+schema.mutation_type.fields['runKit'].resolve=lambda _,info,key,text:run_kit(*info.context,key,text)
+
+
+@router.get('/asyncapi.json')
+def events78():
+    return dict(asyncapi='3.0.0',info=dict(title='ForgeIA · tarefas de kits',version='1.0.0'),
+        channels={'kit':dict(address='lab.forgeia.kit.v1',messages={'result':dict(name='KitResult',
+        headers=dict(type='object',required=['webhook-id','webhook-timestamp','webhook-signature']),
+        payload=dict(type='object',required=['id','type','correlation','data']))})},
+        operations={'result':dict(action='send',channel={'$ref':'#/channels/kit'})})
