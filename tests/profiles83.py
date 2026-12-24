@@ -34,6 +34,8 @@ dba=names['DBA Multiplataforma']
 assert P.DBA_MD.strip() in dba['instructions'] and dba['state']=='Ativo'
 dbas={x['name']:x['agent'] for x in v['cards']}
 assert set(dbas)>={n for n,_,_ in P.DBA_AGENTS},dbas
+import google83
+assert {n for n,_,_ in google83.PERSONAS}<={x['name'] for x in v['profiles']}
 print('Seed idempotente:',len(v['levels']),'níveis,',len(v['profiles']),'perfis,',len(v['collections']),'coleções,',len(dbas),'agentes DBA')
 # Herança, combinação, conflito e ciclo.
 def base(**k):
