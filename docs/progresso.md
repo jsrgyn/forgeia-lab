@@ -401,3 +401,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-23T22:22:41-03:00 · 78 validada localmente. VM recuperada. ZIP, transferência 6 skills/8 ferramentas, REST, GraphQL, MCP, webhooks, cliente separado, regressões 43/59/60 e telas 390/1280 passaram. Ver docs/ciclo-4/etapa-78.md. Sem push ou CI remota.
 
 2026-12-23T22:29:50-03:00 · 79 VALIDADA localmente. Usuário autorizou substituir push e CI por commits e testes locais até a 86. Campanha cfa0903547, dez áreas, dois planos entregues, 12 regressões, telas e restauração atual e anterior conferidas. Inventário da 38 corrigido para memory68. Ver docs/ciclo-4/etapa-79.md.
+
+2026-12-23T22:41:20-03:00 · Reabertura 71 durante regressão da 80. Consulta de históricos da 64 excedeu 3 s em Social. Agora retorna só o último conteúdo por identificador. tests/history71.py comparou 139/112/24 eventos com 68/43/12 itens atuais de vídeo, social e áudio em Aurora e zero em Boreal. Ordem e cauda de auditoria preservadas.

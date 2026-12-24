@@ -10,9 +10,27 @@ MODEL='gemini-omni-1.2-flash'
 
 
 def records(c,project,area=AREA):
-    rows=c.execute("SELECT seq,actor,action,created,info FROM admin_log WHERE area=%s AND info->>'project'=%s AND info->>'env'=%s ORDER BY seq",
-        (area,project,gateway61.ENV)).fetchall()
-    return {x['info']['id']:x['info'] for x in rows},[{k:x[k] for k in ('seq','actor','action','created')} for x in rows[-30:][::-1]]
+    # Keep first-seen order and the full audit tail, but only transfer the
+    # latest payload per id. Historical media may be several MB per revision.
+    rows=c.execute("""
+        WITH history AS (
+            SELECT org, seq, actor, action, created, info->>'id' AS item_id
+            FROM admin_log
+            WHERE area=%s AND info->>'project'=%s AND info->>'env'=%s
+        ), latest AS (
+            SELECT org, min(seq) AS first_seq, max(seq) AS seq
+            FROM history GROUP BY org, item_id
+        ), audit AS (
+            SELECT org, seq, actor, action, created FROM history ORDER BY seq DESC LIMIT 30
+        )
+        SELECT l.first_seq, a.seq, a.actor, a.action, a.created, d.info
+        FROM latest l FULL JOIN audit a USING (org, seq)
+        LEFT JOIN admin_log d ON d.org=l.org AND d.seq=l.seq
+        ORDER BY l.first_seq NULLS LAST
+    """,(area,project,gateway61.ENV)).fetchall()
+    items={r['info']['id']:r['info'] for r in rows if r['first_seq'] is not None}
+    audit=[{k:r[k] for k in ('seq','actor','action','created')} for r in rows if r['seq'] is not None]
+    return items,sorted(audit,key=lambda x:x['seq'],reverse=True)
 
 
 def manage(c,org,project,actor,cmd,version,log):
