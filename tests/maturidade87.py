@@ -25,11 +25,11 @@ with connect() as db:
     go('Lia','Cadastrar',content=ticket);go('Lia','Especificar')
     self_approval=code(lambda:backlog.execute(c,'Aurora','Lia',backlog.Command(action='Aprovar',code=n[:8],expected=v,key='x'+n,reason='x',evidence='x')))
     go('Ana','Aprovar');go('Lia','Planejar');go('Rui','Aprovar');go('Lia','Programar');go('Rui','Aprovar');go('Lia','Integrar')
-    # Lacuna observada: a fila aceita a aprovação de QA apenas com evidência declarada, sem consultar o portão da etapa 50.
+    # Lacuna da 87 fechada na 96: sem decisão registrada na Central de qualidade, a fila recusa a aprovação de QA.
     sha=uuid.uuid4().hex+'0'*8
     gate=qa50.gate(qa50.state(c,'Aurora'),sha,n[:8])
-    go('Carla','Aprovar')
-    print('RASTREIO',json.dumps(dict(estados=trail,segundos=round(time.perf_counter()-t0,3),autoaprovacao=self_approval,portao_QA=gate['evidence'],motivos=gate['reasons'],aprovado_mesmo_assim=trail[-1]),ensure_ascii=False))
+    refused=code(lambda:go('Carla','Aprovar'));assert refused[0]==409 and 'Portão de qualidade' in refused[1],refused
+    print('RASTREIO',json.dumps(dict(estados=trail,segundos=round(time.perf_counter()-t0,3),autoaprovacao=self_approval,portao_QA=gate['evidence'],motivos=gate['reasons'],recusa=refused[1]),ensure_ascii=False))
     db.rollback()
 
 with connect() as db:

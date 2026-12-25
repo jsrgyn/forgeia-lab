@@ -171,6 +171,10 @@ def execute(c,project,user,cmd):
     decisions={} if reset else dict(last['decisions'])
     if cmd.action=='Programar':
         require(P in decisions and S in decisions,409,'Falta aprovação do plano')
+    if cmd.action=='Aprovar' and src==Q:
+        # Etapa 96: a palavra de QA não basta; é preciso decisão registrada para a versão integrada.
+        import qual96
+        qual96.queue(c,project,user,cmd.code,len(events))
     if cmd.action=='Aprovar':
         decisions[src]=len(events)+1
     # O hash aprovado identifica a ficha e todas as evidências até a versão examinada.

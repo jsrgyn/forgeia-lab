@@ -8,7 +8,7 @@ from catalog import connect,dict_row,digest,require
 ENV=os.getenv('FORGEIA_ENV','simulation')
 # área → módulo. Ponto único de registro usado por admin.py, API, MCP e pelo modo de emergência.
 MODULES={'Biblioteca SQL':'sql85','Transferência de conhecimento':'transfer86',
-    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92','Integração e entrega contínuas':'ci93','Pipelines':'pipe94','Ambientes temporários':'env95'}
+    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92','Integração e entrega contínuas':'ci93','Pipelines':'pipe94','Ambientes temporários':'env95','Central de qualidade':'qual96'}
 SECRET=re.compile(r'(?i)(-----BEGIN|\b(?:sk|ghp|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}|(?:password|senha|token|secret)\s*[:=]\s*[^\s*]{6,})')
 
 
@@ -40,6 +40,8 @@ class Ctx:
         return item
     def save(x,kind,item,action='registrar',area=None):
         area=area or x.area
+        # Campos do núcleo não podem ser reaproveitados com outro sentido: o valor seria trocado em silêncio.
+        assert item.get('env',ENV)==ENV and item.get('kind',kind)==kind and item.get('project',x.project)==x.project,'campo reservado em '+kind
         item={**item,'id':item.get('id') or new(),'kind':kind,'evo':1,'project':x.project,'env':ENV,'at':now()}
         item.setdefault('author',x.actor);item.setdefault('created',item['at'])
         safe(item)

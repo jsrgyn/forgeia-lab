@@ -1,5 +1,5 @@
 .evo-table{border-collapse:collapse;font:14px system-ui;width:100%}
-.evo-table th,.evo-table td{border:1px solid #415066;padding:6px 9px;text-align:left;vertical-align:top}
+.evo-table th,.evo-table td{border:1px solid #415066;padding:6px 9px;text-align:left;vertical-align:top;overflow-wrap:break-word}
 .evo-table caption{text-align:left;padding:6px 0;color:#bbcee4}
 .evo-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
 .evo-card{align-items:flex-start;margin:0;font-weight:400}

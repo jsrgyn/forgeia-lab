@@ -19,6 +19,11 @@ one(){
   [ $code = 0 ] && r=OK || r=FALHA
   echo "$name $r $(($(date +%s)-start))s" | tee -a "$out/results"
 }
+# Nome errado não pode virar OK: confere todos os arquivos antes de começar.
+for name in "$@"; do
+  f=${name#host:}; case "$f" in *.mjs) ;; *) f=$f.py ;; esac
+  [ -f "tests/$f" ] || { echo "Suíte inexistente: $name" >&2; exit 2; }
+done
 screens=; n=0
 for name in "$@"; do
   case "$name" in
