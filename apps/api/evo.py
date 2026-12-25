@@ -7,7 +7,7 @@ from catalog import connect,dict_row,digest,require
 
 ENV=os.getenv('FORGEIA_ENV','simulation')
 # área → módulo. Ponto único de registro usado por admin.py, API, MCP e pelo modo de emergência.
-MODULES={'Biblioteca SQL':'sql85'}
+MODULES={'Biblioteca SQL':'sql85','Transferência de conhecimento':'transfer86'}
 SECRET=re.compile(r'(?i)(-----BEGIN|\b(?:sk|ghp|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}|(?:password|senha|token|secret)\s*[:=]\s*[^\s*]{6,})')
 
 
@@ -156,3 +156,36 @@ def to_xlsx(sheets):
         z.writestr('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+''.join(f'<Relationship Id="r{i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i}.xml"/>' for i in range(1,len(names)+1))+'</Relationships>')
         for i,n in enumerate(names,1):z.writestr(f'xl/worksheets/sheet{i}.xml',xml(sheets[n]))
     return b.getvalue()
+
+
+# ---------- Pacotes assinados (chave de exportação do perfil; confiança por ambiente) ----------
+def encode(v):
+    import json
+    return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':'),default=str).encode()
+def sign(raw):
+    import base64
+    from pathlib import Path
+    from cryptography.hazmat.primitives import hashes,serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    p=Path('/run/secrets/export_key');require(p.is_file(),409,'Assinatura indisponível neste perfil')
+    return base64.b64encode(serialization.load_pem_private_key(p.read_bytes(),None).sign(raw,ec.ECDSA(hashes.SHA256()))).decode()
+def verify(raw,signature,env):
+    import base64
+    from pathlib import Path
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes,serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    require(env in ('simulation','staging','production'),422)
+    p=Path('/run/secrets/trust_'+env);require(p.is_file(),409,'Origem sem chave de confiança')
+    try:serialization.load_pem_public_key(p.read_bytes()).verify(base64.b64decode(signature,validate=True),raw,ec.ECDSA(hashes.SHA256()));return True
+    except (InvalidSignature,ValueError,TypeError):return False
+
+
+def delegate(x,area,op,args):
+    """Executa operação de outro módulo na mesma transação, com as permissões de quem pediu."""
+    import admin
+    n=x.c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+    r=admin.manage(x.c,x.project,x.actor,admin.Operation(area=area,op=op,args=args,expected=n))
+    x._cache.clear()
+    if isinstance(r,dict):x.after+=r.pop('_after',[])
+    return r

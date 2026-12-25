@@ -2,12 +2,19 @@
 import React,{useState} from 'react'
 import {widgets} from './Widgets.jsx'
 // Áreas atendidas por este componente (a ordem define o menu).
-export const EVO_AREAS=[]
+export const EVO_AREAS=['Transferência de conhecimento']
 
-function collect(form,fields){
+async function collect(form,fields){
  const f=new FormData(form),out={}
  for(const x of fields){
   if(x.type==='checkbox')out[x.name]=f.has(x.name)
+  else if(['file','textfile'].includes(x.type)){
+   const file=f.get(x.name)
+   if(!file?.size)continue
+   if(file.size>1200000)throw Error('Arquivo acima de 1,2 MB')
+   if(x.type==='textfile')out[x.name]=await file.text()
+   else{const b=new Uint8Array(await file.arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));out[x.name]=btoa(s);out[x.name+'_name']=file.name}
+  }
   else if(x.type==='multi')out[x.name]=f.getAll(x.name)
   else{
    const v=f.get(x.name)
@@ -21,7 +28,7 @@ function Input({x}){
  const label=x.options&&x.type!=='multi'?<select name={x.name} defaultValue={x.value} required={!x.optional}><option value="">Selecione</option>
    {x.options.map(o=>typeof o==='string'?<option key={o}>{o}</option>:<option key={o.id} value={o.id}>{o.name}</option>)}</select>
   :['textarea','json'].includes(x.type)?<textarea name={x.name} rows={x.rows||4} defaultValue={x.value} required={!x.optional}/>
-  :<input name={x.name} type={x.type||'text'} defaultValue={x.value} required={!x.optional} min={x.min} max={x.max} step={x.step||(x.type==='number'?'any':undefined)}/>
+  :<input name={x.name} type={x.type==='textfile'?'file':x.type||'text'} defaultValue={x.value} required={!x.optional} min={x.min} max={x.max} step={x.step||(x.type==='number'?'any':undefined)}/>
  if(x.type==='checkbox')return <label><input type="checkbox" name={x.name} defaultChecked={!!x.value}/> {x.label}</label>
  if(x.type==='multi')return <fieldset><legend>{x.label}</legend>{x.options.map(o=>{const id=o.id??o,name=o.name??o;return <label key={id} style={{marginRight:12}}><input type="checkbox" name={x.name} value={id} defaultChecked={(x.value||[]).includes(id)}/> {name}</label>})}</fieldset>
  return <label>{x.label}{label}</label>
@@ -31,7 +38,7 @@ export function EvoForm({f,run}){
  return <form className="decision" aria-label={f.title} onSubmit={async e=>{
   e.preventDefault();fail('')
   if(f.confirm&&!confirm(f.title+' · confirmar no laboratório?'))return
-  let args;try{args=collect(e.currentTarget,f.fields)}catch{return fail('JSON inválido')}
+  let args;try{args=await collect(e.currentTarget,f.fields)}catch(x){return fail(x instanceof SyntaxError?'JSON inválido':x.message)}
   await run(f.op,{...f.extra,...args})
  }}>{f.fields.map(x=><Input key={x.name} x={x}/>)}{error&&<p role="alert">{error}</p>}<button>{f.title}</button></form>
 }
