@@ -21,6 +21,12 @@ try{
  await click('Processar cópia')
  await page.getByText(/células iniciadas por = \+ - @ foram prefixadas/).waitFor()
  await page.getByText('Zeros à esquerda preservados como texto').waitFor()
+ // Arquivo de ~100 KB: passa do limite geral de 8 KB e cabe no limite de 200 KB da biblioteca.
+ const big='codigo;cliente\n'+Array.from({length:4000},(_,i)=>String(i).padStart(6,'0')+';Pessoa ficticia '+i).join('\n')
+ assert.ok(big.length>90000&&big.length<200000)
+ await page.getByLabel('Arquivo',{exact:true}).setInputFiles({name:'grande.csv',mimeType:'text/csv',buffer:Buffer.from(big)})
+ await click('Processar cópia')
+ await page.getByRole('heading',{name:/4001 linhas|4000 linhas/}).waitFor()
  await page.getByRole('tab',{name:'Landing page'}).click()
  await click('Gerar nova versão')
  const frame=page.getByTitle('Prévia isolada da landing page')

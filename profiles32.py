@@ -148,6 +148,8 @@ for service, spec in services.items():
     if 'healthcheck' in spec:
         spec['healthcheck']['interval']='2s'
 if name == 'simulation':
+    # Os testes de serviço rodam dentro deste contêiner; 384 MB esgotavam com três suítes simultâneas.
+    services['api']['mem_limit']='768m'
     office_id=(root/'office.id').read_text().strip()
     if not re.fullmatch('sha256:[a-f0-9]{64}',office_id):sys.exit('Imagem de documentos inválida')
     config['volumes']['office66']={}

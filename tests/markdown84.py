@@ -62,7 +62,7 @@ graph TD
 A[Detectar] --> B[Reindexar]
 ```
 """
-doc=lambda md=MD,**k:dict(slug=slug,folder='DBA',title='Guia de índices',kind='Manual',priority=4,markdown=md,files={'p.png':PNG},
+doc=lambda md=MD,**k:dict(slug=slug,folder='DBA '+tag,title='Guia de índices',kind='Manual',priority=4,markdown=md,files={'p.png':PNG},
                           tags=['dba','postgres'],rag=dict(base=alias,agents=[rui],sectors=['Engenharia'],mandatory=True,classification='Interno'),**k)
 v1=call('draft',document=doc(),base=0)
 assert v1['revision']==1
@@ -99,7 +99,7 @@ assert pdf.startswith(b'%PDF-') and len(pdf)>1000
 z=call('export',id=v2['id'])['zip']
 assert base64.b64decode(z)[:2]==b'PK'
 fz=call('export-folder',id=v2['id'])
-assert fz['folder']=='DBA' and base64.b64decode(fz['zip'])[:2]==b'PK'
+assert fz['folder']=='DBA '+tag and base64.b64decode(fz['zip'])[:2]==b'PK'
 print('Exportação HTML higienizado (CSP, sem script), PDF',len(pdf),'bytes e ZIP de documento e pasta OK')
 # Comentários e busca global no conteúdo.
 call('comment',actor='Carla',id=v2['id'],text='Incluir janela do MySQL também.')

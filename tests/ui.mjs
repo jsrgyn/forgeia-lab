@@ -10,7 +10,16 @@ export async function start(){
  page.on('pageerror',e=>errors.push(e.message))
  page.on('dialog',d=>d.accept())
  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin||['blob:','data:'].includes(u.protocol))return r.continue();external.push(u.origin);return r.abort()})
+ // O portal aceita 30 acessos de sessão por minuto; a tela espera a janela em vez de falhar.
+ let limited=false
+ page.on('response',r=>{if(r.status()===429)limited=true})
  async function open(person,area){
+  for(let i=0;;i++){
+   limited=false
+   try{return await enter(person,area)}catch(e){if(!limited||i>7)throw e;console.log('limite de login: aguardando');await page.waitForTimeout(8000)}
+  }
+ }
+ async function enter(person,area){
   await page.goto(origin)
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(person)
   await page.getByRole('button',{name:'Administração',exact:true}).click()

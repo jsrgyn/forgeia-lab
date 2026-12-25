@@ -161,13 +161,15 @@ export default function Admin({post,session,initial}){
   const opened=useRef(area)
   opened.current=area
   const [find,setFind]=useState('')
+  // Áreas com arquivos ou textos longos têm rota e limite próprios; as demais seguem limitadas a 8 KB.
+  const route=()=>({'Conhecimento · RAG':'rag/','Documentos locais':'documents/','Biblioteca editorial':'editor/','Runtimes e formatos':'runtimes/'})[area]||(['Biblioteca SQL','Personalidades e especializações','Biblioteca de arquivos',...EVO_AREAS].includes(area)?'evo/':'admin/')
   // Consulta sem recarregar o módulo (prévia, resultado de execução).
   async function ask(op,args={}){
     fail('')
-    try{return await post('admin/'+session.project,{area,op,args,expected:data?.version||0},session.csrf)}catch(e){fail(e.message)}
+    try{return await post(route()+session.project,{area,op,args,expected:data?.version||0},session.csrf)}catch(e){fail(e.message)}
   }
   async function send(op='list',args={}){
-    const request=(action,params)=>post((area==='Conhecimento · RAG'?'rag/':area==='Documentos locais'?'documents/':area==='Biblioteca editorial'?'editor/':area==='Runtimes e formatos'?'runtimes/':'admin/')+session.project,{area,op:action,args:params,expected:data?.version||0},session.csrf)
+    const request=(action,params)=>post(route()+session.project,{area,op:action,args:params,expected:data?.version||0},session.csrf)
     wait(true);fail('');notify('')
     try{
       let result
@@ -181,15 +183,16 @@ export default function Admin({post,session,initial}){
       // Ignora a resposta de um módulo que foi trocado durante a carga.
       if(opened.current===area)setData(fresh)
       return result
-    }catch(e){fail(e.message)}
-    finally{wait(false)}
+    }catch(e){if(opened.current===area)fail(e.message)}
+    finally{if(opened.current===area)wait(false)}
   }
   useEffect(()=>{setData(null);send()},[area])
   const Panel=area==='Biblioteca editorial'?Editorial:initial==='Designer'?Designer:initial==='Memórias'?Memories:area==='Skills'?Skills:modules[area]
-  return <fieldset disabled={busy}>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>k===area||k.toLowerCase().includes(find.toLowerCase())).filter(k=>k!=='E-mail'||['Ana','Bia'].includes(session.person)).filter(k=>k!=='Entrada de incidentes'||['Lia','Eva'].includes(session.person)).map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}
-    <button onClick={()=>send()}>Atualizar módulo</button>
+  // O menu fica fora do bloqueio: trocar de módulo durante a carga não pode perder o clique.
+  return <><div>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>k===area||k.toLowerCase().includes(find.toLowerCase())).filter(k=>k!=='E-mail'||['Ana','Bia'].includes(session.person)).filter(k=>k!=='Entrada de incidentes'||['Lia','Eva'].includes(session.person)).map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}
+    </div><fieldset disabled={busy}><button onClick={()=>send()}>Atualizar módulo</button>
     <p role="status">{busy?'Carregando…':message}</p>{error&&<p role="alert">{error}</p>}
     {data&&<><Panel selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send} ask={ask}/><details><summary>Auditoria</summary>
     {data.audit.length?data.audit.map(x=><p key={x.seq}>{local(x.created)} · {x.actor} · {x.action}</p>):'Sem alterações.'}</details></>}
-  </fieldset>
+  </fieldset></>
 }

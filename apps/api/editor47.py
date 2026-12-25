@@ -238,7 +238,7 @@ def manage(c,org,project,actor,cmd,version,log):
     if not (op=='draft' and 'base' in d):require(cmd.expected==version,409,'Módulo alterado por outra pessoa: atualize antes de continuar')
     if op in ('draft','import','import-md'):
         access.check(c,project,actor,'Editar')
-        require(role=='autor')
+        require(role=='autor',403,'Somente a autoria do projeto cria rascunhos editoriais')
         if op=='import':batch=unpack(d['zip'])
         elif op=='import-md':
             items=d.get('items')
@@ -282,7 +282,8 @@ def manage(c,org,project,actor,cmd,version,log):
     if op=='export-folder':
         access.check(c,project,actor,'Exportar')
         roots=[y for y in active.values() if y['folder']==x['folder']]
-        require(1<=len(roots)<=8,413)
+        require(roots,409,'A pasta não tem documento publicado')
+        require(len(roots)<=8,413,f'A pasta tem {len(roots)} documentos publicados; a exportação aceita até 8 por vez. Exporte cada documento.')
         return dict(zip=archive(dict(roots[0],links=list({*roots[0]['links'],*[y['slug'] for y in roots[1:]]})),active),folder=x['folder'])
     if op=='comment':
         text=str(d.get('text','')).strip()

@@ -7,6 +7,8 @@ const titles={global:'Global',sistema:'Sistema',modulo:'Módulo',metamodelo:'Met
 const kinds={approval:'Aprovação',alert:'Alerta',search:'Busca',conflict:'Conflito'}
 async function post(path,body={},csrf=''){
   const res=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Lab':'1','X-CSRF':csrf},body:JSON.stringify(body)})
+  if(res.status===413)throw Error('Conteúdo acima do limite aceito por esta tela')
+  if(res.status===502)throw Error('Serviço temporariamente indisponível; tente novamente')
   const result=await res.json()
   if(!res.ok) throw Error(typeof result.detail==='string'?result.detail:'Verifique os dados da solicitação')
   return result

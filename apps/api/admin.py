@@ -228,9 +228,13 @@ def manage(c,project,person,command,session_key=None):
 @router.post('/editor/{project}')
 @router.post('/runtimes/{project}')
 @router.post('/rag/{project}')
+@router.post('/evo/{project}')
 @router.post('/admin/{project}')
 def admin(project:str,command:Operation,request:Request):
     person=identity(request,project)
+    if request.url.path.startswith('/api/evo/'):
+        import evo,profiles83,library83
+        require(command.area in (*evo.MODULES,profiles83.AREA,library83.AREA))
     if request.url.path.startswith('/api/rag/'):
         require(command.area=='Conhecimento · RAG')
     if request.url.path.startswith('/api/documents/'):
