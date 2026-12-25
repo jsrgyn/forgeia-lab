@@ -4,6 +4,7 @@ from jsonschema import Draft202012Validator
 import access, api59, kits57, roster, library
 from catalog import require, digest
 from bridge60 import PATH, fingerprint
+import ambiente
 
 AREA = 'Central MCP'
 ENV = os.getenv('FORGEIA_ENV')
@@ -51,12 +52,12 @@ def manage(c, org, project, actor, cmd, version, log):
     ks = kits57.state(c,project)
     vault = api59.state(c,project)['vault']
     if op == 'list':
-        return dict(version=version, enabled=ENV=='simulation', servers=list(servers.values()),
+        return dict(version=version, enabled=ambiente.describe(AREA)['open'], servers=list(servers.values()),
                     vault=[dict(id=v['id'],name=v['name']) for v in vault.values() if v['status']=='Ativa'],
                     tools=[{k:x[k] for k in ('id','name','status','mcp')} for x in ks['items']['tool'].values() if x.get('mcp')],
                     agents={k:v['name'] for k,v in roster.roster(c,org,project).items() if v['status']=='Ativo'},
                     audit=[{k:r[k] for k in ('seq','actor','action','created')} for r in rows[-30:][::-1]])
-    require(ENV=='simulation',403,'Somente na simulação local')
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
 
     def save(s):

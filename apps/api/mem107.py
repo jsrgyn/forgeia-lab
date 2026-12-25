@@ -4,6 +4,7 @@ import re,time
 from psycopg.types.json import Jsonb
 import evo,obs103,sec97,motor103 as motor
 from catalog import digest,require
+import ambiente
 
 AREA='Memória e provas';KINDS=['curta','sessão','longo prazo','episódio','projeto','equipe','decisão','erro e solução'];SCOPES=['Pessoal','Equipe','Projeto'];CLASSES=obs103.CLASSES;TEAMS=['Produto','Autoria','Engenharia','QA','Operações']
 SHORT=('curta','sessão');LIMIT={'curta':60,'sessão':1440};INDEX='radicais/1';CACHE={}
@@ -43,7 +44,7 @@ def propose(x):
     require(c!='Pessoal' or len(basis)>=5,422,'Informe a base ou o consentimento para dado pessoal')
     team=x.job if s=='Equipe' else '';rev=str(x.args.get('reviewer') or '')
     if not short:require(rev in evo.access.jobs(x.project) and rev not in (x.actor,'Agente'),422,'Escolha outra pessoa para revisar')
-    m=x.num('minutes',-1 if evo.ENV=='simulation' else 1,525600,LIMIT.get(k,129600));require(m<=LIMIT.get(k,525600),422,f'Prazo máximo para {k}: {LIMIT.get(k)} minutos')
+    m=x.num('minutes',-1 if ambiente.trial() else 1,525600,LIMIT.get(k,129600));require(m<=LIMIT.get(k,525600),422,f'Prazo máximo para {k}: {LIMIT.get(k)} minutos')
     r=x.save('memoria',dict(kind_=k,scope=s,team=team,subject=sec97.minimize(x.of(sec97.AREA),x.text('subject',120,3))[0],holder=x.actor,reviewer=rev,klass=c,basis=basis,origin=x.text('origin',200,3),session=x.text('session',60,1) if short else '',hash=digest(clean),state='Ativa na sessão' if short else 'Proposta',minutes=m,removed=found),'propor memória')
     put(x,r['id'],'memoria',dict(text=clean),minutes=m);put(x,evo.new(),'indice',dict(terms=sorted(motor.STEM(r['subject']+' '+clean)),version=INDEX),r['id'],m);CACHE.clear();return dict(id=r['id'],situacao=r['state'],conflitos=[o['id'] for o in rivals(x,r)] or 'nenhum',removidos=found or 'nada')
 def review(x):

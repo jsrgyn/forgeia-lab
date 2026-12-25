@@ -37,6 +37,7 @@ export default function Mail({data,send}){
  <label>Cota de operações<input type="number" name="quota" min="1" max="100" defaultValue="20"/></label>
  <button>Adicionar conta</button></form>
  <p role="status">{feedback}</p>
+ {!account&&<p>Nenhuma conta cadastrada.</p>}
  {account&&<>
  <label>Conta<select value={account.alias} onChange={e=>{pick(e.target.value);display(null)}}>{available.map(x=><option key={x.alias} value={x.alias}>{x.sector} · {x.sender}</option>)}</select></label>
  <p>{account.used}/{account.quota} · {account.folder} · {account.interval} min</p>

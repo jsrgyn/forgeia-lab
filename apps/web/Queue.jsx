@@ -73,9 +73,10 @@ export default function Queue({session,post,page,setPage,alerts}){
       cmd.content=Object.fromEntries(Object.keys(fields).map(k=>[k,f[k]]))
       cmd.content.dependencias=f.dependencias.split(',').map(x=>x.trim()).filter(Boolean)
     }
-    const question=session.factory+' / '+session.module+' · '+cmd.code+' · v'+cmd.expected+' → v'+(cmd.expected+1)+' · Laboratório local simulado'
+    const question=session.factory+' / '+session.module+' · '+cmd.code+' · v'+cmd.expected+' → v'+(cmd.expected+1)+' · '+place
     if(window.confirm(question+'\n'+impact+'\nConfirmar '+action+'?'))load(cmd)
   }
+  const place=session.trial?'Laboratório local simulado':'Laboratório local'
   const target=data?.targets[last?.state||'Início']?.[action]
   const impact=action==='Registrar defeito'?'Registrar relato sem alterar a versão ou aplicar correção.':
     action+' → '+target+(editing?' ou Bloqueada se faltarem regras ou dependências.':'')+
@@ -125,11 +126,11 @@ export default function Queue({session,post,page,setPage,alerts}){
     </>}
     {action==='Registrar defeito'?<form className="decision" id="decision" tabIndex="-1" onSubmit={e=>{
       e.preventDefault()
-      if(window.confirm(session.factory+' · '+selected+' v'+last.version+' · Laboratório local simulado · '+impact))
+      if(window.confirm(session.factory+' · '+selected+' v'+last.version+' · '+place+' · '+impact))
         load({code:selected,version:last.version,key:token,symptom:new FormData(e.currentTarget).get('symptom')})
     }}><label>Defeito observado<input name="symptom" required maxLength={500}/></label><button>Confirmar registro</button></form>:
     action&&<form className="decision" id="decision" tabIndex="-1"  key={action+selected} onSubmit={submit}>
-      <h3>{action} · {selected||'Clientes'} · v{last?.version||0} · Laboratório local simulado</h3>
+      <h3>{action} · {selected||'Clientes'} · v{last?.version||0} · {place}</h3>
       <p>{impact}</p>
       {action==='Cadastrar'&&<label>Código<input name="code" placeholder="D05" required pattern="D[0-9]{2,6}"/></label>}
       {editing&&Object.entries(fields).map(([k,label])=><label key={k}>{label}

@@ -46,7 +46,7 @@ def config(c):
 
 
 def context(c,project,person):
-    require(ENV in ('simulation','staging') and access.extras(project))
+    require(access.extras(project))
     account=access.row(c,project,person)
     access.check(c,project,person,'Editar')
     org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']

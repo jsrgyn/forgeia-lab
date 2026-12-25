@@ -6,7 +6,8 @@ from psycopg.rows import dict_row
 from db import connect, psycopg
 from scheduler import scheduler, claim, finish, renew, release_error, verify_package
 import os
-from providers import run
+from providers import run,cite,admit as apt
+import ambiente
 
 stopping=False
 
@@ -20,17 +21,18 @@ def process(job):
     from durable import recover,checkpoint
     mode=os.environ.get("ANALISTA_PROVIDER","fake")
     knowledge=None
-    if os.getenv("FORGEIA_ENV")=="simulation":
-        from bindings82 import worker
-        from fastapi import HTTPException
-        try:
-            knowledge=worker(job,mode)
-        except HTTPException:
-            from agents import Contract
-            blocked=Contract.model_validate(job["payload"])
-            blocked.saida={"pergunta":"Confirme as regras e as fontes obrigatórias da atividade."}
-            blocked.incertezas=[blocked.saida["pergunta"]]
-            return blocked.model_dump()
+    from bindings82 import worker
+    from fastapi import HTTPException
+    try:
+        knowledge=worker(job,mode)
+    except HTTPException as refused:
+        from agents import Contract
+        blocked=Contract.model_validate(job["payload"])
+        # O motivo real da recusa: sem ele, quem lê não sabe se falta acesso, fonte ou versão.
+        why=str(refused.detail).removeprefix("Esclarecimento necessário. ")
+        blocked.saida={"pergunta":"Confirme as regras e as fontes obrigatórias da atividade. Motivo: "+why}
+        blocked.incertezas=[blocked.saida["pergunta"]]
+        return blocked.model_dump()
     prior=recover(job)
     if prior is not None:
         return prior
@@ -44,9 +46,11 @@ def process(job):
             providers.fake(data)
             knowledge['receipt']['input']=digest(data['conhecimento'])
     result=run(job["payload"],mode,knowledge)
-    if knowledge:result.saida['recuperacao']=knowledge['receipt']
-    # Latência sintética para observar a posse e a recuperação no laboratório.
-    for _ in range(24):
+    if knowledge:
+        result.saida['recuperacao']=knowledge['receipt']
+        result.saida['fontes']=cite(knowledge)
+    # Latência sintética para observar a posse e a recuperação. Só na simulação.
+    for _ in range(24 if ambiente.trial() else 0):
         if stopping:
             return None
         time.sleep(.25)
@@ -88,6 +92,9 @@ def main():
                             from gov116 import admit
                             if not admit(c,job):
                                 job=None
+                        # Sem provedor apto o trabalho aguarda com o motivo.
+                        if job and not apt(c,job):
+                            job=None
                         if job and not verify_package(c,job):
                             job=None
                     if not job:

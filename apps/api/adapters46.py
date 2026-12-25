@@ -2,6 +2,7 @@
 import os,re
 from catalog import require,digest
 import access,backlog
+import ambiente
 
 AREA='Serviços e Git'
 ENV=os.getenv('FORGEIA_ENV')
@@ -103,7 +104,7 @@ def records(c):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'))
+    ambiente.gate(AREA)
     access.check(c,project,actor,'Usar conexão')
     seat=access.row(c,project,actor)
     private='Acesso' in access.effective(c,seat,'Restrita')

@@ -56,7 +56,7 @@ def state(c, project):
         elif d['kind'] == 'migration':
             migration = d
     if flag is None:
-        flag = ENV == 'simulation'
+        flag = True
     return dict(items=out, history=history, bindings=bindings, enabled=flag, migration=migration)
 
 
@@ -200,7 +200,6 @@ def diff(a, b):
 
 
 def manage(c, org, project, actor, cmd, version, log):
-    require(ENV in ('simulation', 'staging', 'production'))
     access.check(c, project, actor, 'Ler')
     s = state(c, project)
     s['project'] = project

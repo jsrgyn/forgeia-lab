@@ -43,7 +43,7 @@ Os dois testes só aceitam instância com o rótulo de descartável.
 
 Na produção a entrada é recusada por desenho. A leitura usou o mesmo aplicativo em outro processo do contêiner, sem essa trava.
 
-As telas foram percorridas com `tests/tela122.mjs`, já com o build da etapa 122: 97 telas em cinco tamanhos, com a faixa certa, aviso de vazio e sem rolagem lateral.
+As telas foram percorridas com `tests/tela122.mjs`, já com o build da etapa 122: 97 telas em cinco tamanhos, com a faixa certa e sem rolagem lateral. Nove delas mostravam só o formulário, sem aviso de vazio, e foram corrigidas na [122](etapa-122.md).
 
 | `--zerar` | Resultado |
 |---|---|

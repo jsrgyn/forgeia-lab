@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from fastapi import HTTPException
 import access,databases48 as db,design49,formats53,gateway61,kits57,video64
 from catalog import require,digest
+import ambiente
 
 AREA='Ferramentas técnicas'
 SOCKET='/tools/service.sock'
@@ -193,12 +194,12 @@ def manage(c,org,project,actor,cmd,version,log):
         refusals={}
         for x in events:
             if x.get('category'):refusals[x['category']]=refusals.get(x['category'],0)+1
-        return dict(version=version,audit=audit,enabled=gateway61.ENV=='simulation',registered=registered,refusals=refusals,
+        return dict(version=version,audit=audit,enabled=ambiente.describe(AREA)['open'],registered=registered,refusals=refusals,
             events=[{k:x.get(k) for k in ('tool','actor','agent','ok','status','category','source_sha256','length','findings')} for x in events[-40:]][::-1],
             tools={k:dict(example=v,input=INPUT,output=OUTPUT,linter=LINTERS[k],risk=catalog_entry(k)['risk'],cost=0,limit=16000,
                           executes=k in EXECUTES,origin='ForgeIA local',scope=catalog_entry(k)['scopes'][0]) for k,v in SAMPLES.items()},
             prompts=prompts)
-    require(gateway61.ENV=='simulation',403,'Ferramentas técnicas só no perfil de simulação')
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     a=cmd.args
     if cmd.op=='register':

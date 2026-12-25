@@ -3,6 +3,7 @@ import base64,os,re
 from catalog import require,digest
 import access,roster,formats53
 from registry53 import RUNTIMES,FORMATS,LIMITS,APPROVED
+import ambiente
 
 AREA='Runtimes e formatos'
 ENV=os.getenv('FORGEIA_ENV')
@@ -17,7 +18,7 @@ def records(c,project):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'))
+    ambiente.gate(AREA)
     access.check(c,project,actor,'Ler')
     role=access.jobs(project)[actor]
     s=records(c,project)

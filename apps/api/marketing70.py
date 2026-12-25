@@ -22,6 +22,7 @@ from urllib.robotparser import RobotFileParser
 from catalog import require
 import access,adapters46,devkit68,gateway61,kits57,skills68,tech67,video64
 from skills68 import handler
+import ambiente
 
 AREA='Kit de Marketing'
 KIT='Marketing · Rui'
@@ -836,7 +837,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return d
     if op=='list':
         refusals=[x for x in rows.values() if x.get('kind')=='refusal']
-        return dict(version=version,audit=audit_rows,enabled=gateway61.ENV=='simulation',briefing=BRIEFING,stages=STAGES,label=LABEL,
+        return dict(version=version,audit=audit_rows,enabled=ambiente.describe(AREA)['open'],briefing=BRIEFING,stages=STAGES,label=LABEL,
             status=skills68.status(c,org,project,'Marketing',KIT,AGENT),reviewer=skills68.status(c,org,project,'Marketing',REVIEW_KIT,REVIEWER),
             deliveries=[x for x in rows.values() if x.get('kind')=='delivery'][::-1][:10],
             refusals=[{k:x.get(k) for k in ('id','actor','origin','motivo','praticas','lista','texto_sha256','texto_tamanho')} for x in refusals][::-1][:10],
@@ -844,7 +845,7 @@ def manage(c,org,project,actor,cmd,version,log):
                                        praticas=[{k:x[k] for k in ('id','nome','descricao')} for x in ETHICS['praticas']],tecnicas=ETHICS['tecnicas_eticas']),
             criteria=dict(versao=CRITERIA['versao'],origem=CRITERIA['origem'],limiares=CRITERIA['limiares'],regras=len(RULES)),ads46=ADS46,
             skills={k:v['doc'] for k,v in skills68.describe().items() if v['area']=='Marketing'})
-    require(gateway61.ENV=='simulation',403,'Kit de Marketing só no perfil de simulação')
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     if op=='setup':
         access.check(c,project,actor,'Editar')

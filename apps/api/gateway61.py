@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi import HTTPException
 import access, api59, library, model_profiles, providers, routing, telemetry, webhooks41
 from catalog import connect, dict_row, require, digest
+import ambiente
 
 AREA='Gateway de IA'
 ENV=os.getenv('FORGEIA_ENV')
@@ -85,10 +86,10 @@ def manage(c,org,project,actor,cmd,version,log):
     a,op=cmd.args,cmd.op
     if op=='list':
         refs=api59.state(c,project)['vault']
-        return dict(version=version,audit=audit,enabled=ENV=='simulation',formats=FORMATS,rates=RATES,
+        return dict(version=version,audit=audit,enabled=ambiente.describe(AREA)['open'],formats=FORMATS,rates=RATES,
                     refs={k:v['name'] for k,v in refs.items() if v['status']=='Ativa'},
                     providers=[dict(p,**usage(jobs,p['id'])) for p in ps],jobs=jobs[::-1])
-    require(ENV=='simulation',403,'Gateway disponível apenas na simulação')
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     obj=items.get(a.get('id'))
     def save(d):

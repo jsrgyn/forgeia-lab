@@ -7,6 +7,7 @@ from datetime import date
 from uuid import uuid4
 from catalog import require,digest
 import access,roster,databases48,bi52job
+import ambiente
 
 AREA='Analistas e BI'
 ENV=os.getenv('FORGEIA_ENV')
@@ -108,7 +109,7 @@ def compute(c,org,project,actor,a):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'))
+    ambiente.gate(AREA)
     access.check(c,project,actor,'Usar conexão')
     role=access.jobs(project)[actor]
     s=records(c,project)

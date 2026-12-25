@@ -9,6 +9,7 @@ from datetime import datetime,timezone
 from opentelemetry import trace as otel
 import access,backlog,telemetry
 from catalog import require,digest
+import ambiente
 
 AREA='Suporte e logs'
 ENV=os.getenv('FORGEIA_ENV')
@@ -201,7 +202,7 @@ def analyze(result,skill):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'))
+    ambiente.gate(AREA)
     access.check(c,project,actor,'Usar conexão')
     allowed,role=scope(c,project,actor)
     op,a=cmd.op,cmd.args
@@ -221,7 +222,8 @@ def manage(c,org,project,actor,cmd,version,log):
         return result
     require(cmd.expected==version,409,'Atualize o módulo')
     if op=='inject':
-        require(ENV=='simulation' and role in ('Autoria','Operações'),403,'Falha sintética somente na simulação')
+        ambiente.only_trial()
+        require(role in ('Autoria','Operações'),403)
         trace_id=a.get('trace') or secrets.token_hex(16)
         code=a.get('code','ERR_PAGAMENTO_TIMEOUT')
         require(re.fullmatch('ERR_[A-Z0-9_]{2,48}',code),422)
@@ -250,7 +252,7 @@ def manage(c,org,project,actor,cmd,version,log):
         log(c,org,actor,AREA,'purge',dict(env=ENV,hours=hours,removed=removed))
         return dict(removed=removed)
     if op=='otlp':
-        require(ENV=='simulation',403)
+        ambiente.only_trial()
         added=otlp(project,a['payload'])
         log(c,org,actor,AREA,'otlp',dict(env=ENV,count=len(added)))
         return dict(count=len(added))

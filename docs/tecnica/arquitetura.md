@@ -14,10 +14,22 @@ flowchart TB
     A --> T[tools67 · executa testes sem rede]
     K[worker] --> D
     O[Operador no terminal] -->|efemero95 e iac99| M[Motor de contêineres local]
+    A -->|canal por arquivo, sem rede| O[office66 · documentos e OCR]
     S -.->|só na simulação| C[Contratos locais: GLPI, traces, A2A]
 ```
 
 A API não tem acesso ao motor de contêineres. Só os comandos do operador têm. Por isso o portal registra o pedido e uma pessoa roda `sh efemero95 sync` ou `sh iac99 apply`.
+
+## Disponibilidade por ambiente
+
+[ambiente.py](../../apps/api/ambiente.py) é a única tabela que diz o que existe em cada ambiente. API, menu e worker leem dela.
+
+- `MODULES` declara os ambientes, o serviço necessário, o motivo e o que falta.
+- `TRIALS` e `FIELDS` listam operações e campos de ensaio, recusados fora da simulação.
+- `SERVICES` confere se `office66` e `tools67` atendem no canal. A resposta vale por 10 segundos.
+- [providers.py](../../apps/api/providers.py) decide quem responde em cada especialidade. Sem provedor apto, o trabalho espera sem gastar tentativa.
+
+Nenhum outro arquivo compara o nome do ambiente, salvo a configuração de início e as sementes. `python3 -B tests/ambiente122.py` confere isso.
 
 ## Como um módulo é feito
 

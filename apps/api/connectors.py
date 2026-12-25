@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, ConfigDict
 import access, library
 from catalog import require
 from portable import safe
+import ambiente
 
 AREA='Central de integrações'
 ROUTES={'simulation':'local:simulation','staging':'local:staging'}
@@ -133,8 +134,8 @@ def records(c):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    env=os.environ.get('FORGEIA_ENV')
-    require(env in ROUTES)
+    env=ambiente.ENV
+    ambiente.gate(AREA)
     rows=records(c)
     op,d=cmd.op,cmd.args
     account=access.row(c,project,actor)

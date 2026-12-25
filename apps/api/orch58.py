@@ -14,7 +14,8 @@ import time
 from uuid import uuid4
 from fastapi import HTTPException
 from catalog import require, digest
-import access, roster, kits57
+import access, roster, kits57, providers
+import ambiente
 
 AREA = 'Orquestração'
 ENV = os.getenv('FORGEIA_ENV')
@@ -55,7 +56,7 @@ def state(c, project):
             plans[d['id']] = d
         elif d['kind'] == 'flag':
             flag = d['enabled']
-    return dict(plans=plans, enabled=(ENV == 'simulation') if flag is None else flag)
+    return dict(plans=plans, enabled=True if flag is None else flag)
 
 
 def job(project, actor):
@@ -108,7 +109,8 @@ def build(c, org, project, actor, a):
     chosen = {x: pool[x][0] for x in areas}
     every = [y for x in pool.values() for y in x]
     fixture = a.get('simulate') or {}
-    require(not fixture or ENV == 'simulation', 403, 'Falhas simuladas só no ambiente de simulação')
+    if fixture:
+        ambiente.only_trial()
     fail = fixture.get('fail') or {}
     require(isinstance(fail, dict) and all(k in areas and isinstance(v, int) and 0 <= v <= 6 for k, v in fail.items()),
             422, 'Falhas simuladas inválidas')
@@ -153,7 +155,7 @@ def build(c, org, project, actor, a):
 def execute(c, org, project, p, t, now):
     """Uma tentativa. Retorna o efeito (novo ou já existente) ou levanta falha simulada."""
     key = f'{t["id"]}:{t["cycle"]}'
-    if t.get('agent') and ENV=='simulation' and key not in p['effects']:
+    if t.get('agent') and key not in p['effects']:
         import bindings82
         proof=bindings82.invoke(c,org,project,p['requester'],t['agent'],sanitize(p['request'],400),key,
             dict(process='Orquestração',workflow=p['id'],stage=t['area'],orchestrator=t['orchestrator'],event='execução'))
@@ -256,7 +258,6 @@ def devolve(p, t, reason, by, now):
 
 
 def manage(c, org, project, actor, cmd, version, log):
-    require(ENV in ('simulation', 'staging', 'production'))
     access.check(c, project, actor, 'Ler')
     s = state(c, project)
     op, a = cmd.op, cmd.args
@@ -271,7 +272,7 @@ def manage(c, org, project, actor, cmd, version, log):
         plans = sorted(s['plans'].values(), key=lambda x: x.get('created', 0), reverse=True)[:20]
         return dict(version=version, enabled=s['enabled'], plans=plans, limits={k: v[2] for k, v in LIMITS.items()},
                     candidates=candidates(c, org, project) if s['enabled'] else {}, verifiers=VERIFIERS,
-                    job=job(project, actor), now=now, simulation=ENV == 'simulation',
+                    job=job(project, actor), now=now, simulation=ambiente.trial(), engine=providers.engine('Orquestração'),
                     audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',
                                     (AREA,)).fetchall())
     require(cmd.expected == version, 409, 'Atualize a tela')
@@ -318,9 +319,17 @@ def manage(c, org, project, actor, cmd, version, log):
         require(ops_role or (op == 'cancel' and actor == p['requester']), 403, 'Execução é operada por Operações')
     if op == 'tick':
         require(p['status'] in ('Aprovado', 'Executando'), 409, 'Plano não está em execução: ' + p['status'])
+        motor = providers.engine('Orquestração')
+        if not motor['apt']:
+            # O plano continua aprovado e na fila. Ninguém conclui tarefa com texto de exemplo.
+            p['waits'] = motor['reason']
+            event('Aguardando provedor: ' + motor['reason'])
+            return save(p, 'tick')
+        p.pop('waits', None)
         p['status'] = 'Executando'
         interrupt = a.get('interrupt') is True
-        require(not interrupt or ENV == 'simulation', 403, 'Interrupção simulada só na simulação')
+        if interrupt:
+            ambiente.only_trial()
         for text in tick(c, org, project, p, now, interrupt):
             event(text)
         if p['status'] == 'Executando' and all(t['status'] == 'aprovada' for t in p['tasks']):

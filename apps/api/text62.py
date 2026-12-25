@@ -4,6 +4,7 @@ import access, gateway61
 from catalog import require, digest
 from bridge60 import PATH
 from check62 import RULES
+import ambiente
 
 AREA='Revisão de texto'
 TONES={'cordial':'Olá! Compartilho a atualização a seguir.',
@@ -47,10 +48,10 @@ def manage(c,org,project,actor,cmd,version,log):
     sources={k:j['prompt'] for k,j in assets.items() if j['kind']=='job' and j['mode']=='texto' and j['status']=='Concluído'}
     if op=='list':
         return dict(version=version,guide=guide,tones=list(TONES),channels=list(CHANNELS),languages=list(RULES),sources=sources,
-            documents=[v for k,v in latest.items() if k!='guide'],enabled=gateway61.ENV=='simulation',
+            documents=[v for k,v in latest.items() if k!='guide'],enabled=ambiente.describe(AREA)['open'],
             audit=[{k:x[k] for k in ('seq','actor','action','created')} for x in rows[-30:][::-1]])
     require(cmd.expected==version,409,'Atualize a tela')
-    require(gateway61.ENV=='simulation',403)
+    ambiente.gate(AREA)
     access.check(c,project,actor,'Editar')
     def save(data):
         data.update(env=gateway61.ENV,project=project,actor=actor)

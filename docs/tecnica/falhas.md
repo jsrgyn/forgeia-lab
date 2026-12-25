@@ -8,6 +8,8 @@
 | 429 | limite de sessões | aguarde até um minuto |
 | 409 em sequência | duas pessoas ou dois testes na mesma organização | atualize o módulo e repita |
 | Execução ou revisão "Indisponível" | executor `tools67` parado | `sh lab32 health`; depois de voltar, repita a execução |
+| Trabalho parado em `aguardando` com "Nenhum provedor apto" | não há modelo conectado para a especialidade | conecte um modelo autorizado e use **retomar**, ou cancele |
+| Módulo "indisponível" no menu | fechado neste ambiente ou serviço à parte parado | abra o módulo e siga **O que falta** |
 | 402 em respostas de IA | limite de gasto | veja **Custos e orçamento → Limites** |
 | 423 em respostas de IA | fornecedor revogado ou parada | veja **Governança e emergência** e o fornecedor |
 | "Suspenso por emergência" | parada ativa | quem não parou confere os efeitos e retoma |

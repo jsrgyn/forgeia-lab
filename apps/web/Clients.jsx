@@ -20,9 +20,11 @@ export default function Clients({data,send}){
    {value&&<details><summary>Exibir credencial temporária em local privado</summary>
     <input aria-label="Credencial temporária" readOnly value={value} onFocus={e=>e.target.select()}/>
     <button onClick={()=>show('')}>Ocultar e descartar</button></details>}
+   {!data.records.length&&<p>Nenhum cliente com acesso.</p>}
    {data.records.map(x=><article key={x.client}>{x.name} · {x.aud} · {x.scopes.join(', ')} · {new Date(x.exp*1000).toLocaleTimeString('pt-BR')}
      <button onClick={()=>{show('');send('revoke',{client:x.client})}}>Revogar {x.name}</button></article>)}
    <h3>Propostas para revisão</h3>
+   {!data.proposals.length&&<p>Nenhuma proposta pendente.</p>}
    {data.proposals.map(x=><p key={x.seq}>{x.proposal.kind} · {x.proposal.action} · {x.proposal.name} · Pendente</p>)}
  </section>
 }

@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from catalog import require
 import access,design49,devkit68,gateway61,image63,kits57,skills68,tech67,video64
 from skills68 import handler
+import ambiente
 
 AREA='Kit de Design'
 KIT='Design · Lia'
@@ -555,14 +556,14 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(theme=cur and cur['theme'],name=cur and cur['name'],css=cur and portal_css(theme(cur['theme'])))
     if op=='list':
         audits=[audit_theme(t) for t in CATALOG['temas']]
-        return dict(version=version,audit=audit,enabled=gateway61.ENV=='simulation',briefing=BRIEFING,stages=STAGES,
+        return dict(version=version,audit=audit,enabled=ambiente.describe(AREA)['open'],briefing=BRIEFING,stages=STAGES,
             status=skills68.status(c,org,project,'Design',KIT,AGENT),reviewer=skills68.status(c,org,project,'Design',REVIEW_KIT,REVIEWER),
             deliveries=[x for x in rows.values() if x.get('kind')=='delivery'][::-1][:10],
             themes=[dict(a,cores=THEMES[a['id']]['cores'],tipografia=THEMES[a['id']]['tipografia']) for a in audits],
             fonts=FONTS,guide=dict({k:GUIDE[k] for k in ('nome','versao','origem','contagem_declarada','categorias')},contagem=len(GUIDE['entradas']),entradas=GUIDE['entradas']),
             portal=cur and {k:cur[k] for k in ('theme','name','actor')},canva=CANVA,
             skills={k:v['doc'] for k,v in skills68.describe().items() if v['area']=='Design'})
-    require(gateway61.ENV=='simulation',403,'Kit de Design só no perfil de simulação')
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     if op=='setup':
         access.check(c,project,actor,'Editar')

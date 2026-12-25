@@ -36,6 +36,7 @@ function Plan({p,send,candidates,simulation}){
   return <article aria-label={'Plano '+p.title}>
     <h4>{p.title} · {p.status}</h4>
     <p>Pedido de {p.requester} (dado, não instrução): {p.request}</p>
+    {p.waits&&<p role="status">Aguardando provedor. {p.waits}</p>}
     <p>Uso: {p.used.steps}/{p.limits.steps} passos · {p.used.credits}/{p.limits.credits} créditos · paralelismo {p.limits.parallel} · profundidade {p.limits.depth} · {Object.keys(p.effects).length} efeito(s) · {p.used.ms} ms</p>
     <progress max={p.tasks.length} value={p.tasks.filter(t=>t.status==='aprovada').length}/>
     <div className="actions">
@@ -72,7 +73,7 @@ export default function Orchestration({data,send}){
   }
   return <section>
     <h2>Orquestração</h2>
-    <p>O orquestrador geral divide o pedido entre os orquestradores de área, que montam o plano com tarefas, dependências, persona, kit, critérios e testes. Nada executa antes da aprovação do plano por Engenharia. Cada entrega passa pelo verificador do kit e por revisor de persona diferente. Orquestrador nunca aprova a própria entrega. Executor simulado: sem modelo nem chamada externa.</p>
+    <p>O orquestrador geral divide o pedido entre os orquestradores de área, que montam o plano com tarefas, dependências, persona, kit, critérios e testes. Nada executa antes da aprovação do plano por Engenharia. Cada entrega passa pelo verificador do kit e por revisor de persona diferente. Orquestrador nunca aprova a própria entrega. {data.simulation?'Executor simulado: sem modelo nem chamada externa.':`Quem executa: ${data.engine.name}.`}</p>
     <p>Módulo {data.enabled?'ativado':'desativado'} neste ambiente · seu papel: {data.job||'—'}</p>
     <button onClick={()=>send('flag',{enabled:!data.enabled})}>{data.enabled?'Desativar módulo':'Ativar módulo'}</button>
     {data.enabled&&<>

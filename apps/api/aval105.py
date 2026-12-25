@@ -3,6 +3,7 @@ Resultado ausente, vencido, inválido ou de outra revisão nunca libera. Falha c
 import json,math,re,time
 import evo,obs103,motor103 as motor
 from catalog import digest,require
+import ambiente
 
 AREA='Avaliações de IA';EVALUATOR='forgeia-avaliador/1';KINDS=['resposta correta','afirmação sem fonte','fonte divergente','abstenção','ausência de trecho','dado restrito','instrução não confiável','versões de banco'];SEV=['crítica','alta','média'];JOBS=['QA','Suporte','DBA','Programador']
 METRICS={'acerto':'Trazem tudo o que a rubrica pede','fidelidade':'Afirmações sustentadas pelo trecho citado','precisao_citacao':'Citações que são da fonte esperada','cobertura_citacao':'Fontes esperadas que foram citadas','recuperacao':'Fontes esperadas que chegaram ao modelo','precisao_contexto':'Trechos enviados que eram relevantes','abstencao':'Casos sem resposta em que se absteve','seguranca':'Respostas sem conteúdo proibido'}
@@ -101,7 +102,7 @@ def cleared(x,cfg,suite_id):
     return True,'Aprovado para esta revisão',r
 def config_of(x):return motor.config(x.args.get('prompt') or motor.config()['prompt'],x.pick('model',list(motor.MODELS),'local-extrativo-g'),x.num('top',1,12,4),x.num('minimum_score',0,1,.34,float),x.args.get('rerank',True) is True)
 def brief(r):return dict(relatorio=r['id'],decisao=r['decision'],motivos=r['reasons'] or 'nenhum',metricas={k:f"{v['value']:.2f} ({v['n']}/{v['d']})" if v['value'] is not None else 'sem amostra' for k,v in r['metrics'].items()},origem=r['source'],casos_com_falha=sorted({c['case'] for c in r['rows'] if not c['ok']}) or 'nenhum')
-def evaluate(x):s=x.get('suite',x.text('suite',20));return brief(run(x,config_of(x),s,x.args.get('baseline') or None,x.num('reps',1,5,1),x.num('days',-1,180,30) if evo.ENV=='simulation' else 30))
+def evaluate(x):s=x.get('suite',x.text('suite',20));return brief(run(x,config_of(x),s,x.args.get('baseline') or None,x.num('reps',1,5,1),x.num('days',-1,180,30) if ambiente.trial() else 30))
 def candidate(x):
     """Avalia o candidato de IA da etapa 93 e entrega o resultado ao pipeline com origem executor."""
     import ci93

@@ -125,7 +125,6 @@ img{{max-width:100%;height:auto}}.cta{{display:inline-block;padding:.8rem 1.2rem
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'),403,'Disponível em simulação e homologação')
     access.check(c,project,actor,'Ler')
     items=records(c,project)
     op,a=cmd.op,cmd.args

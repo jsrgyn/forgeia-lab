@@ -2,6 +2,7 @@ import base64,hashlib,json,socket,time,uuid,math
 from catalog import require
 from bridge60 import PATH
 import gateway61,video64,access
+import ambiente
 
 AREA='Áudio local'
 
@@ -31,8 +32,8 @@ def manage(c,org,project,actor,cmd,version,log):
     items,audit=video64.records(c,project,AREA)
     if op=='list':
         return dict(version=version,audit=audit,jobs=[x for x in items.values() if x['kind']=='job'][::-1],
-            enabled=gateway61.ENV=='simulation',adapters=contracts('Amostra','','pt-BR'))
-    require(gateway61.ENV=='simulation',403)
+            enabled=ambiente.describe(AREA)['open'],adapters=contracts('Amostra','','pt-BR'))
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     access.check(c,project,actor,'Executar')
     def save(d):

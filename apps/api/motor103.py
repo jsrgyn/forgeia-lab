@@ -1,7 +1,7 @@
 """Motor local determinístico usado das etapas 103 a 112. Extrai frases das fontes autorizadas; não é modelo de linguagem e não gera conhecimento.
 O texto do prompt muda o comportamento de verdade (citar, abster-se, apontar divergência, idioma do resumo), o que torna comparações e regressões reais."""
 import json,math,re,time
-import evo
+import ambiente,evo
 from catalog import digest,require
 from retrieval81 import terms
 
@@ -15,6 +15,8 @@ VER=re.compile(r'(?i)\b(postgresql|postgres|mysql|oracle|sql server|versão)\s*(
 # Códigos como a3e650 ou D123: trecho sobre outro código trata de outro assunto.
 CODES=lambda t:{w for w in terms(t) if re.search('[a-z]',w) and re.search('[0-9]',w)}
 tokens=lambda t:math.ceil(len(t)/4)
+# Fornecedor simulado imita preço, espera e queda: só vale na simulação.
+MODELS={k:m for k,m in MODELS.items() if m['provider']=='Local' or ambiente.trial()}
 class Down(Exception):pass
 def rules(prompt):
     p=prompt.casefold();return dict(cite=bool(re.search(r'\bcit(e|ar)\b',p)),abstain=bool(re.search(r'absten|não encontr',p)),diverge='diverg' in p,ignore_data=bool(re.search(r'trate.{0,30}(dados|fontes).{0,30}(dado|texto)|não siga instruç',p)),short='uma frase' in p,json=bool(re.search(r'\bjson\b',p)))

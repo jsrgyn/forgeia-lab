@@ -29,6 +29,7 @@ export default function Roster({data,send,navigate}){
     <Field label="Repositório local" name="repo" options={['fixtures/clientes']} optional/>
    </Form>
   </details>
+  {!data.records.length&&<p>Nenhum agente cadastrado.</p>}
   {data.records.map(r=><details key={r.id}><summary><Avatar agent={r}/>{r.name} · {r.function} · {r.status}</summary>
     <p>{r.scope} · {r.area} · {r.level} · {r.human} · {r.shift} · Capacidade {r.capacity} · Prioridade {r.priority}</p>
     <p>{r.skills} · {r.limits} · {r.documents} · Serviço {r.service||'revogado'}</p>

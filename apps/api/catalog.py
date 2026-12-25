@@ -9,6 +9,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 from db import connect
+import ambiente
 
 router = APIRouter(prefix="/api")
 sessions = {}
@@ -21,8 +22,10 @@ origin=("https" if secure else "http")+f"://127.0.0.1:{port}"
 
 
 class Action(BaseModel, extra="forbid"):
-    op: Literal["state","approve","draft","open","search","export","get"]
+    op: Literal["state","approve","draft","open","search","export","get","start"]
     text: str = Field(default="", max_length=160)
+    first: str = Field(default="", max_length=20)
+    lines: str = Field(default="", max_length=2000)
     id: int = Field(default=0, ge=0, le=2**63-1)
     key: Literal["global","sistema","modulo"] = "modulo"
     rule: Literal["limite","formato"] = "limite"
@@ -69,7 +72,7 @@ def login(person: str, request: Request, response: Response, body:dict|None=None
     ttl=900 if secure else 3600
     sessions[sid]=(person,csrf,now+ttl,generation,project)
     response.set_cookie(cookie_name,sid,max_age=ttl,secure=secure,httponly=True,samesite="strict",path="/api")
-    return dict(who,csrf=csrf,extras=access.extras(project))
+    return dict(who,csrf=csrf,extras=access.extras(project),trial=ambiente.trial())
 
 
 def scope(c,project,person):
@@ -123,7 +126,9 @@ def run(c,project,person,a):
     current={d['key']:d for d in docs if d['approval']}
     activities=[r for r in rows if r['kind']=='activity']
     if a.op=='state':
-        return dict(role=role,documents=docs,activities=activities,
+        from jobs import CONTEXT
+        known={d['key'] for d in docs}
+        return dict(role=role,documents=docs,activities=activities,missing=[dict(id=k,name=v) for k,v in CONTEXT.items() if k not in known],
                     events=[r for r in rows if r['kind'] not in ('document','activity')])
     if a.op=='approve':
         require(role=='revisor')
@@ -151,6 +156,15 @@ def run(c,project,person,a):
         add('search',dict(term=term,sources=[d['id'] for d in matches],gaps=gaps))
         return dict(matches=matches,gaps=gaps)
     require(role=='autor')
+    if a.op=='start':
+        # Primeira versão de cada documento de uma fábrica nova. Outra pessoa aprova; depois disso a alteração é por proposta.
+        from jobs import CONTEXT
+        require(a.first in CONTEXT,422,'Documento desconhecido')
+        require(not any(d['key']==a.first for d in docs),409,'Este documento já foi cadastrado')
+        lines=[x.strip() for x in a.lines.splitlines() if x.strip()]
+        require(lines,422,'Escreva ao menos uma linha')
+        body={'metamodelo':dict(entidades=[dict(nome=x,atributos=[]) for x in lines]),'fisico':dict(relacoes=lines),'codigo':dict(regras=lines)}.get(a.first,dict(nivel='obrigatória',regras=lines))
+        return dict(id=add('document',dict(key=a.first,body=body,version=1,critical=False)))
     require(a.text.strip(),422,"Preencha o campo")
     if a.op=='draft':
         require(a.key in current,409,'Cadastre e aprove as regras desta fábrica antes de propor alteração')

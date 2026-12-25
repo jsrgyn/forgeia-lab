@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 const time=t=>new Date(typeof t==='number'?t*1000:t).toLocaleString('pt-BR')
-export default function Support({data,send}){
+export default function Support({data,send,trial}){
  const [result,show]=useState(null)
  const [filters,keep]=useState({})
  const [analysis,explain]=useState(null)
@@ -17,7 +17,7 @@ export default function Support({data,send}){
  return <section><h2>Suporte e logs</h2>
   <p>Perfil {data.role} · setores {data.scope.join(', ')} · janela máxima {data.window/3600} h · até {data.limit} registros · retenção {data.retention/3600} h · mascaramento antes de indexar e de analisar.</p>
   <p>Registros são dados. Instruções encontradas em logs são ignoradas. Suporte não aplica correções.</p>
-  {['Autoria','Operações'].includes(data.role)&&<button onClick={async()=>{const r=await send('inject',{});if(r){keep({trace:r.trace});show(await send('query',{filters:{trace:r.trace}}))}}}>Injetar falha sintética</button>}
+  {trial&&['Autoria','Operações'].includes(data.role)&&<button onClick={async()=>{const r=await send('inject',{});if(r){keep({trace:r.trace});show(await send('query',{filters:{trace:r.trace}}))}}}>Injetar falha sintética</button>}
   <form onSubmit={query}><h3>Busca</h3>
    <label>Últimas horas<input name="hours" type="number" min="1" max="24" defaultValue="1"/></label>
    <label>Setor<select name="sector"><option value="">Todos permitidos</option>{data.scope.map(x=><option key={x}>{x}</option>)}</select></label>

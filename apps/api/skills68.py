@@ -121,7 +121,6 @@ def upsert(c,org,project,actor,kind,data,log,extra=None):
 
 def seed(c,org,project,actor,area,persona,skills,tools,kit_name,log,verifier='não vazio'):
     access.check(c,project,actor,'Editar')
-    require(gateway61.ENV=='simulation',403,'Kits por área só no perfil de simulação')
     p=upsert(c,org,project,actor,'persona',dict(persona,area=area),log)
     made_skills=[upsert(c,org,project,actor,'skill',dict(x,area=area),log) for x in skills]
     made_tools=[]

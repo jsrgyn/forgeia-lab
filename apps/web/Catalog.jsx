@@ -112,7 +112,13 @@ export default function Catalog(){
         })}</div>}
       </>}
       {tab==='DNA'&&<>
-        {data.role==='autor'&&<form onSubmit={submit('draft')}>
+        {data.missing?.length>0&&<section><h3>Regras que faltam nesta fábrica</h3>
+          <p>Os agentes só trabalham depois que estes documentos forem escritos e aprovados por outra pessoa: {data.missing.map(m=>m.name).join(', ')}.</p>
+          {data.role==='autor'&&<form onSubmit={submit('start')} className="decision">
+            <label>Documento<select name="first" required>{data.missing.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+            <label>Conteúdo, uma regra por linha<textarea name="lines" rows="4" required maxLength={2000}/></label>
+            <button>Enviar primeira versão para revisão</button></form>}</section>}
+        {!data.documents.length?null:data.role==='autor'&&<form onSubmit={submit('draft')}>
           <select name="key" aria-label="Escopo"><option value="modulo">Módulo</option><option value="sistema">Sistema</option><option value="global">Global</option></select>
           <select name="rule" aria-label="Regra"><option>limite</option><option>formato</option></select>
           <select name="level" aria-label="Prioridade"><option>obrigatória</option><option>preferência</option></select>

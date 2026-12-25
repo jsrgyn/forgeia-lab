@@ -12,6 +12,7 @@ from graphql.error import GraphQLError
 from catalog import require,connect,dict_row,digest
 import access,admin,backlog,library,skills,roster,connectors,designer
 from operations33 import allowed
+import ambiente
 
 AREA='Clientes da API'
 router=APIRouter(prefix='/api/v1')
@@ -37,7 +38,7 @@ kinds='organizations sectors teams agents leaders supervisors orchestrators task
 
 @synchronized
 def clients(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'))
+    ambiente.gate(AREA)
     account=access.row(c,project,actor)
     permitted=[k for k,v in scopes.items() if v in access.effective(c,account,'Restrita' if k=='logs' else 'Interna')
                and (k!='tasks' or access.jobs(project)[actor]=='Autoria')]
@@ -69,7 +70,8 @@ def clients(c,org,project,actor,cmd,version,log):
         iss=ISS,aud=aud)
     log(c,org,actor,AREA,'issue',grant)
     if d.get('receiver')=='demo78':
-        require(ENV=='simulation' and 'kit-run' in d['scopes'],403)
+        ambiente.only_trial()
+        require('kit-run' in d['scopes'],403)
         # Somente para o receptor de demonstração em loopback. Nunca persistido no diário.
         grant['callback']=secrets.token_hex(32)
     tokens[digest(raw)]=dict(**grant,traffic=deque())

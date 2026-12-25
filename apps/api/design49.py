@@ -5,6 +5,7 @@ from datetime import datetime,timezone
 from uuid import uuid4
 from catalog import require,digest
 import access,backlog,roster
+import ambiente
 
 AREA='Design e UX'
 ENV=os.getenv('FORGEIA_ENV')
@@ -195,7 +196,7 @@ def change(d,actor,event):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'))
+    ambiente.gate(AREA)
     access.check(c,project,actor,'Ler')
     role=access.jobs(project)[actor]
     rows=designs(c,project)

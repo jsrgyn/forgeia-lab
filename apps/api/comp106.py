@@ -3,6 +3,7 @@ Permissão e classe de dados eliminam antes de custo e qualidade. Dado que não 
 import time
 import evo,obs103,aval105,sec97,motor103 as motor
 from catalog import digest,require
+import ambiente
 
 AREA='Comparação e roteamento';TASKS=['simples','complexa'];CLASSES=obs103.CLASSES
 # Fornecedores citados no roteiro. Sem credencial autorizada neste ciclo, ficam só no catálogo.
@@ -13,7 +14,7 @@ def profile(x):
     """Habilitar um modelo exige pessoa diferente de quem pediu."""
     x.role('Engenharia','Operações','Produto');m=x.pick('model',list(motor.MODELS));return dict(id=x.save('perfil',dict(id=m,model=m,state='Aguardando aprovação',max_class=x.pick('max_class',CLASSES,'Pública' if motor.MODELS[m]['external'] else 'Interna'),tasks=x.many('tasks',TASKS) or TASKS,requester=x.actor),'pedir habilitação')['id'])
 def profile_decide(x):p=x.get('perfil',x.text('id',40));x.role('Operações','Produto');require(p['requester']!=x.actor,403,'Quem pede não aprova');r=x.pick('result',['habilitar','desabilitar']);require(not(motor.MODELS[p['model']]['external'] and p['max_class'] in ('Pessoal','Sensível')),409,'Fornecedor externo não recebe dado pessoal ou sensível neste ciclo');x.save('perfil',dict(p,state='Habilitado' if r=='habilitar' else 'Desabilitado',decided=x.actor),'decidir habilitação')
-def outage(x):x.role('Operações');require(evo.ENV=='simulation',403);m=x.pick('model',list(motor.MODELS));x.save('disponibilidade',dict(id=m,down=x.args.get('down') is True),'simular disponibilidade')
+def outage(x):x.role('Operações');ambiente.only_trial();m=x.pick('model',list(motor.MODELS));x.save('disponibilidade',dict(id=m,down=x.args.get('down') is True),'simular disponibilidade')
 def down(x,m):return x.items('disponibilidade',AREA).get(m,{}).get('down',False)
 def cost_of(u):return dict(u['custos']) if not u['sem_tarifa'] else None
 def money(c,n=1):return 'desconhecido: sem tarifa' if c is None else ', '.join(f'{k} {v/n:.6f}' for k,v in c.items()) or 'sem chamada'

@@ -8,6 +8,7 @@ from fastapi import HTTPException
 import access,backlog,gateway61,model_profiles,roster
 from catalog import connect,dict_row,digest,require
 from retrieval81 import FORMATS,CATEGORIES,LocalTerms,clean,extract,index,terms
+import ambiente
 
 AREA='Conhecimento · RAG'
 ENV=gateway61.ENV
@@ -208,7 +209,6 @@ def manager_permission(c,project,actor):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV=='simulation',403,'Central disponível somente em simulação')
     access.check(c,project,actor,'Ler')
     a,op=cmd.args,cmd.op
     pool=agents(c,org,project)
@@ -252,7 +252,8 @@ def manage(c,org,project,actor,cmd,version,log):
             profile=profile(c,org,project,actor,cfg['dimension'],log),online=True,active=False,docs={},versions={},
             generation={},previous={},model='termos-pt',revision='1',normalization='L2',provider='local81',
             backend='PostgreSQL JSONB',strategy='Seção e parágrafo',privacy='Somente local',frequency='Por alteração')
-        put(s,'Mudas',SAMPLE,'Manuais','txt','Própria')
+        if ambiente.trial():put(s,'Mudas',SAMPLE,'Manuais','txt','Própria')
+        else:s['job']=dict(id='',status='Aguardando documento',full=False,wizard=False)
     else:
         require(s and s['owner']==actor,403)
         if op in ('disable','remove','dimension','provider','rollback'):
@@ -282,9 +283,9 @@ def manage(c,org,project,actor,cmd,version,log):
         elif op=='disable':s['active']=False
         else:require(op=='reindex',422)
     result=dict(alias=alias)
-    if op in ('wizard','ingest','reindex','dimension'):
+    if op in ('wizard','ingest','reindex','dimension') and s['docs']:
         ticket=uuid.uuid4().hex
-        s['job']=dict(id=ticket,status='Na fila',full=op!='ingest',wizard=op=='wizard' or not s['generation'])
+        s['job']=dict(id=ticket,status='Na fila',full=op!='ingest',wizard=ambiente.trial() and (op=='wizard' or not s['generation']))
         result['ticket']=ticket
     elif s['job']['status']=='Na fila':s['job']['status']='Cancelado'
     store(c,org,project,s)

@@ -104,8 +104,11 @@ Detalhes: [etapa 50](../ciclo-3/etapa-50.md). Para revogar, autorize de novo sem
 
 **Distribuição automática (worker).** Quando alguém clica **Solicitar · Analista** (ou outra especialidade) dentro de uma demanda, o servidor escolhe um agente `Executor` da mesma função, `Ativo` e validado, abaixo da capacidade: maior **Prioridade** primeiro, depois quem tem menos tarefas. Sem candidato: 409 `Sem executor disponível`.
 
-1. Como **Lia**, abra **Demandas** → uma demanda → bloco **Agentes simulados** → **Solicitar · Analista**.
+1. Como **Lia**, abra **Demandas** → uma demanda → bloco **Agentes simulados** (**Agentes**, fora da simulação) → **Solicitar · Analista**.
 2. Acompanhe em **Agentes** (menu principal): `D01 v1 · Analista #id`, estado, tentativas, tempo medido.
+
+3. Quando concluir, abra **Fontes usadas** no resultado. Cada fonte traz versão e trecho.
+4. Fora da simulação, o bloco diz quem responde em cada especialidade. Sem provedor apto, o trabalho fica em **aguardando** com o motivo. Depois de conectar um provedor, use **retomar** ([quem responde](02-homologacao.md#quem-responde-como-agente)).
 
 **Fila de coordenação (líder/orquestrador).**
 

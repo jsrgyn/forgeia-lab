@@ -4,6 +4,7 @@ import re,time
 from datetime import datetime,timedelta,timezone
 import evo,personas88
 from catalog import require
+import ambiente
 
 AREA='Central de atendimento'
 LEVELS=['N1','N2','N3'];STATES=['Aberto','Em atendimento','Pendente','Resolvido','Fechado']
@@ -18,7 +19,7 @@ def clock(x):
     """Relógio controlado só em simulação; sem valor usa a hora real."""
     v=x.args.get('clock')
     if v:
-        require(evo.ENV=='simulation',403,'Relógio controlado só em simulação')
+        ambiente.only_trial('Relógio controlado só existe na simulação')
         try:return datetime.fromisoformat(v).astimezone(TZ)
         except (ValueError,TypeError):require(False,422,'Data inválida')
     return datetime.now(TZ)

@@ -8,6 +8,7 @@ import json,time
 from pydantic import BaseModel,Field
 import library,access
 from catalog import require
+import ambiente,providers
 
 AREA='IA · Conexões'
 PERSONAL=['Codex com ChatGPT','Claude Code','Google Antigravity']
@@ -111,7 +112,7 @@ def manage(c,org,project,actor,cmd,version,log):
     rows=records(c)
     op,d=cmd.op,cmd.args
     if op=='list':
-        return dict(version=version,providers=list(ADAPTERS),personal=PERSONAL,scope=project,records=list(rows.values()),
+        return dict(version=version,trial=ambiente.trial(),engine=providers.engine(),providers=list(ADAPTERS),personal=PERSONAL,scope=project,records=list(rows.values()),
                     audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
     require(cmd.expected==version,409,'Atualize conexões')
     access.check(c,project,actor,'Usar conexão' if op=='test' else 'Gerenciar modelo')
@@ -120,7 +121,7 @@ def manage(c,org,project,actor,cmd,version,log):
         require(cfg.provider in ADAPTERS or cfg.provider in PERSONAL,422)
         personal=cfg.provider in PERSONAL
         r=dict(**cfg.model_dump(mode='json'),scope=project,id=str(uuid4()),owner=actor,
-               product=cfg.provider if personal else 'API',runtime='Interativo externo' if personal else 'Simulador',
+               product=cfg.provider if personal else 'API',runtime='Interativo externo' if personal else 'Simulador' if ambiente.trial() else 'Sem chamada',
                ref=None if personal else str(uuid4()),used=0,status='Configurado',real='Não verificado',enabled=False)
     else:
         r=rows.get(d['id'])

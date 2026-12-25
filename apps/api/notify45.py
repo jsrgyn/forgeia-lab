@@ -6,10 +6,13 @@ from pydantic import BaseModel,Field
 import hmac,json,os,time
 from catalog import require,digest
 import access,backlog,library,webhooks41
+import ambiente
 
 AREA='Notificações'
 ENV=os.getenv('FORGEIA_ENV')
-CHANNELS=['Interna','E-mail','SMS','WhatsApp','Web Push','Equipe']
+# Fora da simulação só existe o aviso dentro do portal: os outros canais são contratos simulados.
+CHANNELS=['Interna','E-mail','SMS','WhatsApp','Web Push','Equipe'] if ambiente.trial() else ['Interna']
+SCENARIOS=('normal','falha','incerto','revogada','modelo ausente') if ambiente.trial() else ('normal',)
 EVENTS=['Aprovação','Devolução','Incidente']
 ZONES=['America/Sao_Paulo','UTC','Europe/Lisbon']
 STATES=['Enviado','Aceito','Entregue','Lido']
@@ -43,7 +46,7 @@ def records(c):
 
 
 def enqueue(c,event):
-    if ENV not in ('simulation','staging') or not access.extras(event['project']):return
+    if not access.extras(event['project']):return
     from admin import log
     prefs,jobs=records(c)
     org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
@@ -104,11 +107,11 @@ def callback(job,key,body,h):
     if job['state']==state:return
     require(job['state'] in STATES+['Incerto'] and (job['state']=='Incerto' or
         (state=='Falha' and job['state'] in STATES[:2]) or (state in STATES and STATES.index(state)>STATES.index(job['state']))),409)
-    job.update(state=state,reason='Comprovante assinado do simulador')
+    job.update(state=state,reason='Comprovante assinado do simulador' if ambiente.trial() else 'Aviso disponível no portal')
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'))
+    ambiente.gate(AREA)
     seat=access.row(c,project,actor)
     access.check(c,project,actor,'Ler')
     prefs,jobs=records(c)
@@ -117,7 +120,7 @@ def manage(c,org,project,actor,cmd,version,log):
     d,op=cmd.args,cmd.op
     if op=='list':
         return dict(version=version,records=list(own.values()),jobs=list(queue.values())[::-1],
-            channels=CHANNELS,events=EVENTS,zones=ZONES,sector=seat['sector'],
+            channels=CHANNELS,scenarios=SCENARIOS,events=EVENTS,zones=ZONES,sector=seat['sector'],
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall())
     require(cmd.expected==version,409)
     def save(x,action=op):log(c,org,actor,AREA,action,x.copy())
@@ -141,7 +144,7 @@ def manage(c,org,project,actor,cmd,version,log):
         j.update(state='Lido',reason='Leitura confirmada no portal')
         save(j)
         return {}
-    require(op=='process' and d['scenario'] in ('normal','falha','incerto','revogada','modelo ausente'),422)
+    require(op=='process' and d['scenario'] in SCENARIOS,422)
     now=time.time()
     history=backlog.history(c)
     for job in queue.values():

@@ -20,6 +20,7 @@ import access,design69,devkit68,documents66,gateway61,image63,kits57,library,mar
 from mail_transport44 import exchange,SINK
 from movie64 import PROFILES
 from skills68 import handler
+import ambiente
 
 AREA='Kit de Social & Conteúdo'
 SK='Social & Conteúdo'
@@ -671,7 +672,7 @@ def manage(c,org,project,actor,cmd,version,log):
     seqs=[x for x in rows.values() if x.get('kind')=='sequence']
     suppressed=(rows.get('supressao') or {}).get('contatos',{})
     if op=='list':
-        return dict(version=version,audit=audit_rows,enabled=gateway61.ENV=='simulation',pauta=PAUTA,stages=STAGES,label=LABEL,
+        return dict(version=version,audit=audit_rows,enabled=ambiente.describe(AREA)['open'],pauta=PAUTA,stages=STAGES,label=LABEL,
             status=skills68.status(c,org,project,SK,KIT,AGENT),reviewer=skills68.status(c,org,project,SK,REVIEW_KIT,REVIEWER),
             deliveries=[summary(x) for x in rows.values() if x.get('kind')=='delivery'][::-1][:10],
             refusals=[{k:x.get(k) for k in ('id','actor','origin','motivo','praticas','texto_sha256','texto_tamanho')} for x in rows.values() if x.get('kind')=='refusal'][::-1][:10],
@@ -680,7 +681,7 @@ def manage(c,org,project,actor,cmd,version,log):
             social=SOCIAL,skills={k:v['doc'] for k,v in skills68.describe().items() if v['area']==SK},
             pieces63=[dict(id=x['id'],brief=x['spec']['brief'][:80],paleta=x['spec']['palette']) for x in image63.manage(c,org,project,actor,
                       SimpleNamespace(op='list',args={},expected=version),version,log)['pieces'] if x.get('approved') and x.get('approved_hash')==x.get('hash')][::-1][:12])
-    require(gateway61.ENV=='simulation',403,'Kit de Social & Conteúdo só no perfil de simulação')
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     if op=='setup':
         access.check(c,project,actor,'Editar')

@@ -79,7 +79,7 @@ function Profile({p,data,send}){
   </article>
 }
 
-export default function Profiles({data,send}){
+export default function Profiles({data,send,trial}){
   const [tab,setTab]=useState('Perfis')
   const [filter,setFilter]=useState('')
   const [result,show]=useState()
@@ -91,7 +91,7 @@ export default function Profiles({data,send}){
    <h2>Personalidades e especializações</h2>
    <p>Perfis orientam comportamento e competência. Não concedem acesso: permissões continuam em Personas e kits e em Bancos de dados.</p>
    <div role="tablist">{TABS.map(t=><button key={t} role="tab" aria-selected={t===tab} onClick={()=>{setTab(t);show(null)}}>{t}</button>)}</div>
-   {!data.profiles.length&&<button onClick={()=>send('seed')}>Criar dados iniciais</button>}
+   {!data.profiles.length&&<p>Nenhum perfil cadastrado. <button onClick={()=>send('seed')}>Criar dados iniciais</button></p>}
    {tab==='Perfis'&&<>
     <details><summary>Novo perfil</summary><Editor data={d} send={send} done={()=>{}}/></details>
     {data.profiles.filter(p=>p.state!=='Arquivado').map(p=><Profile key={p.id} p={p} data={d} send={send}/>)}
@@ -118,7 +118,7 @@ export default function Profiles({data,send}){
      <label>Agente avaliado<select name="agent">{data.cards.map(c=><option key={c.agent} value={c.agent}>{c.name}</option>)}</select></label>
      <label>Alias de banco exigido (opcional)<input name="alias" placeholder="pg-dba"/></label>
      <label>Escolha manual (opcional)<select name="manual"><option value="">Automática</option>{data.cards.map(c=><option key={c.agent} value={c.agent}>{c.name}</option>)}</select></label>
-     <button name="op" value="evaluate">Avaliar em base descartável</button>
+     {trial&&<button name="op" value="evaluate">Avaliar em base descartável</button>}
      <button name="op" value="route">Escolher especialista</button>
     </form>
     {result?.checks&&<article><h3>Nota {result.score}/100 · {result.validation}</h3>

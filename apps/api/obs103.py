@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import evo,telemetry,motor103 as motor
 from catalog import digest,require
+import ambiente
 
 AREA='Observabilidade de IA';SCHEMA='forgeia.trace/1';FEATURES=['ensaio','chat','avaliação','impacto','pipeline','agente'];ORIGIN=['humano','determinístico','modelo']
 VERDICT=['correta','incorreta','parcial'];CLASSES=['Pública','Interna','Pessoal','Sensível']
@@ -98,7 +99,7 @@ def ask(x,question,cfg=None,feature='ensaio',refs=None,fault='',docs=None,tool=N
     if res and not hit and key:fin112.cache_put(x,key,pol,res,r['usage'])
     return r,res,t
 def trial(x):
-    fault=x.pick('fault',['','timeout','fora do ar','resposta errada'],'') if x.args.get('fault') else '';require(not fault or evo.ENV=='simulation',403);refs=dict(demanda=str(x.args.get('demand') or '')[:20],agente=str(x.args.get('agent') or '')[:60],versao=str(x.args.get('version') or '')[:60],execucao=str(x.args.get('run') or '')[:20],chamado=str(x.args.get('ticket') or '')[:20])
+    fault=x.pick('fault',['','timeout','fora do ar','resposta errada'],'') if x.args.get('fault') else '';fault and ambiente.only_trial();refs=dict(demanda=str(x.args.get('demand') or '')[:20],agente=str(x.args.get('agent') or '')[:60],versao=str(x.args.get('version') or '')[:60],execucao=str(x.args.get('run') or '')[:20],chamado=str(x.args.get('ticket') or '')[:20])
     r,a,_=ask(x,evo.mask(x.text('question',500,5)),motor.config(model=x.pick('model',list(motor.MODELS),'local-extrativo-g')),refs=refs,fault=fault);return dict(requisicao=r['id'],trace=r['trace'],situacao=r['status'],http=r['http'],resposta=a['text'] if a else r['reason'],problemas=a['problems'] if a else [])
 def evaluate(x):
     """Avaliação assíncrona ligada por ID. O registro original não muda."""
@@ -159,7 +160,7 @@ def budget(x,o,now,hours=None):
     allow=n*(100-o['target'])/100;return dict(amostra=n,atual=round(100*(n-bad)/n,3),permitidos=round(allow,3),erros=bad,consumo=round(100*bad/allow,1))
 def watch(x):
     """Duas janelas: a longa evita ruído, a curta confirma que ainda acontece. Um alerta por objetivo até recuperar."""
-    x.role('Operações','Engenharia');now=time.time()+(x.num('ahead',0,10**9,0) if evo.ENV=='simulation' else 0);out=[]
+    x.role('Operações','Engenharia');now=time.time()+(x.num('ahead',0,10**9,0) if ambiente.trial() else 0);out=[]
     for o in x.items('objetivo').values():
         rate=lambda h:(lambda b:None if b['consumo'] is None else b['consumo']/100)(budget(x,o,now,h));long,short=rate(max(o['hours']/24,1)),rate(max(o['hours']/288,1/12));live=next((a for a in x.items('alerta').values() if a['objective']==o['id'] and a['state']=='Aberto'),None);hot=long is not None and short is not None and long>=o['burn'] and short>=o['burn']
         if hot and not live:x.save('alerta',dict(objective=o['id'],name=o['name'],owner=o['owner'],procedure=o['procedure'],state='Aberto',rate=round(long,2),repeats=0,opened=now),'abrir alerta');out.append(o['name']+': aberto')
@@ -170,7 +171,7 @@ def watch(x):
 
 # ---------- Exportação opcional ----------
 def destination(x):
-    x.role('Operações');base=x.text('base',200,5);require(base=='coletor local' and evo.ENV=='simulation' or re.fullmatch(r'https://[a-z0-9.-]+(:\d+)?(/[\w./-]*)?',base),422,'Use "coletor local" ou um endereço https');return dict(id=x.save('destino',dict(name=x.text('name',60,3),type=x.pick('type',list(TYPES)),base=base.rstrip('/'),region=x.text('region',60,2),scope=x.many('scope',FEATURES) or ['ensaio'],ref=x.text('ref',70,5),active=False,health='Não testado',dropped=0),'cadastrar destino')['id'])
+    x.role('Operações');base=x.text('base',200,5);require(base=='coletor local' and ambiente.trial() or re.fullmatch(r'https://[a-z0-9.-]+(:\d+)?(/[\w./-]*)?',base),422,'Use "coletor local" ou um endereço https');return dict(id=x.save('destino',dict(name=x.text('name',60,3),type=x.pick('type',list(TYPES)),base=base.rstrip('/'),region=x.text('region',60,2),scope=x.many('scope',FEATURES) or ['ensaio'],ref=x.text('ref',70,5),active=False,health='Não testado',dropped=0),'cadastrar destino')['id'])
 def otlp(r,spans):
     """Atributos sem conteúdo. IDs de fonte seguem opacos."""
     v=lambda k:{'boolValue':k} if type(k) is bool else {'intValue':str(k)} if type(k) is int else {'doubleValue':k} if type(k) is float else {'stringValue':str(k)[:200]};at=lambda d:[dict(key=k,value=v(i)) for k,i in d.items() if i not in (None,'',[])]
@@ -236,7 +237,7 @@ def probe(x):
     x.after.append(run);return dict(resultado=out)
 def collector(x):
     import coletor103
-    require(evo.ENV=='simulation',403);x.role('Operações');s=coletor103.server();s.mode=x.pick('mode',['disponível','indisponível','parcial','recusa']);return dict(modo=s.mode,recebidos=len(s.got))
+    ambiente.only_trial();x.role('Operações');s=coletor103.server();s.mode=x.pick('mode',['disponível','indisponível','parcial','recusa']);return dict(modo=s.mode,recebidos=len(s.got))
 
 
 # ---------- Engenharia ----------
@@ -279,7 +280,7 @@ def view(x):
     def req(r):
         e=judged(x,r['id']);u=r['usage'];wrong=e and e['verdict']=='incorreta' and r['http']==200;p=x.items('passos').get(r['id'],{}).get('spans',[])
         return evo.card(f"{r['feature']} · {r['id']}",f"HTTP {r['http']} · {r['ms']} ms · {r['attempts']} tentativa(s) · {time.strftime('%d/%m %H:%M',time.localtime(r['ts']))}",(r['model'] or 'sem modelo')+('' if r['real'] or not r['model'] else ' (simulado)')+f" · {u['entrada']} → {u['saida']} tokens estimados"+(' · do cache' if r['cached'] else ''),'Custo: '+(', '.join(f'{c} {v:.6f}' for c,v in u['custos'].items()) or 'sem tarifa cadastrada'),wrong and 'Resposta incorreta apesar do HTTP 200',r['reason'],badge=(e['verdict'] if e else r['status']),key=r['id'],widget=dict(name='Cascata',total=r['ms'],spans=[{k:s.get(k) for k in ('id','name','start','ms','status','tentativa')} for s in p]) if p else None,actions=[evo.action('detail','Ver detalhes',id=r['id'])],forms=[evo.form('evaluate','Avaliar',F('verdict','Resultado','text',VERDICT),F('note','Motivo'),extra=dict(id=r['id']))] if x.job in ('QA','Produto','Engenharia') else [])
-    S=[evo.section('Traces','Cada requisição tem um registro, inclusive recusa e falha. O texto não é gravado.',cards=[req(r) for r in Q],forms=[evo.form('list','Filtrar',F('status','Situação','text',['ok','abstenção','recusada','falhou'],f.get('status',''),True),F('feature','Uso','text',FEATURES,f.get('feature',''),True),F('model','Modelo','text',list(motor.MODELS),f.get('model',''),True)),evo.form('trial','Fazer pergunta de ensaio',F('question','Pergunta','textarea'),F('model','Modelo','text',list(motor.MODELS),'local-extrativo-g'),F('demand','Demanda',optional=True),F('agent','Agente',optional=True),F('fault','Falha simulada','text',['timeout','fora do ar','resposta errada'],optional=True)),evo.form('compare','Comparar revisões')])]
+    S=[evo.section('Traces','Cada requisição tem um registro, inclusive recusa e falha. O texto não é gravado.',cards=[req(r) for r in Q],forms=[evo.form('list','Filtrar',F('status','Situação','text',['ok','abstenção','recusada','falhou'],f.get('status',''),True),F('feature','Uso','text',FEATURES,f.get('feature',''),True),F('model','Modelo','text',list(motor.MODELS),f.get('model',''),True)),evo.form('trial','Fazer pergunta de ensaio' if ambiente.trial() else 'Testar uma pergunta',F('question','Pergunta','textarea'),F('model','Modelo','text',list(motor.MODELS),'local-extrativo-g'),F('demand','Demanda',optional=True),F('agent','Agente',optional=True),F('fault','Falha simulada','text',['timeout','fora do ar','resposta errada'],optional=True)),evo.form('compare','Comparar revisões')])]
     if full:
         B={o['id']:budget(x,o,now) for o in O};S+=[evo.section('Seguir uma história','Informe trace, demanda, commit, versão ou chamado.',open=False,forms=[evo.form('follow','Seguir',F('key','Identificador'))]),
             evo.section('Objetivos e alertas',open=False,cards=[evo.card(o['name'],f"{o['indicator']} de {o['target']}% em {o['hours']} h"+(f" · até {o['limit_ms']} ms" if o['limit_ms'] else ''),f"Agora: {B[o['id']]['atual']}% de {B[o['id']]['amostra']} · orçamento de erro consumido: {B[o['id']]['consumo']}%" if B[o['id']]['amostra'] else 'Sem amostra no período',f"Responsável: {o['owner']}",'Procedimento: '+o['procedure'],badge='Alerta' if any(a['objective']==o['id'] and a['state']=='Aberto' for a in x.items('alerta').values()) else 'Normal',key=o['id']) for o in O],table=evo.table(['Alerta','Situação','Ritmo','Repetições','Responsável'],[[a['name'],a['state'],a['rate'],a['repeats'],a['owner']] for a in list(x.items('alerta').values())[-15:]]),forms=[evo.form('watch','Conferir alertas'),evo.form('objective','Definir objetivo',F('name','Nome'),F('feature','Uso','text',FEATURES),F('indicator','Indicador','text',['disponibilidade','latência','correção']),F('limit_ms','Limite em ms','number',value=1000),F('target','Meta (%)','number',value=99),F('hours','Período (h)','number',value=24),F('burn','Ritmo que gera alerta','number',value=2),F('owner','Responsável','text',list(evo.access.jobs(x.project))),F('procedure','Procedimento','textarea'))] if x.job in ('Operações','Engenharia') else []),

@@ -21,7 +21,7 @@ export default function Technical({data,send}){
   return <section style={{overflowWrap:'anywhere'}}>
     <h2>Ferramentas técnicas</h2>
     <p>Linters abertos e execução no serviço isolado tools67: sem rede, raiz somente leitura, sem capacidades, usuário sem privilégio e limites por processo. SQL só por alias somente leitura da etapa 48. Git só em repositório e bare descartáveis. SSH só no host efêmero com chave nova a cada pedido. A entrada é tratada como dado.</p>
-    {!data.enabled&&<p role="status">Disponível somente no perfil de simulação.</p>}
+    {!data.enabled&&<p role="status">Indisponível neste ambiente.</p>}
     <p>Catálogo de kits: {registered}/{Object.keys(data.tools).length} ferramentas registradas. {registered<Object.keys(data.tools).length&&<button type="button" onClick={()=>send('register',{})}>Registrar no catálogo de kits</button>}</p>
     <label>Ferramenta<select name="kind" value={kind} onChange={e=>{pick(e.target.value);show(null)}}>{Object.keys(data.tools).map(k=><option key={k}>{k}</option>)}</select></label>
     <p>{tool.linter} · risco {tool.risk} · permissão {tool.scope} · custo zero{tool.executes?' · executa no serviço isolado':''}</p>

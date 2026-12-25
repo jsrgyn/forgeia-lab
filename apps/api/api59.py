@@ -18,6 +18,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 from catalog import require, digest
 import access, library, kits57
+import ambiente
 
 AREA = 'Central de APIs'
 ENV = os.getenv('FORGEIA_ENV')
@@ -68,7 +69,7 @@ class Mock:
 
     @classmethod
     def base(cls):
-        require(ENV == 'simulation', 403, 'Servidor fictício só existe na simulação')
+        ambiente.only_trial('Servidor fictício só existe na simulação')
         with _lock:
             if not cls.server:
                 cls.server = ThreadingHTTPServer(('127.0.0.1', 0), Shop)
@@ -255,7 +256,7 @@ def guard(conn, url):
         ip = getattr(ip, 'ipv4_mapped', None) or ip
         require(str(ip) not in METADATA and not ip.is_link_local, 403, 'Endereço de metadados bloqueado')
         if ip.is_loopback:
-            require(conn.get('private') and ENV == 'simulation', 403, 'Rede privada não autorizada')
+            require(conn.get('private') and ambiente.trial(), 403, 'Rede privada não autorizada')
         elif not ip.is_global or ip.is_reserved or ip.is_multicast:
             require(conn.get('private'), 403, 'Rede privada não autorizada')
     return host, port, sorted(ips)[0], u.scheme == 'https'
@@ -290,7 +291,7 @@ def credential(c, org, project, s, conn):
     ref = s['vault'].get(conn.get('vault'))
     require(ref and ref['status'] == 'Ativa', 403, 'Referência do cofre revogada ou inexistente')
     raw = library.secret(org, project, ref['id']).hex()
-    if ENV == 'simulation' and conn.get('mock'):
+    if ambiente.trial() and conn.get('mock'):
         Mock.keys.add(bytes.fromhex(raw))
         Mock.credentials.add(raw)
         Mock.credentials.add(base64.b64encode(('forgeia:' + raw).encode()).decode())
@@ -321,7 +322,7 @@ def credential(c, org, project, s, conn):
 
 def send(conn, method, url, body=None, headers=None, retries=None, depth=0):
     host, port, ip, https = guard(conn, url)
-    require(conn.get('mock') and ENV == 'simulation' and
+    require(conn.get('mock') and ambiente.trial() and
             urlsplit(url).netloc == urlsplit(Mock.base()).netloc and not https,
             403, 'Somente o servidor fictício local está habilitado')
     u = urlsplit(url)
@@ -537,7 +538,7 @@ def state(c, project):
             if d['kind'] == 'connection':
                 out['history'].setdefault(d['id'], []).append({k: v for k, v in d.items() if k != 'operations'})
     if out['enabled'] is None:
-        out['enabled'] = ENV == 'simulation'
+        out['enabled'] = True
     return out
 
 
@@ -694,7 +695,6 @@ def call(c, org, project, s, actor, a):
 
 
 def manage(c, org, project, actor, cmd, version, log):
-    require(ENV in ('simulation', 'staging', 'production'))
     access.check(c, project, actor, 'Ler')
     s = state(c, project)
     op, a = cmd.op, cmd.args
@@ -714,7 +714,7 @@ def manage(c, org, project, actor, cmd, version, log):
     if op == 'list':
         tools = [x for x in kits57.state(c, project)['items']['tool'].values() if x.get('api')]
         return dict(version=version, enabled=s['enabled'], kinds=KINDS, auth=AUTH, states=STATES, adapters=ADAPTERS,
-                    simulation=ENV == 'simulation', connections=[public(x) for x in s['connection'].values()],
+                    simulation=ambiente.trial(), connections=[public(x) for x in s['connection'].values()],
                     vault=[{k: x[k] for k in ('id', 'name', 'status', 'actor')} for x in s['vault'].values()],
                     tools=[{k: x.get(k) for k in ('id', 'name', 'status', 'risk', 'api', 'version')} for x in tools],
                     agents={k: v['name'] for k, v in __import__('roster').roster(c, org, project).items() if v['status'] == 'Ativo'},

@@ -6,6 +6,7 @@ from threading import Thread, Lock
 import hmac, json, os, secrets, time, uuid
 import access, library
 from catalog import require, connect, dict_row, digest
+import ambiente
 
 AREA='Webhooks de saída'
 ENV=os.getenv('FORGEIA_ENV')
@@ -80,7 +81,7 @@ def envelope(sub,event,ident,correlation,hops):
 
 
 def enqueue(c,event,origin='backlog',correlation=None,hops=0,test=None):
-    if ENV not in ('simulation','staging') or not access.extras(event['project']):return
+    if ambiente.closed(AREA) or not access.extras(event['project']):return
     from admin import log
     sector=access.SECTOR[event['role']]
     subs,jobs=records(c)
@@ -99,7 +100,7 @@ def enqueue(c,event,origin='backlog',correlation=None,hops=0,test=None):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'))
+    ambiente.gate(AREA)
     access.check(c,project,actor,'Usar conexão')
     seat=access.row(c,project,actor)
     sector=seat['sector']

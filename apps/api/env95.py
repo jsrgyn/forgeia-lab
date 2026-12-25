@@ -3,6 +3,7 @@ A API não tem socket Docker nem conhece o código de acesso, só o hash."""
 import re,time
 import evo,ci93
 from catalog import digest,require
+import ambiente
 
 AREA='Ambientes temporários'
 MAX=4;OPEN=('Solicitado','Ativo','Encerrando')
@@ -20,7 +21,7 @@ def end(x):
     x.check('Executar');e=x.get('ambiente',x.text('id',20));require(e['state'] in OPEN,409);x.save('ambiente',dict(e,state='Encerrando' if e['state']=='Ativo' else 'Cancelado'),'encerrar')
 def expire(x):
     """Somente simulação: antecipa o prazo para ensaiar a expiração."""
-    require(evo.ENV=='simulation',403);x.role('QA','Operações');e=x.get('ambiente',x.text('id',20));require(e['state'] in OPEN,409);x.save('ambiente',dict(e,expires=time.time()-1),'antecipar prazo no ensaio')
+    ambiente.only_trial();x.role('QA','Operações');e=x.get('ambiente',x.text('id',20));require(e['state'] in OPEN,409);x.save('ambiente',dict(e,expires=time.time()-1),'antecipar prazo no ensaio')
 
 
 # ---------- Canal do operador (docker exec no host); não faz parte das operações da API ----------
@@ -43,7 +44,7 @@ def view(x):
     F=evo.field;R=[r for r in sorted(x.items('execucao',ci93.AREA).values(),key=lambda r:r['created'],reverse=True) if r['stages'].get('compilar',{}).get('status')=='passou'][:20];cards=[]
     for e in sorted(x.items('ambiente').values(),key=lambda e:e['created'],reverse=True)[:20]:
         left=round((e['expires']-time.time())/60);v=e['evidence'];act=[]
-        if e['state'] in OPEN and x.can('Executar'):act=[evo.action('end','Encerrar',True,id=e['id'])]+([evo.action('expire','Antecipar expiração',True,id=e['id'])] if evo.ENV=='simulation' and x.job in ('QA','Operações') else [])
+        if e['state'] in OPEN and x.can('Executar'):act=[evo.action('end','Encerrar',True,id=e['id'])]+([evo.action('expire','Antecipar expiração',True,id=e['id'])] if ambiente.trial() and x.job in ('QA','Operações') else [])
         cards.append(evo.card(e['name'],f"{e['purpose']} em {e['branch']} · revisão {e['sha'][:12]}",e['state'] in OPEN and (f'Expira em {left} min' if left>0 else 'Prazo vencido: aguarda o operador'),e.get('url') and 'Endereço '+e['url']+' · o código de acesso fica no terminal do operador',*[f'{k}: {str(val)[-300:]}' for k,val in v.items()],badge='Vencido' if due(e) else e['state'],key=e['id'],actions=act,forms=[evo.form('renew','Renovar',F('minutes','Minutos','number',value=60),extra=dict(id=e['id']))] if e['state']=='Ativo' and not due(e) else []))
     return dict(title=AREA,intro='Cada ambiente usa uma revisão fixa, dados sintéticos e rede própria. Rode sh efemero95 sync no terminal do laboratório para aplicar os pedidos.',sections=[evo.section('Solicitar',forms=[evo.form('request','Solicitar ambiente',F('run','Revisão','text',[dict(id=r['id'],name=f"{r['name']} · {r['event']} {r['branch']} · {r['sha'][:8]}") for r in R]),F('minutes','Prazo em minutos','number',value=60))]),evo.section(f'Ambientes · {len(cards)}',cards=cards)])
 

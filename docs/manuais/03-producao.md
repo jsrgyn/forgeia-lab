@@ -41,6 +41,10 @@ Raiz `/Volumes/MyDisc/Projetos/forgeia-lab`. Comandos `sh lab32 …`, `sh recove
 | Segredos montados | `app`, `admin`, `factory_master`, `library_*` (só em perfis criados antes da chave mestra), `tls_key`, `tls_cert`, `trust_*`, `reader`, `local_cert` | arquivos em `.local/share/33/production/`; `export_key` **não** é montado na API de produção |
 | Migração | `alembic upgrade head` e `backfill.py` | sem dado de exemplo: a base nova fica vazia. `--zerar` é sempre recusado aqui |
 
+## O que está disponível
+
+Veja a tabela em [O que funciona em cada ambiente](02-homologacao.md#o-que-funciona-em-cada-ambiente). Em produção também ficam fechados e-mail, webhooks e interoperabilidade, porque hoje só têm canal de ensaio.
+
 ## Exemplo fictício preenchido
 
 Ensaio do operador Davi numa terça-feira de janela semanal fictícia, com a imagem já aprovada por Carla na simulação e em homologação. Nenhum dado de Aurora ou Boreal é carregado em produção.

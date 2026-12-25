@@ -2,6 +2,7 @@
 import access, devkit68, gateway61, kits57, skills68, video64
 from types import SimpleNamespace
 from catalog import require
+import ambiente
 
 
 def tool(name, description, inputs, outputs, external=False):
@@ -33,7 +34,7 @@ class Kit:
             operator=skills68.status(c,org,project,self.area,self.kit,self.operator+" agente") if self.operator else None
             return dict(version=version,audit=audit,operator=operator,status=skills68.status(c,org,project,self.area,self.kit,self.agent),
                         adapters=[t['name'] for t in self.adapters],**workflow(rows,person,op,a,me))
-        require(gateway61.ENV=='simulation',403,'Apenas simulação')
+        ambiente.gate(self.area if self.area in ambiente.MODULES else 'Kit de '+self.area)
         require(cmd.expected==version,409,'Atualize o módulo')
         if op=='setup':
             access.check(c,project,person,'Editar')

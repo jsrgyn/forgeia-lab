@@ -169,7 +169,6 @@ def invoke(c,org,project,actor,agent,question,activity,extra=None):
 
 
 def worker(job,mode):
-    if rag81.ENV!='simulation':return None
     agent=roster.owner(job)
     if not agent:return None
     project=job['project']
@@ -184,7 +183,6 @@ def worker(job,mode):
 
 
 def manage(c,org,project,actor,cmd,version,log,session):
-    require(rag81.ENV=='simulation',403)
     access.check(c,project,actor,'Ler')
     pool=rag81.agents(c,org,project)
     bases=rag81.states(c,org,project)

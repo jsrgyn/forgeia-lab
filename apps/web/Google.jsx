@@ -1,14 +1,14 @@
 import React,{useState} from 'react'
 const opts=xs=>xs.map(x=><option key={x}>{x}</option>)
 const STEPS=['Cadastrada','Conectada','Testada','Ativa']
-export default function Google({data,send}){
+export default function Google({data,send,trial}){
   const [out,show]=useState()
   const [agent,setAgent]=useState('')
   const register=e=>{e.preventDefault();const f=new FormData(e.currentTarget),a=Object.fromEntries(f)
     send('register',{...a,operations:f.getAll('operations'),shared_drives:[],delegation:false})}
   return <section style={{overflowWrap:'anywhere'}}>
    <h2>Google Drive e Workspace</h2>
-   <p>Ambiente {data.env}. Tokens ficam cifrados no servidor e nunca aparecem aqui, em logs, exportações, API ou MCP. Sem conta autorizada, a prova externa está pendente; em simulação use o servidor simulado.</p>
+   <p>Ambiente {data.env}. Tokens ficam cifrados no servidor e nunca aparecem aqui, em logs, exportações, API ou MCP. Sem conta autorizada, a prova externa está pendente{trial?'; em simulação use o servidor simulado.':'.'}</p>
    <details><summary>Nova conexão</summary><form onSubmit={register} className="decision">
     <label>Nome<input name="name" required defaultValue="Drive do laboratório"/></label>
     <label>Alias<input name="alias" required pattern="[a-z][a-z0-9\-]{2,30}"/></label>
@@ -18,7 +18,7 @@ export default function Google({data,send}){
     <label>Referência do segredo no cofre<input name="client_secret_ref" required placeholder="cofre/google"/></label>
     <label>URI de retorno (HTTPS)<input name="redirect_uri" required/></label>
     <label>ID da pasta raiz<input name="root" required/></label>
-    <label>Servidor simulado (somente simulação, loopback)<input name="endpoint" placeholder="http://127.0.0.1:porta"/></label>
+    {trial&&<label>Servidor simulado (somente simulação, loopback)<input name="endpoint" placeholder="http://127.0.0.1:porta"/></label>}
     <fieldset><legend>Operações permitidas</legend>{Object.entries(data.operations).map(([k,v])=>
      <label key={k}><input type="checkbox" name="operations" value={k}/>{k} · {v.risk}{v.authorization?' · exige autorização específica':''}</label>)}</fieldset>
     <p>Delegação administrativa não é habilitada.</p><button>Cadastrar</button></form></details>

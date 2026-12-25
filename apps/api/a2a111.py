@@ -7,6 +7,7 @@ from fastapi import APIRouter,Request
 from fastapi.responses import JSONResponse
 import evo,fin112,mem107,obs103,sec97,motor103 as motor
 from catalog import digest,require
+import ambiente
 
 AREA='Agentes externos (A2A)';VERSION='1.0';LOCAL=['tradutor','conferente'];T='TASK_STATE_';FINAL={T+k for k in ('COMPLETED','FAILED','CANCELED','REJECTED')};STATES=FINAL|{T+k for k in ('SUBMITTED','WORKING','INPUT_REQUIRED','AUTH_REQUIRED')}
 LABEL={T+'SUBMITTED':'Recebida','WORKING':'',T+'WORKING':'Em andamento',T+'INPUT_REQUIRED':'Pede dados',T+'AUTH_REQUIRED':'Pede autorização',T+'COMPLETED':'Concluída',T+'FAILED':'Falhou',T+'CANCELED':'Cancelada',T+'REJECTED':'Recusada'}
@@ -26,7 +27,7 @@ def request(p,method,url,body=None,timeout=4):
     """Sem redirecionamento, com limite de tamanho e destino igual ao cadastrado. Endereço privado só no contrato local."""
     b=urlsplit(base_of(p));u=urlsplit(url);local=p['base'].startswith('contrato local:')
     if (u.scheme,u.hostname,u.port)!=(b.scheme,b.hostname,b.port):raise Fault('O cartão aponta para outro endereço')
-    if not local and (evo.ENV=='simulation' or u.scheme!='https'):raise Fault('Saída externa bloqueada neste ambiente')
+    if not local and (ambiente.trial() or u.scheme!='https'):raise Fault('Saída externa bloqueada neste ambiente')
     H={'A2A-Version':VERSION,'Accept':'application/json'};tok=token_of(p)
     if tok and body is not None:H['Authorization']='Bearer '+tok
     try:
@@ -65,7 +66,7 @@ def parse_card(d,base):
 
 # ---------- Cadastro e revisão ----------
 def register(x):
-    x.role('Engenharia','Operações');k=x.text('base',200,5);require(k.startswith('contrato local:') and k.split(':',1)[1] in LOCAL and evo.ENV=='simulation' or k.startswith('https://') and urlsplit(k).hostname and '@' not in k,422,'Endereço https ou contrato local');n=x.text('name',60,3);require(n not in {p['name'] for p in x.items('parceiro').values()},409,'Nome já usado')
+    x.role('Engenharia','Operações');k=x.text('base',200,5);require(k.startswith('contrato local:') and k.split(':',1)[1] in LOCAL and ambiente.trial() or k.startswith('https://') and urlsplit(k).hostname and '@' not in k,422,'Endereço https ou contrato local');n=x.text('name',60,3);require(n not in {p['name'] for p in x.items('parceiro').values()},409,'Nome já usado')
     return dict(id=x.save('parceiro',dict(name=n,base=k.rstrip('/'),card=None,url='',skills=[],max_class='Pública',minutes=30,daily=20,price=None,ceiling=None,state='Sem cartão'),'cadastrar agente externo')['id'])
 def discover(x):
     """Lê o cartão. Ler não habilita: qualquer mudança no cartão suspende o uso até nova revisão."""
@@ -214,7 +215,7 @@ def serve(x,d,method,p):
     if wide:return dict(task=wire(x,x.save('recebida',dict(t,state=T+'REJECTED',note='Delegação não amplia permissões'),'recusar ampliação')))
     mem107.put(x,i,'mensagem',dict(text=clean),t['id'],10080);t=x.save('recebida',t,'receber pedido');return dict(task=wire(x,t if d['review'] else run_in(x,t)))
 def card(host):
-    scheme='http' if evo.ENV=='simulation' else 'https'
+    scheme=ambiente.scheme()
     return dict(name='ForgeIA Lab',description='Consulta fontes públicas aprovadas do laboratório.',version='1.0.0',supportedInterfaces=[dict(url=f'{scheme}://{host}/a2a/{p}',protocolBinding='JSONRPC',protocolVersion=VERSION) for p in evo.access.people.everywhere()],capabilities=dict(streaming=False,pushNotifications=False,extendedAgentCard=False),securitySchemes=dict(parceiro=dict(httpAuthSecurityScheme=dict(scheme='Bearer'))),securityRequirements=[dict(schemes=dict(parceiro=dict(list=[])))],defaultInputModes=['text/plain'],defaultOutputModes=['text/plain'],skills=[dict(id=SKILL,name='Consultar conhecimento público',description='Responde com fonte ou recusa quando não há fonte.',tags=['conhecimento'])])
 def handle(project,auth,version,raw):
     """Devolve (status HTTP, corpo). Sem credencial válida nada é revelado, nem se a tarefa existe."""

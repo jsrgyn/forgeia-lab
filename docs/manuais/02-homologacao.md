@@ -56,7 +56,32 @@ Segredos entram como arquivos montados em `/run/secrets/` e nunca como variável
 
 - Organização: Aurora. Administradora: Ana. Autora: Lia. QA: Carla. Operações: Davi.
 - Primeira demanda: código `D05`, cadastrada por Lia.
-- Conector de teste: alias `projetos-local`, conta `equipe-local`, setor `Requisitos`, cota `30`.
+
+## O que funciona em cada ambiente
+
+| Módulos | Simulação | Homologação | Produção |
+|---|---|---|---|
+| Cadastros, pessoas, agentes, biblioteca, skills, conhecimento, memórias, coordenação, orquestração, fila, fábrica de software, qualidade, segurança, publicações, custos, relatórios e governança | Sim | Sim | Sim |
+| Central de APIs e Google Workspace | Com contrato local | Só cadastro e revisão | Só cadastro e revisão |
+| Documentos locais e ferramentas técnicas | Sim | Com o serviço no ar | Com o serviço no ar |
+| E-mail e webhooks | Canal interceptado | Canal interceptado | Não |
+| Interoperabilidade | Envia | Recebe | Não |
+| Gateway de IA, revisão de texto, imagem, vídeo e áudio | Gerador simulado | Não | Não |
+| Kits de área prontos, bancos de dados, analistas e BI, programação, Central MCP, Central de integrações, serviços e Git | Exemplo | Não | Não |
+
+Um módulo fechado aparece no menu como **indisponível**. Ao abrir, ele mostra o motivo e o que falta para liberar. Falha provocada, relógio adiantado e outras operações de ensaio só existem na simulação.
+
+Os serviços de documentos e de ferramentas são opcionais fora da simulação. Prepare as imagens com `sh prepare66` e `sh prepare67`, e rode `sh lab32 up`. Se faltar imagem ou memória, o ambiente sobe sem eles e o comando avisa.
+
+### Quem responde como agente
+
+| Motor | Onde | O que faz |
+|---|---|---|
+| Simulação | Só na simulação | Respostas de exemplo |
+| Motor local por regras | Homologação e produção | Atende **Analista** e **Conhecimento**. Copia as regras aprovadas e cita as fontes. Não é um modelo de IA |
+| Modelo conectado | Onde for autorizado e ligado | Nenhum está ligado hoje |
+
+Nas outras especialidades o trabalho fica em **aguardando**, com o motivo na tela. Ele não gasta tentativa e não inventa resposta. Depois de conectar um provedor, use **retomar**.
 
 ## Subir mantendo ou subir zerado
 
@@ -132,7 +157,7 @@ Os passos com Ana, Lia, Carla e Davi valem para uma homologação que já tinha 
    O comando imprime um convite `Ana.<código>` válido por 10 minutos e de uso único. **Não registre nem cole a saída em lugar nenhum.** Exige terminal interativo (`-t`); é recusado em production e na simulação. Uma segunda execução retorna `409 Administrador já inicializado`. Para Boreal use `Boreal` (gera convite de Bia).
 7. Abra https://127.0.0.1:4233, confira a faixa **Homologação · https://127.0.0.1:4233**, cole o convite no campo **Convite local** e clique **Entrar**.
 8. Convites das demais pessoas: como Ana, **Administração → Pessoas e acesso**, na linha de Lia ou Carla use **Gerar convite de uso único (10 min)**. Entregue o convite pessoalmente, fora do sistema.
-9. Conector de teste: como Ana, **Administração → Central de integrações** → **Modelo OpenAPI**; preencha o exemplo acima e clique **Instalar desativada**. Em `listProjects`: **Testar conexão** → **Publicar leitura** → **Consultar por alias** (deve retornar Aurora). Só aceita o destino interno `local:staging`; não há URL externa ([etapa 39](../ciclo-3/etapa-39.md)).
+9. Módulo fechado: como Ana, abra **Administração → Central de integrações**. A tela deve mostrar o motivo e o que falta, sem formulário. O conector de teste só existe na simulação.
 10. Primeira demanda: entre como Lia (convite), **Minha fila → Nova demanda**, código `D05` (padrão `D` + 2 a 6 dígitos), confirme com motivo e evidência.
 11. Evidência de QA por SHA (terminal 3):
 
@@ -212,7 +237,7 @@ As migrações não voltam. O retorno de dados é pela cópia, com `sh recovery3
 | Item | Em homologação |
 |---|---|
 | Massa de dados | O `up` não carrega nada. Uma homologação antiga mantém Aurora e Boreal, que eram de exemplo. Crie registros inventados. `sh recovery38 sanitize REF` só funciona no perfil de simulação e não serve para limpar dado real. Nunca traga dado real para cá |
-| Destinos de teste | Só `local:staging`, contratos locais e caixa de e-mail interceptada. O simulador do GLPI e o coletor de traces existem apenas na simulação |
+| Destinos de teste | Só a caixa de e-mail e os webhooks interceptados. Os servidores de contrato, o simulador do GLPI e o coletor de traces existem apenas na simulação |
 | Configuração da simulação | Em **Portabilidade**, exporte na simulação e, em homologação, use **Importar e comparar ZIP** → **Prévia sem aplicação** → **Aprovar e registrar versão** |
 | Conexões importadas | Chegam desligadas. Informe a referência de segredo deste ambiente e teste sem escrita |
 

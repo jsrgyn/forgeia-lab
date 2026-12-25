@@ -6,6 +6,7 @@ from catalog import require,digest
 from bridge60 import PATH
 from art63 import SIZES, FORMATS, PALETTES
 import access,design49,gateway61
+import ambiente
 
 AREA='Estúdio de imagem'
 EDITS=('variar','remover fundo','aplicar marca','usar oceano','usar solar','usar floresta','redimensionar')
@@ -48,11 +49,11 @@ def manage(c,org,project,actor,cmd,version,log):
                    (AREA,env,project)).fetchall()
     pieces={x['info']['id']:x['info'] for x in rows}
     if op=='list':
-        return dict(version=version,enabled=env=='simulation',formats=FORMATS,sizes=list(SIZES),edits=EDITS,
+        return dict(version=version,enabled=ambiente.describe(AREA)['open'],formats=FORMATS,sizes=list(SIZES),edits=EDITS,
             pieces=list(pieces.values()),vendors=contracts('Peça fictícia'),
             designs={k:v['briefing']['title'] for k,v in design49.designs(c,project).items() if v['author']==actor and design49.at(v,'Wireframe')},
             audit=[{k:r[k] for k in ('seq','actor','action','created')} for r in rows[-30:][::-1]])
-    require(env=='simulation',403)
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     access.check(c,project,actor,'Editar')
     def save(p):

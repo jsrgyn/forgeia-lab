@@ -45,15 +45,18 @@ def manage(c,project,person,command,session_key=None):
     people=list(access.jobs(project))
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
-    import evo,gov116
+    import ambiente,evo,gov116
+    if op=='modules':
+        require(area=='Estrutura' and access.ACTIVE)
+        return dict(modules=ambiente.modules())
     # Etapa 116: única passagem de toda operação administrativa; durante uma parada, só consulta e contenção.
     gov116.gate(c,project,person,area,op)
-    import ambiente
-    closed=ambiente.closed(area)
-    if closed:
+    state=ambiente.describe(area)
+    if not state['open'] and area in ambiente.MODULES:
         # A leitura do tema do portal continua: quem não escolheu tema recebe vazio.
-        require(op in ('list','theme'),409,closed)
-        if op=='list':return dict(version=version,audit=[],unavailable=closed)
+        require(op in ('list','theme'),409,ambiente.closed(area))
+        if op=='list':return dict(version=version,audit=[],unavailable=dict(reason=state['reason'],needs=state['needs']))
+    ambiente.screen(area,op,command.args)
     if area in evo.MODULES:return evo.manage(c,org,project,person,command,version,log)
     import google83
     if area==google83.AREA:return google83.manage(c,org,project,person,command,version,log)

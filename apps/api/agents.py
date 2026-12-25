@@ -1,6 +1,7 @@
 from typing import Literal
 from pydantic import BaseModel, Field, ConfigDict
 from backlog import Ticket
+import ambiente
 
 # Setor → agente líder e função humana responsável. A pessoa sai do cadastro da fábrica.
 TEAMS={
@@ -79,7 +80,7 @@ def simulate(payload):
     elif kind=='QA':
         # Oráculo independente dos resultados do programador.
         examples=[('C001','Ativo'),('C002','Inativo')]
-        if job.demanda.codigo in ('D01','D02'):
+        if ambiente.trial() and job.demanda.codigo in ('D01','D02'):
             cases=[]
             for value in ['Ativo','Inativo','Todos'] if job.demanda.codigo=='D01' else ['Ativo']:
                 expected={'Ativo':['C001'],'Inativo':['C002'],'Todos':['C001','C002']}[value]

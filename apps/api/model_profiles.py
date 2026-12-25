@@ -6,6 +6,7 @@ from uuid import uuid4
 from pydantic import BaseModel,Field
 import access,connections,local_ai
 from catalog import require,digest
+import ambiente
 
 AREA='IA · Modelos e perfis'
 PROFILES=['Análise','Raciocínio complexo','Programação','Revisão','QA','Embeddings','Simulação']
@@ -40,7 +41,7 @@ def records(c):
 
 
 def available(c):
-    out={'fake':dict(name='Simulador',id='fake')}
+    out={'fake':dict(name='Simulador',id='fake')} if ambiente.trial() else {}
     out['local81']=dict(id='local81',name='Local · vetorização por termos',model='termos-pt')
     for r in connections.records(c).values():
         if r['ref'] and r['status']!='Revogado' and date.fromisoformat(r['expires'])>date.today():

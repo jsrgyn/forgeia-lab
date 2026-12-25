@@ -8,9 +8,10 @@ from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 import access,admin,backlog,roster,service40 as api
 from catalog import require,digest
+import ambiente
 
 HOST='127.0.0.1:'+os.getenv('FORGEIA_PORT','')
-ORIGIN=('http' if api.ENV=='simulation' else 'https')+'://'+HOST
+ORIGIN=ambiente.scheme()+'://'+HOST
 AREA='Assistentes MCP'
 Action=Literal['atribuir_trabalho','propor_agente','criar_setor','alterar_fluxo','montar_fila']
 View=Literal['agentes','setores','ocupacao','volumetria','entregas','qualidade','criticos','favoraveis','filas','falhas','sugestoes','permissoes','personas','kits']

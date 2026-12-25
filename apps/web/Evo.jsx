@@ -84,6 +84,7 @@ export default function Evo({data,send}){
   {data.sections.map(s=><details key={s.title} open={s.open!==false}><summary><strong>{s.title}</strong></summary>{s.text&&<p>{s.text}</p>}
    {s.widget&&<Widget w={s.widget} run={run}/>}{s.table&&<EvoTable t={s.table}/>}
    {s.forms.map((f,i)=><details key={i} open={!!f.open}><summary>{f.title}</summary><EvoForm f={f} run={run}/></details>)}
+   {s.empty&&<p>Nenhum registro.</p>}
    <div className="evo-cards">{s.cards.map((c,i)=><Card key={c.key||c.title+i} c={c} run={run}/>)}</div></details>)}
  </section>
 }

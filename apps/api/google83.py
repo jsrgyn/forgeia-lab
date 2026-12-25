@@ -12,6 +12,7 @@ import base64,hashlib,json,os,re,secrets,time,urllib.parse,urllib.request,urllib
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import access,gateway61,library,roster
 from catalog import require,digest
+import ambiente
 
 AREA='Integrações · Google Workspace'
 ENV=gateway61.ENV
@@ -81,7 +82,7 @@ def unseal(org,project,conn_id,blob):
 
 
 def endpoints(conn):
-    if ENV=='simulation' and conn.get('endpoint'):
+    if ambiente.trial() and conn.get('endpoint'):
         base=conn['endpoint']
         require(re.fullmatch(r'http://127\.0\.0\.1:\d{2,5}',base),422,'Servidor simulado só em loopback')
         return {k:base+'/'+k for k in OFFICIAL}
@@ -91,7 +92,7 @@ def endpoints(conn):
 def http(method,url,token=None,data=None,form=None,raw=None,ctype=None,limit=2_000_000,timeout=10):
     u=urllib.parse.urlsplit(url)
     require(u.scheme=='https' and (u.hostname or '').endswith(('googleapis.com','accounts.google.com')) or
-            u.scheme=='http' and u.hostname=='127.0.0.1' and ENV=='simulation',403,'Destino fora da lista permitida')
+            u.scheme=='http' and u.hostname=='127.0.0.1' and ambiente.trial(),403,'Destino fora da lista permitida')
     headers={}
     body=None
     if token:headers['Authorization']='Bearer '+token
@@ -216,7 +217,6 @@ def effective(state,conn,agent,ctx):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging','production'),403)
     access.check(c,project,actor,'Ler')
     st=records(c,project)
     op,a=cmd.op,cmd.args
@@ -240,12 +240,12 @@ def manage(c,org,project,actor,cmd,version,log):
         require(re.fullmatch(r'[\w.-]{10,120}\.apps\.googleusercontent\.com',a.get('client_id') or ''),422,'Client ID OAuth inválido')
         require(re.fullmatch(r'[a-z0-9/_-]{3,60}',a.get('client_secret_ref','')),422,'Segredo do cliente só por referência do cofre')
         require(re.fullmatch(r'https://[\w.-]+(:\d+)?/[\w/.-]*',a.get('redirect_uri','')) or
-                ENV=='simulation' and re.fullmatch(r'http://127\.0\.0\.1:\d+/[\w/.-]*',a.get('redirect_uri','')),422,'URI de retorno deve ser HTTPS')
+                ambiente.trial() and re.fullmatch(r'http://127\.0\.0\.1:\d+/[\w/.-]*',a.get('redirect_uri','')),422,'URI de retorno deve ser HTTPS')
         d=dict(name=gateway61.safe(a['name'])[:60],alias=a['alias'],owner=a.get('owner',actor),gcp_project=a.get('gcp_project','')[:60],
             apis=sorted({OPS[o][0] for o in ops}),auth=a['auth'],delegation=False,client_id=a['client_id'],client_secret_ref=a['client_secret_ref'],
             redirect_uri=a['redirect_uri'],root=a['root'],shared_drives=a.get('shared_drives',[]),operations=sorted(ops),
             formats=a.get('formats',[]),max_bytes=min(int(a.get('max_bytes',2_000_000)),2_000_000),quota=int(a.get('quota',60)),
-            output=a.get('output') or a['root'],endpoint=a.get('endpoint','') if ENV=='simulation' else '',scopes=scopes_for(ops),
+            output=a.get('output') or a['root'],endpoint=a.get('endpoint','') if ambiente.trial() else '',scopes=scopes_for(ops),
             status='Cadastrada',secret=None,event='cadastrada')
         endpoints(d)
         return dict(id=save(c,org,project,actor,log,'connection',d)['id'])

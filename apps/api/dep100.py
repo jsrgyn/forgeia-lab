@@ -2,6 +2,7 @@
 import hashlib,math,random,time
 import evo,art98,ci93,qual96,sec97
 from catalog import digest,require
+import ambiente
 
 AREA='Publicações'
 ENVS=['laboratório','homologação','produção'];MODES=['manual','aprovada','automática de baixo risco'];STEPS=[5,25,50,100];STRATEGY=['canário','blue-green']
@@ -50,7 +51,7 @@ def edit(x):
 def authorize(x):
     x.check('Aprovar entrega');r=x.get('publicacao',x.text('id',20));x.independent(r);require(r['state']=='Preparada',409);require(x.text('plan',64)==r['hash']==plan_hash(r),409,'O plano mudou: confira a versão atual')
     if r['stage']=='produção':
-        w=policy(x,'produção')['weekday'];now=x.args.get('clock') if evo.ENV=='simulation' and x.args.get('clock') else time.time();require(time.localtime(now).tm_wday==w,409,'Fora da janela semanal de produção')
+        w=policy(x,'produção')['weekday'];now=x.args.get('clock') if ambiente.trial() and x.args.get('clock') else time.time();require(time.localtime(now).tm_wday==w,409,'Fora da janela semanal de produção')
     x.save('publicacao',dict(r,state='Autorizada',authorization=dict(by=x.actor,hash=r['hash'],at=evo.now())),'autorizar plano')
 
 
@@ -106,7 +107,7 @@ def revert(x):
 def compare(x):r=x.get('publicacao',x.text('id',20));v,w=verdict(x,r) if r['metrics'] else ('sem amostra','Nenhuma medição');return dict(variantes=summary(r) or 'sem amostra',avaliacao=v,motivo=w)
 def traffic(x):
     """Tráfego sintético da simulação, com falha controlada opcional."""
-    require(evo.ENV=='simulation',403);x.role('Operações','QA');r=x.get('publicacao',x.text('id',20));n=x.num('requests',1,2000,200);f=x.pick('fault',['nenhuma','erros','lentidão','qualidade','vazamento'],'nenhuma');g=random.Random(r['id']+str(r['step']));out=[]
+    ambiente.only_trial();x.role('Operações','QA');r=x.get('publicacao',x.text('id',20));n=x.num('requests',1,2000,200);f=x.pick('fault',['nenhuma','erros','lentidão','qualidade','vazamento'],'nenhuma');g=random.Random(r['id']+str(r['step']));out=[]
     for i in range(n):
         v=variant(r,f'sessao-{i}');s=dict(ms=g.uniform(20,40),cost=.001,quality=.95,error=False)
         if v=='candidato':
@@ -177,7 +178,7 @@ def view(x):
             if r['state'] in ('Em andamento','Pausada'):act.append(evo.action('pause','Pausar' if r['state']=='Em andamento' else 'Retomar',**e))
             if r['state']=='Preparada' and r['author']!=x.actor:act.append(evo.action('authorize','Autorizar este plano',True,plan=r['hash'],**e))
             if r['previous'] and r['state'] in ('Interrompida','Em andamento','Pausada','Ativa'):forms.append(evo.form('revert','Voltar à versão anterior',F('note','Motivo'),extra=e,confirm=True))
-            if r['state']=='Em andamento' and evo.ENV=='simulation':forms.append(evo.form('traffic','Tráfego sintético',F('requests','Pedidos','number',value=400),F('fault','Falha controlada','text',['nenhuma','erros','lentidão','qualidade','vazamento'],'nenhuma'),extra=e))
+            if r['state']=='Em andamento' and ambiente.trial():forms.append(evo.form('traffic','Tráfego sintético',F('requests','Pedidos','number',value=400),F('fault','Falha controlada','text',['nenhuma','erros','lentidão','qualidade','vazamento'],'nenhuma'),extra=e))
         cards.append(evo.card(f"{r['name']} {r['version']} → {r['stage']}",f"{r['strategy']} · {r['percent']}% · plano {r['hash'][:12]}",'Demandas: '+', '.join(r['demands']),r['excluded'] and 'Fora da seleção: '+'; '.join(r['excluded']),f"Migração: {r['risk']}",r.get('reason') and 'Motivo: '+r['reason'],r['previous'] and f"Retorno: {r['previous']['version']} · {r['previous']['digest'][:19]}…",badge=r['state'],key=r['id'],actions=act,forms=forms,table=evo.table(['Variante','Amostra','Erro','p95 (ms)','Qualidade','Custo médio'],[[k,v['amostra'],v['erro'],v['p95_ms'],v['qualidade'],v['custo_medio']] for k,v in s.items()]) if s else None))
     return dict(title=AREA,intro='A autorização vale para um plano. Alterar o plano exige nova autorização.',sections=[evo.section('Preparar',forms=[evo.form('prepare','Preparar publicação',F('artifact','Artefato','text',[dict(id=a['id'],name=f"{a['name']} {a['version']} · {a['channel']}") for a in A[-30:]]),F('env','Ambiente','text',ENVS),F('strategy','Estratégia','text',STRATEGY,'canário'),F('demands','Demandas, separadas por vírgula'),F('migration','Migração em JSON','json',optional=True),F('backup','Cópia recuperável',optional=True),F('recovery','Plano de recuperação de dados','textarea',optional=True))]),evo.section(f'Publicações · {len(cards)}',cards=cards),
         evo.section('Mudanças de IA','Candidato → regressão → sombra → canário → ativo. Sem amostra, não avança.',open=False,forms=[evo.form('ai_release','Preparar mudança de IA',F('scope','Escopo','text',[c['id'] for c in x.items('candidato',ci93.AREA).values()]))] if ops else [],cards=[evo.card(r['scope'],f"Revisão {r['revision'][:12]} · ativa {(r.get('active_revision') or 'nenhuma')[:12]}",f"Sombra: {r['shadow']['n']} amostra(s), custo {r['shadow']['cost']}, {r['shadow']['blocked']} efeito(s) recusado(s)",r.get('reason') and 'Motivo: '+r['reason'],badge=r['state'],key=r['id'],actions=([evo.action('ai_next','Próximo estado',True,scope=r['id'])] if r['state'] in ('candidato','regressão','sombra','canário') else [])+([evo.action('ai_revert','Reverter',True,scope=r['id'])] if r['state'] in ('sombra','canário') or r.get('previous') else []) if ops else []) for r in x.items('ia').values()]),

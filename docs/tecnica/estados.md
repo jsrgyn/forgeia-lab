@@ -36,6 +36,7 @@ A fila de demandas tem a [própria matriz](../transicoes.md).
 | Resposta perdida depois da gravação no GLPI | Marca no texto enviado; confere antes de repetir |
 | Delegação A2A sem resposta | Identificador da mensagem; consulta a tarefa antes de criar outra |
 | Worker cai no meio do trabalho | Posse com prazo; outro assume e o efeito é gravado uma vez |
+| Nenhum provedor apto para a especialidade | Trabalho em `aguardando`, com o motivo, sem gastar tentativa; **retomar** é recusado até haver provedor |
 | O mesmo pedido de ação de um agente | "Chave para não repetir" |
 | Resposta igual de IA | Cache opcional, com chave por acesso e versão |
 

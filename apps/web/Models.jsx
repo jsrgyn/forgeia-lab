@@ -1,6 +1,6 @@
 import React from 'react'
 import {Field,Form} from './Admin.jsx'
-export default function Models({data,send}){
+export default function Models({data,send,trial}){
  return <>
   <h2>IA · Modelos e perfis</h2>
   {data.candidates.map(x=><p key={x}>{x}</p>)}
@@ -16,10 +16,10 @@ export default function Models({data,send}){
     <Field label="Política" name="policy" options={['Somente local','Sintéticos']}/>
     <Field label="Variante sintética" name="variant" options={['A','B']}/>
   </Form></details>
-  <p>Comparação sintética · custo desconhecido quando não medido. Não valida o modelo.</p>
+  {trial&&<><p>Comparação sintética · custo desconhecido quando não medido. Não valida o modelo.</p>
   <Form op="compare" send={send} title="Comparar perfis">
     <Field label="Primeiro perfil" name="id" options={data.records}/><Field label="Segundo perfil" name="other" options={data.records}/>
-  </Form>
+  </Form></>}
   {!data.records.length&&<p>Sem perfis cadastrados.</p>}
   {data.records.map(r=><details key={r.id}><summary>{r.name} · {r.status}</summary>
     <p>Revisão {r.revision} · {r.parameters} · Contexto {r.context} · Saída {r.output} · {r.policy} · {r.price??'Custo desconhecido'} {r.unit} · {r.pricing}</p>

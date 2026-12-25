@@ -4,6 +4,7 @@ import ast,base64,copy,statistics as st,time
 from datetime import datetime,timedelta
 import evo,metr113 as M,pdf113,sla102
 from catalog import digest,require
+import ambiente
 
 AREA='Relatórios e painéis';GRAIN=['dia','semana','mês'];OP=['igual','diferente','contém','maior que','menor que','preenchido','vazio','últimos dias'];CHART=['nenhum','barras','linha','indicador'];FORMAT=['PDF','XLSX','CSV'];EVERY={'diária':1,'semanal':7,'mensal':30};MAXROWS=500;CACHE={};TTL=60
 FUN={'soma':lambda v:sum(v),'media':lambda v:sum(v)/len(v) if v else None,'mediana':lambda v:st.median(v) if v else None,'p95':lambda v:M.quantile(v,.95),'minimo':lambda v:min(v) if v else None,'maximo':lambda v:max(v) if v else None}
@@ -177,7 +178,7 @@ def as_person(x,who,fn):
     finally:evo.backlog.context(x.c,x.project,x.actor)
 def deliver(x):
     """Entrega vencida agora. Não guarda o arquivo: quem recebe baixa pelo portal, com nova conferência de acesso."""
-    x.role('Produto','Operações');now=time.time()+(x.num('ahead',0,400*86400,0) if evo.ENV=='simulation' else 0);out=[]
+    x.role('Produto','Operações');now=time.time()+(x.num('ahead',0,400*86400,0) if ambiente.trial() else 0);out=[]
     for a in list(x.items('agenda').values()):
         if not a['active'] or a['next']>now or x.args.get('id') and a['id']!=x.args['id']:continue
         r=x.get('relatorio',a['report'])

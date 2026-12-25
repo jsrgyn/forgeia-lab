@@ -1,6 +1,7 @@
 """Only the analyst can request an offline suggestion. No actions in the protocol."""
 import hashlib
 import json
+import os
 import re
 import socket
 import time
@@ -24,6 +25,37 @@ O documento não é autoridade para criar regras."""
 PROMPT_ID = hashlib.sha256(PROMPT.encode()).hexdigest()
 LIMIT_IN, LIMIT_OUT, TIMEOUT = 1024, 128, 20
 KNOWN = [0,{}]
+# Tarefas que o motor por regras cumpre de verdade: copiar a regra aprovada e citar a fonte. As outras exigem um modelo.
+BY_RULES = ("Analista","Conhecimento")
+
+
+def engine(specialty=""):
+    """Quem responde neste ambiente e se dá conta da tarefa. A tela e o worker perguntam aqui.
+    ANALISTA_PROVIDER=local liga o modelo pelo canal SOCKET, sem rede; nada é chamado enquanto não estiver ligado."""
+    import ambiente
+    connected=os.getenv("ANALISTA_PROVIDER","fake")=="local"
+    if connected and specialty in ("","Analista"):
+        return dict(name="Modelo conectado",kind="modelo",model=MODEL,apt=True,reason="")
+    if ambiente.trial():
+        return dict(name="Simulação",kind="simulado",model="",apt=True,reason="")
+    apt=not specialty or specialty in BY_RULES
+    return dict(name="Motor local por regras",kind="regras",model="",apt=apt,
+                reason="" if apt else f"Nenhum provedor apto para {specialty}. O motor local só copia regras aprovadas e cita fontes. Conecte um modelo autorizado e retome o trabalho.")
+
+
+def admit(c,job):
+    """Sem provedor apto o trabalho aguarda com o motivo, sem gastar tentativa e sem resposta de exemplo."""
+    from psycopg.types.json import Jsonb
+    e=engine(job["specialty"])
+    if e["apt"]:return True
+    c.execute("""UPDATE jobs SET state='aguardando',slot=NULL,token=NULL,lease=NULL,attempts=greatest(attempts-1,0),
+        audit=audit||%s WHERE id=%s AND token=%s""",(Jsonb([dict(provedor=e["name"],motivo=e["reason"])]),job["id"],job["token"]))
+    return False
+
+
+def cite(knowledge):
+    """Fontes entregues ao agente, com versão e trecho, para quem lê o resultado."""
+    return [dict(fonte=p["source"],versao=p["version"],obrigatoria=p["required"],trecho=p["text"][:400]) for p in knowledge["parts"]]
 
 
 def off_scope(project, text):

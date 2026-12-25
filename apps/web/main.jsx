@@ -25,7 +25,7 @@ function Panel(){
     <header><strong><b>◈</b> ForgeIA Lab</strong><a href="/?tv">Modo TV</a></header>
     <div id="workspace" tabIndex={-1}><Catalog/></div>
     <section aria-live="polite">
-      <label>AMBIENTE DE DESENVOLVIMENTO</label>
+      <label>SITUAÇÃO DOS SERVIÇOS</label>
       <h1>{!state?'Verificando serviços…':ok?'Tudo operacional':'Verifique os serviços'}</h1>
       {rows.map(([key,name,tech])=><article key={key}>
         <div>{name}<span>{tech}</span></div>

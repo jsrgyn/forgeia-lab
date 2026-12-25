@@ -163,6 +163,9 @@ export default function Admin({post,session,initial}){
   const shown=useRef({})
   opened.current=area
   const [find,setFind]=useState('')
+  // Módulos fechados neste ambiente, com o motivo. O menu avisa antes do clique.
+  const [shut,setShut]=useState({})
+  useEffect(()=>{post('admin/'+session.project,{area:'Estrutura',op:'modules'},session.csrf).then(r=>setShut(r.modules)).catch(()=>{})},[])
   // Áreas com arquivos ou textos longos têm rota e limite próprios; as demais seguem limitadas a 8 KB.
   const route=()=>({'Conhecimento · RAG':'rag/','Documentos locais':'documents/','Biblioteca editorial':'editor/','Runtimes e formatos':'runtimes/'})[area]||(['Biblioteca SQL','Personalidades e especializações','Biblioteca de arquivos',...EVO_AREAS].includes(area)?'evo/':'admin/')
   // Consulta sem recarregar o módulo (prévia, resultado de execução).
@@ -192,11 +195,11 @@ export default function Admin({post,session,initial}){
   useEffect(()=>{setData(null);shown.current={};send()},[area])
   const Panel=area==='Biblioteca editorial'?Editorial:initial==='Designer'?Designer:initial==='Memórias'?Memories:area==='Skills'?Skills:modules[area]
   // O menu fica fora do bloqueio: trocar de módulo durante a carga não pode perder o clique.
-  return <><div>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>k===area||k.toLowerCase().includes(find.toLowerCase())).filter(k=>k!=='E-mail'||session.job==='Produto').filter(k=>k!=='Entrada de incidentes'||session.job==='Autoria').map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}
+  return <><div>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>k===area||k.toLowerCase().includes(find.toLowerCase())).filter(k=>k!=='E-mail'||session.job==='Produto').filter(k=>k!=='Entrada de incidentes'||session.job==='Autoria').map(k=><button key={k} aria-pressed={k===area} title={shut[k]?.reason} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}{shut[k]&&' · indisponível'}</button>)}</nav>}
     </div><fieldset disabled={busy}><button onClick={()=>send()}>Atualizar módulo</button>
     <p role="status">{busy?'Carregando…':message}</p>{error&&<p role="alert">{error}</p>}
-    {data?.unavailable&&<section><h2>{area}</h2><p role="status">Indisponível neste ambiente. {data.unavailable}</p></section>}
-    {data&&!data.unavailable&&<><Panel selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send} ask={ask}/><details><summary>Auditoria</summary>
+    {data?.unavailable&&<section><h2>{area}</h2><p role="status">Indisponível neste ambiente. {data.unavailable.reason}</p><p><strong>O que falta:</strong> {data.unavailable.needs}</p></section>}
+    {data&&!data.unavailable&&<><Panel trial={session.trial} selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send} ask={ask}/><details><summary>Auditoria</summary>
     {data.audit.length?data.audit.map(x=><p key={x.seq}>{local(x.created)} · {x.actor} · {x.action}</p>):'Sem alterações.'}</details></>}
   </fieldset></>
 }

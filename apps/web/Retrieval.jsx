@@ -3,7 +3,7 @@ import React,{useState} from 'react'
 const options=values=>values.map(v=><option key={v}>{v}</option>)
 const numbers={dimension:['Dimensão',256],size:['Tamanho do trecho',450],overlap:['Sobreposição',40],limit:['Resultados',5],minimum:['Relevância mínima',0.18],context:['Contexto em caracteres',2000],retention:['Retenção em dias',30]}
 function values(e){e.preventDefault();return Object.fromEntries(new FormData(e.currentTarget))}
-export default function Retrieval({data,send}){
+export default function Retrieval({data,send,trial}){
  const [selected,pick]=useState('')
  const [answer,show]=useState()
  const [fmt,format]=useState('md')
@@ -45,8 +45,8 @@ export default function Retrieval({data,send}){
  {Object.entries(numbers).map(([key,[label,n]])=><label key={key}>{label}{key==='dimension'?<select name={key} defaultValue={256}>{options([128,256,512])}</select>:<input name={key} type="number" step={key==='minimum'?0.01:1} defaultValue={n} required/>}</label>)}
  <label><input name="rerank" type="checkbox" defaultChecked/>Priorizar frase exata</label>
  <label><input name="default" type="checkbox"/>Padrão do agente</label>
- <p>O escopo organiza a base. Somente o agente escolhido, seu responsável e o gestor da base participam do ensaio. O assistente testa a fonte Mudas antes da ativação.</p>
- <button>Criar e testar base</button>
+ <p>O escopo organiza a base. Somente o agente escolhido, seu responsável e o gestor da base {trial?'participam do ensaio. O assistente testa a fonte Mudas antes da ativação.':'consultam a base. Ela fica ativa depois que você indexar a primeira fonte.'}</p>
+ <button>{trial?'Criar e testar base':'Criar base'}</button>
  </form></details>
  {s&&<div key={s.id}>
  <label>Configuração<select value={s.alias} onChange={e=>{pick(e.target.value);show(null)}}>{options(data.configs.map(x=>x.alias))}</select></label>
@@ -58,7 +58,7 @@ export default function Retrieval({data,send}){
  <button onClick={()=>send()}>Atualizar indexação</button>
  <button onClick={()=>run('reindex')}>Reindexar</button>
  <button disabled={!s.rollback} onClick={()=>run('rollback')}>Retornar ao índice anterior</button>
- <button onClick={()=>run('provider')}>{s.online?'Simular indisponibilidade':'Restabelecer provedor'}</button>
+ {trial&&<button onClick={()=>run('provider')}>{s.online?'Simular indisponibilidade':'Restabelecer provedor'}</button>}
  <button onClick={()=>run('disable')}>Desativar base</button>
  <form onSubmit={e=>run('dimension',{dimension:Number(values(e).dimension)})}>
  <label>Nova dimensão<select name="dimension">{options([128,256,512].filter(n=>n!==s.dimension))}</select></label><button>Trocar e reindexar</button></form>

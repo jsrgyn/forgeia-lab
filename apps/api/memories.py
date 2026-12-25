@@ -4,6 +4,7 @@ from uuid import uuid4
 import json,re
 import access,routing,model_profiles
 from catalog import require,digest
+import ambiente
 
 AREA='Memórias'
 SCOPES=['Organização','Projeto','Setor','Evento','Processo','Tarefa','Agente']
@@ -27,11 +28,11 @@ def sources(c,project):
         d=row['data']
         key=d['key']
         text=json.dumps(d['body'],ensure_ascii=False,sort_keys=True)
-        if key=='codigo':
+        if key=='codigo' and ambiente.trial():
             text+=' Git local fixtures/clientes/exemplos/help_config.py, extensao.py, propria.py'
-        if key=='metamodelo':
+        if key=='metamodelo' and ambiente.trial():
             text+=' Q01 SELECT nome FROM cliente WHERE codigo = ? (texto fictício)'
-        result[key]=dict(id=row['id'],origin=project+'/Clientes/'+key,revision=d['version'],approval=row['approval'],
+        result[key]=dict(id=row['id'],origin=project+'/'+access.module(project)+'/'+key,revision=d['version'],approval=row['approval'],
                          hash=digest(d),text=text,critical=d['critical'],
                          kind='DNA obrigatório' if key in ('global','sistema','modulo') else 'Catálogo técnico')
     return result

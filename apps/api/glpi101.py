@@ -5,6 +5,7 @@ from collections import Counter
 from pathlib import Path
 import evo,support89,art98
 from catalog import digest,require
+import ambiente
 
 AREA='Incidentes e problemas';SUP=support89.AREA;ENVS=['simulation','staging','production']
 TOOLS=['consultar','acompanhar','abrir','atualizar','atribuir','anexar','comentar','resolver','reabrir','vincular'];READ_TOOLS=TOOLS[:2]
@@ -50,7 +51,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def client(k):
     if k['base']=='contrato local':
         import glpisim101 as g
-        require(evo.ENV=='simulation',403);return Client(g.url(),g.APP,g.USER)
+        ambiente.only_trial();return Client(g.url(),g.APP,g.USER)
     try:app,user=Path('/run/secrets/glpi_'+k['project']).read_text().split()
     except OSError:raise Fault('Credencial do GLPI ausente no cofre') from None
     return Client(k['base'],app,user,10)
@@ -224,7 +225,7 @@ def sync(x):support89.attends(x);k=live(x,x.text('id',20),'acompanhar');return l
 def hook_key(x):import library;return library.secret(x.org,x.project,'glpi-webhook')
 def sign_event(x):
     """Só na simulação: assina um evento de ensaio como o GLPI assinaria com o segredo cadastrado."""
-    require(evo.ENV=='simulation',403);x.role('Operações');b=x.text('body',4000,2);return dict(assinatura=hmac.new(hook_key(x),b.encode(),hashlib.sha256).hexdigest())
+    ambiente.only_trial();x.role('Operações');b=x.text('body',4000,2);return dict(assinatura=hmac.new(hook_key(x),b.encode(),hashlib.sha256).hexdigest())
 def event(x):
     """O evento só avisa qual chamado mudou. O conteúdo é lido pela API, nunca aceito do corpo."""
     x.check('Usar conexão');k=live(x,x.text('id',20),'acompanhar');b=x.text('body',4000,2);require(hmac.compare_digest(hmac.new(hook_key(x),b.encode(),hashlib.sha256).hexdigest(),str(x.args.get('signature',''))),403,'Assinatura inválida')
@@ -236,7 +237,7 @@ def event(x):
 def simulate(x):
     """Ação externa de ensaio, feita direto no servidor de contrato."""
     import glpisim101 as g
-    require(evo.ENV=='simulation',403);x.role('Operações');s=g.server().state;a=x.pick('action',['novo chamado','nota pública','nota privada','reabrir','propor solução','perder resposta','indisponível','disponível']);n=x.num('external',0,10**10,0);t=x.args.get('text') or 'Ensaio'
+    ambiente.only_trial();x.role('Operações');s=g.server().state;a=x.pick('action',['novo chamado','nota pública','nota privada','reabrir','propor solução','perder resposta','indisponível','disponível']);n=x.num('external',0,10**10,0);t=x.args.get('text') or 'Ensaio'
     if a=='novo chamado':return dict(numero=s.add('Ticket',dict(name=t[:120],content='<p>'+t+'</p>',impact=4,urgency=4,entities_id=1,itilcategories_id=1,_users_id_requester=1)))
     if a in ('perder resposta','indisponível','disponível'):
         if a=='perder resposta':s.lose=1
@@ -328,7 +329,7 @@ def view(x):
             evo.section('Ferramentas do chamado','Nota interna segue como privada. Resposta pública aparece para o solicitante.',open=False,forms=tools if team and on else [],table=evo.table(['Ferramenta','Chamado','Visibilidade','Situação','Tentativas','Motivo'],[[e['tool'],num.get(e['ticket'],''),'interna' if e['private'] else 'pública',e['state'],e['tries'],e.get('reason','')] for e in sorted(x.items('envio').values(),key=lambda e:e['created'],reverse=True)[:30]],'Envios') if team else None),
             evo.section('Vínculos',open=False,table=evo.table(['Chamado','Número no GLPI','Última alteração lida'],[[num.get(v['ticket'],''),v['external'],v['mod'] or 'ainda não lida'] for v in list(V.values())[-40:]]) if team else None),
             evo.section('Revisões',open=False,cards=[rev(kind,a) for kind in ('artigo','postmortem') for a in list(x.items(kind).values())[-15:]])]
-        if evo.ENV=='simulation' and x.job=='Operações':out.append(evo.section('Ensaio do GLPI','Simula o que outra pessoa faz no GLPI.',open=False,forms=[evo.form('simulate','Executar no servidor de contrato',F('action','Ação','text',['novo chamado','nota pública','nota privada','reabrir','propor solução','perder resposta','indisponível','disponível']),F('external','Número no GLPI','number',value=0),F('text','Texto','textarea',optional=True))]))
+        if ambiente.trial() and x.job=='Operações':out.append(evo.section('Ensaio do GLPI','Simula o que outra pessoa faz no GLPI.',open=False,forms=[evo.form('simulate','Executar no servidor de contrato',F('action','Ação','text',['novo chamado','nota pública','nota privada','reabrir','propor solução','perder resposta','indisponível','disponível']),F('external','Número no GLPI','number',value=0),F('text','Texto','textarea',optional=True))]))
     out.append(evo.section('Soluções anteriores',forms=[evo.form('history','Pesquisar',F('query','O que aconteceu'))]))
     return dict(title=AREA,intro='Um incidente restabelece o serviço. Um problema elimina a causa.',sections=out)
 

@@ -6,6 +6,7 @@ from pydantic import BaseModel,Field,ConfigDict
 import psycopg
 import access,roster
 from catalog import require,digest
+import ambiente
 
 AREA='Bancos de dados'
 ENV=os.getenv('FORGEIA_ENV')
@@ -130,7 +131,7 @@ def execute(p,op,values):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'))
+    ambiente.gate(AREA)
     seat=access.row(c,project,actor)
     sector=seat['sector']
     access.check(c,project,actor,'Usar conexão')

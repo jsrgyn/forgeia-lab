@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 import backlog as b
+import providers
 from agents import Contract, SPECIALTIES, TEAMS
 from catalog import router, identity, require, resolve, digest, connect
 
@@ -49,6 +50,17 @@ def pinned(c,project,event):
     rules,conflict=resolve(docs)
     require(not conflict,409,'Conflito obrigatório no DNA')
     return dict(documentos=docs,regras=rules,revisao_humana=event['decisions'].get(b.R))
+
+def reason(job):
+    """Motivo da espera por provedor, ou vazio. Só vale o último registro do trabalho."""
+    last=job['audit'][-1] if job['audit'] else {}
+    return last.get('motivo','') if job['state']=='aguardando' and isinstance(last,dict) and 'provedor' in last else ''
+
+
+def waits(c,project,ident):
+    job=c.execute('SELECT state,audit FROM jobs WHERE project=%s AND id=%s',(project,ident)).fetchone()
+    return bool(job and reason(job))
+
 
 def manage(c,project,person,order):
     role=b.context(c,project,person)
@@ -102,7 +114,11 @@ def manage(c,project,person,order):
             VALUES (%s,%s,%s,'document',%s)""",(project,b.people.module(project),person,Jsonb(draft)))
     elif order.action!='listar':
         require(role=='Operações' or (role=='Autoria' and order.action!='reprocessar'))
-        states,target={'pausar':(['fila','executando'],'pausado'),'retomar':(['pausado'],'fila'),
+        # Trabalho que aguarda provedor volta à fila por decisão de uma pessoa, depois que houver um apto.
+        if order.action=='retomar' and waits(c,project,order.id):
+            e=providers.engine(order.specialty or c.execute('SELECT specialty FROM jobs WHERE project=%s AND id=%s',(project,order.id)).fetchone()['specialty'])
+            require(e['apt'],409,e['reason'])
+        states,target={'pausar':(['fila','executando'],'pausado'),'retomar':(['pausado','aguardando'] if waits(c,project,order.id) else ['pausado'],'fila'),
             'cancelar':(['fila','executando','pausado','aguardando','falhas'],'cancelado'),
             'reprocessar':(['falhas'],'fila')}[order.action]
         if order.action in ('retomar','reprocessar'):
@@ -117,7 +133,9 @@ def manage(c,project,person,order):
         require(row,409,'Controle indisponível')
     jobs=c.execute("""SELECT id,version,specialty,emergency,state,attempts,available,beat,lease,
       result,audit,payload->'contexto' AS contexto FROM jobs WHERE project=%s AND code=%s ORDER BY id DESC""",args[:2]).fetchall()
-    return dict(jobs=jobs,choices=choices,blocked=blocked,role=role)
+    for j in jobs:
+        j['waits']=reason(j)
+    return dict(jobs=jobs,choices=choices,blocked=blocked,role=role,engines={k:providers.engine(k) for k in choices})
 
 @router.post('/jobs/{project}')
 def route(project:str,order:Order,request:Request):

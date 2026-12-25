@@ -91,6 +91,8 @@ if action == 'portal':
             subprocess.run(['docker','exec','-i',project+'-web-1','node','-e',script],
                            stdin=self.request, stdout=self.request, timeout=180)
 
+    # Permite reabrir a ponte logo depois de fechar. Porta em uso por outro programa continua recusada.
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
     with socketserver.ThreadingTCPServer(('127.0.0.1',place.port),Forward) as server:
         server.serve_forever()
 
@@ -156,25 +158,9 @@ for service, spec in services.items():
 if name == 'simulation':
     # Os testes de serviço rodam dentro deste contêiner; 384 MB esgotavam com três suítes simultâneas.
     services['api']['mem_limit']='768m'
-    office_id=(root/'office.id').read_text().strip()
-    if not re.fullmatch('sha256:[a-f0-9]{64}',office_id):sys.exit('Imagem de documentos inválida')
-    config['volumes']['office66']={}
-    services['office66']=dict(image=office_id,init=True,network_mode='none',read_only=True,volumes=['office66:/office'],
-        tmpfs=['/tmp:rw,noexec,nosuid,size=128m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
-        pids_limit=96,mem_limit='512m',cpus=1,pull_policy='never',stop_grace_period='3s',
-        healthcheck=dict(test=['CMD','/usr/bin/python3','-c','from pathlib import Path; assert Path("/office/service.sock").is_socket()'],interval='5s'))
-    services['api']['volumes'].append('office66:/office:ro')
-    services['api']['depends_on']['office66']={'condition':'service_healthy'}
-    tools_id=(root/'tools.id').read_text().strip()
-    if not re.fullmatch('sha256:[a-f0-9]{64}',tools_id):sys.exit('Imagem de ferramentas técnicas inválida')
-    config['volumes']['tools67']={}
-    services['tools67']=dict(image=tools_id,init=True,network_mode='none',read_only=True,volumes=['tools67:/tools'],
-        tmpfs=['/tmp:rw,nosuid,size=128m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
-        # Etapa 68: Chromium e Node somam centenas de threads (contadas no pids_limit); 512 ainda contém fork bomb.
-        pids_limit=512,mem_limit='1024m',cpus=1,pull_policy='never',stop_grace_period='3s',
-        healthcheck=dict(test=['CMD','/usr/bin/python3','-c','from pathlib import Path; assert Path("/tools/service.sock").is_socket()'],interval='5s'))
-    services['api']['volumes'].append('tools67:/tools:ro')
-    services['api']['depends_on']['tools67']={'condition':'service_healthy'}
+import servicos122
+servicos122.configure(config,name,project,root,action)
+if name == 'simulation':
     config['volumes']['mcp60'] = {}
     services['mcp60'] = dict(image=services['api']['image'], command=['python','-B','bridge60.py'],
         network_mode='none', read_only=True, tmpfs=['/tmp:rw,noexec,nosuid,size=16m'],

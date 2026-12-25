@@ -6,7 +6,7 @@ export const pages=['Visão geral','Demandas','Minha fila','Agentes','Conhecimen
 function Agents({rows,open}){
   const jobs=rows.flatMap(r=>r.jobs)
   return <>
-    <p>A saída JSON é medida em bytes. A estimativa de volume usa 4 bytes por token. O simulador não usa um modelo e não mede tokens reais.</p>
+    <p>A saída JSON é medida em bytes. A estimativa de volume usa 4 bytes por token. O motor por regras não usa um modelo e não mede tokens reais.</p>
     {!jobs.length&&<p>Nenhuma execução neste recorte.</p>}
     {jobs.map(j=><div className="job" key={j.id}>
       <button onClick={()=>open(j.code)}>{j.code} v{j.version} · {j.specialty} #{j.id}</button>

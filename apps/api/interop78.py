@@ -4,6 +4,7 @@ from hashlib import sha256
 from fastapi import HTTPException
 from catalog import digest,require
 import access,devkit68,kits57,library,marketing70,portable,promotion,skills68,video64,webhooks41
+import ambiente
 
 AREA='Interoperabilidade'
 VERSION='1.0.0'
@@ -61,7 +62,7 @@ def validate_objects(items,root):
 
 
 def unpack(c,org,project,actor,a,log):
-    require(ENV=='staging' and a.get('binding')=='staging-local',403,'Destino de homologação obrigatório')
+    require(ambiente.receiving() and a.get('binding')=='staging-local',403,'Destino de homologação obrigatório')
     access.check(c,project,actor,'Editar')
     require(isinstance(a.get('archive'),str) and len(a['archive'])<=2700000,413)
     try:
@@ -96,7 +97,7 @@ def unpack(c,org,project,actor,a,log):
 
 def manage(c,org,project,actor,cmd,version,log):
     access.check(c,project,actor,'Ler')
-    require(ENV in ('simulation','staging'),403)
+    ambiente.gate(AREA)
     state=skills68.kit_state(c,project)
     if cmd.op=='list':
         _,audit=video64.records(c,project,AREA)
@@ -104,7 +105,8 @@ def manage(c,org,project,actor,cmd,version,log):
     require(cmd.expected==version,409,'Atualize')
     if cmd.op=='export':
         access.check(c,project,actor,'Exportar')
-        require(ENV=='simulation' and state['enabled'],403)
+        ambiente.only_trial('A exportação de ensaio sai só da simulação')
+        require(state['enabled'],403)
         raw=bundle(state,project,cmd.args)
         result=dict(fingerprint=sha256(raw).hexdigest(),archive=base64.b64encode(raw).decode())
     elif cmd.op=='import':result=unpack(c,org,project,actor,cmd.args,log)
@@ -115,7 +117,7 @@ def manage(c,org,project,actor,cmd,version,log):
 
 def execute(c,org,project,g,key,text,trace):
     from admin import log
-    require(ENV in ('simulation','staging'),403)
+    ambiente.gate(AREA)
     import re
     require(isinstance(key,str) and re.fullmatch('[a-zA-Z0-9_-]{8,64}',key) and isinstance(text,str) and 0<len(text.strip())<=400,422)
     devkit68.authorize(c,org,project,marketing70.AGENT,'mkt-etica')

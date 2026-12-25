@@ -15,6 +15,7 @@ import zipfile
 
 import access, connections, designer, library, local_ai, model_profiles, roster, routing, skills, units
 from catalog import digest, require
+import ambiente
 
 AREA='Portabilidade'
 TYPES='Escritórios Layouts Estrutura Vínculos Agentes Perfis Skills Ferramentas Regras Fluxos Eventos Filas Documentos DNA Contratos Modelos Memória Templates Aliases Plugins Conexões Políticas'.split()
@@ -192,7 +193,7 @@ def package(items,project,roots):
     files['assets/indice.txt']=('\n'.join(x['label'] for x in selected.values())).encode()
     safe(files['assets/indice.txt'].decode())
     files['schemas/object.json']=encode(SCHEMA)
-    manifest=dict(format=1,minimum='36',origin=dict(project=project,environment=os.getenv('FORGEIA_ENV','legacy')),
+    manifest=dict(format=1,minimum='36',origin=dict(project=project,environment=ambiente.ENV if os.getenv('FORGEIA_ENV') else 'legacy'),
         utc=datetime.now(timezone.utc).isoformat(),roots=roots,files=sorted(files),
         dependencies={k:x['requires'] for k,x in selected.items()},versions={k:x['version'] for k,x in selected.items()})
     files['manifest.json']=encode(manifest)
@@ -210,7 +211,6 @@ def package(items,project,roots):
 def manage(c,org,project,actor,cmd,version,log,session):
     access.check(c,project,actor,'Exportar')
     access.check(c,project,actor,'Estrutura')
-    require(os.getenv('FORGEIA_ENV') in ('simulation','staging'),403)
     now=time.monotonic()
     for key in list(pending):
         if pending.get(key,(0,))[0]<=now:pending.pop(key,None)

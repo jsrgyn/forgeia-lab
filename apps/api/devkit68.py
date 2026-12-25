@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from catalog import require,digest
 import access,gateway61,kits57,qa50,skills68,tech67,video64
 from skills68 import handler
+import ambiente
 
 AREA='Kit de Programação'
 KIT='Programação · Téo'
@@ -206,12 +207,12 @@ def manage(c,org,project,actor,cmd,version,log):
         return d
     if op=='list':
         demands=[x for x in rows.values() if x.get('kind')=='demand'][::-1]
-        return dict(version=version,audit=audit,enabled=gateway61.ENV=='simulation',stages=STAGES,lock=LOCK,demand=DEMAND,
+        return dict(version=version,audit=audit,enabled=ambiente.describe(AREA)['open'],stages=STAGES,lock=LOCK,demand=DEMAND,
             status=skills68.status(c,org,project,'Programação',KIT,AGENT),reviewer=skills68.status(c,org,project,'Programação',REVIEW_KIT,REVIEWER),
             demands=demands,context7=CONTEXT7,packages=sorted(f'{k} {v}' for k in DOCS for v in DOCS[k]),
             memories=[{k:v for k,v in x.items() if k!='summary_sha256'} for x in rows.values() if x.get('kind')=='memory'][::-1][:20],
             skills={k:v['doc'] for k,v in skills68.describe().items() if v['area']=='Programação'})
-    require(gateway61.ENV=='simulation',403,'Kit de Programação só no perfil de simulação')
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     if op=='setup':
         access.check(c,project,actor,'Editar')

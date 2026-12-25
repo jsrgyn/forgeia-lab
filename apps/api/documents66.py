@@ -3,6 +3,7 @@ import base64,hashlib,io,json,re,socket,uuid,zipfile
 from xml.etree import ElementTree
 from catalog import require
 import access,gateway61,video64
+import ambiente
 
 AREA='Documentos locais'
 FORMATS=['DOCX','XLSX','PPTX','PDF','HTML','MD','CSV']
@@ -57,10 +58,10 @@ def manage(c,org,project,actor,cmd,version,log):
     if op=='list':
         for x in items.values():
             if "checks" in x:x["checks"].pop("split",None)
-        return dict(version=version,audit=audit,formats=FORMATS,template=template,enabled=gateway61.ENV=='simulation',
+        return dict(version=version,audit=audit,formats=FORMATS,template=template,enabled=ambiente.describe(AREA)['open'],
             documents=[{k:v for k,v in x.items() if k!='content'} for x in items.values() if x.get('kind')=='document'][::-1])
     require(cmd.expected==version,409,'Atualize a tela')
-    require(gateway61.ENV=='simulation',403)
+    ambiente.gate(AREA)
     access.check(c,project,actor,'Editar')
     def save(d):
         d.update(project=project,env=gateway61.ENV)

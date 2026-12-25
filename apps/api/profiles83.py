@@ -420,7 +420,6 @@ def card(s,agent,agents,kits=None):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in ('simulation','staging'),403,'Disponível em simulação e homologação')
     access.check(c,project,actor,'Ler')
     s=state(c,project)
     agents={k:v for k,v in roster.roster(c,org,project).items()}

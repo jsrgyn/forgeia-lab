@@ -8,6 +8,7 @@ from pydantic import BaseModel,Field
 from catalog import digest,require
 import access,library,inbox42
 from mail_transport44 import exchange,SINK
+import ambiente
 
 AREA='E-mail'
 ENV=os.getenv('FORGEIA_ENV')
@@ -79,7 +80,7 @@ def incoming(account,provider,raw):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(ENV in PORTAL)
+    ambiente.gate(AREA)
     access.check(c,project,actor,'Usar conexão')
     require('Acesso' in access.effective(c,access.row(c,project,actor),'Restrita'))
     data=state(c)

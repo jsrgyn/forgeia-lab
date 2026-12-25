@@ -112,6 +112,11 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 
 ## Função 6 · DNA e regras
 
+**Primeiras regras de uma fábrica nova.** Uma fábrica criada do zero não tem regras, e os agentes não começam sem elas. Em **Conhecimento → DNA**, a seção **Regras que faltam nesta fábrica** lista os documentos pendentes.
+1. O autor escolhe o documento, escreve uma regra por linha e envia.
+2. Outra pessoa revisa e aprova.
+3. Repita até a seção sumir. Depois disso, toda alteração é feita pela proposta abaixo.
+
 **DNA** — **Conhecimento → DNA**.
 1. Ana (autora): **Escopo** (`Módulo`, `Sistema`, `Global`), **Regra** (`limite`, `formato`), **Prioridade** (`obrigatória`, `preferência`), **Novo valor** (ex.: `até 60 caracteres`), **Crítica** → **Enviar para revisão**.
 2. Carla (revisora): **Motivo da aprovação** → **Aprovar vN**.

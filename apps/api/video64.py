@@ -5,6 +5,7 @@ from bridge60 import PATH
 from catalog import require,connect,dict_row
 from movie64 import PROFILES
 from psycopg.errors import QueryCanceled
+import ambiente
 
 AREA='Vídeo local'
 MODEL='gemini-omni-1.2-flash'
@@ -52,8 +53,8 @@ def manage(c,org,project,actor,cmd,version,log):
     items,audit=records(c,project)
     if op=='list':
         return dict(version=version,audit=audit,jobs=[x for x in items.values() if x['kind']=='job'][::-1],
-            profiles=PROFILES,external={'model':MODEL,'enabled':False,'verified':False},enabled=gateway61.ENV=='simulation')
-    require(gateway61.ENV=='simulation',403)
+            profiles=PROFILES,external={'model':MODEL,'enabled':False,'verified':False},enabled=ambiente.describe(AREA)['open'])
+    ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     access.check(c,project,actor,'Executar')
     def save(d):

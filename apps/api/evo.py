@@ -4,6 +4,7 @@ import csv,importlib,io,os,re,time,uuid,zipfile
 from xml.sax.saxutils import escape
 import access,backlog
 from catalog import connect,dict_row,digest,require
+import ambiente
 
 ENV=os.getenv('FORGEIA_ENV','simulation')
 # área → módulo. Ponto único de registro usado por admin.py, API, MCP e pelo modo de emergência.
@@ -82,7 +83,7 @@ def manage(c,org,project,actor,cmd,version,log):
     mod=importlib.import_module(MODULES[cmd.area])
     x=Ctx(c,org,project,actor,cmd.area,cmd.args,version,log)
     if cmd.op=='list':
-        view=mod.view(x)
+        view=ambiente.clean(cmd.area,mod.view(x))
         import gov116
         halt=cmd.area!=gov116.AREA and gov116.blocked(c,project,actor,tool=cmd.area)
         if halt:view['intro']=halt.rstrip('.')+'. Só consulta. '+str(view.get('intro',''))
@@ -142,7 +143,9 @@ def table(columns,rows,caption=''):return dict(columns=columns,rows=rows,caption
 def card(title,*lines,actions=(),forms=(),table=None,**k):
     return dict(title=title,lines=[str(l) for l in lines if l not in (None,'',False,0)],actions=list(actions),forms=list(forms),table=table,**k)
 def section(title,text='',cards=None,forms=None,table=None,**k):
-    return dict(title=title,text=text,cards=cards or [],forms=forms or [],table=table,**k)
+    # Lista prevista e sem itens: a tela avisa, salvo se o texto da seção já diz.
+    empty=cards is not None and not cards and not table and not re.search(r'\b(nenhum|sem|ainda)',text or '',re.I)
+    return dict(dict(title=title,text=text,cards=cards or [],forms=forms or [],table=table,empty=empty),**k)
 
 
 # ---------- Exportação sem fórmulas ----------
@@ -196,7 +199,7 @@ def verify(raw,signature,env):
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives import hashes,serialization
     from cryptography.hazmat.primitives.asymmetric import ec
-    require(env in ('simulation','staging','production'),422)
+    require(env in ambiente.ALL,422)
     p=Path('/run/secrets/trust_'+env);require(p.is_file(),409,'Origem sem chave de confiança')
     try:serialization.load_pem_public_key(p.read_bytes()).verify(base64.b64decode(signature,validate=True),raw,ec.ECDSA(hashes.SHA256()));return True
     except (InvalidSignature,ValueError,TypeError):return False

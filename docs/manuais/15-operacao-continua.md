@@ -29,6 +29,7 @@ Para quem mantém o laboratório funcionando no dia a dia nos três perfis locai
 | Logs | `docker logs forgeia33-<perfil>-<serviço>-1` dentro de `(. ./engine.sh && …)` |
 | Painel ao vivo | **Operação → Fábrica ao vivo**; **Modo TV** no cabeçalho ou `/?tv` |
 | Reprocessar | **Demandas** → abrir a demanda → **Agentes simulados** → **reprocessar trabalho** |
+| Retomar trabalho sem provedor | Abra o trabalho em **aguardando** e leia o motivo. Depois de conectar o provedor, use **retomar** |
 | Backup e restauração | `sh recovery38 backup\|list\|test REF\|restore REF\|sanitize REF` |
 | Ensaio geral | `sh tests/ensaio54.sh [base fluxo portab recup ui]` |
 

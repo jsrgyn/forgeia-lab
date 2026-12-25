@@ -13,7 +13,7 @@ export default function Notify({data,send}){
  }
  const choices=(name,label,items)=><label>{label}<select name={name} defaultValue={pref[name]}>{items.map(x=><option key={x} value={x}>{x||'Nenhum'}</option>)}</select></label>
  return <section><h2>Notificações</h2>
- <p>{data.sector} · Simulação local sem cobranças. O consentimento cobre o canal escolhido e o alternativo. Os avisos externos mostram apenas que há uma atualização.</p>
+ <p>{data.sector} · {data.channels.length>1?'Simulação local sem cobranças. O consentimento cobre o canal escolhido e o alternativo. Os avisos externos mostram apenas que há uma atualização.':'Os avisos aparecem aqui no portal. Nenhum canal externo está autorizado.'}</p>
  <label>Evento<select value={event} onChange={e=>select(e.target.value)}>{data.events.map(x=><option key={x}>{x}</option>)}</select></label>
  <form key={event+data.version} onSubmit={save}>
  {choices('channel','Canal',data.channels)}
@@ -26,7 +26,7 @@ export default function Notify({data,send}){
  {Object.entries({consent:'Autorizo os canais selecionados',summary:'Agrupar em resumo',reminder:'Lembrar e escalonar aprovações'}).map(([k,l])=><label key={k}><input type="checkbox" name={k} defaultChecked={pref[k]}/>{l}</label>)}
  <button>Salvar preferência</button></form>
  <p>Uso nesta preferência · {pref.used||0} tentativa(s). Para cancelar, desmarque a autorização e salve.</p>
- <label>Simulador<select value={scenario} onChange={e=>set(e.target.value)}>{['normal','falha','incerto','revogada','modelo ausente'].map(x=><option key={x}>{x}</option>)}</select></label>
+ {data.scenarios.length>1&&<label>Simulador<select value={scenario} onChange={e=>set(e.target.value)}>{data.scenarios.map(x=><option key={x}>{x}</option>)}</select></label>}
  <button onClick={()=>send('process',{scenario})}>Processar fila local</button>
  <h3>Histórico pessoal</h3>
  {data.jobs.map(j=><article key={j.id}>{j.code} · {j.event} · {j.channel||'Pendente'} · {j.state} · {j.reason}
