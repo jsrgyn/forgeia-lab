@@ -65,10 +65,12 @@ def find(x,q,session='',top=5):
     """Revalida estado, escopo e prazo em toda consulta, inclusive quando a ordem vem do cache."""
     expire(x);M={m['id']:m for m in usable(x,session)};key=(str(x.org),x.project,evo.ENV,x.actor,session,q.casefold(),digest(sorted((i,m['at'],m['state']) for i,m in M.items())));hit=key in CACHE
     if not hit:
-        Q=motor.STEM(q);S=[]
+        Q=motor.STEM(q);C=motor.CODES(q);S=[]
         for r in x.c.execute("SELECT ref,body FROM conteudo107 WHERE org=%s AND project=%s AND env=%s AND kind='indice' AND expires>clock_timestamp()",(x.org,x.project,evo.ENV)).fetchall():
             n=len(Q&set(r['body']['terms']))
-            if r['ref'] in M and n and n/len(Q)>=.34:S.append((-round(n/len(Q),3),r['ref']))
+            # Memória sobre outro código (lote, versão, chamado) trata de outro assunto.
+            mine=motor.CODES((body(x,r['ref']) or {}).get('text','')) if C and r['ref'] in M and n else set()
+            if r['ref'] in M and n and n/len(Q)>=.34 and not (C and mine and not C&mine):S.append((-round(n/len(Q),3),r['ref']))
         if len(CACHE)>200:CACHE.clear()
         CACHE[key]=sorted(S)[:top]
     out=[]

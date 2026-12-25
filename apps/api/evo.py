@@ -8,7 +8,7 @@ from catalog import connect,dict_row,digest,require
 ENV=os.getenv('FORGEIA_ENV','simulation')
 # área → módulo. Ponto único de registro usado por admin.py, API, MCP e pelo modo de emergência.
 MODULES={'Biblioteca SQL':'sql85','Transferência de conhecimento':'transfer86',
-    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92','Integração e entrega contínuas':'ci93','Pipelines':'pipe94','Ambientes temporários':'env95','Central de qualidade':'qual96','Segurança e privacidade':'sec97','Artefatos e versões':'art98','Infraestrutura':'iac99','Publicações':'dep100','Incidentes e problemas':'glpi101','Prazos, serviços e mudanças':'sla102','Observabilidade de IA':'obs103','Avaliações de IA':'aval105','Engenharia de prompts':'prompt104','Comparação e roteamento':'comp106','Memória e provas':'mem107','Grafo de conhecimento':'graph108','Impacto no ERP':'impact109','Conversas':'chat110','Agentes externos (A2A)':'a2a111'}
+    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92','Integração e entrega contínuas':'ci93','Pipelines':'pipe94','Ambientes temporários':'env95','Central de qualidade':'qual96','Segurança e privacidade':'sec97','Artefatos e versões':'art98','Infraestrutura':'iac99','Publicações':'dep100','Incidentes e problemas':'glpi101','Prazos, serviços e mudanças':'sla102','Observabilidade de IA':'obs103','Avaliações de IA':'aval105','Engenharia de prompts':'prompt104','Comparação e roteamento':'comp106','Memória e provas':'mem107','Grafo de conhecimento':'graph108','Impacto no ERP':'impact109','Conversas':'chat110','Agentes externos (A2A)':'a2a111','Custos e orçamento':'fin112'}
 SECRET=re.compile(r'(?i)(-----BEGIN|\b(?:sk|ghp|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}|(?:password|senha|token|secret)\s*[:=]\s*[^\s*]{6,})')
 
 
@@ -24,16 +24,14 @@ class Ctx:
         x._cache={}
     def of(x,area,args=None):
         """Mesmo ator e transação em outra área (integração entre módulos)."""
-        y=Ctx(x.c,x.org,x.project,x.actor,area,args or {},x.version,x.log);y.after=x.after
+        y=Ctx(x.c,x.org,x.project,x.actor,area,args or {},x.version,x.log);y.after,y._cache=x.after,x._cache
         return y
     def items(x,kind,area=None):
-        area=area or x.area
-        if area not in x._cache:
-            data={}
-            for r in x.c.execute("SELECT info FROM admin_log WHERE area=%s AND info->>'evo'='1' AND info->>'project'=%s AND info->>'env'=%s ORDER BY seq",(area,x.project,ENV)):
-                i=r['info'];data.setdefault(i['kind'],{})[i['id']]=i
-            x._cache[area]=data
-        return x._cache[area].setdefault(kind,{})
+        k=(area or x.area,kind)
+        if k not in x._cache:
+            # Só o tipo pedido: o histórico da área inteira cresce sem limite e tornava cada chamada mais lenta.
+            x._cache[k]={(i:=r['info'])['id']:i for r in x.c.execute("SELECT info FROM admin_log WHERE area=%s AND info->>'kind'=%s AND info->>'evo'='1' AND info->>'project'=%s AND info->>'env'=%s ORDER BY seq",(*k,x.project,ENV))}
+        return x._cache[k]
     def get(x,kind,ident,area=None):
         item=x.items(kind,area).get(ident)
         require(item,404,f'{kind} indisponível neste projeto')
@@ -46,7 +44,8 @@ class Ctx:
         item.setdefault('author',x.actor);item.setdefault('created',item['at'])
         safe(item)
         x.log(x.c,x.org,x.actor,area,action,item)
-        x.items(kind,area)[item['id']]=item
+        # Sem leitura anterior não há o que atualizar: a próxima consulta já traz esta gravação.
+        if (area,kind) in x._cache:x._cache[area,kind][item['id']]=item
         return item
     def check(x,action):access.check(x.c,x.project,x.actor,action)
     def can(x,action):

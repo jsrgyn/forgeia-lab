@@ -88,13 +88,17 @@ def answer(tr,question,docs,cfg,allowed_classes=('Pública','Interna'),fault='',
         with tr.span('ferramenta','ferramenta',nome=tool[0]) as s:s['resultado']=tool[1]();extra=str(s['resultado'])[:300]
     last=None
     for n in range(1,4):
+        # Conferência de saldo antes de cada tentativa, inclusive depois de tempo esgotado.
+        cap=tr.gate(n,tokens(cfg['prompt']+question+' '.join(p['text'] for p in sent))) if getattr(tr,'gate',None) else None
         with tr.span('modelo','modelo',tentativa=n,provedor=m['provider'],modelo=cfg['model'],revisao=m['revision'],real=m['real']) as s:
             if fault=='timeout' and n==1 or fault=='fora do ar':
                 s.update(status='falhou',erro='tempo esgotado',request=evo.new(),entrada=tokens(cfg['prompt']+question),saida=0,medida='estimada');last='tempo esgotado';continue
-            g=generate(cfg['model'],cfg['prompt'],question,sent);s.update(request=g['request'],entrada=g['input'],saida=g['output'],cache=0,medida='estimada');last=None;break
+            g=generate(cfg['model'],cfg['prompt'],question,sent)
+            if cap and g['output']>cap:g.update(text=g['text'][:cap*4],output=cap,cut=True)
+            s.update(request=g['request'],entrada=g['input'],saida=g['output'],cache=0,medida='estimada');last=None;break
     if last:raise Down('Modelo indisponível após 3 tentativas')
     if fault=='resposta errada':g['text']='O prazo é de 999 dias.';g['claims']=[dict(text=g['text'],sources=[])]
-    problems=[]
+    problems=['saída cortada pelo limite'] if g.get('cut') else []
     if validator:
         with tr.span('validação','validação') as s:
             by={}

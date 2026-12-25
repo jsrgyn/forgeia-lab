@@ -5,7 +5,7 @@ import http.client,ipaddress,json,os,secrets,socket,ssl,time,uuid
 from urllib.parse import urlsplit
 from fastapi import APIRouter,Request
 from fastapi.responses import JSONResponse
-import evo,mem107,obs103,sec97,motor103 as motor
+import evo,fin112,mem107,obs103,sec97,motor103 as motor
 from catalog import digest,require
 
 AREA='Agentes externos (A2A)';VERSION='1.0';LOCAL=['tradutor','conferente'];T='TASK_STATE_';FINAL={T+k for k in ('COMPLETED','FAILED','CANCELED','REJECTED')};STATES=FINAL|{T+k for k in ('SUBMITTED','WORKING','INPUT_REQUIRED','AUTH_REQUIRED')}
@@ -97,7 +97,7 @@ def delegate(x):
     if old:return dict(id=old['id'],situacao=LABEL.get(old['remote'],old['state']))
     why=usable(x,p,s,c);require(not why,403,why);g=sec97.egress(x.of(sec97.AREA),p['name'],'integração',c,text)
     if not g['ok']:return dict(situacao='Bloqueada na saída',motivo=g['motivo'])
-    m=x.num('minutes',1,p['minutes'],p['minutes']);t=x.save('tarefa',dict(partner=p['id'],skill=s,klass=c,message_id=uuid.uuid4().hex,remote_id='',context='',remote='',state='Na fila',tries=0,deadline=time.time()+m*60,cost=p['price'],key=digest([x.actor,key]) if key else '',hash=digest(g['conteudo']),seen=[],result=''),'delegar');mem107.put(x,t['id'],'mensagem',dict(text=g['conteudo']),'a2a:'+t['id'],10080)
+    fin112.hold(x,'agente externo',p['name'],s,refs=dict(agente=p['name']),key=key and 'a2a'+key,value=None if p['price'] is None else dict(BRL=p['price']));m=x.num('minutes',1,p['minutes'],p['minutes']);t=x.save('tarefa',dict(partner=p['id'],skill=s,klass=c,message_id=uuid.uuid4().hex,remote_id='',context='',remote='',state='Na fila',tries=0,deadline=time.time()+m*60,cost=p['price'],key=digest([x.actor,key]) if key else '',hash=digest(g['conteudo']),seen=[],result=''),'delegar');mem107.put(x,t['id'],'mensagem',dict(text=g['conteudo']),'a2a:'+t['id'],10080)
     out={};x.after.append(lambda:out.update(push(x.project,x.actor,t['id'])));return dict(id=t['id'],resultado=out)
 def apply(x,t,r):
     """Aplica um estado recebido. Evento repetido, fora de ordem ou posterior ao fim não altera nada."""

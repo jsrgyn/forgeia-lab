@@ -51,3 +51,5 @@ Commits locais por etapa. O envio da branch foi autorizado em 25/12/2026 ([decis
 2026-12-25T06:06:51-03:00 · 110 · Salas com pessoas e agentes, ciclo interrompido e aprovação fora do texto do chat. Próxima etapa 111.
 
 2026-12-25T06:22:12-03:00 · 111 · adaptador A2A 1.0 opcional, saída e entrada; teste de contrato com dois agentes locais, sem SDK oficial nem terceiros
+
+2026-12-25T08:43:13-03:00 · 112 · razão único, limites herdados, reserva atômica e cache; valores fictícios, sem fornecedor pago

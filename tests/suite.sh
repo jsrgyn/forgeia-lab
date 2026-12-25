@@ -29,7 +29,7 @@ for name in "$@"; do
   case "$name" in
     *.mjs|host:*) screens="$screens $name"; continue ;;
     # Leem a versão numa transação (ou por HTTP) e gravam em outra: ao lado de outras suítes dariam 409 legítimo.
-    google83|mcp43|central60|kits57|orch58|webhooks41|api59|gateway61|comp106) screens="$screens $name"; continue ;;
+    google83|mcp43|central60|kits57|orch58|webhooks41|api59|gateway61|comp106|obs103) screens="$screens $name"; continue ;;
   esac
   one "$name" & n=$((n+1))
   if [ $n -ge "${JOBS:-3}" ]; then wait; n=0; fi

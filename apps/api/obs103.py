@@ -32,21 +32,21 @@ def price(x,provider,model,at):
     T=[r for r in x.items('tarifa',AREA).values() if (r['provider'],r['model'])==(provider,model) and r['since']<=at];return max(T,key=lambda r:r['since']) if T else None
 def money(x,spans,at):
     """Soma só chamadas de modelo, uma vez por identificador do provedor. Totais de etapas superiores não entram."""
-    seen=set();out={'entrada':0,'saida':0,'cache':0,'chamadas':0,'custos':{},'sem_tarifa':0,'tarifas':[]}
+    seen=set();out={'entrada':0,'saida':0,'cache':0,'chamadas':0,'custos':{},'sem_tarifa':0,'estimadas':0,'tarifas':[]}
     for s in spans:
         if s['type']!='modelo' or s.get('agregado') or s.get('request') in seen:continue
         if s.get('request'):seen.add(s['request'])
-        out['chamadas']+=1
+        out['chamadas']+=1;out['estimadas']+=s.get('medida')!='medida'
         if s.get('entrada') is None:out['sem_tarifa']+=1;continue
         for k in ('entrada','saida','cache'):out[k]+=s.get(k) or 0
         p=price(x,s['provedor'],s['modelo'],at)
         if not p:out['sem_tarifa']+=1;continue
         v=((s['entrada']-(s.get('cache') or 0))*p['input']+(s.get('saida') or 0)*p['output']+(s.get('cache') or 0)*p['cached'])/1e6;out['custos'][p['currency']]=round(out['custos'].get(p['currency'],0)+v,8);out['tarifas']=sorted({*out['tarifas'],p['id']})
     return out
-def finish(x,t,status,http=200,reason='',cached=False):
+def finish(x,t,status,http=200,reason='',cached=False,saved=None):
     """Grava o registro mínimo sempre. Detalhes seguem a amostragem; recusa e falha nunca são descartadas."""
     require(status in ('ok','recusada','falhou','abstenção'),422);m=[s for s in t.spans if s['type']=='modelo'];last=m[-1] if m else {};c=t.config or {};pol=x.items('politica',AREA).get('padrao') or dict(sample=100);keep=status in ('falhou','recusada') or int(t.trace[:8],16)%100<pol['sample']
-    r=x.save('requisicao',dict(id=t.id,schema=SCHEMA,trace=t.trace,parent=t.parent,root=t.root,feature=t.feature,actor_ref=ref(x.actor),status=status,http=http,reason=evo.mask(reason)[:200],ts=t.at,ms=round((time.perf_counter()-t.t0)*1000,2),refs=t.refs,provider=last.get('provedor',''),model=last.get('modelo',''),revision=last.get('revisao',''),real=last.get('real'),prompt=c.get('prompt_id',''),prompt_version=c.get('prompt_version'),prompt_hash=c.get('prompt_hash',''),config=motor.config_hash(c) if c else '',policy=t.policy,usage=money(x,t.spans,t.at),attempts=len([s for s in m if not s.get('agregado')]),docs={k:[ref(d) for d in dict.fromkeys(v)] for k,v in t.docs.items()},cached=cached,sampled=keep,steps=len(t.spans)),'registrar requisição',AREA)
+    r=x.save('requisicao',dict(id=t.id,schema=SCHEMA,trace=t.trace,parent=t.parent,root=t.root,feature=t.feature,actor_ref=ref(x.actor),status=status,http=http,reason=evo.mask(reason)[:200],ts=t.at,ms=round((time.perf_counter()-t.t0)*1000,2),refs=t.refs,provider=last.get('provedor',''),model=last.get('modelo',''),revision=last.get('revisao',''),real=last.get('real'),prompt=c.get('prompt_id',''),prompt_version=c.get('prompt_version'),prompt_hash=c.get('prompt_hash',''),config=motor.config_hash(c) if c else '',policy=t.policy,usage=money(x,t.spans,t.at),attempts=len([s for s in m if not s.get('agregado')]),docs={k:[ref(d) for d in dict.fromkeys(v)] for k,v in t.docs.items()},cached=cached,saved=saved or {},sector=x.job,sampled=keep,steps=len(t.spans)),'registrar requisição',AREA)
     if keep:x.save('passos',dict(id=t.id,trace=t.trace,spans=[{k:v for k,v in s.items() if k!='resultado'} for s in t.spans]),'registrar passos',AREA)
     for d in {i for v in t.docs.values() for i in v}:
         if ref(d) not in x.items('evidencia',AREA):x.save('evidencia',dict(id=ref(d),source=d),'mapear evidência',AREA)
@@ -66,16 +66,25 @@ def knowledge(x):
 def clearance(x):return CLASSES[:4 if x.job=='Operações' else 3 if x.job in ('Produto','QA') else 2]
 def ask(x,question,cfg=None,feature='ensaio',refs=None,fault='',docs=None,tool=None,parent='',classes=None):
     """Pergunta completa com registro obrigatório, inclusive quando recusa ou falha."""
-    import sec97
-    question=sec97.minimize(x.of(sec97.AREA),question)[0];cfg=cfg or motor.config();t=Trace(feature,refs,parent,cfg);res=None;status,http,why='ok',200,''
+    import sec97,fin112
+    question=sec97.minimize(x.of(sec97.AREA),question)[0];cfg=cfg or motor.config();t=Trace(feature,refs,parent,cfg);res=None;status,http,why='ok',200,'';hit=None;docs=knowledge(x) if docs is None else docs;classes=classes or clearance(x);t.gate=fin112.gate(x,t,feature,refs,cfg)
     try:
         with t.span('autorização','autorização') as s:
             try:x.check('Usar conexão')
             except Exception:s['status']='recusado';raise PermissionError
-        res=motor.answer(t,question,knowledge(x) if docs is None else docs,cfg,classes or clearance(x),fault,tool);status='abstenção' if res['abstained'] else 'ok'
+        # O acesso já foi conferido acima; a chave inclui classes e revisão das fontes.
+        key,pol=(None,None) if fault or tool else fin112.cache_key(x,question,cfg,docs,classes,feature)
+        if key:
+            with t.span('cache','cache') as s:hit=fin112.cache_get(x,key);s['acerto']=bool(hit)
+        if hit:res=hit['res'];t.docs['citados']=sorted({d for c in res['claims'] for d in c['sources']})
+        else:res=motor.answer(t,question,docs,cfg,classes,fault,tool)
+        status='abstenção' if res['abstained'] else 'ok'
     except PermissionError:status,http,why='recusada',403,'Sem permissão para consultar'
+    except fin112.Refused as e:status,http,why='recusada',402,str(e)
     except motor.Down as e:status,http,why='falhou',503,str(e)
-    r=finish(x,t,status,http,why);return r,res,t
+    r=finish(x,t,status,http,why,bool(hit),hit and hit['cost'])
+    if res and not hit and key:fin112.cache_put(x,key,pol,res,r['usage'])
+    return r,res,t
 def trial(x):
     fault=x.pick('fault',['','timeout','fora do ar','resposta errada'],'') if x.args.get('fault') else '';require(not fault or evo.ENV=='simulation',403);refs=dict(demanda=str(x.args.get('demand') or '')[:20],agente=str(x.args.get('agent') or '')[:60],versao=str(x.args.get('version') or '')[:60],execucao=str(x.args.get('run') or '')[:20],chamado=str(x.args.get('ticket') or '')[:20])
     r,a,_=ask(x,evo.mask(x.text('question',500,5)),motor.config(model=x.pick('model',list(motor.MODELS),'local-extrativo-g')),refs=refs,fault=fault);return dict(requisicao=r['id'],trace=r['trace'],situacao=r['status'],http=r['http'],resposta=a['text'] if a else r['reason'],problemas=a['problems'] if a else [])

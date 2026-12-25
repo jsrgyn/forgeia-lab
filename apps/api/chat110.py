@@ -65,7 +65,7 @@ def turn(x,r,h,q,chain,out):
         if cost+(cfg['retrieval']['top']*300*t['input']+500*t['output'])/1e6>r['budget']:return stop('Teto de custo da sala atingido')
     ok=approved(x,r)
     if a['skills']==['propor'] and not ok:return stop('Aguarda aprovação formal da análise. Mensagem no chat não vale como aprovação')
-    D,least=reads(r,x);rec,res,_=obs103.ask(x,q,cfg,'chat',dict(demanda=r['demand'],agente=h),docs=D,classes=least);t=res['text'] if res and not res['problems'] else 'Não consegui uma resposta com fonte. Encaminhe a '+a['human']+'.'
+    D,least=reads(r,x);rec,res,_=obs103.ask(x,q,cfg,'chat',dict(demanda=r['demand'],agente=h,sessao=r['id']),docs=D,classes=least);t=res['text'] if res and not res['problems'] else 'Não consegui uma resposta com fonte. Encaminhe a '+a['human']+'.'
     if a['persona']:
         import personas88
         p=personas88.personas(x).get(a['persona']);f=p and p['profile']['state']=='Ativo' and personas88.answer(p,q);t+=' Orientação: '+'; '.join(f['achados'])+'.' if f and f['achados'] else ''
