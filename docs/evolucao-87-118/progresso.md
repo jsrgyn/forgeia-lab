@@ -47,3 +47,5 @@ Commits locais por etapa. O envio da branch foi autorizado em 25/12/2026 ([decis
 2026-12-25T06:00:02-03:00 · 108 · Grafo com relações observadas e inferidas, mapa navegável e leitura conferida em cada passo. Próxima etapa 109.
 
 2026-12-25T06:01:39-03:00 · 109 · Impacto por caminho com evidência, pontos sem prova e proposta de migração sem execução. Próxima etapa 110.
+
+2026-12-25T06:06:51-03:00 · 110 · Salas com pessoas e agentes, ciclo interrompido e aprovação fora do texto do chat. Próxima etapa 111.

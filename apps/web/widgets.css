@@ -25,3 +25,8 @@
 .cascata .trilho{position:relative;height:10px;background:#24354a;border-radius:4px;overflow:hidden}.cascata i{position:absolute;top:0;bottom:0;background:#3987e5;border-radius:4px}.cascata li[data-fail] i{background:#d95926}
 
 .grafo .node{cursor:pointer;touch-action:auto}.grafo svg .kind{fill:#9fd9cc;font-size:11px}.grafo .legend{font-size:14px}
+.evo-card:has(.evo-table th:nth-child(6)){grid-column:1/-1}
+.evo-card:has(.conversa){grid-column:1/-1}
+.conversa{list-style:none;margin:10px 0;padding:10px;max-height:460px;overflow-y:auto;background:#131f31;border:1px solid #2b384c;border-radius:10px;display:grid;gap:8px}
+.conversa li{margin:0;padding:8px 12px;border:1px solid #465772;border-radius:8px;background:#24354a;max-width:75ch}.conversa li[data-kind=agente]{background:#1d3a40;border-color:#3f7f78}.conversa li[data-kind=sistema]{background:none;border-style:dashed}
+.conversa header span,.conversa small{color:#bbcee4;font-size:13px}.conversa p{margin:4px 0;color:#eef4ff}.conversa button{padding:2px 10px;margin:4px 0 0;font-size:13px}

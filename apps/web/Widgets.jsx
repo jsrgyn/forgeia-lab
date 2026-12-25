@@ -104,4 +104,11 @@ function Grafo({nodes,edges}){
   <details><summary>Relações em lista ({seen.length})</summary><div style={{overflowX:'auto'}} tabIndex={0} role="region" aria-label="Relações em lista"><table className="evo-table"><thead><tr>{['De','Relação','Para','Tipo','Confiança','Origem'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
    <tbody>{seen.map(e=><tr key={e.id}><td><button type="button" onClick={()=>go(e.from)}>{by[e.from].name}</button></td><td>{e.rel}</td><td><button type="button" onClick={()=>go(e.to)}>{by[e.to].name}</button></td><td>{e.how}</td><td>{e.confidence}</td><td>{e.origin}</td></tr>)}</tbody></table></div></details></div>
 }
-export const widgets={Kanban,Gantt,Fluxo,Cascata,Grafo}
+
+// ---------- Conversa: ordem de leitura igual à do tempo; quem fala e o tipo aparecem em texto ----------
+function Conversa({messages,run}){
+ const end=useRef(null);useEffect(()=>{if(end.current)end.current.scrollTop=end.current.scrollHeight},[messages.length])
+ if(!messages.length)return <p>Nenhuma mensagem ainda.</p>
+ return <ol className="conversa" ref={end} tabIndex={0} aria-label="Mensagens">{messages.map(m=><li key={m.id} data-kind={m.kind}><header><b>{m.by==='sistema'?'Aviso':m.by}</b> <span>{m.kind==='agente'?'agente · ':''}{m.at.slice(11,16)}</span></header><p>{m.gone?<em>{m.text}</em>:m.text}</p>{m.note&&<small>{m.note}</small>}{m.mine&&!m.gone&&<button type="button" onClick={()=>{if(confirm('Apagar o texto desta mensagem?'))run('remove',{id:m.id})}}>Apagar</button>}</li>)}</ol>
+}
+export const widgets={Kanban,Gantt,Fluxo,Cascata,Grafo,Conversa}

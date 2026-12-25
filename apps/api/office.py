@@ -53,6 +53,11 @@ def manage(c,org,project,actor,cmd,version,log):
             'state':status,'message':msg,'jobs':active,'model':task['model'] if task and task.get('model') else 'Simulação',
             'deadline':task['deadline'] if task else None,'profile':cards.get(key),
             'history':[dict(code=j['code'],state=j['state'],version=j['version']) for j in work if j['agent']==key][:12]})
+    import chat110
+    talk=chat110.talking(c,project)
+    for p in people:
+        # Conversa recente aparece no escritório sem o texto; trabalho em execução tem precedência.
+        if p['id'] in talk and p['state']=='Livre':p.update(state='Conversando',message=talk[p['id']])
     account=access.row(c,project,actor)
     return dict(version=version,demo=demonstration(),canEdit='Gerenciar modelo' in access.effective(c,account),people=people,
         plans=plans(c,project),clock=time.time(),work=[j for j in work if j['state'] in ('fila','executando','pausado','aguardando','falhas')],
