@@ -155,7 +155,8 @@ Os logs não contêm corpo de requisição nem segredos (auditoria por identific
 | `lab32 build/prepare/validate/up/health/portal/stop` na simulação | **Real e testado** no laboratório ([etapa 32](../ciclo-3/etapa-32.md), [33](../ciclo-3/etapa-33.md), [54](../ciclo-3/etapa-54.md): simulação APTO PARA ENSAIO) |
 | Login por seletor sem senha | **Simulado** por desenho; sem autenticação real |
 | Dados Aurora e Boreal | **Fictícios**, carregados por `fixtures.py` |
-| Sequência completa a partir de cópia limpa (passos 2–7 em host novo) | **Não testada** de ponta a ponta no ciclo 3; derivada de `prepare`, `prepare43`, `lab` e do README |
+| Compilar e migrar a partir de cópia limpa | **Testado** na [etapa 118](../evolucao-87-118/etapa-118.md): só arquivos do Git, sem rede, banco vazio até o esquema `0016` |
+| Passos 2–7 em uma máquina nova, com os downloads | **Não testado** de ponta a ponta |
 | Linux, WSL2 ou outra raiz | **Não testado**; scripts presos a esta raiz |
 | Integrações externas | **Ausentes**; apenas contratos locais |
 

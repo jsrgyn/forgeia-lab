@@ -2,6 +2,8 @@
 
 Este manual cruza o que existe de fato no código (rotas, menus, módulos de Administração, comandos, variáveis e conectores) com o manual que ensina a usar cada item. Este catálogo descreve a base do ciclo 3. Levantamento feito a partir de `apps/web/Board.jsx` (menus), `apps/web/Admin.jsx` (linha `const modules=`), dos decoradores `@router` em `apps/api/*.py`, de `apps/web/server.js` e dos scripts da raiz.
 
+Para as etapas 85 a 116, use a [referência 31](31-referencia-operacoes.md), gerada a partir das telas, e o [catálogo de integrações](41-catalogo-integracoes.md).
+
 ## Situação
 
 | Classe | Significado neste inventário |

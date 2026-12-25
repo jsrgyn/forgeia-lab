@@ -136,7 +136,7 @@ Interrompa imediatamente, pare a ponte e rode `FORGEIA_ENV=production sh lab32 s
 | `Imagem inválida` ou `FileNotFoundError` | `python.id`/`web.id` alterado ou ausente | parar; refazer build só com nova aprovação de QA |
 | `Ambiente inválido` em `recovery38` | `FORGEIA_ENV` ausente ou contexto errado | `export FORGEIA_ENV=production` |
 | `Material já provisionado` | `recovery38 init` repetido | não gerar nova chave; usar a existente |
-| `Revisar inventário antes do backup` | tabela nova no banco | revisar a lista de tabelas antes de copiar |
+| `Revisar inventário antes do backup` | o banco tem tabelas que esta versão não conhece | parar e usar a versão do código que criou o banco. Esquemas anteriores conhecidos são aceitos |
 
 ## Retorno (desfazer)
 
@@ -145,6 +145,74 @@ Interrompa imediatamente, pare a ponte e rode `FORGEIA_ENV=production sh lab32 s
 3. Dados: `FORGEIA_ENV=production sh recovery38 restore REF` cria volume novo, sem rede; comparar inventário e só então decidir troca, por Operações. Não há troca automática nem downgrade de dados.
 4. Software: imagens anteriores, conforme [Operação contínua](15-operacao-continua.md).
 
+## Plano para uma produção real
+
+> Nada desta seção foi executado. É o roteiro que a equipe precisa completar com os próprios responsáveis e valores.
+
+### Antes da janela
+
+| Assunto | O que decidir ou medir | Responsável |
+|---|---|---|
+| Capacidade | Meça com o seu uso. No laboratório, uma pilha de 2 CPUs e 4 GiB respondeu 60 leituras, seis ao mesmo tempo, com p95 de 690 ms. Esse número serve só para comparar versões | Operações |
+| Gravações simultâneas | Cada organização grava uma por vez. Duas pessoas ao mesmo tempo podem receber 409 e repetir | Engenharia |
+| Crescimento | O diário só cresce. Defina arquivamento e espaço em disco | Operações |
+| Hospedagem | Compare as opções no [tutorial 17](../tutoriais/17-escolher-hospedagem.md) | Engenharia |
+| DNS | Nome próprio, com validade curta na véspera da mudança | Infraestrutura |
+| TLS | Certificado de confiança pública, TLS 1.2 ou superior, renovação e alerta | Infraestrutura |
+| Identidade | Provedor OIDC ou SAML com segundo fator. Falta implementar no ForgeIA | Segurança |
+| Acesso mínimo | Quem entra no servidor, no banco e no cofre, com prazo | Segurança |
+| Segredos | Cofre gerenciado. No ForgeIA fica só a referência | Segurança |
+| Rede | Só o proxy recebe acesso. Banco e worker ficam em rede interna | Infraestrutura |
+| Dados pessoais | Base legal, retenção, operadores e transferência internacional, com parecer | Jurídico e encarregado |
+
+### Durante a janela
+
+1. ⚠️ Confirme as assinaturas de Produto, Engenharia, QA e Operações para o digest exato.
+2. Anote os digests: `cat .local/share/33/python.id .local/share/33/web.id`. Eles precisam ser iguais aos de homologação.
+3. ⚠️ Faça a cópia, guarde a cópia e a chave em outro local e restaure em um ambiente separado. Cópia não restaurada não conta.
+4. ⚠️ Aplique a migração e suba a mesma imagem, sem recompilar.
+5. Faça os testes de fumaça só com leitura.
+6. Aumente o uso aos poucos e observe por um tempo combinado.
+
+### Quando interromper
+
+Valores iniciais sugeridos. São os que o módulo **Publicações** usa. Ajuste com a sua linha de base.
+
+| Medida | Interrompa se |
+|---|---|
+| Erros | mais de 2 pontos acima da versão estável |
+| p95 | mais de 1,3 vez o da versão estável |
+| Qualidade das respostas | queda acima de 0,03 |
+| Custo médio | mais de 1,5 vez o da versão estável |
+| Amostra | menos de 50 pedidos: não avance |
+| Isolamento, dado de outra organização ou pacote diferente | sempre, na hora |
+
+### Voltar
+
+| O que voltar | Como | Cuidado |
+|---|---|---|
+| Aplicação | Suba os digests anteriores | A versão antiga precisa aceitar o banco já migrado |
+| Configuração | Reimporte o pacote anterior | Fica registrado como nova versão |
+| Dados | Restaure a cópia em banco novo, compare e troque | O que foi gravado depois da cópia se perde. A decisão é de Operações e Produto |
+| Mudança de IA | **Revogar versão** ou **Reverter** | Sessões abertas trocam de versão |
+
+### Contatos por função
+
+Preencha com nomes e telefones fora deste repositório.
+
+| Função | Aciona quando |
+|---|---|
+| Operações de plantão | queda, lentidão, disco ou cópia |
+| Engenharia | erro na aplicação ou migração |
+| QA | comportamento diferente do aprovado |
+| Segurança | acesso indevido ou credencial exposta |
+| Encarregado de dados | qualquer incidente com dado pessoal |
+| Produto | decidir entre voltar e seguir |
+
+### Merge, entrega e implantação
+
+Merge coloca o código na linha principal. Entrega deixa o pacote pronto. Implantação faz a versão rodar. Neste repositório, enviar código ao servidor Git **não** implanta: não há automação configurada para isso.
+
 ## Situação
 
 | Item | Situação |
@@ -152,6 +220,6 @@ Interrompa imediatamente, pare a ponte e rode `FORGEIA_ENV=production sh lab32 s
 | Decisão de prontidão | **BLOQUEADO** ([etapa 54](../ciclo-3/etapa-54.md)) |
 | Pilha local `forgeia33-production`, TLS, readiness, mesma imagem, login recusado | **Real e testado** no laboratório, banco vazio |
 | `transfer37`/`offline37` | **Testado** só em instância descartável `--network none` com chave sintética de teste; `approver.pub` real **ausente** |
-| `recovery38` no perfil production | **Não testado** (ensaiado apenas em simulação) |
+| `recovery38` no perfil production | **Testado** em 25/12/2026 com a pilha local e banco sem dados: cópia, recusa de arquivo truncado ou sem chave e restauração isolada ([etapa 117](../evolucao-87-118/etapa-117.md)) |
 | Domínio, TLS público, identidade oficial com MFA, cofre, armazenamento externo, monitoração | **Ausentes**; dependem de fornecedor e plano |
 | Implantação real | **Não autorizada** e não executada |

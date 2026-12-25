@@ -1,10 +1,45 @@
 # Manuais do ForgeIA Lab
 
-Guias para quem nunca usou a plataforma, escritos a partir do código dos ciclos 3 e 4 (etapas 31–80). Todos os dados são fictícios: organizações Aurora (Fábrica de Software) e Boreal (Agência de Marketing), pessoas Ana, Lia, Rui, Carla, Davi, Bia, Eva, Bruno, Ivo e Teo. Nenhum guia contém token, senha ou dado de cliente.
+Guias para quem nunca usou a plataforma, escritos a partir do código das etapas 31 a 118. Todos os dados são fictícios: organizações Aurora (Fábrica de Software) e Boreal (Agência de Marketing), pessoas Ana, Lia, Rui, Carla, Davi, Bia, Eva, Bruno, Ivo e Teo. Nenhum guia contém token, senha ou dado de cliente.
 
-Antes de começar, leia a decisão de prontidão da [etapa 54](../ciclo-3/etapa-54.md): simulação **APTO PARA ENSAIO**, homologação **PENDENTE** e produção **BLOQUEADO**. Documentar um procedimento não autoriza executá-lo em produção.
+Situação em 25/12/2026, conforme o [ensaio da etapa 117](../evolucao-87-118/etapa-117.md): simulação **apta para ensaio**, homologação **pendente** e produção **bloqueada**. Documentar um procedimento não autoriza executá-lo em produção.
 
-## Índice por função
+## O que você quer fazer?
+
+| Tarefa | Guia | Exercício |
+|---|---|---|
+| **Parar tudo em uma emergência** | [39 · Emergência](39-colaboracao-governanca.md#parar-tudo-em-uma-emergência) | — |
+| Instalar e abrir o portal | [01](01-instalacao-simulacao.md) | — |
+| Subir homologação ou preparar produção | [02](02-homologacao.md) · [03](03-producao.md) | — |
+| Cadastrar pessoas, setores e perfis | [04](04-primeira-administracao.md) · [05](05-equipe-virtual.md) | — |
+| Preparar agentes e especialistas | [32](32-especialistas.md) · [17](17-personas.md) | [2](../tutoriais/02-dba-mysql57.md) |
+| Dar conhecimento e consultas a um agente | [RAG](rag.md) · [Editor SQL](editor-sql.md) | [1](../tutoriais/01-primeira-resposta-rag.md) · [4](../tutoriais/04-sql-ate-ferramenta.md) |
+| Planejar requisitos, quadro e cronograma | [33](33-produto-planejamento.md) | [7](../tutoriais/07-primeiro-projeto.md) |
+| Testar, empacotar e publicar código | [34](34-integracao-entrega.md) | [8](../tutoriais/08-primeiro-pipeline.md) |
+| Aprovar qualidade e cuidar de segurança | [35](35-qualidade-seguranca.md) | [15](../tutoriais/15-fornecedor-auditoria.md) |
+| Atender chamados e ligar ao GLPI | [36](36-atendimento.md) | [9](../tutoriais/09-primeiro-atendimento-glpi.md) |
+| Avaliar respostas de IA e controlar gasto | [37](37-ia-observada.md) | [10](../tutoriais/10-primeira-avaliacao.md) a [14](../tutoriais/14-orcamento-cache.md) |
+| Guardar memória e ver impacto no ERP | [38](38-memoria-grafo-impacto.md) | — |
+| Conversar, delegar e reutilizar | [39](39-colaboracao-governanca.md) | — |
+| Montar relatório e painel de TV | [40](40-relatorios-paineis.md) | [16](../tutoriais/16-primeiro-relatorio.md) |
+| Saber o que cada integração faz | [41](41-catalogo-integracoes.md) | [12](../tutoriais/12-opentelemetry.md) · [13](../tutoriais/13-ragas-promptfoo.md) |
+| Achar um campo ou botão | [31](31-referencia-operacoes.md) | — |
+
+## Comece pela sua função
+
+| Função | Primeiro | Depois |
+|---|---|---|
+| Solicitante | [36 · Pedir e acompanhar](36-atendimento.md#pedir-e-acompanhar) | — |
+| Autoria | [33](33-produto-planejamento.md) | [34](34-integracao-entrega.md), [37](37-ia-observada.md) |
+| Produto | [33](33-produto-planejamento.md) | [35](35-qualidade-seguranca.md), [40](40-relatorios-paineis.md) |
+| Engenharia | [34](34-integracao-entrega.md) | [38](38-memoria-grafo-impacto.md), [32](32-especialistas.md) |
+| QA | [35](35-qualidade-seguranca.md) | [37](37-ia-observada.md) |
+| Suporte | [36](36-atendimento.md) | [32](32-especialistas.md) |
+| Operações | [15](15-operacao-continua.md) | [39](39-colaboracao-governanca.md), [37](37-ia-observada.md) |
+
+Em todos os módulos: abra **Administração**, escreva o nome em **Localizar módulo** e clique nele. Um conflito 409 quer dizer que alguém gravou antes: clique em **Atualizar módulo** e repita. O histórico fica em **Auditoria**, no fim da tela.
+
+## Índice por função das etapas 31–80
 
 | Se você é… | Comece por | Depois |
 |---|---|---|

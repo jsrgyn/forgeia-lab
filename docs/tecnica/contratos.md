@@ -7,16 +7,46 @@ Todas usam POST, sessão, `X-CSRF` e o corpo `{"area","op","args","expected"}`.
 | Rota | Uso | Limite do corpo |
 |---|---|---|
 | `/api/admin/{projeto}` | módulos em geral | 8 KB |
-| `/api/evo/{projeto}` | Biblioteca SQL, Transferência, Personalidades e Biblioteca de arquivos | 1,5 MB |
+| `/api/evo/{projeto}` | Biblioteca SQL, Transferência, Personalidades, Biblioteca de arquivos e módulos 87 a 118 | 1,5 MB |
 | `/api/rag/{projeto}` | Conhecimento · RAG | 420 mil caracteres |
 | `/api/editor/{projeto}` | Biblioteca editorial | 260 mil caracteres |
 | `/api/documents/{projeto}` | Documentos locais | 420 mil caracteres |
 
 Uma rota com limite maior recusa áreas que não são dela. Cada módulo aplica ainda o próprio limite.
 
+## Entradas de outros sistemas
+
+| Rota | Uso | Autenticação |
+|---|---|---|
+| `GET /.well-known/agent-card.json` | cartão A2A público | nenhuma; sem dado de projeto |
+| `POST /a2a/{projeto}` | tarefas A2A 1.0 por JSON-RPC | credencial por agente |
+| `/api/v1/…` e `/mcp/` | API pública e MCP | credencial com escopo ([guia 11](../manuais/11-api-rest-graphql.md)) |
+
+Os módulos 87 a 118 usam a rota interna `/api/evo/{projeto}`, com sessão. Eles **não** foram abertos na API pública. Os eventos assinados de integração contínua e de GLPI entram pelas operações `receive` e `event` desses módulos. Para receber de um servidor real, falta publicar uma rota.
+
+## Eventos assinados
+
+| Origem | Conferência | Repetição |
+|---|---|---|
+| Integração contínua | assinatura antes do conteúdo | mesma entrega devolve a mesma execução |
+| GLPI | assinatura; o evento só diz qual chamado mudou | o conteúdo é lido pela API |
+| Webhook de saída | HMAC, com data ([guia 13](../manuais/13-webhooks-n8n.md)) | identificador da entrega |
+
+## Contratos de arquivo
+
+| Contrato | Produz ou lê |
+|---|---|
+| `forgeia.regressao-ia/1` | resultado de avaliação para o pipeline |
+| CycloneDX | lista de componentes |
+| SARIF, npm audit, OSV, Trivy | achados de segurança |
+| JUnit e outros de teste | evidência de QA |
+| XML do Microsoft Project | plano |
+| OTLP/HTTP em JSON | traces |
+| ZIP assinado da Portabilidade | configuração e catálogo |
+
 ## API pública e MCP
 
-A API pública fica em `/api/v1/` e o MCP em `/mcp/`. Os módulos de conhecimento 81 a 86 **não** foram expostos nesses canais. Os escopos existentes estão nos guias [11](../manuais/11-api-rest-graphql.md) e [12](../manuais/12-mcp.md).
+A API pública fica em `/api/v1/` e o MCP em `/mcp/`. Os módulos 81 a 118 **não** foram expostos nesses canais. Os escopos existentes estão nos guias [11](../manuais/11-api-rest-graphql.md) e [12](../manuais/12-mcp.md).
 
 ## Eventos registrados
 
@@ -32,9 +62,11 @@ A API pública fica em `/api/v1/` e o MCP em `/mcp/`. Os módulos de conheciment
 | Código | Significado |
 |---|---|
 | 403 | sem permissão ou papel |
+| 402 | limite de gasto atingido |
 | 409 | versão mudou, conflito ou pré-requisito ausente |
 | 413 | conteúdo acima do limite |
 | 422 | campo inválido |
+| 423 | fornecedor revogado ou parada de emergência |
 | 429 | mais de 30 acessos de sessão ou 600 gravações por minuto |
 
-As métricas disponíveis são tempo, bytes, contagens e avaliações Útil ou Insuficiente. Não há custo monetário.
+As métricas disponíveis são tempo, bytes, contagens e avaliações Útil ou Insuficiente. Desde a etapa 112 há custo com tarifa cadastrada; sem tarifa, ele aparece como desconhecido.

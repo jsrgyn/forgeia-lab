@@ -21,6 +21,35 @@ O acesso é a interseção entre estado ativo, atribuição, kit, vínculo e aut
 | Conexão Google | quem tem Autorizar ferramenta | outra pessoa com Aprovar entrega |
 | OCR | quem tem Usar conexão | outra pessoa com Aprovar entrega |
 
+## Etapas 87–118
+
+| Ação | Quem faz | Quem decide |
+|---|---|---|
+| Mudança de persona | qualquer pessoa autorizada | outra pessoa, com evidência dos especialistas |
+| Pacote de software | Engenharia | QA |
+| Publicar pipeline | Autoria ou Engenharia | QA |
+| Plano de infraestrutura | Engenharia | Operações |
+| Publicação e canário | Engenharia prepara | Operações |
+| Fornecedor e termos | qualquer pessoa propõe | Produto |
+| Prompt | Autoria | revisão, avaliação e depois promoção |
+| Suíte de avaliação | QA | outra pessoa |
+| Correção proposta pelo N3 | N3 | outra pessoa; execução fora do ForgeIA |
+| Plano de impacto no ERP | Autoria | Engenharia |
+| Agente externo | Engenharia ou Operações cadastra | Produto ou Operações |
+| Política de autonomia | qualquer pessoa propõe | outra pessoa |
+| Retomar depois da parada | — | pessoa diferente de quem parou |
+
+### Ordem para um agente agir
+
+1. Não há parada ativa para projeto, setor, agente, fornecedor ou ferramenta.
+2. A persona tem a ferramenta concedida neste ambiente.
+3. A política mais restritiva permite. Sem política, ele só observa.
+4. O limite diário e o orçamento têm saldo.
+5. Se houver saída de dados, o fornecedor está aprovado para a finalidade e a classe.
+6. Tudo é conferido de novo na hora do efeito.
+
+Produção, orçamento, fornecedor e acesso ao servidor nunca são de agente.
+
 ## O que a transferência não leva
 
 Segredos, aliases, liberações, vínculos, tokens e resultados. O destino confere a assinatura antes de ler o conteúdo e recria o índice.

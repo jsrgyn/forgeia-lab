@@ -164,6 +164,52 @@ Histórico de ações: **Auditoria** em cada módulo de Administração.
 4. Software: voltar às imagens anteriores conforme [Operação contínua](15-operacao-continua.md). Sem downgrade de dados.
 5. Renovar TLS antes de 7 dias: `sh lab32 rotate-tls && sh lab32 up`.
 
+## Atualizar uma homologação que já existe
+
+1. Copie antes de tudo. A cópia aceita bancos de versões anteriores.
+
+   ```sh
+   export FORGEIA_ENV=staging
+   sh recovery38 init      # só na primeira vez do perfil
+   sh recovery38 backup    # anote o campo ref
+   sh recovery38 test REF
+   ```
+
+2. Pare a ponte. Rode `sh lab32 validate && sh lab32 up && sh lab32 health`. ⚠️ O `up` aplica as migrações.
+3. Abra a ponte de novo e faça os testes de fumaça abaixo.
+
+As migrações não voltam. O retorno de dados é pela cópia, com `sh recovery38 restore REF`, que cria um banco separado e sem rede para conferência.
+
+## Massa, destinos e importação de configuração
+
+| Item | Em homologação |
+|---|---|
+| Massa de dados | A carga do `up` é inventada: Aurora, Boreal e pessoas fictícias. Para volume maior, crie mais registros fictícios. `sh recovery38 sanitize REF` só funciona no perfil de simulação e não serve para limpar dado real. Nunca traga dado real para cá |
+| Destinos de teste | Só `local:staging`, contratos locais e caixa de e-mail interceptada. O simulador do GLPI e o coletor de traces existem apenas na simulação |
+| Configuração da simulação | Em **Portabilidade**, exporte na simulação e, em homologação, use **Importar e comparar ZIP** → **Prévia sem aplicação** → **Aprovar e registrar versão** |
+| Conexões importadas | Chegam desligadas. Informe a referência de segredo deste ambiente e teste sem escrita |
+
+## Testes de fumaça
+
+Faça na ordem e anote o resultado. Uma falha encerra a janela.
+
+| Nº | Teste | Esperado |
+|---|---|---|
+| 1 | `sh lab32 health` | Serviços saudáveis e `migrate` com saída 0 |
+| 2 | Leitura de `/api/readiness` com o certificado | `api`, `database` e `worker` iguais a `ok` |
+| 3 | Mesma imagem da simulação | Os dois IDs coincidem |
+| 4 | Entrar com convite e tentar usar o mesmo de novo | Primeiro entra, segundo recebe 403 |
+| 5 | Lia cria uma demanda; Eva, de Boreal, procura | Eva não encontra |
+| 6 | Autora tenta aprovar a própria demanda | Recusado |
+| 7 | **Governança e emergência** → **Ver alcance** | Mostra o que seria parado, sem parar |
+| 8 | `sh recovery38 backup` e `test REF` | Cópia feita e arquivo truncado recusado |
+
+## Aprovação da versão
+
+Carla registra a decisão de qualidade para o SHA e o pacote exatos. Davi confere a janela, a cópia e o caminho de volta. Quem escreveu a versão não aprova. Só depois disso a mesma imagem pode ser candidata ao [guia de produção](03-producao.md).
+
+Merge, entrega e implantação são decisões diferentes. O código estar na linha principal não autoriza esta subida.
+
 ## Situação
 
 | Item | Situação |
@@ -174,4 +220,4 @@ Histórico de ações: **Auditoria** em cada módulo de Administração.
 | Conector, primeira demanda e QA pela interface em staging | **Não testados** em staging (testados na simulação); `tests/qa50.sh` rodou com `FORGEIA_ENV=staging` |
 | Identidade oficial com MFA | **Ausente**; depende de fornecedor |
 | Integrações reais | **Simuladas** por contrato local |
-| Recuperação no próprio perfil staging | **Não testada** |
+| Recuperação no próprio perfil staging | **Testada** em 25/12/2026: cópia antes e depois de atualizar e restauração isolada ([etapa 117](../evolucao-87-118/etapa-117.md)) |
