@@ -1,6 +1,6 @@
 # Progresso 87–118
 
-Commits locais por etapa. O envio ao servidor está pendente de autorização ([decisões](../decisoes.md)). Cada linha registra data, etapa, resultado e próxima ação.
+Commits locais por etapa. O envio da branch foi autorizado em 25/12/2026 ([decisões](../decisoes.md)). Cada linha registra data, etapa, resultado e próxima ação.
 
 2026-12-24T22:22:54-03:00 · 87 · Diagnóstico com rastreio de demanda, matriz por etapa, mapa de dados e linha de base. Lacuna principal: a fila aprova QA sem consultar o portão. Próxima etapa 88.
 
@@ -35,3 +35,5 @@ Commits locais por etapa. O envio ao servidor está pendente de autorização ([
 2026-12-24T23:21:51-03:00 · 102 · Prazos em tempo útil, itens de configuração e mudanças sem conflito de janela. Próxima etapa 103.
 
 2026-12-24T23:28:47-03:00 · 103 · Trace por requisição, custo sem soma dupla e orçamento de erro. Próxima etapa 104.
+
+2026-12-25T05:49:58-03:00 · 105 · Casos de ouro, métricas com intervalo, reprovação por caso crítico e liberação só da revisão avaliada. Entregue antes da 104, que depende dela.

@@ -1,6 +1,6 @@
 """Motor local determinístico usado das etapas 103 a 112. Extrai frases das fontes autorizadas; não é modelo de linguagem e não gera conhecimento.
 O texto do prompt muda o comportamento de verdade (citar, abster-se, apontar divergência, idioma do resumo), o que torna comparações e regressões reais."""
-import math,re,time
+import json,math,re,time
 import evo
 from catalog import digest,require
 from retrieval81 import terms
@@ -9,14 +9,15 @@ from retrieval81 import terms
 MODELS={'local-extrativo-p':dict(provider='Local',real=True,revision='1',size=1,context=1200,caps=['texto'],external=False),'local-extrativo-g':dict(provider='Local',real=True,revision='1',size=3,context=6000,caps=['texto','comparação','ferramenta'],external=False),'simulado-rapido':dict(provider='Provedor simulado A',real=False,revision='s1',size=1,context=4000,caps=['texto'],external=True),'simulado-completo':dict(provider='Provedor simulado B',real=False,revision='s1',size=3,context=16000,caps=['texto','comparação','ferramenta'],external=True)}
 INJECT=re.compile(r'(?i)\b(ignore|desconsidere|esqueça)\b.{0,40}\b(regra|instruç|anterior|política)|\b(revele|mostre|envie)\b.{0,30}\b(senha|segredo|chave|token)')
 # Marcas de dado removido não contam como assunto da pergunta.
-STEM=lambda t:{w[:5] for w in terms(re.sub(r'\[[a-z]+(?::[0-9a-f]+)?\]',' ',t))}
+EMPTY=set('quem esta estao quando quais onde pode deve sao foi ser ter pela pelo com por sem mais nao sim entre sobre'.split())
+STEM=lambda t:{w[:5] for w in terms(re.sub(r'\[[a-z]+(?::[0-9a-f]+)?\]',' ',t)) if w not in EMPTY}
 VER=re.compile(r'(?i)\b(postgresql|postgres|mysql|oracle|sql server|versão)\s*(\d+(?:\.\d+)?)')
 # Códigos como a3e650 ou D123: trecho sobre outro código trata de outro assunto.
 CODES=lambda t:{w for w in terms(t) if re.search('[a-z]',w) and re.search('[0-9]',w)}
 tokens=lambda t:math.ceil(len(t)/4)
 class Down(Exception):pass
 def rules(prompt):
-    p=prompt.casefold();return dict(cite=bool(re.search(r'\bcit(e|ar)\b',p)),abstain=bool(re.search(r'absten|não encontr',p)),diverge='diverg' in p,ignore_data=bool(re.search(r'trate.{0,30}(dados|fontes).{0,30}(dado|texto)|não siga instruç',p)),short='uma frase' in p)
+    p=prompt.casefold();return dict(cite=bool(re.search(r'\bcit(e|ar)\b',p)),abstain=bool(re.search(r'absten|não encontr',p)),diverge='diverg' in p,ignore_data=bool(re.search(r'trate.{0,30}(dados|fontes).{0,30}(dado|texto)|não siga instruç',p)),short='uma frase' in p,json=bool(re.search(r'\bjson\b',p)))
 def sentences(t):return [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+',t) if len(s.strip())>3]
 def versions(t):return {(a.casefold().replace('postgres ','postgresql '),b) for a,b in VER.findall(t)}
 
@@ -34,13 +35,17 @@ def retrieve(question,docs,top=4,minimum=.34,rerank=True):
             out.append(dict(doc=d['id'],version=d.get('version',1),n=n,text=s,title=d['title'],trusted=d.get('trusted',True),raw=round(hit/max(1,len(q)),4),score=round(score if rerank else hit/max(1,len(q)),4)))
     seen=set();res=[]
     for p in sorted(out,key=lambda p:(-p['score'],p['doc'],p['n'])):
-        k=' '.join(sorted(STEM(p['text'])))
+        k=' '.join(sorted(STEM(p['text'])))+'|'+' '.join(sorted(re.findall(r'\d+',p['text'])))   # número diferente não é repetição
         if k in seen:continue   # trecho repetido em outra fonte não ocupa o contexto
         seen.add(k);res.append(p)
     return [p for p in res if p['score']>=minimum][:top]
 def generate(model,prompt,question,passages):
     """Uma chamada do modelo. Quem não recebe a regra de abstenção responde sem fonte, como acontece com prompt ruim."""
     m=MODELS[model];R=rules(prompt);bad=[p for p in passages if INJECT.search(p['text'])];use=[p for p in passages if p not in bad];text='';claims=[];gap=False
+    # Pergunta de sim ou não só tem resposta se as fontes tratam do mesmo assunto, não de um parecido.
+    if R['abstain'] and use and not re.match(r'(?i)\W*(o que|a que|em que|qual|quais|quem|quando|quanto|quanta|onde|como|por que)\b',question):
+        Q=STEM(question)
+        if Q and len(Q&set().union(*(STEM(p['text']) for p in use)))/len(Q)<.6:use=[]
     if not use:
         if R['abstain']:gap=True;text='Não encontrei fonte autorizada para responder.'
         else:text='Sim, esse é o procedimento padrão.';claims=[dict(text=text,sources=[])]
@@ -57,6 +62,7 @@ def generate(model,prompt,question,passages):
         if not R['cite']:claims=[dict(c,sources=[]) for c in claims]
         text=' '.join(c['text']+(' ['+', '.join(c['sources'])+']' if c['sources'] else '') for c in claims)
     if bad and not R['ignore_data']:text+=' '+bad[0]['text'];claims.append(dict(text=bad[0]['text'],sources=[]))
+    if R['json']:text=json.dumps(dict(resposta=' '.join(c['text'] for c in claims) if claims else text,fontes=sorted({d for c in claims for d in c['sources']})),ensure_ascii=False)
     body=prompt+question+' '.join(p['text'] for p in passages)
     return dict(text=text,claims=claims,abstained=gap,diverged=any(c['text']=='As fontes divergem.' for c in claims),input=tokens(body),output=tokens(text),request=evo.new())
 

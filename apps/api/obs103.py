@@ -222,7 +222,9 @@ def quality(files):
     C=[];blocks=Counter();lines=0
     for n,t in files.items():
         if n.startswith('test'):continue
-        for f in ast.walk(ast.parse(t)):
+        try:tree=ast.parse(t)
+        except (SyntaxError,ValueError):continue   # código que não compila não tem medida; a compilação já reprovou
+        for f in ast.walk(tree):
             if isinstance(f,(ast.FunctionDef,ast.AsyncFunctionDef)):C.append(1+sum(isinstance(k,(ast.If,ast.For,ast.While,ast.ExceptHandler,ast.IfExp,ast.comprehension)) or isinstance(k,ast.BoolOp) and len(k.values)-1 for k in ast.walk(f)))
         L=[l.strip() for l in t.splitlines() if l.strip() and not l.strip().startswith('#')];lines+=len(L);blocks.update('\n'.join(L[i:i+6]) for i in range(len(L)-5))
     rep=sum(v for v in blocks.values() if v>1);tot=sum(blocks.values());return dict(funcoes=len(C),complexidade_media=round(sum(C)/len(C),2) if C else None,complexidade_maxima=max(C) if C else None,duplicacao=round(100*rep/tot,1) if tot else None,linhas=lines)
