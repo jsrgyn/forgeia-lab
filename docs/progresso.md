@@ -421,3 +421,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-24T21:22:08-03:00 · 85 · Biblioteca SQL com prévias sem execução, leitura real em PostgreSQL 17 e SQLite, cinco dialetos por validação estática. Próxima etapa 86.
 
 2026-12-24T22:21:25-03:00 · 86 · Transferência assinada, cenário integrado, manuais, tutoriais e documentação técnica. 32 de 32 suítes, restauração com 26 comparações iguais, 971 links válidos. Envio pendente. Próxima etapa 87.
+
+2026-12-24T22:22:54-03:00 · 87 · Diagnóstico com rastreio de demanda, matriz por etapa, mapa de dados e linha de base. Lacuna principal: a fila aprova QA sem consultar o portão. Próxima etapa 88.

@@ -1,0 +1,5 @@
+# Progresso 87–118
+
+Commits locais por etapa. O envio ao servidor está pendente de autorização ([decisões](../decisoes.md)). Cada linha registra data, etapa, resultado e próxima ação.
+
+2026-12-24T22:22:54-03:00 · 87 · Diagnóstico com rastreio de demanda, matriz por etapa, mapa de dados e linha de base. Lacuna principal: a fila aprova QA sem consultar o portão. Próxima etapa 88.
