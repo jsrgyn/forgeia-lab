@@ -15,3 +15,5 @@ Commits locais por etapa. O envio ao servidor está pendente de autorização ([
 2026-12-24T22:41:39-03:00 · 92 · Planejamento com Kanban, sprint, Gantt, fluxograma e ida e volta do XML do Project. Próxima etapa 93.
 
 2026-12-24T22:52:18-03:00 · 93 · Execução real isolada por commit e PR, evento idempotente e contrato de regressão de IA. Próxima etapa 94.
+
+2026-12-24T22:52:24-03:00 · 94 · YAML e diagrama sobre a mesma representação, sem contornar controles. Próxima etapa 95.

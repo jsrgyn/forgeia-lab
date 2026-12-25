@@ -35,6 +35,14 @@ export async function start(){
    assert.ok(extra<=0,`rolagem horizontal de ${extra}px em ${width}`)
   }
  }
+ // Abre a seção e o formulário pelo título, preenche por rótulo e espera a tela liberar.
+ async function box(title){const s=page.locator('section.evo > details').filter({has:page.locator(':scope > summary',{hasText:title})}).first();if(!await s.evaluate(e=>e.open))await s.locator(':scope > summary').click();return s}
+ async function use(where,name,fields=[],{wait=true}={}){
+  const s=typeof where==='string'?await box(where):where,f=s.getByRole('form',{name,exact:true}).first()
+  if(!await f.isVisible())await s.locator('summary').getByText(name,{exact:true}).first().click()
+  for(const [l,v] of fields){const e=f.getByLabel(new RegExp('^'+l)).first(),t=await e.evaluate(n=>n.tagName+(n.type||''));if(t.startsWith('SELECT'))await e.selectOption(v);else if(t.endsWith('checkbox'))await e.setChecked(v);else if(t.endsWith('file'))await e.setInputFiles(v);else await e.fill(String(v))}
+  await f.locator('button').last().click();if(wait)await page.locator('fieldset[disabled]').waitFor({state:'detached'})
+ }
  async function done(name){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(name+' OK')}
- return {browser,ctx,page,open,sizes,done,assert}
+ return {browser,ctx,page,open,sizes,box,use,done,assert}
 }
