@@ -14,7 +14,7 @@ export default function Google({data,send}){
     <label>Alias<input name="alias" required pattern="[a-z][a-z0-9\-]{2,30}"/></label>
     <label>Projeto Google Cloud<input name="gcp_project" placeholder="projeto-ficticio"/></label>
     <label>Autenticação<select name="auth">{opts(['OAuth de usuário','Conta de serviço'])}</select></label>
-    <label>Client ID OAuth<input name="client_id" required placeholder="000-lab.apps.googleusercontent.com"/></label>
+    <label>Client ID OAuth<input name="client_id" required placeholder="000000-laboratorio.apps.googleusercontent.com"/></label>
     <label>Referência do segredo no cofre<input name="client_secret_ref" required placeholder="cofre/google"/></label>
     <label>URI de retorno (HTTPS)<input name="redirect_uri" required/></label>
     <label>ID da pasta raiz<input name="root" required/></label>
@@ -28,12 +28,19 @@ export default function Google({data,send}){
     <p>APIs {c.apis.join(', ')} · escopos mínimos {c.scopes.map(s=>s.split('/').pop()).join(', ')}{c.missing?.length?' · faltam '+c.missing.join(', '):''}</p>
     {c.capabilities&&<p>Capacidades verificadas: {Object.entries(c.capabilities).map(([k,v])=>k+(v?' ✔':' ✘')).join(' · ')}</p>}
     <div className="actions">
-     {['Cadastrada','Desconectada'].includes(c.status)&&<button onClick={async()=>show(await send('authorize',{connection:c.id}))}>Conectar (consentimento)</button>}
+     {['Cadastrada','Desconectada'].includes(c.status)&&<button onClick={async()=>show({...await send('authorize',{connection:c.id}),id:c.id})}>Conectar (consentimento)</button>}
      {['Conectada','Testada','Ativa'].includes(c.status)&&<button onClick={async()=>show(await send('test',{connection:c.id}))}>Testar sem alterar</button>}
      {c.status==='Testada'&&<button onClick={()=>send('activate',{connection:c.id})}>Ativar</button>}
      {c.status!=='Revogada'&&<><button onClick={()=>send('disconnect',{connection:c.id})}>Desconectar</button><button onClick={()=>send('revoke',{connection:c.id})}>Revogar</button></>}
     </div>
-    {out?.url&&<p>Abra o consentimento: <a href={out.url} rel="noreferrer">{new URL(out.url).host}</a></p>}
+    {out?.url&&out.id===c.id&&<p>Abra o consentimento: <a href={out.url} target="_blank" rel="noreferrer">{new URL(out.url).host}</a></p>}
+    {['Cadastrada','Desconectada'].includes(c.status)&&<form className="decision" aria-label={'Concluir retorno '+c.alias} onSubmit={async e=>{
+      e.preventDefault();const form=e.currentTarget;let q
+      try{q=new URL(new FormData(form).get('back')).searchParams}catch{return show({id:c.id,problem:'Cole o endereço completo, começando por http'})}
+      if(q.get('error')||!q.get('code'))return show({id:c.id,problem:q.get('error')?'Consentimento recusado: '+q.get('error').slice(0,60):'O endereço não contém o código de autorização'})
+      if(await send('callback',{connection:c.id,code:q.get('code'),state:q.get('state')||''})){form.reset();show(null)}
+     }}><label>Endereço de retorno após o consentimento<input name="back" required autoComplete="off" placeholder={c.redirect_uri+'?code=…'}/></label><button>Concluir conexão</button>
+     {out?.id===c.id&&out.problem&&<p role="alert">{out.problem}</p>}</form>}
     {out?.capabilities&&<p>Teste: {out.ok?'aprovado':'pendente'} · pasta {out.root} · {out.changes} alterações</p>}
     <details><summary>Atribuir a agente, setor, líder, orquestrador, processo, atividade ou sessão</summary>
      <form className="decision" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),a=Object.fromEntries(f)
