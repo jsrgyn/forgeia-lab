@@ -27,6 +27,10 @@ async def instrument(request,call_next):
         return await call_next(request)
 
 import promotion,inbox42
+# Carga na partida: importar dentro da primeira requisição segurava a trava da organização por segundos.
+import importlib,evo
+for name in ['adapters46','api59','audio65','bi52','bindings82','central60','ceo77','connectors','data73','databases48','design49','design69','devkit68','documents66','editor47','finance74','gateway61','google83','image63','inbox42','interop78','kits57','legal76','library83','mail44','marketing70','notify45','ops75','orch58','portable','profiles83','qa50','rag81','runtimes53','sales72','service40','social71','support51','tech67','text62','video64','webhooks41',*evo.MODULES.values()]:
+    importlib.import_module(name)
 app.include_router(router)
 
 from operations33 import control
