@@ -1,7 +1,7 @@
 """Etapa 93 · integração contínua (testa cada mudança), entrega contínua (pacote pronto para aprovação) e implantação por política (desligada).
 Os testes rodam no serviço tools67: contêiner sem rede, sem privilégios e sem credenciais."""
 import ast,base64,difflib,io,json,re,time,zipfile
-import evo
+import evo,telemetry
 from catalog import digest,require
 
 AREA='Integração e entrega contínuas'
@@ -123,8 +123,8 @@ def receive(x):
     import fnmatch
     files=clean_files(e['files'])
     if not any(fnmatch.fnmatchcase(e['branch'],b) for b in p['branches']):x.save('entrega',dict(id=key,hash=digest(e),run=None),'evento fora do filtro');return dict(execucao=None,motivo='Ramificação fora do filtro')
-    flow=pipeline(x,p['id']);run=x.save('execucao',dict(target=p['id'],name=p['name'],event=e['kind'],branch=e['branch'],into=e['target'],files=files,sha=digest(files),state='Na fila',stages={},pipeline=flow['version'],nodes=flow['nodes'],need=flow['coverage'] or p['coverage'],delivery=e['delivery']),'enfileirar')
-    x.save('entrega',dict(id=key,hash=digest(e),run=run['id']),'receber evento');x.after.append(lambda pr=x.project,a=x.actor,i=run['id']:work(pr,a,i));return dict(execucao=run['id'],repetido=False)
+    flow=pipeline(x,p['id']);run=x.save('execucao',dict(target=p['id'],name=p['name'],event=e['kind'],branch=e['branch'],into=e['target'],files=files,sha=digest(files),state='Na fila',stages={},pipeline=flow['version'],nodes=flow['nodes'],need=flow['coverage'] or p['coverage'],delivery=e['delivery'],trace=telemetry.current()),'enfileirar')
+    x.save('entrega',dict(id=key,hash=digest(e),run=run['id']),'receber evento');x.after.append(lambda pr=x.project,a=x.actor,i=run['id'],t=run['trace']:work(pr,a,i,t));return dict(execucao=run['id'],repetido=False)
 def push(x):
     """Atalho da tela: emite, assina e recebe pelo mesmo caminho verificado."""
     y=sign_event(x);x.args=y;return receive(x)
@@ -134,7 +134,10 @@ def pipeline(x,ident):
     return dict(version=f['active'],nodes=f['published']['etapas'],coverage=f['published'].get('cobertura')) if f else dict(version=0,nodes=DEFAULT,coverage=None)
 
 
-def work(project_,actor,ident):
+def work(project_,actor,ident,trace=''):
+    """O trabalho em fila continua o trace do pedido."""
+    with telemetry.resume(trace,'pipeline'):_work(project_,actor,ident)
+def _work(project_,actor,ident):
     """Fora da trava: reserva, executa no contêiner e grava. Cancelamento durante a execução prevalece."""
     def reserve(x):
         r=x.get('execucao',ident)

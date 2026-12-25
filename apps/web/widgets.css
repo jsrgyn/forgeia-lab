@@ -21,3 +21,5 @@
 .fluxo .node[data-on] rect,.fluxo .node[data-on] path,.fluxo .node:focus-visible rect,.fluxo .node:focus-visible path{stroke:#72e0c8;stroke-width:3}.fluxo .node:focus{outline:none}
 .fluxo nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media (max-width:600px){.gantt-body{grid-template-columns:110px minmax(0,1fr)}}
+.cascata{list-style:none;margin:8px 0;padding:0;font:13px system-ui}.cascata li{display:grid;grid-template-columns:minmax(96px,38%) minmax(40px,1fr) minmax(64px,auto);gap:8px;align-items:center;padding:2px 0}
+.cascata .trilho{position:relative;height:10px;background:#24354a;border-radius:4px;overflow:hidden}.cascata i{position:absolute;top:0;bottom:0;background:#3987e5;border-radius:4px}.cascata li[data-fail] i{background:#d95926}

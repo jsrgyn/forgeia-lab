@@ -4,7 +4,7 @@ import {widgets} from './Widgets.jsx'
 // Áreas atendidas por este componente (a ordem define o menu).
 // Chave de dados vira rótulo legível: sem_mudanca → Sem mudanca.
 const nice=k=>{const t=String(k).replaceAll('_',' ');return t.charAt(0).toUpperCase()+t.slice(1)}
-export const EVO_AREAS=['Biblioteca de personas','Central de atendimento','Segurança e operação','Engenharia e tecnologias','Produto e planejamento','Integração e entrega contínuas','Pipelines','Ambientes temporários','Central de qualidade','Segurança e privacidade','Artefatos e versões','Infraestrutura','Publicações','Incidentes e problemas','Prazos, serviços e mudanças','Transferência de conhecimento']
+export const EVO_AREAS=['Biblioteca de personas','Central de atendimento','Segurança e operação','Engenharia e tecnologias','Produto e planejamento','Integração e entrega contínuas','Pipelines','Ambientes temporários','Central de qualidade','Segurança e privacidade','Artefatos e versões','Infraestrutura','Publicações','Incidentes e problemas','Prazos, serviços e mudanças','Observabilidade de IA','Transferência de conhecimento']
 
 async function collect(form,fields){
  const f=new FormData(form),out={}

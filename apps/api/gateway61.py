@@ -3,7 +3,7 @@ import base64, io, math, os, re, struct, time, uuid, wave
 from hashlib import sha256
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import HTTPException
-import access, api59, library, model_profiles, providers, routing, webhooks41
+import access, api59, library, model_profiles, providers, routing, telemetry, webhooks41
 from catalog import connect, dict_row, require, digest
 
 AREA='Gateway de IA'
@@ -117,7 +117,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return save(dict(kind='job',id=uuid.uuid4().hex,mode=mode,prompt=prompt,seed=a['seed'],choices=a['choices'],
             provider=p['id'],model=p['name'],version=p['version'],adapter=p['adapter'],rejected=reasons,
             format=FORMATS[mode],policy=p['policy'],license=p['license'],cost=RATES[mode],unit='crédito simulado',
-            status='Na fila',author=actor,label='Gerado por IA · simulação',created=time.time(),attempt=1,approved=False))
+            status='Na fila',trace=telemetry.current(),author=actor,label='Gerado por IA · simulação',created=time.time(),attempt=1,approved=False))
     require(obj and obj['kind']=='job',404,'Job inexistente')
     if op=='approve':
         access.check(c,project,actor,'Aprovar entrega')
@@ -142,7 +142,11 @@ def manage(c,org,project,actor,cmd,version,log):
     require(False,422,'Operação inválida')
 
 
-def complete(project,actor,ident,attempt):
+def complete(project,actor,ident,attempt,trace=''):
+    with telemetry.resume(trace,'gateway61.worker'):_complete(project,actor,ident,attempt)
+
+
+def _complete(project,actor,ident,attempt):
     import admin, backlog
     time.sleep(1.5)
     with connect() as db:
@@ -172,4 +176,4 @@ def complete(project,actor,ident,attempt):
 
 
 def schedule(project,result):
-    return POOL.submit(complete,project,result['author'],result['id'],result['attempt'])
+    return POOL.submit(complete,project,result['author'],result['id'],result['attempt'],result.get('trace',''))

@@ -74,4 +74,10 @@ export function Fluxo({title,diagram,types,fields=[{name:'owner',label:'Respons�
  </div>
 }
 
-export const widgets={Kanban,Gantt,Fluxo}
+// ---------- Cascata: duração de cada passo na posição em que ocorreu; o texto repete os números ----------
+function Cascata({spans,total}){
+ const all=Math.max(total,...spans.map(s=>s.start+s.ms),.001),n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2})
+ return <ol className="cascata" aria-label="Cascata temporal">{spans.map(s=><li key={s.id} data-fail={s.status!=='ok'?'':undefined}>
+  <span>{s.name}{s.tentativa>1?` · tentativa ${s.tentativa}`:''}</span><span className="trilho" title={`${s.name}: começa em ${n(s.start)} ms e dura ${n(s.ms)} ms`}><i style={{left:`${100*s.start/all}%`,width:`max(2px,${100*s.ms/all}%)`}}/></span><small>{n(s.ms)} ms{s.status!=='ok'?' · '+s.status:''}</small></li>)}</ol>
+}
+export const widgets={Kanban,Gantt,Fluxo,Cascata}
