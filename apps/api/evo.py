@@ -8,7 +8,7 @@ from catalog import connect,dict_row,digest,require
 ENV=os.getenv('FORGEIA_ENV','simulation')
 # área → módulo. Ponto único de registro usado por admin.py, API, MCP e pelo modo de emergência.
 MODULES={'Biblioteca SQL':'sql85','Transferência de conhecimento':'transfer86',
-    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92'}
+    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92','Integração e entrega contínuas':'ci93'}
 SECRET=re.compile(r'(?i)(-----BEGIN|\b(?:sk|ghp|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}|(?:password|senha|token|secret)\s*[:=]\s*[^\s*]{6,})')
 
 
@@ -112,6 +112,22 @@ def call(project,actor,area,op='list',args=None):
     return finish(r)
 
 
+def within(project,actor,area,fn):
+    """Transação interna para trabalhos já autorizados (executor, relógio). Não é acessível como operação da API."""
+    import admin
+    with connect() as db:
+        c=db.cursor(row_factory=dict_row);backlog.context(c,project,actor)
+        c.execute("SELECT pg_advisory_xact_lock(hashtext(org_id::text)) FROM lab_orgs")
+        org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'];version=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+        x=Ctx(c,org,project,actor,area,{},version,admin.log);r=fn(x)
+    for f in x.after:f()
+    return r
+def mask(text):return SECRET.sub('[oculto]',str(text))
+def scrub(v):
+    """Mascara cada texto de uma estrutura sem quebrar o formato."""
+    return mask(v) if isinstance(v,str) else {k:scrub(i) for k,i in v.items()} if isinstance(v,dict) else [scrub(i) for i in v] if isinstance(v,list) else v
+
+
 # ---------- Tela descrita pelo servidor ----------
 def field(name,label,type='text',options=None,value='',optional=False,**k):
     return dict(name=name,label=label,type=type,options=options,value=value,optional=optional,**k)
@@ -120,7 +136,7 @@ def form(op,title,*fields,extra=None,confirm=False):
 def action(op,title,confirm=False,**extra):return dict(op=op,title=title,extra=extra,confirm=confirm)
 def table(columns,rows,caption=''):return dict(columns=columns,rows=rows,caption=caption)
 def card(title,*lines,actions=(),forms=(),table=None,**k):
-    return dict(title=title,lines=[str(l) for l in lines if l not in (None,'')],actions=list(actions),forms=list(forms),table=table,**k)
+    return dict(title=title,lines=[str(l) for l in lines if l not in (None,'',False,0)],actions=list(actions),forms=list(forms),table=table,**k)
 def section(title,text='',cards=None,forms=None,table=None,**k):
     return dict(title=title,text=text,cards=cards or [],forms=forms or [],table=table,**k)
 
