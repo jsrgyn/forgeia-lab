@@ -1,0 +1,41 @@
+"""Etapa 102 · fim de semana, feriado, fuso, pausa, troca de equipe, violação, plantão, serviços afetados e conflito de janela."""
+import datetime as dt,uuid
+import evo,sla102 as M,support89
+go,no=caller(M.AREA);S=support89.AREA;tag=uuid.uuid4().hex[:5];P=dt.datetime.fromisoformat
+C=dict(zone='America/Sao_Paulo',start=480,end=1080,days=[0,1,2,3,4],holidays=['2027-01-04']);z='-03:00'
+# Sexta 17h → sábado, domingo e feriado na segunda → terça 9h: 1h + 1h.
+assert M.elapsed(C,P('2027-01-01T17:00'+z),P('2027-01-05T09:00'+z))==120;assert M.due(C,P('2027-01-01T17:00'+z),120)==P('2027-01-05T09:00'+z);assert M.elapsed(C,P('2027-01-02T10:00'+z),P('2027-01-03T10:00'+z))==0
+assert M.elapsed(dict(C,zone='America/Manaus'),P('2027-01-05T08:00'+z),P('2027-01-05T10:00'+z))==60
+for w,p in (('Davi','Aurora'),('Teo','Boreal')):go('setup',w,p,area_=S)
+c=go('calendar','Davi',name='Comercial '+tag,start=8,end=18,days=['0','1','2','3','4'],holidays=['2027-01-04'])['id'];no(422,'Feriado','calendar','Davi',name='xyz',start=8,end=18,days=['0'],holidays=['4/1'])
+sv=go('item','Davi',type='serviço',name='Pedidos '+tag,owner='Davi',backup='Rui',version='2.1',criticality='Alta',stage='laboratório')['id'];mk=lambda t,n:go('item','Davi',type=t,name=n+' '+tag,owner='Rui',backup='Davi',version='1',criticality='Média',stage='laboratório')['id'];api,db,srv,alone,other=mk('sistema','API'),mk('banco','Banco'),mk('servidor','Servidor'),mk('servidor','Isolado'),mk('serviço','Notas')
+for a,r,b in ((sv,'depende de',api),(api,'usa dados de',db),(db,'executa em',srv),(srv,'depende de',db),(other,'depende de',db)):go('relate','Davi',**{'from':a},relation=r,to=b)
+no(409,'já existe','relate','Davi',**{'from':sv},relation='depende de',to=api)
+for t,lim in (('SLA',{}),('OLA',dict(s1=120,r1=30))):a=go('agreement','Davi',type=t,calendar=c,service=sv,manager='Ana',**lim)['id'];no(403,'','agreement_decide','Davi',id=a,result='aprovar');go('agreement_decide','Ana',id=a,result='aprovar')
+no(422,'resposta até','agreement','Davi',type='SLA',calendar=c,manager='Ana',r0=500,s0=100)
+def new(t,at):
+    n=go('open','Lia',area_=S,title=t+' '+tag,text='Pedido com erro na tela',impact='Alta',urgency='Média',clock=at)['numero'];i=next(k['key'] for k in go('list','Davi',area_=S)['sections'][1]['cards'] if n in k['title']);go('bind','Davi',ticket=i,service=sv);return i
+i=new('Prazo','2027-01-01T17:00:00'+z);G=lambda at,k=i:{m['meta']:m for m in go('status','Davi',id=k,clock=at)['metas']}
+g=G('2027-01-04T12:00:00'+z);assert g['Resposta']['usado']==60 and g['Resposta']['vence'].startswith('2027-01-01T18:00'),g   # feriado não conta
+go('respond','Davi',id=i,text='Recebido, em análise',clock='2027-01-01T17:30:00'+z);assert G('2027-01-05T08:00:00'+z)['Resposta']['situacao']=='Cumprido'
+no(422,'','pause','Davi',id=i,reason='Almoço',note='sem motivo válido');go('pause','Davi',id=i,reason='Aguardando solicitante',note='Pedimos o número do pedido',clock='2027-01-05T09:00:00'+z);a=G('2027-01-05T11:00:00'+z)['Solução'];b=G('2027-01-05T15:00:00'+z)['Solução'];assert a['usado']==b['usado']==120 and a['vence']<b['vence'],(a,b)
+no(409,'já está parado','pause','Davi',id=i,reason='Aguardando solicitante',note='Pedimos de novo o pedido');go('resume','Davi',id=i,clock='2027-01-05T15:00:00'+z);assert G('2027-01-05T16:00:00'+z)['Solução']['usado']==180
+# Troca de equipe: SLA continua, OLA conta por equipe. Plantão com ausência aponta o substituto.
+go('shift','Davi',level='N2',person='Davi',backup='Rui',**{'from':'2027-01-05T00:00:00'+z,'to':'2027-01-08T00:00:00'+z}) if not any('2027-01-05' in str(k) for k in next(s for s in go('list','Davi')['sections'] if s['title']=='Plantões')['cards']) else None
+sh=next(k for k in next(s for s in go('list','Davi')['sections'] if s['title']=='Plantões')['cards'] if '2027-01-05' in str(k));go('absent','Davi',id=sh['key']) if sh['badge']=='Titular' else None
+go('diagnose','Davi',area_=S,id=i,note='Conferido');r=go('handover','Davi',id=i,level='N2',reason='Exige diagnóstico técnico',clock='2027-01-05T16:00:00'+z);assert r['plantao']=='Rui',r
+g=G('2027-01-05T17:00:00'+z);assert g['Solução']['usado']==240 and g['Equipe N1']['usado']==180 and g['Equipe N1']['situacao']=='Violado' and g['Equipe N2']['usado']==60,g
+r=go('check','Davi',ticket=i,clock='2027-01-06T10:00:00'+z);r2=go('check','Davi',ticket=i,clock='2027-01-06T10:01:00'+z);assert r['avisos']>=1 and r2['avisos']==0,(r,r2);r=go('check','Davi',ticket=i,clock='2027-01-07T10:00:00'+z);assert G('2027-01-07T10:00:00'+z)['Solução']['situacao']=='Violado' and r['avisos']>=1
+N=str(next(s for s in go('list','Ana')['sections'] if s['title']=='Avisos interceptados')['table']['rows']);assert 'fora do acordo' in N
+go('solve','Davi',id=i,text='Corrigido e conferido',clock='2027-01-07T11:00:00'+z);u=G('2027-01-20T11:00:00'+z)['Solução'];assert u['situacao']=='Violado' and u['usado']==G('2027-01-07T11:00:00'+z)['Solução']['usado']
+no(403,'solicitante','survey','Davi',id=i,score=5,consent=True);no(409,'consentimento','survey','Lia',id=i,score=5);go('survey','Lia',id=i,score=4,consent=True);no(409,'Já avaliado','survey','Lia',id=i,score=5,consent=True)
+j=new('Dentro','2027-01-05T09:00:00'+z);go('solve','Rui',id=j,text='Orientação enviada ao solicitante',clock='2027-01-05T09:20:00'+z);assert {m['situacao'] for m in G('2027-01-06T09:00:00'+z,j).values()}=={'Cumprido'}
+# CMDB e mudanças.
+s=go('impact','Carla',items=[srv]);assert {k['servico'] for k in s['servicos']}=={'Pedidos '+tag,'Notas '+tag} and s['itens']==5,s;assert go('impact','Carla',items=[alone])['servicos']=='Nenhum serviço'
+W=lambda a,b:{'from':f'2027-02-{a}{z}','to':f'2027-02-{b}{z}'};day=int(tag,16)%27+1;D=f'{day:02}';ch=dict(type='normal',risk='Média',impact='Pedidos param por minutos',plan='Aplicar pacote e reiniciar',tests='Gravar pedido de ensaio',rollback='Voltar o pacote anterior')
+a=go('change','Rui',title='Atualizar banco '+tag,items=[db],**ch,**W(D+'T20:00:00',D+'T22:00:00'));assert set(a['servicos'])=={'Pedidos '+tag,'Notas '+tag};no(403,'','change_decide','Rui',id=a['id'],result='aprovar',note='ok ok');assert go('change_decide','Davi',id=a['id'],result='aprovar',note='Plano completo')['avisos']>=1
+b=go('change','Rui',title='Trocar API '+tag,items=[api],**ch,**W(D+'T21:30:00',D+'T23:00:00'));assert 'Atualizar banco' in str(b['conflitos']);no(409,'Conflito de janela','change_decide','Davi',id=b['id'],result='aprovar',note='tentar');go('reschedule','Rui',id=b['id'],**W(D+'T22:00:00',D+'T23:00:00'));go('change_decide','Davi',id=b['id'],result='aprovar',note='Sem sobreposição')
+e=go('change','Rui',title='Isolado '+tag,items=[alone],**ch,**W(D+'T20:30:00',D+'T21:00:00'));assert e['conflitos']=='nenhum';go('change_decide','Davi',id=e['id'],result='aprovar',note='Sem relação')
+no(409,'Fora da janela','execute','Davi',id=a['id'],result='concluída',evidence='log',clock=f'2027-02-{D}T10:00:00'+z);go('execute','Davi',id=a['id'],result='concluída',evidence='Pedido de ensaio gravado',clock=f'2027-02-{D}T20:30:00'+z);no(403,'','after','Rui',id=a['id'],lessons='tudo certo');go('after','Carla',id=a['id'],lessons='Avisar com mais antecedência')
+m=go('model','Rui',title='Renovar certificado '+tag,plan='Trocar o arquivo e recarregar',tests='Abrir a página',rollback='Voltar o arquivo')['id'];Q=dict(ch,type='padrão',risk='Baixa',model=m);no(409,'modelo aprovado','change','Rui',title='Certificado '+tag,items=[alone],**Q,**W(D+'T08:00:00',D+'T09:00:00'));go('model_decide','Davi',id=m,result='aprovar');no(409,'risco baixo','change','Rui',title='Certificado '+tag,items=[alone],**dict(Q,risk='Alta'),**W(D+'T08:00:00',D+'T09:00:00'));go('change','Rui',title='Certificado '+tag,items=[alone],**Q,**W(D+'T08:00:00',D+'T09:00:00'))
+no(422,'ticket','change','Rui',title='Emergência '+tag,items=[db],**dict(ch,type='emergencial'),**W(D+'T08:00:00',D+'T09:00:00'));go('change','Rui',title='Emergência '+tag,items=[db],**dict(ch,type='emergencial'),ticket=i,**W(D+'T08:00:00',D+'T09:00:00'));no(404,'','status','Teo','Boreal',id=i);b=str(go('list','Teo','Boreal'));assert tag not in b,b[max(0,b.find(tag)-200):b.find(tag)+100];l=str(go('list','Lia')['sections'][0]);assert 'Equipe N1' not in l and tag in l,(l.find('Equipe N1'),tag in l);go('list','Carla');print('sla102 OK')

@@ -31,3 +31,5 @@ Commits locais por etapa. O envio ao servidor está pendente de autorização ([
 2026-12-24T23:12:08-03:00 · 100 · Canário entre dois serviços reais, com interrupção e retorno ao digest anterior. Próxima etapa 101.
 
 2026-12-24T23:21:51-03:00 · 101 · Contrato GLPI sem eco nem repetição, nota privada protegida e problema ligado à demanda. Próxima etapa 102.
+
+2026-12-24T23:21:51-03:00 · 102 · Prazos em tempo útil, itens de configuração e mudanças sem conflito de janela. Próxima etapa 103.
