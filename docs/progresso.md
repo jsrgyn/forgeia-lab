@@ -447,3 +447,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-24T23:12:08-03:00 · 98 · Registro imutável de artefatos, com promoção sem novo pacote. Próxima etapa 99.
 
 2026-12-24T23:12:08-03:00 · 99 · Plano com autorização presa ao hash e pilha descartável real. Próxima etapa 100.
+
+2026-12-24T23:12:08-03:00 · 100 · Canário entre dois serviços reais, com interrupção e retorno ao digest anterior. Próxima etapa 101.
