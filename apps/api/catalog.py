@@ -2,7 +2,6 @@ import os
 import hashlib
 import json
 import secrets
-import time
 from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Response
 from psycopg.rows import dict_row
@@ -12,7 +11,6 @@ from db import connect
 import ambiente
 
 router = APIRouter(prefix="/api")
-sessions = {}
 port,cookie_name={"12":(4174,"lab12"),"ciclo":(4175,"labciclo")}.get(os.getenv("FORGEIA_ENSAIO"),(4173,"lab"))
 if "FORGEIA_ENV" in os.environ:
     port = int(os.environ["FORGEIA_PORT"])
@@ -61,21 +59,26 @@ def login(person: str, request: Request, response: Response, body:dict|None=None
     return begin(request,response,access.entrance(person,(body or {}).get('project')))
 
 
-def begin(request,response,who):
+def put_cookie(response,name,value,seconds):
+    response.set_cookie(name,value,max_age=seconds,secure=secure,httponly=True,samesite="strict",path="/api")
+
+
+def described(who,sid):
+    """O que a tela recebe da sessão. O identificador fica só no cookie."""
+    import access,sessao
+    return dict(who,csrf=sessao.csrf(sid),extras=bool(who['project']) and access.extras(who['project']),trial=ambiente.trial())
+
+
+def begin(request,response,who,must=False):
     """Abre a sessão de quem já provou quem é. O identificador é sempre novo."""
-    import access
-    person,project,generation=who['person'],who['project'],who.pop('generation')
-    sid,csrf = secrets.token_urlsafe(),secrets.token_urlsafe()
-    sessions.pop(request.cookies.get(cookie_name),None)
-    now=time.monotonic()
-    for old, entry in list(sessions.items()):
-        if entry[2]<=now:
-            sessions.pop(old,None)
-    require(len(sessions)<1024,429)
-    ttl=900 if secure else 3600
-    sessions[sid]=(person,csrf,now+ttl,generation,project)
-    response.set_cookie(cookie_name,sid,max_age=ttl,secure=secure,httponly=True,samesite="strict",path="/api")
-    return dict(who,csrf=csrf,extras=bool(project) and access.extras(project),trial=ambiente.trial())
+    import sessao
+    generation=who.pop('generation')
+    with connect() as db:
+        c=db.cursor(row_factory=dict_row)
+        sid=sessao.start(c,who['person'],who['project'],generation,request.headers.get('x-agent'),request.cookies.get(cookie_name),must=must)
+        hours=sessao.rules(c)['total']
+    put_cookie(response,cookie_name,sid,hours*3600)
+    return dict(described(who,sid),must=must)
 
 
 def scope(c,project,person):
@@ -208,10 +211,21 @@ def authorize(c,request,project,person,action):
     access.check(c,project,person,action,request.state.generation)
 
 
+def session(request):
+    """Sessão válida deste cookie, com CSRF conferido. Sem ela, 401."""
+    import sessao
+    guard(request);sid=request.cookies.get(cookie_name)
+    # A tela avisa quando a chamada é automática e ninguém mexeu: isso não conta como uso.
+    active=request.headers.get('x-idle')!='1'
+    with connect() as db:row=sessao.find(db.cursor(row_factory=dict_row),sid,active)
+    require(row,401,"Sua sessão terminou. Entre de novo")
+    require(secrets.compare_digest(request.headers.get('x-csrf','').encode(),sessao.csrf(sid).encode()))
+    return row
+
+
 def identity(request,project):
-    guard(request)
-    session=sessions.get(request.cookies.get(cookie_name))
-    require(session and session[2]>time.monotonic(),401,"Selecione um perfil")
-    person,csrf,_,request.state.generation,active=session
-    require(secrets.compare_digest(request.headers.get('x-csrf',''),csrf) and active==project)
-    return person
+    row=session(request)
+    require(not row['must_change'],403,'Troque a senha provisória antes de continuar')
+    require(row['project']==project,403,'Esta tela está em outra fábrica. Atualize a página')
+    request.state.generation=row['generation']
+    return row['person']

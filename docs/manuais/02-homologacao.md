@@ -2,7 +2,7 @@
 
 ## Para quem é
 
-Para quem opera o laboratório e precisa de uma instância de **homologação** isolada, em https://127.0.0.1:4233, para validar uma versão antes da janela semanal. Diferenças em relação à simulação: TLS local, login com **senha própria**, sessão de 15 minutos e destino de dados próprio. Leia antes [Instalação e simulação](01-instalacao-simulacao.md).
+Para quem opera o laboratório e precisa de uma instância de **homologação** isolada, em https://127.0.0.1:4233, para validar uma versão antes da janela semanal. Diferenças em relação à simulação: TLS local, login com **senha própria**, sessão de 30 minutos sem uso e destino de dados próprio. Leia antes [Instalação e simulação](01-instalacao-simulacao.md).
 
 ## Pré-requisitos
 

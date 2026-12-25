@@ -78,7 +78,8 @@ const handler=async (req,res)=>{
   if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
-    for(const k of ['cookie','origin','x-csrf','x-lab']) if(req.headers[k]) headers[k]=req.headers[k]
+    for(const k of ['cookie','origin','x-csrf','x-lab','x-idle']) if(req.headers[k]) headers[k]=req.headers[k]
+    headers['x-agent']=String(req.headers['user-agent']||'').slice(0,300)
     try {
       let body=''
       req.setEncoding('utf8')
@@ -102,7 +103,7 @@ const handler=async (req,res)=>{
     } catch(e){console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.writeHead(502).end('{}')}
   }
   // Endereços da entrada de pessoas. O destino de volta é conferido na tela.
-  const path=['/','/?tv','/primeiro-acesso','/entrar'].includes(req.url)?'/index.html':req.url
+  const path=['/','/?tv','/primeiro-acesso','/recuperar','/minha-conta'].includes(req.url)||/^\/entrar(\?volta=[\w%-]{1,120})?$/.test(req.url)?'/index.html':req.url
   if(!/^\/(index\.html|assets\/[\w.-]+\.(js|css))$/.test(path)) return res.writeHead(404).end()
   try {
     const file=await readFile('dist'+path)

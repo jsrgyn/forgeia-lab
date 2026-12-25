@@ -24,11 +24,12 @@ export default function Catalog({session,enter:setSession,simulation=false,profi
   const [search,setSearch]=useState(null)
   const [pair,setPair]=useState([null,null])
   const call=(op,args={},s=session)=>post('catalog/'+s.project,{op,...args},s.csrf)
-  // Sessão nova: a tela recomeça e carrega o catálogo de quem entrou.
+  // Outra pessoa ou outra fábrica: a tela recomeça. Entrar de novo como a mesma mantém o que estava aberto.
+  const who=session&&session.person+'@'+session.project
   React.useEffect(()=>{
     setPage('Visão geral');setData(null);setSearch(null);setPair([null,null]);setTab('Atividades')
     if(session?.editorial)call('state').then(setData).catch(e=>setMessage(e.message))
-  },[session?.csrf])
+  },[who])
   async function act(op,args={}){
     setBusy(true);setMessage('')
     try{
@@ -80,7 +81,7 @@ export default function Catalog({session,enter:setSession,simulation=false,profi
       setProject(e.target.value);setSession(null);setData(null);setMessage('Selecione um perfil do projeto.')
     }}><option value="">Todos os projetos</option>{[...new Map(profiles.map(p=>[p.project,p.factory]))].map(([k,name])=><option key={k} value={k}>{name}</option>)}</select></label></div>}
     <div role="status">{message}</div>
-    {session&&<Queue key={session.csrf} session={session} post={post} page={page} setPage={setPage} alerts={alerts.length}/>}
+    {session&&<Queue key={who} session={session} post={post} page={page} setPage={setPage} alerts={alerts.length}/>}
     {page==='Conhecimento'&&!data&&!busy&&<p>Catálogo restrito aos perfis de autoria e revisão do conhecimento.</p>}
     {page==='Conhecimento'&&data&&<fieldset disabled={busy}>
       <h2>{session.factory} / {session.module}</h2>

@@ -2,7 +2,7 @@
 
 ## Ordem de decisão
 
-1. Sessão válida, origem e CSRF.
+1. Sessão válida no banco, origem e CSRF. Senha provisória só abre a troca de senha.
 2. Fábrica ativa na sessão e vínculo ativo da pessoa com ela. A política do banco esconde as demais, mesmo de quem participa de várias.
 3. Ação exigida, como Ler, Editar ou Exportar. Uma negação explícita vence.
 4. Papel na etapa: autoria, revisão, Engenharia ou Operações.

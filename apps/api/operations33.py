@@ -27,7 +27,9 @@ async def control(request, call_next):
         return await call_next(request)
     trace = uuid.uuid4().hex
     login = request.url.path.startswith(('/api/session/','/api/account/'))
-    if not allowed(traffic, 600) or (login and not allowed(attempts, 30)):
+    # Códigos de uso único têm limite por minuto. A senha tem contagem própria, por conta, em tentativas.py.
+    codes = request.url.path in ('/api/account/primeiro','/api/account/recuperar')
+    if not allowed(traffic, 600) or (codes and not allowed(attempts, 30)):
         response = JSONResponse({'detail':'Limite temporário'},status_code=429,
                                 headers={'Retry-After':'60'})
     else:

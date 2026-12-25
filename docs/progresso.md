@@ -499,3 +499,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T17:22:36-03:00 · 122 · VALIDADA. Essenciais nos três ambientes, com disponibilidade em uma tabela só; Analista conclui citando fonte e demais especialidades aguardam com motivo; ensaio recusado fora da simulação; regressão sem falha nova. Fase 1 concluída. Próxima etapa 123, fase 2, em sessão nova.
 
 2026-12-25T18:36:31-03:00 · 123 · VALIDADA. Convite de uso único cria o dono; senha só em resumo; ticket e semente de acesso saíram; regressão sem falha nova. Próxima etapa 124.
+
+2026-12-25T18:53:07-03:00 · 124 · VALIDADA. Entrada por login ou e-mail, sessão persistente com inatividade e prazo, espera por tentativa, troca de senha, Minha conta e recuperação do dono pelo terminal. Testes de instância, sessão, telas representativas e cópia com restauração passaram. Pendência: segundo fator e login corporativo.

@@ -27,3 +27,15 @@ Convite:  {made['convite']}
 
 Abra o endereço, cole o convite e crie o dono desta instância. Vale {made['horas']} horas, uma única vez.
 {'O convite anterior deixou de valer. ' if made['trocou'] else ''}Este código não aparece de novo. Se perder, rode o comando outra vez.""")
+
+
+def recover(place,login):
+    if place.env=='simulation':sys.exit('A simulação não usa senha. Escolha uma pessoa de exemplo na tela')
+    terminal();made=ask(place,'conta.py',*login)
+    print(f"""
+Endereço: https://127.0.0.1:{place.port}/recuperar
+Código:   {made['codigo']}
+Dono:     {made['nome']}{' · login '+made['login'] if made['login'] else ''}
+
+O código define uma senha nova para esta pessoa e encerra as sessões abertas dela. Vale 1 hora, uma única vez.
+Não é convite: não cria usuário. Ele não aparece de novo.""")

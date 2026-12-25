@@ -1,3 +1,4 @@
+import {idle,lost} from './api.js'
 import Office from './Office.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 export default function Live({session,post}){
@@ -17,7 +18,8 @@ export default function Live({session,post}){
   let timer
   async function poll(){
    try{
-    const res=await fetch('/api/live/'+session.project,{method:'POST',signal:signal.signal,headers:{'Content-Type':'application/json','X-Lab':'1','X-CSRF':session.csrf},body:JSON.stringify({cursor:cursor.current,sector,stream:true})})
+    const res=await fetch('/api/live/'+session.project,{method:'POST',signal:signal.signal,headers:{'Content-Type':'application/json','X-Lab':'1','X-CSRF':session.csrf,...idle()},body:JSON.stringify({cursor:cursor.current,sector,stream:true})})
+    if(res.status===401)lost(session.csrf)
     if(!res.ok)throw Error('Sessão indisponível. Confira o acesso.')
     let buffer=''
     const decoder=new TextDecoder()

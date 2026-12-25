@@ -280,24 +280,18 @@ def admin(project:str,command:Operation,request:Request):
         raise HTTPException(422,"Dados inválidos ou referência indisponível")
 
 
-# Display credentials are never inserted into the interactive session store.
-import secrets
-import time
+# A exibição usa uma sessão própria, que só lê os totais. A do portal termina quando a TV começa.
 from fastapi import Response
-displays = {}
 
 
 @router.post('/display/{project}')
 def display(project:str, request:Request, response:Response, body:dict):
-    catalog.guard(request)
-    now=time.monotonic()
-    key=request.cookies.get(catalog.cookie_name)
-    for old,entry in list(displays.items()):
-        if entry[3]<=now:
-            displays.pop(old,None)
+    import sessao
+    catalog.guard(request);key=request.cookies.get(catalog.cookie_name)
     if project=='read':
-        require(not body and key in displays,403)
-        project,person,generation,_,demo=displays[key]
+        with connect() as db:row=sessao.find(db.cursor(row_factory=dict_row),key,kinds=('tv','tv-demo'))
+        require(not body and row,403)
+        project,person,generation,demo=row['project'],row['person'],row['generation'],row['kind']=='tv-demo'
     else:
         person=identity(request,project)
         generation=request.state.generation
@@ -314,11 +308,7 @@ def display(project:str, request:Request, response:Response, body:dict):
             summary=office.counts(data['people'])
             summary['queue']=sum(j['state']=='fila' for j in data['work'])
     if body:
-        require(len(displays)<128,429)
-        current=catalog.sessions.pop(key,None)
-        require(current and current[2]>now,401)
-        token=secrets.token_urlsafe(32)
-        displays[token]=(project,person,generation,min(current[2],now+900),demo)
-        response.set_cookie(catalog.cookie_name,token,max_age=900,httponly=True,
-                            secure=catalog.secure,samesite='strict',path='/api')
+        with connect() as db:
+            token=sessao.start(db.cursor(row_factory=dict_row),person,project,generation,request.headers.get('x-agent'),key,kind='tv-demo' if demo else 'tv',minutes=15)
+        catalog.put_cookie(response,catalog.cookie_name,token,900)
     return dict(**summary,demo=demo)

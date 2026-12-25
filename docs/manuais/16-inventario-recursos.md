@@ -96,8 +96,8 @@ Todas passam pelo portal do perfil (`http://127.0.0.1:4232`, `https://127.0.0.1:
 | Rota | Uso | Manual |
 |---|---|---|
 | `GET /api/health`, `/api/liveness`, `/api/readiness` | Saúde | [01](01-instalacao-simulacao.md), [15](15-operacao-continua.md) |
-| `POST /api/session/{pessoa}` | Seletor de pessoas de exemplo, só na simulação; 30 por minuto, 429 com Retry-After |
-| `POST /api/account/{operação}` | Primeiro acesso, entrar, sair, criar fábrica e transferir a propriedade | [01](01-instalacao-simulacao.md), [02](02-homologacao.md) |
+| `POST /api/session/{pessoa}` | Seletor de pessoas de exemplo, só na simulação |
+| `POST /api/account/{operação}` | Primeiro acesso, entrar, sair, trocar de fábrica, senha, sessões, recuperação e propriedade. Senha errada repetida recebe 429 com Retry-After | [01](01-instalacao-simulacao.md), [02](02-homologacao.md) |
 | `POST /api/admin/{projeto}` | Todos os módulos de Administração (corpo até 8 KiB) | módulos acima |
 | `POST /api/backlog/{projeto}`, `/api/catalog/{projeto}`, `/api/defects/{projeto}`, `/api/jobs/{projeto}` | Demandas, catálogo, defeitos e execuções | [07](07-processos-aprovacoes.md) |
 | `POST /api/live/{projeto}` | Eventos ao vivo (SSE) | [10](10-fabrica-animada.md) |

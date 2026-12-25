@@ -58,7 +58,7 @@ Em todos os módulos: abra **Administração**, escreva o nome em **Localizar m�
 |---|---|---|
 | 01 | [Instalação e simulação](01-instalacao-simulacao.md) | Cópia limpa, ferramentas, build, migrações, dados de demonstração, login inicial, parada sem perda |
 | 02 | [Subir homologação](02-homologacao.md) | Perfil staging, segredos por referência, convite do dono, saúde, primeira demanda, QA, rollback |
-| — | [Entrada, contas e dono](acesso.md) | Convite único, primeiro acesso, senha e propriedade da instância |
+| — | [Entrada, contas e dono](acesso.md) | Convite único, entrada, senha, sessões, recuperação e propriedade da instância |
 | 03 | [Subir produção](03-producao.md) | Guia para operador autorizado; comandos de leitura separados dos que alteram estado; critérios de interrupção |
 | 04 | [Primeira administração](04-primeira-administracao.md) | Organização, estrutura, setores, perfis, regras, teste com operador e aprovador distintos |
 | 05 | [Equipe virtual](05-equipe-virtual.md) | Maria, João, líder, orquestrador, ferramentas, fila, pausa, transferência, inativação |

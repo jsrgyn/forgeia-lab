@@ -39,8 +39,8 @@ if not again:
   got=t.post('account/entrar',dict(quem=login.upper(),senha=PASS));assert got[0]==200;me,jar=got[1],cookie(got)
   # 6 · Primeira fábrica.
   assert t.post('account/fabrica',dict(nome='Fábrica São João'),jar)[0]==403,'sem CSRF'
-  s,b,h=t.post('account/fabrica',dict(nome='Fábrica São João',modulo='Geral',funcao='Produto'),jar,me['csrf']);assert s==200 and b['factory']=='Fábrica São João' and b['job']=='Produto',b
-  F,jar,csrf=b['project'],h.split(';')[0],b['csrf']
+  s,b,_=t.post('account/fabrica',dict(nome='Fábrica São João',modulo='Geral',funcao='Produto'),jar,me['csrf']);assert s==200 and b['factory']=='Fábrica São João' and b['job']=='Produto',b
+  F,csrf=b['project'],b['csrf']  # a sessão é a mesma: trocar de fábrica não emite cookie
   s,b,_=t.post('admin/'+F,dict(area='Pessoas e acesso'),jar,csrf);assert s==200 and 'Administrador' in b['accounts'][0]['roles']
   s,b,_=t.post('admin/'+F,dict(area='Pessoas e acesso',op='invite',args=dict(subject=person),expected=b['version']),jar,csrf);assert s in (403,422) and 'convite' not in str(b).lower(),b
   ok('Dono criou a primeira fábrica; a operação de convite por pessoa não existe mais')
@@ -67,9 +67,9 @@ print(p)
 """,F=F,O=person)
   got=t.post('account/entrar',dict(quem='NAIR@example.invalid',senha='Chuva fina na serra'));assert got[0]==200,got;other=(cookie(got),got[1]['csrf'])
   s,b,_=t.post('admin/'+F,dict(area='Pessoas e acesso'),*other);s,b,_=t.post('admin/'+F,dict(area='Pessoas e acesso',op='block',args=dict(subject=person),expected=b['version']),*other);assert s==409 and 'dono' in b['detail'],b
-  assert t.post('account/propriedade',dict(pessoa=person,senha='Chuva fina na serra'),*other)[0]==403
-  assert t.post('account/propriedade',dict(pessoa=second,senha='errada errada'),jar,csrf)[0]==403
-  s,b,_=t.post('account/propriedade',dict(pessoa=second,senha=PASS),jar,csrf);assert s==200,b
+  assert t.post('account/propriedade',dict(pessoa=person,atual='Chuva fina na serra'),*other)[0]==403
+  assert t.post('account/propriedade',dict(pessoa=second,atual='errada errada'),jar,csrf)[0]==422
+  s,b,_=t.post('account/propriedade',dict(pessoa=second,atual=PASS),jar,csrf);assert s==200,b
   assert t.sql('select string_agg(person,\',\') from people where owner')==second and t.sql("select actor||subject from instance_log where action='propriedade'")==person+second
   code,out,again=t.invite();assert code and not again;ok('Dono protegido; propriedade passou com a senha atual e ficou registrada; ainda não há convite novo')
 # 8 · Nada em claro em log, auditoria, tabelas e cópia.

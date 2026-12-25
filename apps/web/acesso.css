@@ -17,3 +17,16 @@ form .principal{justify-self:start;background:#72e0c8;color:#102534;font-weight:
 form .com-botao button,form .com-botao button:hover{background:#24334a;color:#fff}
 .topo{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0}
 .topo span{display:inline;margin:0}
+.janela{border:1px solid #4a6280;border-radius:14px;background:#141f30;color:#f0f6ff;padding:24px;margin:auto;max-height:90dvh;overflow:auto}
+.janela::backdrop{background:#060b14cc}
+.janela h1,.janela h2{margin:0 0 12px;font-size:24px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px}
+form .principal.perigo{background:#ffb48a;color:#2a1408}
+.acesso section{margin:30px 0 0;padding-top:20px}
+.acesso section h2{font-size:21px;margin:0 0 10px}
+.acesso dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:0 0 10px}
+.acesso dt{color:#b7c7dc}.acesso dd{margin:0}
+.lista{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:10px}
+.lista li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;border:1px solid #33455f;border-radius:10px;padding:12px}
+.lista strong{font-size:16px}
+.topo select{padding:8px}

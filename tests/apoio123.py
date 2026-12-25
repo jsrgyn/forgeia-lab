@@ -13,7 +13,7 @@ def call(path,body,cookie='',csrf='',head={}):
     except urllib.error.HTTPError as e:s,t,h=e.code,e.read().decode(),e.headers
     try:t=json.loads(t)
     except ValueError:pass
-    return s,t,(h.get('set-cookie') or '')
+    return s,t,(h.get('set-cookie') or ''),h.get_all('set-cookie') or []
 jobs=json.loads(sys.stdin.readline())
 with ThreadPoolExecutor(max(1,len(jobs))) as pool:print(json.dumps(list(pool.map(lambda j:call(*j),jobs))))
 '''
@@ -28,7 +28,8 @@ class Instance:
         assert not check or not r.returncode,r.stdout[-1500:]+r.stderr[-1500:]
         return r.stdout.strip()
     def sql(s,text):return s.docker('exec',s.project+'-db-1','psql','-XAtq','-v','ON_ERROR_STOP=1','-U','postgres','-d','lab','-c',text)
-    def many(s,jobs):return json.loads(s.docker('exec','-i',s.project+'-api-1','python','-B','-c',CLIENT,data=json.dumps(jobs)+'\n'))
+    def full(s,jobs):return json.loads(s.docker('exec','-i',s.project+'-api-1','python','-B','-c',CLIENT,data=json.dumps(jobs)+'\n'))
+    def many(s,jobs):return [r[:3] for r in s.full(jobs)]
     def post(s,path,body,cookie='',csrf='',head={}):return s.many([[path,body,cookie,csrf,head]])[0]
     def python(s,code,**env):
         """Trecho dentro da API, para preparar dados pelo serviço."""
@@ -63,3 +64,8 @@ def typed(env,argv,answer=None,ask=''):
 
 
 def cookie(answer):return answer[2].split(';')[0]
+
+
+def cookies(answer):
+    """Todos os cookies da resposta, para simular o mesmo navegador."""
+    return '; '.join(x.split(';')[0] for x in answer[3])

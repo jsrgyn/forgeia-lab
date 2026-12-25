@@ -10,12 +10,13 @@ import alvo, zerar
 from apps.api.environment32 import PORTS, validate
 from apps.api.sementes import base as exemplos
 
-ACTIONS = ('prepare','validate','up','health','stop','portal','convite','rotate-tls')
+ACTIONS = ('prepare','validate','up','health','stop','portal','convite','recuperar','rotate-tls')
 # Argumento a mais, desconhecido ou na ação errada é recusado: ninguém pode achar que uma opção valeu.
 action, *options = sys.argv[1:] or ['']
 if action not in ACTIONS or os.environ.get('FORGEIA_ENV') not in PORTS:
-    sys.exit('Informe FORGEIA_ENV e prepare, validate, up, health, portal, convite, rotate-tls ou stop')
-if options and (action != 'up' or options != ['--zerar']):
+    sys.exit('Informe FORGEIA_ENV e prepare, validate, up, health, portal, convite, recuperar, rotate-tls ou stop')
+wipe = action == 'up' and options == ['--zerar']
+if options and not wipe and not (action == 'recuperar' and len(options) == 1 and re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]*', options[0])):
     sys.exit('Opção não reconhecida: '+' '.join(options)+'. Só existe sh lab32 up --zerar')
 if any(k for k in os.environ if (k.startswith('FORGEIA_') and k not in ('FORGEIA_ENV','FORGEIA_INSTANCIA')) or k == 'DEBUG'):
     sys.exit('Configuração ambígua')
@@ -47,13 +48,13 @@ if action == 'prepare':
     zerar.mark(place)
     sys.exit(0)
 
-if action in ('up','health','portal','convite'):
-    zerar.gate(place, bool(options))
-if action == 'convite':
+if action in ('up','health','portal','convite','recuperar'):
+    zerar.gate(place, wipe)
+if action in ('convite','recuperar'):
     import entrada
-    entrada.invite(place)
+    entrada.invite(place) if action == 'convite' else entrada.recover(place, options)
     sys.exit(0)
-if options:
+if wipe:
     zerar.erase(place)
 env = dict(FORGEIA_ENV=name, FORGEIA_PORT=str(place.port), FORGEIA_ENSAIO='ciclo',
            FORGEIA_NETWORK='internal', FORGEIA_TARGET=(folder/'target').read_text(),
@@ -187,6 +188,6 @@ if place.instance:
 args = {'validate':['config','-q'],'up':['up','-d','--wait','--wait-timeout','120'],
         'health':['ps'],'stop':['stop']}[action]
 done = subprocess.run(base+['-f','-']+args, input=json.dumps(config).encode())
-if options:
+if wipe:
     zerar.finish(place, done.returncode)
 sys.exit(done.returncode)

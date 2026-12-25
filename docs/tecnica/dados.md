@@ -11,6 +11,10 @@
 | Vínculo com a fábrica | tabela `queue_members` | função, situação e quem responde por ela |
 | Senhas | tabela `credentials` | só o resumo scrypt com sal e parâmetros; cada linha abre apenas para a conferência daquela pessoa |
 | Convite do dono | tabela `invites` | só o resumo; índices garantem um vigente por vez e um usado por base |
+| Sessões | tabela `sessions` | só o resumo do identificador; termina por inatividade, prazo, saída ou troca de senha |
+| Tentativas de entrada | tabela `login_tries` | chave em resumo, por conta e por navegador conhecido; some em um dia |
+| Código de recuperação do dono | tabela `recovery_codes` | só o resumo; um vigente por vez, 1 hora |
+| Regras de entrada | tabela `instance_settings` | minutos sem uso e horas no total |
 | Registro da instância | tabela `instance_log` | só recebe linhas: convite, dono, fábrica e propriedade |
 | Perfis de acesso | tabela `principals` | por fábrica |
 | Resultado de consulta SQL | memória da API | expira em dez minutos |
@@ -65,6 +69,7 @@ A tela envia a versão que leu. Se outra pessoa gravou antes, a API devolve 409 
 | 0016 | aceita cache de resposta na mesma tabela | manter |
 | 0017 | cria `people` e `factories`, amplia `queue_members` e revisa as políticas | manter: não altera eventos; a imagem anterior exige a cópia feita antes |
 | 0018 | cria `invites`, `credentials` e `instance_log` e protege o dono | manter: a imagem anterior exige a cópia feita antes |
+| 0019 | cria `sessions`, `login_tries`, `recovery_codes` e `instance_settings` | manter: a imagem anterior exige a cópia feita antes |
 
 `alembic downgrade` é recusado de propósito. As etapas 82 a 106, 108, 109, 111 e 113 a 118 não acrescentam migração. Para voltar o código, reverta o commit da etapa: os eventos novos permanecem e são ignorados.
 

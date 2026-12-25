@@ -28,12 +28,12 @@ export function Input({label,name,help,error,type='text',...rest}){
   </div>
 }
 // Senha nova com a regra antes do erro, força em texto e confirmação.
-export function NewPassword({errors={}}){
+export function NewPassword({errors={},label='Senha',again='Repita a senha'}){
   const [text,setText]=useState('')
   return <>
-    <Input label="Senha" name="senha" type="password" required autoComplete="new-password" maxLength={400} help={RULE} error={errors.senha} onChange={e=>setText(e.target.value)}/>
+    <Input label={label} name="senha" type="password" required autoComplete="new-password" maxLength={400} help={RULE} error={errors.senha} onChange={e=>setText(e.target.value)}/>
     <p className="forca" role="status">{text&&<>Força da senha: <strong>{strength(text)}</strong></>}</p>
-    <Input label="Repita a senha" name="confirma" type="password" required autoComplete="new-password" maxLength={400} error={errors.confirma}/>
+    <Input label={again} name="confirma" type="password" required autoComplete="new-password" maxLength={400} error={errors.confirma}/>
   </>
 }
 // Envia um formulário, mostra o erro junto do campo e leva o foco ao primeiro deles.
@@ -72,16 +72,58 @@ export function FirstAccess({enter}){
     </form>
   </Card>
 }
+export function LoginForm({enter,fabrica='',quem=''}){
+  const s=useSend(async v=>enter(await post('account/entrar',{...v,fabrica})))
+  return <form className="ficha" onSubmit={s.submit} noValidate>
+    <Failure text={s.message}/>
+    <Input label="Login ou e-mail" name="quem" defaultValue={quem} required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} error={s.errors.quem}/>
+    <Input label="Senha" name="senha" type="password" required autoComplete="current-password" maxLength={400} error={s.errors.senha}/>
+    <button className="principal" disabled={s.busy}>{s.busy?'Entrando…':'Entrar'}</button>
+  </form>
+}
 export function Login({enter,go}){
-  const s=useSend(async v=>enter(await post('account/entrar',v)))
   return <Card title="Entrar" tag="Acesso">
+    <LoginForm enter={enter}/>
+    <details><summary>Esqueci a senha</summary>
+      <p>Peça a um administrador. Ele cria uma senha provisória, e você escolhe outra ao entrar. A plataforma não envia mensagens.</p>
+      <p>Você é o dono e não há outro administrador? Peça a quem instalou para rodar <code>sh lab32 recuperar</code> no terminal e use o código recebido.</p>
+      <button type="button" onClick={()=>go('/recuperar')}>Tenho um código de recuperação</button></details>
+  </Card>
+}
+export function Recover({enter,go}){
+  const s=useSend(async v=>enter(await post('account/recuperar',v)))
+  return <Card title="Recuperar o acesso do dono" tag="Acesso">
+    <p>Use o código mostrado no terminal. A senha nova encerra as sessões abertas dessa conta.</p>
     <form className="ficha" onSubmit={s.submit} noValidate>
       <Failure text={s.message}/>
-      <Input label="Login ou e-mail" name="quem" required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254}/>
-      <Input label="Senha" name="senha" type="password" required autoComplete="current-password" maxLength={400}/>
-      <button className="principal" disabled={s.busy}>{s.busy?'Entrando…':'Entrar'}</button>
+      <Input label="Código de recuperação" name="codigo" required autoComplete="off" spellCheck={false} maxLength={200} help="Vale 1 hora e uma única vez." error={s.errors.codigo}/>
+      <NewPassword errors={s.errors} label="Nova senha" again="Repita a nova senha"/>
+      <button className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Definir senha e entrar'}</button>
     </form>
+    <button type="button" onClick={()=>go('/entrar')}>Voltar para a entrada</button>
   </Card>
+}
+export function MustChange({session,enter,leave}){
+  const s=useSend(async v=>enter(await post('account/senha',v,session.csrf)))
+  return <Card title="Escolha sua senha" tag="Acesso">
+    <p>{session.name}, você entrou com uma senha provisória. Escolha a sua para continuar.</p>
+    <form className="ficha" onSubmit={s.submit} noValidate>
+      <Failure text={s.message}/><NewPassword errors={s.errors} label="Nova senha" again="Repita a nova senha"/>
+      <button className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar senha e continuar'}</button>
+    </form>
+    <button type="button" onClick={leave}>Sair</button>
+  </Card>
+}
+// Sessão terminada: a entrada abre por cima. O que estava digitado atrás continua lá.
+export function Again({session,simulation,enter}){
+  const box=useRef(null),[error,fail]=useState('')
+  useEffect(()=>{box.current?.showModal()},[])
+  const back=()=>post('session/'+session.person,{project:session.project}).then(enter,e=>fail(e.message))
+  return <dialog ref={box} className="acesso janela" aria-labelledby="sessao-terminou" onCancel={e=>e.preventDefault()}>
+    <h1 id="sessao-terminou" tabIndex={-1}>Sua sessão terminou</h1>
+    <p>Entre de novo para continuar de onde parou. O que você digitou nesta tela não foi perdido.</p>
+    {simulation?<><Failure text={error}/><button className="principal" onClick={back}>Voltar como {session.name}</button></>:<LoginForm enter={enter} fabrica={session.project||''}/>}
+  </dialog>
 }
 export function Welcome({session,enter,leave}){
   const s=useSend(async v=>enter(await post('account/fabrica',v,session.csrf)))

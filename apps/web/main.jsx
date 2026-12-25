@@ -1,12 +1,13 @@
 import Catalog from './Catalog.jsx'
-import React,{useState,useEffect} from 'react'
+import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
 import './adaptive.css'
 import './evo.css'
 import Television from './Television.jsx'
-import {post} from './api.js'
-import {Card,FirstAccess,Login,Welcome,Failure} from './Acesso.jsx'
+import {post,onExpired} from './api.js'
+import {Card,FirstAccess,Login,Recover,MustChange,Again,Welcome,Failure} from './Acesso.jsx'
+import Account from './Conta.jsx'
 
 function Panel({access}){
   const [state,setState]=useState(null)
@@ -24,7 +25,10 @@ function Panel({access}){
   if(location.search==='?tv')return <Television rows={rows.map(([k,name])=>[k,name,state?.[k]==='ok'])}/>
   return <main>
     <a className="skip" href="#workspace">Ir para o painel</a>
-    <header><strong><b>◈</b> ForgeIA Lab</strong><span className="topo">{!access.simulation&&access.session&&<><span>{access.session.name}</span><button onClick={access.leave}>Sair</button></>}<a href="/?tv">Modo TV</a></span></header>
+    <header><strong><b>◈</b> ForgeIA Lab</strong><span className="topo">{access.session&&<>
+      {!access.simulation&&(access.session.factories.length>1?<select aria-label="Fábrica" value={access.session.project} onChange={e=>access.change(e.target.value)}>{access.session.factories.map(f=><option key={f.project} value={f.project}>{f.name}</option>)}</select>:<span>{access.session.factory}</span>)}
+      {access.error&&<span role="alert">{access.error}</span>}
+      <button onClick={()=>access.go('/minha-conta')}>{access.simulation?'Minha conta':access.session.name}</button><button onClick={access.leave}>Sair</button></>}<a href="/?tv">Modo TV</a></span></header>
     <div id="workspace" tabIndex={-1}><Catalog {...access}/></div>
     <section aria-live="polite">
       <label>SITUAÇÃO DOS SERVIÇOS</label>
@@ -37,25 +41,53 @@ function Panel({access}){
     <footer>Última verificação {time}<button disabled={busy} onClick={check}>{busy?'Verificando…':'↻  Verificar agora'}</button></footer>
   </main>
 }
-// Decide a primeira tela: primeiro acesso, entrada, criação da fábrica ou o painel.
+// Só estes endereços valem como destino depois de entrar. Qualquer outro volta ao início.
+const INSIDE=['/','/minha-conta']
+const back=()=>{const v=new URLSearchParams(location.search).get('volta');return INSIDE.includes(v)?v:'/'}
+// Decide a tela: primeiro acesso, entrada, senha provisória, criação da fábrica, conta ou o painel.
 function Gate(){
   const [mode,setMode]=useState(null)
   const [failed,fail]=useState('')
-  const [session,enter]=useState(null)
+  const [error,setError]=useState('')
+  const [session,setSession]=useState(null)
+  const [gone,setGone]=useState(false)
   const [path,setPath]=useState(location.pathname)
-  function go(to){if(location.pathname!==to)history.replaceState(null,'',to);setPath(to)}
-  function load(){fail('');post('session/mode').then(setMode).catch(e=>fail(e.message))}
-  useEffect(load,[])
+  const current=useRef(null);current.current=session
+  function go(to,push=true){if(location.pathname+location.search!==to)history[push?'pushState':'replaceState'](null,'',to);setPath(to.split('?')[0])}
+  // Retoma a sessão do cookie antes de desenhar: recarregar a página não derruba ninguém.
+  function load(){fail('');Promise.all([post('session/mode'),post('account/eu')]).then(([m,s])=>{setSession(s.session);setMode(m)}).catch(e=>fail(e.message))}
   const tv=location.search==='?tv'
-  const wanted=!mode||tv?path:mode.simulation||session?'/':mode.first?'/primeiro-acesso':'/entrar'
-  useEffect(()=>{if(wanted!==path)go(wanted)},[wanted,path])
+  useEffect(()=>{if(!tv)load();const pop=()=>setPath(location.pathname);addEventListener('popstate',pop);return ()=>removeEventListener('popstate',pop)},[])
+  useEffect(()=>onExpired(csrf=>{if(current.current?.csrf===csrf)setGone(true)}),[])
+  const open=session&&!session.must&&session.project
+  const outside=['/primeiro-acesso','/entrar','/recuperar'].includes(path)
+  let wanted=path
+  if(mode&&!tv){
+    if(session)wanted=session.must||!session.project?path:outside?back():INSIDE.includes(path)?path:'/'
+    else if(mode.first)wanted='/primeiro-acesso'
+    else if(!mode.simulation&&path==='/recuperar')wanted=path
+    else wanted='/entrar'
+  }
+  useEffect(()=>{
+    if(wanted===path)return
+    go(wanted==='/entrar'&&INSIDE.includes(path)&&path!=='/'?'/entrar?volta='+encodeURIComponent(path):wanted,false)
+  },[wanted,path])
   if(tv)return <Panel access={{}}/>
   if(!mode)return <Card title={failed?'A plataforma não respondeu':'Abrindo…'} tag="Acesso"><Failure text={failed}/>{failed&&<button onClick={load}>Tentar de novo</button>}</Card>
-  async function leave(){try{await post('account/sair',{},session.csrf)}catch{}enter(null)}
-  function begin(s){setMode({...mode,first:false});enter(s)}
-  if(wanted==='/primeiro-acesso')return <FirstAccess enter={begin}/>
-  if(wanted==='/entrar')return <Login enter={begin}/>
-  if(session&&!session.project)return <Welcome {...{session,enter,leave}}/>
-  return <Panel access={{session,enter,leave,simulation:mode.simulation,profiles:mode.profiles}}/>
+  async function leave(){try{await post('account/sair',{},session.csrf)}catch{}setGone(false);setSession(null)}
+  function enter(s){
+    setGone(false);setError('')
+    if(s&&mode.first)setMode({...mode,first:false})
+    setSession(s)
+  }
+  async function change(project){try{enter(await post('account/trocar',{fabrica:project},session.csrf))}catch(e){setError(e.message)}}
+  const again=gone&&session&&<Again {...{session,enter}} simulation={mode.simulation}/>
+  if(session?.must)return <MustChange {...{session,enter,leave}}/>
+  if(session&&!session.project)return <>{again}<Welcome {...{session,enter,leave}}/></>
+  if(!session&&wanted==='/primeiro-acesso')return <FirstAccess enter={enter}/>
+  if(!session&&wanted==='/recuperar')return <Recover {...{enter,go}}/>
+  if(!session&&!mode.simulation)return <Login {...{enter,go}}/>
+  if(open&&wanted==='/minha-conta')return <>{again}<Account {...{session,enter,go}} simulation={mode.simulation}/></>
+  return <>{again}<Panel access={{session,enter,leave,go,change,error,simulation:mode.simulation,profiles:mode.profiles}}/></>
 }
 createRoot(document.getElementById('root')).render(<Gate/>)
