@@ -120,6 +120,10 @@ class Client:
         self.c,self.org,self.project,self.conn,self.log,self.actor=c,org,project,conn,log,actor
         self.url=endpoints(conn)
         require(conn.get('secret'),409,'Conexão sem credencial')
+        # Etapa 97: destino real só com fornecedor aprovado e vigente; o servidor simulado em loopback não é saída.
+        if self.url==dict(OFFICIAL):
+            import sec97
+            sec97.guard(c,org,project,actor,log,'Google Workspace','integração','Interna','conexão '+conn['id'])
         self.tok=unseal(org,project,conn['id'],conn['secret'])
 
     def refresh(self):

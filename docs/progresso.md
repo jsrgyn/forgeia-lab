@@ -441,3 +441,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-24T22:52:25-03:00 · 95 · Ambientes reais isolados, com expiração e remoção apenas por rótulo. Próxima etapa 96.
 
 2026-12-24T23:12:07-03:00 · 96 · Rastreabilidade do requisito à decisão; a fila só aprova com evidência da revisão exata. Próxima etapa 97.
+
+2026-12-24T23:12:07-03:00 · 97 · Saída de dados por ponto único, exceções com prazo e pacote assinado. Próxima etapa 98.
