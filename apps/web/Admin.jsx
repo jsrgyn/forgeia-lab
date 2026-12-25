@@ -159,6 +159,8 @@ export default function Admin({post,session,initial}){
   const [message,notify]=useState('')
   const [busy,wait]=useState(false)
   const opened=useRef(area)
+  // Filtros da vista (ex.: plano aberto) sobrevivem às gravações e zeram ao trocar de módulo.
+  const shown=useRef({})
   opened.current=area
   const [find,setFind]=useState('')
   // Áreas com arquivos ou textos longos têm rota e limite próprios; as demais seguem limitadas a 8 KB.
@@ -171,6 +173,7 @@ export default function Admin({post,session,initial}){
   async function send(op='list',args={}){
     const request=(action,params)=>post(route()+session.project,{area,op:action,args:params,expected:data?.version||0},session.csrf)
     wait(true);fail('');notify('')
+    if(op==='list'&&Object.keys(args).length)shown.current=args
     try{
       let result
       if(area==='Portabilidade'&&op==='promote')return await post('promotion/'+session.project,args,session.csrf)
@@ -179,14 +182,14 @@ export default function Admin({post,session,initial}){
         result=await request(op,args)
         notify(data?.view?'Concluído.':['Interoperabilidade','Kit Jurídico','Kit de Operações','Kit de Finanças','Kit de Dados','Kit de Vendas','Central de APIs','Central MCP','Gateway de IA','Revisão de texto','Estúdio de imagem','Vídeo local','Áudio local','Documentos locais','Ferramentas técnicas','Kit de Programação','Kit de Design','Kit de Marketing','Kit de Social & Conteúdo'].includes(area)?'':result.refused?'Recusado: '+result.refused:['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search','contract','review','import','signoff','inject','authorize','purge','export','bi','ai','validate','migrate','rollback'].includes(op)||result.convite?JSON.stringify(result):'Registro salvo.')
       }
-      const fresh=await request('list',{})
+      const fresh=await request('list',data?.view||op==='list'?shown.current:{})
       // Ignora a resposta de um módulo que foi trocado durante a carga.
       if(opened.current===area)setData(fresh)
       return result
     }catch(e){if(opened.current===area)fail(e.message)}
     finally{if(opened.current===area)wait(false)}
   }
-  useEffect(()=>{setData(null);send()},[area])
+  useEffect(()=>{setData(null);shown.current={};send()},[area])
   const Panel=area==='Biblioteca editorial'?Editorial:initial==='Designer'?Designer:initial==='Memórias'?Memories:area==='Skills'?Skills:modules[area]
   // O menu fica fora do bloqueio: trocar de módulo durante a carga não pode perder o clique.
   return <><div>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>k===area||k.toLowerCase().includes(find.toLowerCase())).filter(k=>k!=='E-mail'||['Ana','Bia'].includes(session.person)).filter(k=>k!=='Entrada de incidentes'||['Lia','Eva'].includes(session.person)).map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}

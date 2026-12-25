@@ -1,0 +1,23 @@
+.kb,.gantt-scroll,.fluxo-scroll{overflow-x:auto;max-width:100%}
+.kb table{border-collapse:separate;border-spacing:6px;width:100%;min-width:760px;font:14px system-ui;table-layout:fixed}
+.kb th{text-align:left;padding:6px;vertical-align:top}.kb thead th:first-child,.kb tbody th{width:135px}
+.kb th[data-full]{color:#ffc18d}
+.kb td{background:#131f31;border:1px solid #2b384c;border-radius:8px;vertical-align:top;padding:6px;height:70px}
+.kb td[data-over]{border-color:#72e0c8;background:#1d3044}
+.kb-card{background:#24354a;border:1px solid #465772;border-radius:8px;padding:8px;margin-bottom:6px;cursor:grab}
+.kb-card b{font-size:14px;color:#eef4ff}.kb-card p{margin:4px 0;font-size:13px;color:#bbcee4}.kb-card nav{display:flex;gap:6px;margin:0;padding:0}.kb-card button{padding:2px 14px;margin:0}
+.gantt .legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.gantt i{display:inline-block;width:18px;height:10px;border-radius:3px;margin-left:10px}
+.gantt i[data-k=plan]{background:#3987e5}.gantt i[data-k=crit]{background:#d95926}.gantt i[data-k=base]{background:#9fb4cf;height:3px}.gantt i[data-k=mile]{width:10px;background:#3987e5;transform:rotate(45deg)}
+.gantt-body{display:grid;grid-template-columns:minmax(110px,220px) minmax(0,1fr)}
+.gantt ol{list-style:none;margin:0;padding:34px 0 0;font:14px system-ui}.gantt ol li{margin:0;padding-block:0;border:0;height:34px;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.gantt svg,.fluxo svg{display:block;max-width:none;margin:0}
+.evo-card:has(.fluxo){grid-column:1/-1}.gantt svg text{fill:#bbcee4;font:12px system-ui}
+.gantt .rest{fill:#ffffff0d}.gantt .plan{fill:#3987e5}.gantt .crit{fill:#d95926}.gantt .base{fill:#9fb4cf}.gantt .today{stroke:#eef4ff;stroke-dasharray:4 3}.gantt .dep{fill:none;stroke:#7f93ae;stroke-width:1.2}
+.fluxo-scroll{background:#131f31;border:1px solid #2b384c;border-radius:10px}
+.fluxo .edge{fill:none;stroke:#9fb4cf;stroke-width:1.6}.fluxo .back .edge{stroke-dasharray:6 4}
+.fluxo svg text{fill:#eef4ff;font:13px system-ui;pointer-events:none}
+.fluxo .node{cursor:grab;touch-action:none}.fluxo .node rect,.fluxo .node path{fill:#24354a;stroke:#7f93ae;stroke-width:1.5}.fluxo .node .bar{fill:#2f4a5e;stroke-width:3}
+.fluxo .node[data-on] rect,.fluxo .node[data-on] path,.fluxo .node:focus-visible rect,.fluxo .node:focus-visible path{stroke:#72e0c8;stroke-width:3}.fluxo .node:focus{outline:none}
+.fluxo nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (max-width:600px){.gantt-body{grid-template-columns:110px minmax(0,1fr)}}

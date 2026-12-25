@@ -11,3 +11,5 @@ Commits locais por etapa. O envio ao servidor está pendente de autorização ([
 2026-12-24T22:33:19-03:00 · 90 · Dezoito personas, eventos com três papéis e capacidades humanas nunca delegadas a agente. Próxima etapa 91.
 
 2026-12-24T22:35:39-03:00 · 91 · Trinta e uma personas de engenharia, encaminhamento por evidência, compilação pendente quando falta compilador e ADR versionado. Próxima etapa 92.
+
+2026-12-24T22:41:39-03:00 · 92 · Planejamento com Kanban, sprint, Gantt, fluxograma e ida e volta do XML do Project. Próxima etapa 93.

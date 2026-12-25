@@ -2,11 +2,7 @@
 import uuid
 import evo,personas88,eng91 as M
 go,no=caller(M.AREA);P=personas88.AREA;tag=uuid.uuid4().hex[:5]
-go('install',area_=P,pack='91');cat=personas88.catalog('91');assert len(cat)==31,len(cat)
-for a,c in cat.items():
-    r=go('exercise',area_=P,persona=a)
-    if r['nota']<100:go('gold_approve','Carla',area_=P,id=go('gold','Lia',area_=P,persona=a,scenario=c['scenario'],expected=c['gold'])['id']);r=go('exercise',area_=P,persona=a)
-    assert r['nota']==100,(a,r)
+cat=pack('91',31)
 assert {v[0] for v in M.TECH.values()}<=set(cat)
 go('stack','Rui',technology='Delphi',version='11',compiler='dcc32 28',tools='FireDAC, DUnitX',standards='Unidades com prefixo do módulo');no(422,'version','stack','Rui',technology='Delphi',version='3.2',compiler='fpc',tools='',standards='não se aplica')
 no(403,'sua e ativa','stack','Rui',technology='Delphi',version='11',compiler='dcc32',tools='',standards='padrão x',base='inexistente')
