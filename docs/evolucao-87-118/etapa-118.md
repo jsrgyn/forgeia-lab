@@ -2,7 +2,7 @@
 
 - Estado: validada localmente em 2026-12-25T10:40:38-03:00.
 - Escopo: documentação e testes de documentação. Nenhum código do aplicativo mudou.
-- Integração na `main`: posterior a este registro. Veja o [relatório final](relatorio-final.md#integração).
+- Integração na `main`: concluída em 25/12/2026, no commit `5a2bb7ec27ff`. Veja o [relatório final](relatorio-final.md#integração).
 
 ## Entregue
 

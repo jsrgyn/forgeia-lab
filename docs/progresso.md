@@ -485,3 +485,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T10:14:26-03:00 · 117 · VALIDADA. Fluxos A a D, falhas provocadas, cópia e restauração nos três perfis e regressão com 73 roteiros de tela. Simulação apta para ensaio; homologação pendente; produção bloqueada. Próxima etapa 118.
 
 2026-12-25T10:40:38-03:00 · 118 · VALIDADA. README, manuais por função, documentação técnica e 17 tutoriais; tutoriais 7 a 17 repetidos pela tela; cópia limpa compilada sem rede e banco vazio migrado. Integração na main é o passo seguinte.
+
+2026-12-25T11:41:06-03:00 · 118 · INTEGRADA. main avançou de b1258c0 para 5a2bb7e, sem força e sem implantação, conferida no servidor. Relatório final atualizado.

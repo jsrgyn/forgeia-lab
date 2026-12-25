@@ -4,7 +4,7 @@ As 32 etapas estão implementadas, testadas e documentadas **neste laboratório*
 
 - Data: 25/12/2026.
 - Dados: todos inventados. Nenhum fornecedor, GLPI, ERP ou modelo externo foi acessado.
-- Integração na `main`: **pendente** quando este relatório foi escrito. Ela só ocorre depois deste commit. Confira com os comandos de [Integração](#integração).
+- Integração na `main`: **concluída e conferida no servidor** em 25/12/2026, às 10:40, no commit `5a2bb7ec27ff`. Veja [Integração](#integração).
 
 ## Situação por ambiente
 
@@ -16,7 +16,7 @@ As 32 etapas estão implementadas, testadas e documentadas **neste laboratório*
 
 ## Etapas, guias, testes e commits
 
-Os números das colunas Guia e Tutorial abrem o documento. Os commits foram lidos da branch `forgeia/87-118-engenharia` no servidor. Cada teste roda com `sh tests/suite.sh NOME`.
+Os números das colunas Guia e Tutorial abrem o documento. Os commits foram lidos da branch `forgeia/87-118-engenharia` no servidor. Até a 117, cada teste roda com `sh tests/suite.sh NOME`; os da 118 estão no [registro da etapa](etapa-118.md).
 
 | Etapa | Entrega | Guia | Tutorial | Teste principal | Commit |
 |---|---|---|---|---|---|
@@ -51,8 +51,7 @@ Os números das colunas Guia e Tutorial abrem o documento. Os commits foram lido
 | [115](etapa-115.md) | Catálogo de recursos | [39](../manuais/39-colaboracao-governanca.md) | — | `cat115` | `068d723604e0` |
 | [116](etapa-116.md) | Governança | [39](../manuais/39-colaboracao-governanca.md) | — | `gov116` | `589fb7d845f0` |
 | [117](etapa-117.md) | Ensaio completo | — | — | `fluxoA117` | `cdb9028b8cef` |
-
-O commit da etapa 118 não aparece aqui porque um arquivo não pode conter o próprio identificador.
+| [118](etapa-118.md) | Documentação e entrega | [índice](../manuais/README.md) | [índice](../tutoriais/README.md) | `docs118.py`, `limpa118.sh` e `tutoriais118.mjs` | `5a2bb7ec27ff` |
 
 ### Temas exigidos na documentação
 
@@ -126,11 +125,21 @@ Voltar o esquema do banco é recusado por projeto. O retorno de dados é feito p
 
 ## Integração
 
-O roteiro original cita `master`. O destino é `main`, porque `master` não existe no servidor e o responsável escolheu `main`. A integração é por avanço direto, sem reescrever o histórico e sem implantar nada.
+O roteiro original cita `master`. O destino é `main`, porque `master` não existe no servidor e o responsável escolheu `main`. A integração foi por avanço direto, sem reescrever o histórico e sem implantar nada.
+
+| Item | Valor |
+|---|---|
+| `main` antes | `b1258c0c8aa6` |
+| `main` depois | `5a2bb7ec27ff`, igual à branch de trabalho |
+| Conteúdo | 102 commits, incluindo os ciclos 3 e 4 |
+| Pull request | Nenhum; avanço direto autorizado pelo responsável |
+| Integração contínua | Não existe no repositório |
+
+Esta atualização do relatório é um commit posterior, só de documentação. Por isso a ponta atual da `main` está depois do commit acima. Para conferir:
 
 ```sh
 git fetch origin
 git merge-base --is-ancestor origin/forgeia/87-118-engenharia origin/main && echo integrada
 ```
 
-Para desfazer depois da integração, reverta os commits com `git revert`. Não use envio forçado.
+Para desfazer, reverta os commits com `git revert`. Não use envio forçado.
