@@ -4,3 +4,5 @@
 2026-12-23T23:12:03-03:00 · 82 · Vínculos aprovados por Operações, regra fixada, negação, falha de busca, revogação e orquestrador comprovados por impressão digital. Tela 390/850×390/800/1280. Regressão 12/12, rag81, orch58. Falhas anteriores registradas em orch58 (Jurídico) e jobs.py. Próxima etapa 83.
 
 2026-12-24T05:37:39-03:00 · 83 · Personalidades, níveis, catálogo, sete DBA, avaliação medida e roteamento por permissão; biblioteca com OCR Tesseract, XML/XSD/WSDL, OpenAPI, legados e landing; conector Google com servidor simulado. Regressão 12/12. Próxima etapa 84.
+
+2026-12-24T21:04:31-03:00 · 84 · Estúdio Markdown com CodeMirror 6, prévia segura, concorrência por versão, índice RAG oficial e exportações. Auditoria de 81–83 repetida sem falha. Próxima etapa 85.

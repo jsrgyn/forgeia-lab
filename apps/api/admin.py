@@ -243,7 +243,7 @@ def admin(project:str,command:Operation,request:Request):
             catalog.authorize(c,request,project,person,'Ler')
             result=manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
         import rag81
-        if command.area==rag81.AREA and result.get("ticket"):rag81.schedule(project,person,result)
+        if command.area in (rag81.AREA,'Biblioteca editorial') and isinstance(result,dict) and result.get("ticket"):rag81.schedule(project,result.get("runner",person),result)
         import webhooks41
         import video64
         import audio65

@@ -1,4 +1,16 @@
 import React,{useState} from 'react'
+import {CodeEditor,Preview} from './Markdown84.jsx'
+// Etapa 84: as instruções do perfil usam o mesmo editor Markdown (CodeMirror + prévia segura) da biblioteca editorial.
+function MdField({name,label,defaultValue}){
+  const [value,setValue]=useState(defaultValue||'')
+  const [show,setShow]=useState(false)
+  return <fieldset><legend>{label}</legend>
+    <input type="hidden" name={name} value={value}/>
+    <button type="button" aria-pressed={show} onClick={()=>setShow(!show)}>{show?'Editar Markdown':'Prévia'}</button>
+    <CodeEditor hidden={show} value={value} onChange={setValue} label={label}/>
+    {show&&<Preview value={value} label={'Prévia · '+label}/>}
+  </fieldset>
+}
 const TABS=['Perfis','Fichas','Matriz','Avaliação e roteamento','Níveis','Catálogo','Coleções DBA','Importar e exportar']
 const opts=xs=>xs.map(x=><option key={x}>{x}</option>)
 const list=v=>String(v||'').split('\n').map(x=>x.trim()).filter(Boolean)
@@ -38,7 +50,7 @@ function Editor({data,send,item,done}){
    {[['responsibilities','Responsabilidades'],['required','Conhecimentos obrigatórios'],['technical','Competências técnicas'],['priorities','Prioridades'],
      ['skills','Skills'],['tools','Ferramentas recomendadas'],['rag','Coleções RAG'],['documents','Documentos'],['quality','Critérios de qualidade'],['criteria','Critérios de avaliação']]
      .map(([k,t])=><label key={k}>{t} (uma por linha)<textarea name={k} defaultValue={l(k)}/></label>)}
-   <label>Instruções em Markdown<textarea name="instructions" rows="8" defaultValue={v('instructions')}/></label>
+   <MdField name="instructions" label="Instruções em Markdown" defaultValue={v('instructions')}/>
    <button>{item?'Salvar nova versão':'Criar rascunho'}</button>
   </form>
 }
