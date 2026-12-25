@@ -73,7 +73,14 @@ with connect() as db, db.transaction(force_rollback=True):
     retry=order(two,user='Davi',action='reprocessar',id=e['id'])['jobs'][0]
     assert retry['attempts']==0 and retry['state']=='fila'
     print('Capacidade 2+1, prioridade, dependências, especialidade, controle, espera crescente e reprocessamento OK')
+    # Especialidades criadas depois da etapa 49 trabalham nos módulos delas: a fila não oferece nem aceita.
+    queue={'Analista','Arquiteto','Líder técnico','Programador','QA','Documentador','Implantação','Suporte','Conhecimento'}
+    probe=dict(content=dict(regras='x'),decisions={b.R:7})
+    offered={k for v in (b.A,b.S,b.V,b.P,b.D,b.Q,b.T,b.E,b.F,'Devolvida') for k in allowed(dict(probe,state=v))}
+    assert offered==queue,offered^queue
+    denied(lambda:order(four,'DBA'))
     for kind,team in SPECIALTIES.items():
+        if kind not in queue:continue
         leader,human=TEAMS[team]
         payload=dict(d['payload'],especialidade=kind,setor=team,lider=leader,responsavel=human)
         if kind=='Conhecimento':

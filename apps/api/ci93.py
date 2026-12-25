@@ -142,6 +142,9 @@ def _work(project_,actor,ident):
     def reserve(x):
         r=x.get('execucao',ident)
         if r['state']!='Na fila':return None
+        import gov116
+        # Escopo parado: continua na fila e segue uma vez na retomada.
+        if gov116.blocked(x.c,x.project,x.actor,tool=AREA):return None
         x.save('execucao',dict(r,state='Executando',started=time.time()),'iniciar');p=x.get('projeto',r['target']);return r,p
     got=evo.within(project_,actor,AREA,reserve)
     if not got:return

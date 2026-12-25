@@ -282,6 +282,8 @@ def allow_list(base, extra):
 
 def credential(c, org, project, s, conn):
     """Cabeçalho de autenticação montado na hora a partir do cofre. Nunca é gravado nem devolvido."""
+    import gov116
+    gov116.stop(c, project, vendor=conn['name'])
     auth = conn['auth']
     if auth == 'nenhuma':
         return {}

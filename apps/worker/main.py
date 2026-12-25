@@ -83,6 +83,11 @@ def main():
                     with connect() as db:
                         c=db.cursor(row_factory=dict_row)
                         job=claim(c)
+                        # Etapa 116: trabalho de escopo parado volta retido, sem gastar tentativa.
+                        if job and os.getenv("FORGEIA_ENSAIO")=="ciclo":
+                            from gov116 import admit
+                            if not admit(c,job):
+                                job=None
                         if job and not verify_package(c,job):
                             job=None
                     if not job:

@@ -127,6 +127,9 @@ def execute(c,project,user,cmd):
         defects=c.execute("""SELECT code,version,actor,symptom,utc FROM defects
             WHERE project=%s ORDER BY utc DESC""",(project,)).fetchall()
         return dict(items=items,options=options,role=role,targets=targets,jobs=jobs,defects=defects,selection=view)
+    if cmd.action not in ('Cancelar','Bloquear'):
+        import gov116
+        gov116.stop(c,project,user)
     require(cmd.key.strip() and cmd.code and cmd.reason.strip() and cmd.evidence.strip(),422,'Informe motivo e evidência')
     signature=digest(cmd.model_dump())
     prior=c.execute('SELECT event,fingerprint FROM demand_events WHERE actor=%s AND request_id=%s',

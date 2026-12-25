@@ -124,6 +124,8 @@ class Client:
         if self.url==dict(OFFICIAL):
             import sec97
             sec97.guard(c,org,project,actor,log,'Google Workspace','integração','Interna','conexão '+conn['id'])
+        import gov116
+        gov116.stop(c,project,actor,vendor='Google Workspace')
         self.tok=unseal(org,project,conn['id'],conn['secret'])
 
     def refresh(self):

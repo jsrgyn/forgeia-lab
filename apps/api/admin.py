@@ -45,7 +45,9 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
-    import evo
+    import evo,gov116
+    # Etapa 116: única passagem de toda operação administrativa; durante uma parada, só consulta e contenção.
+    gov116.gate(c,project,person,area,op)
     if area in evo.MODULES:return evo.manage(c,org,project,person,command,version,log)
     import google83
     if area==google83.AREA:return google83.manage(c,org,project,person,command,version,log)

@@ -149,7 +149,7 @@ def manage(c,org,project,actor,cmd,version,log):
 
 def dispatch(project,actor,ident,transport=deliver):
     from admin import log
-    def load(db):
+    def load(db,sent=False):
         c=db.cursor(row_factory=dict_row)
         seat=access.row(c,project,actor)
         subs,jobs=records(c)
@@ -159,6 +159,9 @@ def dispatch(project,actor,ident,transport=deliver):
         require(sub['actor']==actor and sub['sector']==seat['sector'] and sub['active']
                 and sub['destination']=='local:reference' and access.extras(project))
         access.check(c,project,actor,'Usar conexão',sub['generation'])
+        if not sent:
+            import gov116
+            gov116.stop(c,project,actor,vendor=gov116.HOOK,tool=AREA)
         return c,sub,job
     with connect() as db:
         _,sub,job=load(db)
@@ -166,7 +169,7 @@ def dispatch(project,actor,ident,transport=deliver):
     try:code,delay=transport(key,job)
     except (OSError,HTTPException):code,delay=0,0
     with connect() as db:
-        c,current,latest=load(db)
+        c,current,latest=load(db,True)
         require(current==sub and latest==job,409)
         n=job['tries']+1
         transient=code in (0,408,429) or code>=500

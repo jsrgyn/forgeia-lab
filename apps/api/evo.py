@@ -8,7 +8,7 @@ from catalog import connect,dict_row,digest,require
 ENV=os.getenv('FORGEIA_ENV','simulation')
 # área → módulo. Ponto único de registro usado por admin.py, API, MCP e pelo modo de emergência.
 MODULES={'Biblioteca SQL':'sql85','Transferência de conhecimento':'transfer86',
-    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92','Integração e entrega contínuas':'ci93','Pipelines':'pipe94','Ambientes temporários':'env95','Central de qualidade':'qual96','Segurança e privacidade':'sec97','Artefatos e versões':'art98','Infraestrutura':'iac99','Publicações':'dep100','Incidentes e problemas':'glpi101','Prazos, serviços e mudanças':'sla102','Observabilidade de IA':'obs103','Avaliações de IA':'aval105','Engenharia de prompts':'prompt104','Comparação e roteamento':'comp106','Memória e provas':'mem107','Grafo de conhecimento':'graph108','Impacto no ERP':'impact109','Conversas':'chat110','Agentes externos (A2A)':'a2a111','Custos e orçamento':'fin112','Métricas e capacidade':'metr113','Relatórios e painéis':'bi113','Portal do solicitante':'portal114','Catálogo de recursos':'cat115'}
+    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92','Integração e entrega contínuas':'ci93','Pipelines':'pipe94','Ambientes temporários':'env95','Central de qualidade':'qual96','Segurança e privacidade':'sec97','Artefatos e versões':'art98','Infraestrutura':'iac99','Publicações':'dep100','Incidentes e problemas':'glpi101','Prazos, serviços e mudanças':'sla102','Observabilidade de IA':'obs103','Avaliações de IA':'aval105','Engenharia de prompts':'prompt104','Comparação e roteamento':'comp106','Memória e provas':'mem107','Grafo de conhecimento':'graph108','Impacto no ERP':'impact109','Conversas':'chat110','Agentes externos (A2A)':'a2a111','Custos e orçamento':'fin112','Métricas e capacidade':'metr113','Relatórios e painéis':'bi113','Portal do solicitante':'portal114','Catálogo de recursos':'cat115','Governança e emergência':'gov116'}
 SECRET=re.compile(r'(?i)(-----BEGIN|\b(?:sk|ghp|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}|(?:password|senha|token|secret)\s*[:=]\s*[^\s*]{6,})')
 
 
@@ -83,6 +83,9 @@ def manage(c,org,project,actor,cmd,version,log):
     x=Ctx(c,org,project,actor,cmd.area,cmd.args,version,log)
     if cmd.op=='list':
         view=mod.view(x)
+        import gov116
+        halt=cmd.area!=gov116.AREA and gov116.blocked(c,project,actor,tool=cmd.area)
+        if halt:view['intro']=halt.rstrip('.')+'. Só consulta. '+str(view.get('intro',''))
         audit=c.execute("SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND info->>'project'=%s ORDER BY seq DESC LIMIT 30",(cmd.area,project)).fetchall()
         return dict(view=True,version=version,audit=audit,person=actor,job=x.job,project=project,**view)
     fn=mod.OPS.get(cmd.op)

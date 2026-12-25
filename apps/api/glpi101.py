@@ -99,11 +99,19 @@ def enqueue(x,k,tool,ticket,payload,private=False):
 def flush(project,actor,conn,only=None):
     done=[]
     def claim(x):
-        out=[]
+        import gov116,sec97
+        k=x.get('conexao',conn);host=gov116.glpi_name(k);out=[]
+        # O envio pendente é reavaliado agora: aprovação antiga não vale para fornecedor suspenso ou revogado.
+        why=gov116.blocked(x.c,x.project,vendor=host,tool=AREA) or sec97.standing(x.of(sec97.AREA),host,'integração','Pessoal',k['base']!='contrato local')
+        if why:
+            for e in x.items('envio').values():
+                if e['conn']==conn and e['id']==(only or e['id']) and e['state']=='Pendente' and e.get('reason')!=why:x.save('envio',dict(e,reason=why),'reter envio')
+            return k,None
         for e in x.items('envio').values():
-            if e['conn']==conn and e['id']==(only or e['id']) and (e['state']=='Pendente' or e['state']=='Enviando' and e['claimed']<time.time()-120):out.append((x.save('envio',dict(e,state='Enviando',claimed=time.time(),tries=e['tries']+1),'reservar envio'),link_of(x,e['ticket'],conn)))
-        return x.get('conexao',conn),out
+            if e['conn']==conn and e['id']==(only or e['id']) and (e['state']=='Pendente' or e['state']=='Enviando' and e['claimed']<time.time()-120) and not gov116.blocked(x.c,x.project,e['author'],tool=AREA):out.append((x.save('envio',dict(e,state='Enviando',claimed=time.time(),tries=e['tries']+1),'reservar envio'),link_of(x,e['ticket'],conn)))
+        return k,out
     k,todo=evo.within(project,actor,AREA,claim)
+    if todo is None:return dict(situacao='Retido: destino suspenso ou sem aprovação')
     if not todo:return dict(situacao='Nada pendente')
     for e,l in todo:
         try:

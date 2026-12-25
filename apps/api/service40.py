@@ -97,6 +97,10 @@ def session(request,project,scope,audience=AUD):
         require(str(org)==g['org'] and access.extras(project))
         require(g['exp']>time.time() and g is tokens.get(digest(request.headers['authorization'][7:])),401)
         version=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+        # REST, GraphQL, kits e MCP passam por aqui. Leitura continua; escrita para junto com o setor.
+        if scope not in ('read','logs'):
+            import gov116
+            gov116.stop(c,project,g['actor'])
         yield c,org,g,version
 
 

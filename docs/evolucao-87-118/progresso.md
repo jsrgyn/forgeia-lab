@@ -59,3 +59,5 @@ Commits locais por etapa. O envio da branch foi autorizado em 25/12/2026 ([decis
 2026-12-25T08:56:59-03:00 · 114 · pedido de ponta a ponta até reabertura; notas e anexos internos ocultos; avisos só no portal
 
 2026-12-25T09:08:12-03:00 · 115 · fluxo de QA levado de Aurora a Boreal com conexões locais; pacote inválido recusado; reversão com execuções abertas
+
+2026-12-25T09:22:02-03:00 · 116 · setor parado com trabalho em curso sem contorno por seis entradas; retomada única; fornecedor revogado não recebe pendentes

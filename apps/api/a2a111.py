@@ -112,7 +112,12 @@ def apply(x,t,r):
 def exchange(project,actor,ident,method,params):
     """Chama fora da transação e aplica depois. A permissão e a habilitação são conferidas de novo antes do envio."""
     def pre(x):
-        t=x.get('tarefa',ident);p=x.get('parceiro',t['partner'])
+        import gov116
+        t=x.get('tarefa',ident);p=x.get('parceiro',t['partner']);halt=gov116.blocked(x.c,x.project,x.actor,vendor=p['name'],agent=p['name'],tool=AREA) or sec97.standing(x.of(sec97.AREA),p['name'],'integração',t['klass'],False)
+        # Nenhum método alcança fornecedor suspenso, nem consulta de estado. Sem entrega anterior, a tarefa fica retida.
+        if halt:
+            if not t['remote_id']:x.save('tarefa',dict(t,state='Retida',problem=halt),'reter envio')
+            return None,None,None
         if method=='SendMessage' and p['state']!='Habilitado':x.save('tarefa',dict(t,state='Retida',problem='Agente '+p['state'].lower()),'reter envio');return None,None,None
         # O limite de tentativas vale para o mesmo messageId; a contraparte reconhece a repetição.
         if method=='SendMessage':t=x.save('tarefa',dict(t,tries=t['tries']+1),'tentar envio')
@@ -193,6 +198,8 @@ def serve(x,d,method,p):
     if method!='SendMessage':raise Rpc(-32601,'Method not found')
     m=p.get('message')
     if not isinstance(m,dict) or not isinstance(m.get('messageId'),str) or not 0<len(m['messageId'])<=120 or m.get('role')!='ROLE_USER' or not isinstance(m.get('parts'),list) or not m['parts']:raise Rpc(-32602,'Invalid message')
+    import gov116
+    if gov116.blocked(x.c,x.project,x.actor,agent=d['name'],vendor=d['name'],tool=AREA):raise Rpc(-32004,'Operation suspended by the operator')
     if any(not isinstance(q,dict) or not isinstance(q.get('text'),str) for q in m['parts']):raise Rpc(-32005,'Only text parts are accepted')
     dup=next((t for t in x.items('recebida').values() if t['partner']==d['id'] and digest(m['messageId']) in t['messages']),None)
     if dup:return dict(task=wire(x,dup))

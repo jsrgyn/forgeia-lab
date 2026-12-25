@@ -123,6 +123,8 @@ def execute(c,org,project,g,key,text,trace):
     status=skills68.status(c,org,project,'Marketing',marketing70.KIT,marketing70.AGENT)
     sk=next((x for x in status['skills'] if x.get('handler')=='psicologia_etica' and x['status']=='Ativo'),None)
     require(sk and sk['id'] in status['agent']['effective']['skills'] and status['kit']['id'] in status['agent']['effective']['kits'],403)
+    import gov116
+    gov116.stop(c,project,g['actor'],vendor=gov116.HOOK,tool=AREA)
     ident=digest([str(org),project,ENV,g['client'],key])
     c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(ident,))
     prev=c.execute("SELECT info FROM admin_log WHERE area=%s AND action='run' AND info->>'id'=%s",(AREA,ident)).fetchone()

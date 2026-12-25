@@ -49,6 +49,9 @@ def pinned(c,project,event):
 def manage(c,project,person,order):
     role=b.context(c,project,person)
     c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",('fila:'+project,))
+    if order.action not in ('listar','cancelar','pausar'):
+        import gov116
+        gov116.stop(c,project,person,team=SPECIALTIES.get(order.specialty,''),tool='Fila de trabalho')
     items=b.history(c)
     require(order.code in items,404)
     event=items[order.code][-1]
@@ -97,6 +100,9 @@ def manage(c,project,person,order):
         states,target={'pausar':(['fila','executando'],'pausado'),'retomar':(['pausado'],'fila'),
             'cancelar':(['fila','executando','pausado','aguardando','falhas'],'cancelado'),
             'reprocessar':(['falhas'],'fila')}[order.action]
+        if order.action in ('retomar','reprocessar'):
+            held=c.execute("SELECT id,project,code,specialty,requested_by,payload,state,attempts,audit FROM jobs WHERE project=%s AND id=%s",(project,order.id)).fetchone()
+            require(not held or not any(gov116.covers(s,held) for s in gov116.stops(c,project)),423,'Trabalho retido por emergência')
         row=c.execute("""UPDATE jobs SET state=%s,slot=NULL,lease=NULL,token=NULL,
           attempts=CASE WHEN %s='reprocessar' THEN 0 WHEN state='executando' THEN attempts-1 ELSE attempts END,
           available=clock_timestamp(),

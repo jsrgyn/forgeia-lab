@@ -64,6 +64,7 @@ def knowledge(x):
     import glpi101
     today=evo.now()[:10];return [d for d in x.items('fonte',AREA).values() if d['active'] and (not d['valid_until'] or d['valid_until']>=today)]+[dict(id=a['id'],title=a['title'],text=a['text'],klass='Interna',version=1,trusted=True) for a in x.items('artigo',glpi101.AREA).values() if a['state']=='Aprovado']
 def clearance(x):return CLASSES[:4 if x.job=='Operações' else 3 if x.job in ('Produto','QA') else 2]
+class Halted(Exception):pass
 def ask(x,question,cfg=None,feature='ensaio',refs=None,fault='',docs=None,tool=None,parent='',classes=None):
     """Pergunta completa com registro obrigatório, inclusive quando recusa ou falha."""
     import sec97,fin112
@@ -72,6 +73,13 @@ def ask(x,question,cfg=None,feature='ensaio',refs=None,fault='',docs=None,tool=N
         with t.span('autorização','autorização') as s:
             try:x.check('Usar conexão')
             except Exception:s['status']='recusado';raise PermissionError
+            # Parada e autonomia valem para chat, A2A, avaliação e comparação: todas as perguntas passam aqui.
+            import gov116
+            halt=gov116.blocked(x.c,x.project,x.actor,agent=t.refs.get('agente') or '',vendor=motor.MODELS[cfg['model']]['provider'],tool=AREA)
+            if halt:s['status']='recusado';raise Halted(halt)
+            if t.refs.get('agente'):
+                d=gov116.decide(x,'responder pergunta',max((k.get('klass','Interna') for k in docs if k.get('klass','Interna') in classes),key=CLASSES.index,default='Pública'),t.refs['agente'])
+                if d['nivel']!=gov116.LEVELS[3]:s['status']='recusado';raise Halted('Política de autonomia ('+d['nivel']+'): '+'; '.join(d['motivos']))
         # O acesso já foi conferido acima; a chave inclui classes e revisão das fontes.
         key,pol=(None,None) if fault or tool else fin112.cache_key(x,question,cfg,docs,classes,feature)
         if key:
@@ -79,6 +87,7 @@ def ask(x,question,cfg=None,feature='ensaio',refs=None,fault='',docs=None,tool=N
         if hit:res=hit['res'];t.docs['citados']=sorted({d for c in res['claims'] for d in c['sources']})
         else:res=motor.answer(t,question,docs,cfg,classes,fault,tool)
         status='abstenção' if res['abstained'] else 'ok'
+    except Halted as e:status,http,why='recusada',423,str(e)
     except PermissionError:status,http,why='recusada',403,'Sem permissão para consultar'
     except fin112.Refused as e:status,http,why='recusada',402,str(e)
     except motor.Down as e:status,http,why='falhou',503,str(e)
@@ -189,7 +198,9 @@ def flush(project,actor,dest):
     try:
         def take(x):
             import sec97
-            k=x.get('destino',dest);out=[]
+            import gov116
+            k=x.get('destino',dest);out=[];host='Coletor local' if k['base']=='coletor local' else k['base'].split('/')[2]
+            if gov116.blocked(x.c,x.project,vendor=host,tool=AREA) or gov116.blocked(x.c,x.project,vendor=k['name']) or sec97.standing(x.of(sec97.AREA),host,'observabilidade','Interna',k['base']!='coletor local'):return k,[]
             for f in [f for f in x.items('fila').values() if f['dest']==dest and f['state']=='Pendente'][:20]:
                 body=otlp(x.get('requisicao',f['request']),x.items('passos').get(f['request'],{}).get('spans',[]))
                 if k['base']!='coletor local':
