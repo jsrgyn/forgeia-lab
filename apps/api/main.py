@@ -53,6 +53,8 @@ import service40
 from fastapi.openapi.utils import get_openapi
 from uuid import uuid4
 app.include_router(service40.router)
+import a2a111
+app.include_router(a2a111.router)
 
 
 @app.get('/api/v1/openapi.json')

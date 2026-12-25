@@ -30,6 +30,21 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status).end(await r.text())
     }catch{return res.writeHead(502).end()}
   }
+  // Etapa 111: cartão público e JSON-RPC do A2A. A identidade é conferida na API pela credencial do agente.
+  const a2a=req.url==='/.well-known/agent-card.json'?'GET':/^\/a2a\/[A-Za-z]+$/.test(req.url)?'POST':''
+  if(a2a){
+    const host='127.0.0.1:'+port
+    if(!port||req.headers.host!==host||(req.headers.origin&&req.headers.origin!==protocol+'://'+host))return res.writeHead(403).end()
+    if(req.method!==a2a)return res.writeHead(405,{Allow:a2a}).end()
+    try{
+      const chunks=[]
+      let size=0
+      for await(const chunk of req){size+=chunk.length;if(size>65536)return res.writeHead(413).end();chunks.push(chunk)}
+      const r=await fetch('http://api:8000'+req.url,{method:a2a,headers:{'content-type':'application/json',authorization:req.headers.authorization||'','a2a-version':req.headers['a2a-version']||'','x-forgeia-host':host},body:a2a==='POST'?Buffer.concat(chunks):undefined,redirect:'error',signal:AbortSignal.timeout(15000)})
+      if(r.headers.has('www-authenticate'))res.setHeader('WWW-Authenticate',r.headers.get('www-authenticate'))
+      return res.writeHead(r.status,{'Content-Type':'application/json'}).end(await r.text())
+    }catch{return res.writeHead(502).end('{}')}
+  }
   const inbox=/^\/api\/inbox\/v1\/[ab][0-9a-f]{32}\/(events|status)$/.test(req.url)
   if(inbox||req.url.startsWith('/api/v1/')){
     if((inbox&&req.method!=='POST')||!port||req.headers.host!=='127.0.0.1:'+port||!['POST','GET'].includes(req.method)||
