@@ -1,6 +1,6 @@
 # 95 · Ambientes temporários por demanda
 
-- Estado: validada localmente em @DATA@. Envio pendente.
+- Estado: validada localmente em 2026-12-24T22:52:25-03:00. Envio pendente.
 - Menu: Administração → Ambientes temporários.
 
 ## Entregue

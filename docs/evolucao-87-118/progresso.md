@@ -17,3 +17,5 @@ Commits locais por etapa. O envio ao servidor está pendente de autorização ([
 2026-12-24T22:52:18-03:00 · 93 · Execução real isolada por commit e PR, evento idempotente e contrato de regressão de IA. Próxima etapa 94.
 
 2026-12-24T22:52:24-03:00 · 94 · YAML e diagrama sobre a mesma representação, sem contornar controles. Próxima etapa 95.
+
+2026-12-24T22:52:25-03:00 · 95 · Ambientes reais isolados, com expiração e remoção apenas por rótulo. Próxima etapa 96.

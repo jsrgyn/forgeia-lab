@@ -1,0 +1,6 @@
+#!/bin/sh
+# sh efemero95 sync   aplica pedidos, prazos e encerramentos do portal da simulação
+# sh efemero95 list   lista somente os recursos marcados por esta etapa
+set -eu
+. ./engine.sh
+exec python3 -B efemero95.py "$@"
