@@ -88,7 +88,7 @@ def reconcile(x,t,d,now):
     """Traz do chamado o que aconteceu fora desta tela. Só fato registrado, nunca suposição."""
     n=dict(d);L=t['timeline']
     if not n['response']:
-        e=next((e for e in L if e['kind'] in ('Nota','Solução') and e['visibility']=='Pública' and e['by']!=t['requester']),None)
+        e=next((e for e in L if e['kind'] in ('Nota','Pergunta','Solução') and e['visibility']=='Pública' and e['by']!=t['requester']),None)
         if e:n['response']=P(e['at']).isoformat()
     if t['level']!=n['teams'][-1]['team']:
         e=next((e for e in reversed(L) if e['kind']=='Transferência'),None);at=max(P(e['at']) if e else now,P(n['teams'][-1]['from'])).isoformat();n['teams']=n['teams'][:-1]+[dict(n['teams'][-1],to=at),{'team':t['level'],'from':at,'to':''}]

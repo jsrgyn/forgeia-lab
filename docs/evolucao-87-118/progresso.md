@@ -55,3 +55,5 @@ Commits locais por etapa. O envio da branch foi autorizado em 25/12/2026 ([decis
 2026-12-25T08:43:13-03:00 · 112 · razão único, limites herdados, reserva atômica e cache; valores fictícios, sem fornecedor pago
 
 2026-12-25T08:54:02-03:00 · 113 · métricas com amostra, relatórios revisados por QA, PDF/XLSX/CSV iguais à tela, painel com modo TV sem pessoas; aviso interceptado, sem envio real
+
+2026-12-25T08:56:59-03:00 · 114 · pedido de ponta a ponta até reabertura; notas e anexos internos ocultos; avisos só no portal
