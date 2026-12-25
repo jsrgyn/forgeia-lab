@@ -13,7 +13,7 @@ Quem instala gera um convite. Quem o recebe preenche o próprio cadastro e vira 
 ## Construir
 
 1. **Comando no terminal** por `sh lab32`, com o perfil definido. Vale em homologação e produção. Mostra o endereço e o convite uma única vez, só em terminal interativo. A simulação não usa convite.
-2. **Regra de unicidade no banco:** no máximo um convite vigente e no máximo um dono criado por convite. Enquanto não houver dono, um convite vencido ou perdido pode ser trocado, e o anterior morre na hora. Com dono cadastrado, o comando recusa para sempre e explica como recuperar a senha.
+2. **Regra de unicidade no banco:** no máximo um convite vigente e no máximo um dono criado por convite. Enquanto não houver dono, um convite vencido ou perdido pode ser trocado, e o anterior morre na hora. Com dono cadastrado, o comando recusa enquanto aquela base existir e explica como recuperar a senha. Só `up --zerar`, que cria outra instância, libera um convite novo.
 3. **Guarde só o resumo criptográfico** do convite, com validade de 24 horas e limite de tentativas. A pessoa cola o convite na tela; ele não vai na URL.
 4. **Tela de primeiro acesso** em `/primeiro-acesso`: convite, nome completo, e-mail, login, senha e confirmação. Mostre a regra da senha antes do erro, a força em texto e o botão de exibir. Valide no servidor todos os campos.
 5. **Criação em uma transação:** consome o convite, cria o usuário dono com perfil Administrador, registra na auditoria e abre a sessão. Dois envios simultâneos resultam em um único dono.

@@ -24,7 +24,7 @@ Toda pessoa entra por uma tela de login própria, com login ou e-mail e senha, e
 8. **Esqueci a senha:** não há envio de e-mail real. A tela orienta a procurar um administrador, que redefine com senha provisória. Para o dono sem outro administrador, um comando no terminal cria um código de recuperação de uso único. Ele redefine a senha, encerra as sessões, fica registrado e não é convite.
 9. **Sair** encerra no servidor. Sessão expirada leva ao login sem perder texto digitado em rascunho.
 10. **Aviso de segurança honesto:** registre como pendência o segundo fator e o login corporativo.
-11. **Troca da homologação.** Com a etapa validada na instância descartável, ponha no ar a geração vazia preparada na 121. Pare a anterior sem remover o volume. Informe ao usuário o comando para gerar o convite. Não gere nem use o convite dele.
+11. **Passagem da homologação.** Com a etapa validada na instância descartável, entregue ao usuário a sequência para ele executar: construir, `sh lab32 up --zerar`, abrir o portal e gerar o convite. Explique que, sem `--zerar`, a base atual com os exemplos é mantida e não terá o primeiro acesso. Não execute, não gere nem use o convite dele.
 
 ## Pronto quando
 
@@ -33,7 +33,7 @@ Toda pessoa entra por uma tela de login própria, com login ou e-mail e senha, e
 - Sessão roubada do banco não serve para entrar, porque só há resumo.
 - Destino externo no retorno do login é recusado.
 - Rajada de senhas erradas é contida sem impedir outra pessoa de entrar.
-- A homologação do usuário abre em `/primeiro-acesso`, vazia, com o volume antigo preservado.
+- A mesma sequência, executada na instância descartável com dados de exemplo antigos, termina em `/primeiro-acesso` com a base vazia. A homologação do usuário não foi alterada.
 - As suítes que dependem do seletor continuam passando na simulação.
 
 ## Commit

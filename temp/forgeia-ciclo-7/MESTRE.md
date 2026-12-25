@@ -41,15 +41,17 @@ Confirme antes de confiar: o código pode ter mudado.
 Tomadas pelo usuário em 25/12/2026, no pedido que originou este ciclo. A etapa 119 as registra em `docs/decisoes.md`.
 
 1. Homologação e produção usam **login local com senha**. Isso substitui a regra anterior de recusar login em produção até existir um provedor oficial. Segundo fator e login corporativo continuam como pendência registrada.
-2. Cada instância tem **um único convite**, que cria o dono. Depois do cadastro, a instância nunca mais gera convite. Novos acessos nascem do cadastro de usuários.
+2. Cada instância tem **um único convite**, que cria o dono. Depois do cadastro, a instância nunca mais gera convite, salvo se a base for zerada, o que cria outra instância. Novos acessos nascem do cadastro de usuários.
 3. Homologação e produção começam **sem dados de exemplo**. A simulação mantém os exemplos.
 4. O editor Markdown pode usar um componente livre de mercado, baixado do registro npm e conferido por hash, somente na imagem do laboratório.
 5. Os agentes da fábrica ganham habilidades de **React e React Native**, com verificação de código em ambiente isolado.
+6. O usuário pode **zerar a homologação** pelo parâmetro `--zerar`, com cópia e confirmação. Isso é uma exceção expressa à regra de não apagar dados.
+7. README, manuais e especificação descrevem **o produto como um todo**, sem etapas, ciclos ou commits.
 
 Limites que permanecem:
 
 - **Nada de envio ao servidor.** Commits só locais. Push, integração na `main` e implantação exigem nova autorização do usuário.
-- **Dados existentes são preservados.** O volume atual da homologação não é apagado nem reaproveitado. A instância vazia usa outro volume.
+- **Dados existentes são preservados.** Subir uma versão mantém os cadastros. A única forma de apagar a base da homologação é `sh lab32 up --zerar`, digitado pelo usuário. Agente só usa `--zerar` na instância descartável.
 - **Outros pacotes novos**, inclusive as ferramentas de React Native: use primeiro a biblioteca padrão e o que já está instalado. Se um pacote fora da decisão 4 for indispensável, pare e peça autorização com nome, versão, licença e motivo.
 - **Produção:** ensaie só em instância local e descartável. A decisão de liberar uso real continua humana.
 
@@ -81,7 +83,7 @@ Limites que permanecem:
 3. Leia o arquivo da etapa e o código citado. Se o retrato divergir do código, registre e siga o código.
 4. Implemente em incrementos: migração, serviço, API, autorização, tela, auditoria e teste.
 5. Prove cada item de "Pronto quando". Falha encontrada é corrigida na causa e o teste é repetido. Não reduza critério nem desligue teste.
-6. Registre em `docs/ciclo-7/etapa-NNN.md`: estado, data com fuso, revisão base, o que mudou, comandos reproduzíveis, resultado observado, limites e reversão. Atualize `docs/ciclo-7/progresso.md` e acrescente uma linha em `docs/progresso.md`.
+6. Nos manuais, escreva como o produto funciona hoje, sem número de etapa, ciclo ou commit. O andamento do trabalho vai somente para os registros. Registre em `docs/ciclo-7/etapa-NNN.md`: estado, data com fuso, revisão base, o que mudou, comandos reproduzíveis, resultado observado, limites e reversão. Atualize `docs/ciclo-7/progresso.md` e acrescente uma linha em `docs/progresso.md`.
 7. Faça o commit local e siga para a próxima etapa da fase. Ao fim da fase, pare.
 
 Estados: pendente, em execução, em correção, bloqueada e validada. Bloqueio real é falta de autorização, de recurso ou de decisão do usuário. Dificuldade técnica não é bloqueio.

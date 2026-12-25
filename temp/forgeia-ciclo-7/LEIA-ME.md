@@ -70,5 +70,7 @@ Na fase 4, a ordem de execução é 132, 134, 133, 135, 136.
 | 23 | Disposição de campos, rótulos e informações | 128, 131 |
 | 24 | Um convite por instância, sem validade depois do uso | 123 |
 | 25 | Agentes com habilidades de React e React Native | 136 |
+| 26 | README, manuais e especificação do produto inteiro, sem etapas, com passo a passo dos três ambientes | 142 |
+| 27 | Subir a homologação mantendo os cadastros ou, com `--zerar`, em base nova | 121, 124, 142 |
 
 A situação dos prompts anteriores está em [AUDITORIA-31-118.md](AUDITORIA-31-118.md).
