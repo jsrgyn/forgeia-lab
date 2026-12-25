@@ -36,7 +36,14 @@ graph LR
 A[Backup] --> B[Restaurar]
 \`\`\`
 `
+// O portal aceita 30 acessos por minuto: espera a janela, como em ui.mjs, em vez de acusar falha falsa.
 async function session(page,person,area){
+ for(let i=0;;i++){
+  let limited=false;const see=r=>{if(r.status()===429)limited=true};page.on('response',see)
+  try{return await enter(page,person,area)}catch(e){if(!limited||i>7)throw e;console.log('limite de login: aguardando');await page.waitForTimeout(8000)}finally{page.off('response',see)}
+ }
+}
+async function enter(page,person,area){
  await page.goto(origin)
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(person)
  await page.getByRole('button',{name:'Conhecimento',exact:true}).click()

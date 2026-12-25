@@ -41,3 +41,5 @@ Commits locais por etapa. O envio da branch foi autorizado em 25/12/2026 ([decis
 2026-12-25T05:49:58-03:00 · 104 · Prompts versionados com variáveis tipadas, teste cego, promoção presa à avaliação exata e retorno. Próxima etapa 106.
 
 2026-12-25T05:49:58-03:00 · 106 · Comparação com casos iguais e roteador pelo menor modelo aprovado, sem saída de dado interno. Próxima etapa 107.
+
+2026-12-25T05:55:56-03:00 · 107 · Memória com conflito decidido por pessoa, esquecimento real e resposta regulada com prova restrita. Próxima etapa 108.
