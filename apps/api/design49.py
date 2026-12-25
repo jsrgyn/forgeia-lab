@@ -197,7 +197,7 @@ def change(d,actor,event):
 def manage(c,org,project,actor,cmd,version,log):
     require(ENV in ('simulation','staging'))
     access.check(c,project,actor,'Ler')
-    role=access.ROLES[project][actor]
+    role=access.jobs(project)[actor]
     rows=designs(c,project)
     if cmd.op=='list':
         team=[dict(id=r['id'],name=r['name'],function=r['function'],status=r['status'])

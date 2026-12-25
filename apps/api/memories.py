@@ -20,8 +20,8 @@ def vector(text):
 def sources(c,project):
     rows=c.execute("""SELECT DISTINCT ON(d.data->>'key') d.id,d.data,a.id approval
         FROM ledger d JOIN ledger a ON a.project=d.project AND a.kind='approval'
-        AND a.data->>'document'=d.id::text WHERE d.project=%s AND d.module='Clientes'
-        AND d.kind='document' ORDER BY d.data->>'key',d.id DESC""",(project,)).fetchall()
+        AND a.data->>'document'=d.id::text WHERE d.project=%s AND d.module=%s
+        AND d.kind='document' ORDER BY d.data->>'key',d.id DESC""",(project,access.module(project))).fetchall()
     result={}
     for row in rows:
         d=row['data']

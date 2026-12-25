@@ -29,7 +29,7 @@ def server(config):
 
     @sdk.prompt()
     def exemplo() -> str:
-        return 'Exemplo de dado fictício: Aurora'
+        return 'Exemplo de dado fictício: Praça'
 
     @sdk.tool(name=config['name'], description=config['description'])
     def contar(texto: str) -> dict:

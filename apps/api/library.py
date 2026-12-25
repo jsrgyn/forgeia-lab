@@ -47,10 +47,8 @@ def available(records,key,existing=False):
 
 
 def secret(org,project,ref):
-    require(project in ('Aurora','Boreal') and ref,409,'Referência indisponível')
-    key=Path('/run/secrets/library_'+project).read_bytes()
-    require(len(key)==32,503,'Cofre indisponível')
-    return hmac.digest(key,f'{org}/{ref}'.encode(),'sha256')
+    require(ref,409,'Referência indisponível')
+    return hmac.digest(access.people.vault_key(project,org),f'{org}/{ref}'.encode(),'sha256')
 
 
 def execute(c,org,project,actor,key,value):
@@ -131,7 +129,7 @@ def manage(c,org,project,actor,cmd,version,log):
                 available(records,item['dependency'])
                 require(item['tab']!=TABS[1] or item['ref'],409,'Vincule uma referência')
             if op=='review':
-                require(actor!=item['owner'] and access.ROLES[project][actor]=='Engenharia')
+                require(actor!=item['owner'] and access.jobs(project)[actor]=='Engenharia')
                 item['reviewer']=actor
             if op=='publish':
                 item['digest']=digest({k:v for k,v in item.items() if k not in ('ref','status')})

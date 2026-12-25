@@ -117,7 +117,7 @@ export default function SocialKit({data,send}){
   const N=data.limits.redes
   return <section style={{overflowWrap:'anywhere'}}>
     <h2>Kit de Social & Conteúdo</h2>
-    <p>Persona Bia (editora de conteúdo; não é a pessoa Bia da Boreal): calendário editorial de 30 dias, carrossel com imagens aprovadas da 63, roteiro com vídeo local da 64, e-book em PDF pela 66 e sequência de cinco e-mails com consentimento e descadastro pelo transporte local da 44. Fluxo: pauta → rascunho → revisão linguística da 62 → produção → revisão pela persona Tereza → aprovação humana → agendamento simulado. Nada é publicado nem enviado.</p>
+    <p>Persona Bia (editora de conteúdo): calendário editorial de 30 dias, carrossel com imagens aprovadas da 63, roteiro com vídeo local da 64, e-book em PDF pela 66 e sequência de cinco e-mails com consentimento e descadastro pelo transporte local da 44. Fluxo: pauta → rascunho → revisão linguística da 62 → produção → revisão pela persona Tereza → aprovação humana → agendamento simulado. Nada é publicado nem enviado.</p>
     {!data.enabled&&<p role="status">Disponível somente no perfil de simulação.</p>}
     <div className="actions"><button onClick={()=>run('setup',{})}>Preparar rascunhos do kit</button><button onClick={()=>run('agents',{})}>Criar agentes Bia e Tereza</button></div>
     <Status title="Bia" s={data.status} send={run}/>

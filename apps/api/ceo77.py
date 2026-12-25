@@ -44,12 +44,12 @@ def board(c,org,project):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    def workflow(rows,person,op,a):
-        require(person in ('Ana','Lia','Bia'),403,'Acesso de planejamento restrito')
+    def workflow(rows,person,op,a,me):
+        require(me.job in ('Produto','Autoria'),403,'Acesso de planejamento restrito')
         if op=='list':
             return dict(board=board(c,org,project),plans=list(rows.values())[::-1][:4])
         if op=='plan':
-            require(person=='Lia',403,'Planejamento pela autoria')
+            require(me.job=='Autoria',403,'Planejamento pela autoria')
             q=a.get('quarter')
             require(q in ('2027-T1','2027-T2','2027-T3','2027-T4'),422,'Trimestre inválido')
             snapshot=board(c,org,project)
@@ -59,7 +59,7 @@ def manage(c,org,project,actor,cmd,version,log):
                 okrs.append(dict(area=area,title=title,base=base,target=base+increment,increment=increment))
             return dict(id=uuid.uuid4().hex[:10],quarter=q,budget=a['budget'],scenarios=scenarios(a,{}),snapshot=snapshot,
                         provenance=digest(snapshot),okrs=okrs,author=person,suggestion='Priorizar revisão de '+snapshot['priorities'][0],decision=None)
-        require(op=='decide' and person=='Ana',403,'Decisão exclusiva de Produto')
+        require(op=='decide' and me.job=='Produto',403,'Decisão exclusiva de Produto')
         plan=rows.get(a.get('id'))
         require(plan and not plan['decision'],409,'Plano inexistente ou já decidido')
         reason=a.get('reason')

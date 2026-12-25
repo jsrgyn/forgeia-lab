@@ -1,5 +1,5 @@
 """Offline, signed configuration transfer for a disconnected rehearsal. No activation."""
-import base64, fcntl, json, os, sys, tempfile, subprocess
+import base64, fcntl, json, os, re, sys, tempfile, subprocess
 from pathlib import Path
 from hashlib import sha256
 import promotion, portable
@@ -8,7 +8,7 @@ from db import target
 
 def transfer(root,request):
     scope=request['project']
-    if scope not in ('Aurora','Boreal') or not target:
+    if not re.fullmatch('[A-Za-z]{2,40}',str(scope)) or not target:
         raise ValueError()
     folder=root/scope
     folder.mkdir(exist_ok=True)

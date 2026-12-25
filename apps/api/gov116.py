@@ -24,7 +24,7 @@ def hits(s,person_job='',team='',agent='',vendor='',tool=''):
     k=s['key'];return s['scope']=='Global' or s['scope']=='Setor' and k in (person_job,TEAM.get(team,team)) or s['scope']=='Agente' and agent and k==agent or s['scope']=='Fornecedor' and vendor and k.casefold()==vendor.casefold() or s['scope']=='Ferramenta' and tool and k==tool
 def blocked(c,project,person='',**k):
     """Motivo da suspensão ou vazio. Quem chama já está no contexto do projeto."""
-    job=evo.backlog.ROLES[project].get(person,'')
+    job=evo.access.jobs(project).get(person,'')
     s=next((s for s in stops(c,project) if hits(s,job,**k)),None);return f"Suspenso por emergência ({s['scope']}{': '+s['key'] if s['key'] else ''}): {s['reason']}" if s else ''
 def stop(c,project,person='',**k):w=blocked(c,project,person,**k);require(not w,423,w)
 def gate(c,project,person,area,op):
@@ -40,7 +40,7 @@ def admit(c,j):
     if S:c.execute("UPDATE jobs SET state='pausado',slot=NULL,token=NULL,lease=NULL,attempts=greatest(attempts-1,0),audit=audit||%s WHERE id=%s AND token=%s",(Jsonb([dict(parada=S[0]['id'],antes='fila',utc=evo.now())]),j['id'],j['token']))
     return not S
 def covers(s,j):
-    agents=[a.get('author') for a in j['audit'] if isinstance(a,dict) and 'agent' in a];return hits(s,evo.backlog.ROLES[j['project']].get(j['requested_by'],''),j['payload'].get('setor',''),agents[-1] if agents else '',tool='Fila de trabalho')
+    agents=[a.get('author') for a in j['audit'] if isinstance(a,dict) and 'agent' in a];return hits(s,evo.access.jobs(j['project']).get(j['requested_by'],''),j['payload'].get('setor',''),agents[-1] if agents else '',tool='Fila de trabalho')
 
 
 # ---------- Parar, conciliar e retomar ----------
@@ -53,7 +53,7 @@ def tools():return ['Fila de trabalho',*evo.MODULES,'Webhooks de saída','E-mail
 def inflight(x,s):
     """O que já tinha saído ou estava no meio quando a parada começou. O resultado externo é incerto até alguém conferir."""
     import webhooks41
-    job=lambda p:evo.backlog.ROLES[x.project].get(p,'');out=[]
+    job=lambda p:evo.access.jobs(x.project).get(p,'');out=[]
     add=lambda t,i,name,why:out.append(dict(key=f'{t}:{i}',type=t,ref=str(i),name=name[:90],why=why,decision=''))
     K=x.items('conexao','Incidentes e problemas')
     for e in x.items('envio','Incidentes e problemas').values():
@@ -68,7 +68,7 @@ def inflight(x,s):
     return out
 HOOK='Webhook local'
 def glpi_name(k):return 'GLPI '+k['base'] if k['base']=='contrato local' else k['base'].split('/')[2]
-def plan(x,s):J=[j for j in rows(x,['fila','executando']) if covers(s,j)];R=[r for r in x.items('execucao','Integração e entrega contínuas').values() if r['state'] in ('Na fila','Executando') and hits(s,evo.backlog.ROLES[x.project].get(r['author'],''),tool='Integração e entrega contínuas')];return J,R
+def plan(x,s):J=[j for j in rows(x,['fila','executando']) if covers(s,j)];R=[r for r in x.items('execucao','Integração e entrega contínuas').values() if r['state'] in ('Na fila','Executando') and hits(s,evo.access.jobs(x.project).get(r['author'],''),tool='Integração e entrega contínuas')];return J,R
 def impact(x):
     """Prévia: mostra o alcance antes de parar."""
     s=dict(zip(('scope','key'),scope_of(x)));J,R=plan(x,s);return dict(na_fila=sum(j['state']=='fila' for j in J),em_execucao=[f"{j['code']} · {j['specialty']}" for j in J if j['state']=='executando'] or 'nenhum',pipelines=len(R),efeitos_a_conferir=[u['name'] for u in inflight(x,s)] or 'nenhum')
@@ -106,7 +106,7 @@ def restart(x,s):
     for u in s['uncertain']:
         if u['type']=='pipeline' and u['decision']=='repetir':x.save('execucao',dict(x.get('execucao',u['ref'],ci93.AREA),state='Na fila'),'repetir após emergência',ci93.AREA)
     for r in list(x.items('execucao',ci93.AREA).values()):
-        if r['state']=='Na fila' and hits(s,evo.backlog.ROLES[x.project].get(r['author'],''),tool=ci93.AREA):x.after.append(lambda r=r:ci93.work(x.project,r['author'],r['id']))
+        if r['state']=='Na fila' and hits(s,evo.access.jobs(x.project).get(r['author'],''),tool=ci93.AREA):x.after.append(lambda r=r:ci93.work(x.project,r['author'],r['id']))
     I={r['i']['id']:(r['i'],r['actor']) for r in x.c.execute("SELECT info i,actor FROM admin_log WHERE area=%s AND seq>%s AND info ? 'fingerprint' ORDER BY seq",(inbox42.AREA,s['seq']))}
     for i,(v,actor) in I.items():
         if v.get('status')=='Recebido':x.after.append(lambda i=i,a=actor:inbox42.process(x.project,a,i))

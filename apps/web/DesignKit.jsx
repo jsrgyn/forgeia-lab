@@ -80,7 +80,7 @@ export default function DesignKit({data,send}){
   const categories=[...new Set(data.guide.entradas.map(e=>e.categoria))]
   return <section style={{overflowWrap:'anywhere'}}>
     <h2>Kit de Design</h2>
-    <p>Persona Lia (designer de produto; não é a pessoa Lia da Autoria): direção visual justificada, app em HTML único, pôster PNG e PDF, arte por semente em SVG e Canvas, guia de estilos e temas com contraste WCAG 2.2 aferido. Executor simulado e local; navegador isolado sem rede. Revisão pela persona Mila e aprovação humana antes de qualquer uso externo.</p>
+    <p>Persona Lia (designer de produto): direção visual justificada, app em HTML único, pôster PNG e PDF, arte por semente em SVG e Canvas, guia de estilos e temas com contraste WCAG 2.2 aferido. Executor simulado e local; navegador isolado sem rede. Revisão pela persona Mila e aprovação humana antes de qualquer uso externo.</p>
     {!data.enabled&&<p role="status">Disponível somente no perfil de simulação.</p>}
     <div className="actions"><button onClick={()=>run('setup',{})}>Preparar rascunhos do kit</button><button onClick={()=>run('agents',{})}>Criar agentes Lia e Mila</button></div>
     <Status title="Lia" s={data.status} send={run}/>

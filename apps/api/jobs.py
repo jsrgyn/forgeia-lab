@@ -31,17 +31,21 @@ def allowed(event):
         options.append('Conhecimento')
     return options
 
+# Documentos aprovados que todo trabalho leva consigo.
+CONTEXT={'global':'regras globais','sistema':'regras do sistema','modulo':'regras do módulo','metamodelo':'modelo de dados','fisico':'relações do banco','codigo':'regras de código'}
+
 def pinned(c,project,event):
     # Acesso somente às versões aprovadas do projeto, dentro da transação.
     c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(project,))
     rows=c.execute("""SELECT DISTINCT ON (d.data->>'key') d.id,d.data,a.id approval
       FROM ledger d JOIN ledger a ON a.project=d.project AND a.kind='approval'
         AND a.data->>'document'=d.id::text
-      WHERE d.project=%s AND d.module='Clientes' AND d.kind='document'
-      ORDER BY d.data->>'key', d.id DESC""",(project,)).fetchall()
+      WHERE d.project=%s AND d.module=%s AND d.kind='document'
+      ORDER BY d.data->>'key', d.id DESC""",(project,b.people.module(project))).fetchall()
     docs={r['data']['key']:dict(id=r['id'],approval=r['approval'],version=r['data']['version'],
           hash=digest(r['data']),body=r['data']['body']) for r in rows}
-    require(len(docs)>=6,409,'Contexto incompleto')
+    missing=[label for key,label in CONTEXT.items() if key not in docs]
+    require(not missing,409,'Esta fábrica ainda não tem regras suficientes para executar. Cadastre e aprove: '+', '.join(missing))
     rules,conflict=resolve(docs)
     require(not conflict,409,'Conflito obrigatório no DNA')
     return dict(documentos=docs,regras=rules,revisao_humana=event['decisions'].get(b.R))
@@ -66,7 +70,8 @@ def manage(c,project,person,order):
         require(role in ('Autoria','Operações') or (role=='QA' and kind=='QA'))
         require(not order.emergency or role=='Operações')
         team=SPECIALTIES[kind]
-        leader,human=TEAMS[team]
+        leader,duty=TEAMS[team]
+        human=b.people.responsible(project,duty,person)
         data=Contract.model_validate(dict(demanda=dict(projeto=project,codigo=order.code,
             versao=order.version,hash=event['hash']),entrada=event['content'],
             contexto=pinned(c,project,event),especialidade=kind,setor=team,lider=leader,responsavel=human,
@@ -81,7 +86,7 @@ def manage(c,project,person,order):
         if c.rowcount and access.extras(project) and durable.config(c)=='durável':
             c.execute("""UPDATE jobs SET engine='durável' WHERE project=%s AND code=%s AND version=%s AND specialty=%s""",(*args,kind))
     elif order.action=='rascunho':
-        require(person in ('Ana','Eva'))
+        require((c.execute('SELECT role FROM members WHERE project=%s AND person=%s',(project,person)).fetchone() or {}).get('role')=='autor')
         source=c.execute("""SELECT result FROM jobs WHERE project=%s AND code=%s AND version=%s
           AND id=%s AND specialty='Conhecimento' AND state='concluído'""",(*args,order.id)).fetchone()
         require(source and b.R in event['decisions'],409,'Falta proposta revisada')
@@ -94,7 +99,7 @@ def manage(c,project,person,order):
             body={**current['body'],'proposta':result['saida']['proposta_DNA'],
                   'origem':dict(trabalho=order.id,revisao=event['decisions'][b.R],demanda=order.code)})
         c.execute("""INSERT INTO ledger(project,module,actor,kind,data)
-            VALUES (%s,'Clientes',%s,'document',%s)""",(project,person,Jsonb(draft)))
+            VALUES (%s,%s,%s,'document',%s)""",(project,b.people.module(project),person,Jsonb(draft)))
     elif order.action!='listar':
         require(role=='Operações' or (role=='Autoria' and order.action!='reprocessar'))
         states,target={'pausar':(['fila','executando'],'pausado'),'retomar':(['pausado'],'fila'),

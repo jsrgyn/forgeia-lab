@@ -165,7 +165,7 @@ def document(d,B,foot):
 def pack(x,v,fmt):n,c=render(x,v['definition'],fmt,'relatorio-'+v['report']+'-v'+str(v['number']));return dict(name=n,content=base64.b64encode(c).decode(),info=dict(versao=v['number'],sha256=__import__('hashlib').sha256(c).hexdigest(),acesso=f'{x.actor} · {x.job}'))
 def export(x):x.check('Exportar');_,v=visible(x,x.text('id',20));return pack(x,v,x.pick('format',FORMAT,'PDF'))
 def schedule(x):
-    x.role('Produto','Operações');r=x.get('relatorio',x.text('id',20));require(r['live'],409,'Publique antes de distribuir');to=x.many('to',[p for p in evo.backlog.ROLES[x.project] if p!='Agente']);require(to,422,'Escolha ao menos uma pessoa');e=x.pick('every',list(EVERY),'semanal');return dict(id=x.save('agenda',dict(report=r['id'],to=to,every=e,format=x.pick('format',FORMAT,'PDF'),next=time.time(),active=True),'agendar envio')['id'])
+    x.role('Produto','Operações');r=x.get('relatorio',x.text('id',20));require(r['live'],409,'Publique antes de distribuir');to=x.many('to',[p for p in evo.access.jobs(x.project) if p!='Agente']);require(to,422,'Escolha ao menos uma pessoa');e=x.pick('every',list(EVERY),'semanal');return dict(id=x.save('agenda',dict(report=r['id'],to=to,every=e,format=x.pick('format',FORMAT,'PDF'),next=time.time(),active=True),'agendar envio')['id'])
 def unschedule(x):x.role('Produto','Operações');a=x.get('agenda',x.text('id',20));x.save('agenda',dict(a,active=False),'encerrar envio')
 def as_person(x,who,fn):
     """Confere o acesso atual de cada destinatário e gera com a visão dele. Depois volta ao contexto de quem opera."""
@@ -241,7 +241,7 @@ def view(x):
         if x.job in ('Produto','Operações'):
             if v['state']=='Aprovada':acts.append(evo.action('publish','Publicar',True,**e))
             if r['past']:acts.append(evo.action('rollback','Voltar versão',True,**e))
-            if r['live']:fm.append(evo.form('schedule','Distribuir',F('to','Pessoas','multi',[p for p in evo.backlog.ROLES[x.project] if p!='Agente']),F('every','Frequência','text',list(EVERY),'semanal'),F('format','Formato','text',FORMAT,'PDF'),extra=e))
+            if r['live']:fm.append(evo.form('schedule','Distribuir',F('to','Pessoas','multi',[p for p in evo.access.jobs(x.project) if p!='Agente']),F('every','Frequência','text',list(EVERY),'semanal'),F('format','Formato','text',FORMAT,'PDF'),extra=e))
         cards.append(evo.card(r['name'],', '.join(b['title'] for b in v['definition']['blocks']),f"Publicada: v{r['live']}" if r['live'] else 'Sem versão publicada',v.get('note') and 'QA: '+v['note'],badge=f"v{r['last']} · {v['state']}",key=r['id'],actions=acts,forms=fm))
     live=[r for r in R if r['live']];blocks=[dict(id=f"{r['id']}#{i}",name=f"{r['name']} · {b['title']}") for r in live for i,b in enumerate(version(x,r['id'],r['live'])['definition']['blocks'])];mine=[e for e in x.items('entrega').values() if e['to']==x.actor or x.job in ('Produto','Operações')][-8:];name={r['id']:r['name'] for r in R}
     S=[evo.section('Painel',widget=W,forms=[evo.form('panel_add','Incluir quadro',F('block','Bloco','text',blocks),F('width','Largura de 1 a 3','number',value=1),extra=dict(id=cur['id']))] if W['can'] else [])] if W else []

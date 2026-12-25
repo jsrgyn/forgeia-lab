@@ -11,7 +11,7 @@ MARKETING='Agência de Marketing'
 
 
 def packages():
-    software_steps=[dict(label=x['queue'],kind=x['kind'],role=access.ROLES['Aurora'][x['owner']],release='Humano') for x in software.graph()]
+    software_steps=[dict(label=x['queue'],kind=x['kind'],role=x['owner'],release='Humano') for x in software.graph()]
     marketing=[dict(label=label,kind=kind,role=role,release=release) for label,kind,role,release in [
         ('Briefing','Triagem','Produto','Líder'),('Conteúdo','Evento','Autoria','Humano'),
         ('Design','Distribuir','Engenharia','Orquestrador'),('Revisão','Decisão','QA','Humano'),
@@ -22,7 +22,8 @@ def packages():
 def manage(c,org,project,actor,cmd,version,log):
     access.check(c,project,actor,'Estrutura')
     access.check(c,project,actor,'Gerenciar modelo')
-    roles={v:k for k,v in access.ROLES[project].items() if v in access.SECTOR}
+    # Uma pessoa por função; com várias, a indicada como responsável.
+    roles={j:access.holder(project,j) for j in access.people.FUNCTIONS if j in access.jobs(project).values()}
     people=list(roles.values())
     templates=packages()
     items={x['info']['id']:x['info'] for x in c.execute('SELECT info FROM admin_log WHERE area=%s ORDER BY seq',(AREA,))}
@@ -55,6 +56,8 @@ def manage(c,org,project,actor,cmd,version,log):
         require(isinstance(spec,dict) and spec.get('template') in templates and digest(spec)==digest(templates[spec['template']]),422,'Configuração incompatível')
         name=spec['template']
         steps=spec['steps']
+        missing=sorted(({x['role'] for x in steps}|{role for role,_ in DUTIES})-set(roles))
+        require(not missing,409,'Cadastre quem responde por: '+', '.join(missing))
         ref=[uuid4().hex for _ in steps]
         nodes=[dict(id=ref[i],kind=x['kind'],owner=roles[x['role']],release=x['release'],
                     risk='Alto' if x['release']=='Humano' else 'Baixo',after=ref[i-1:i] if i else [],

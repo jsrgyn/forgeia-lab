@@ -31,10 +31,11 @@ if action == 'prepare':
     folder.mkdir(exist_ok=False)
     target = name + '-' + secrets.token_hex(16)
     (folder/'target').write_text(target)
-    for key in ('app','admin','library_Aurora','library_Boreal'):
+    # A chave mestra deriva a de cada fábrica criada. As duas de exemplo têm arquivo próprio.
+    for key in ('app','admin','factory_master','library_Aurora','library_Boreal'):
         data = secrets.token_bytes(32)
         path = folder/key
-        path.write_bytes(data if key.startswith('library') else data.hex().encode())
+        path.write_bytes(data if key.startswith(('library','factory')) else data.hex().encode())
         # The parent directory is private. Non-root container users need read access.
         path.chmod(0o444)
     if name != 'simulation':
@@ -97,12 +98,16 @@ config['networks'] = {'default': {'internal':True,'ipam':{'config':[{'subnet':f'
 config['volumes'] = {'pgdata':{}}
 services = config['services']
 services['db']['volumes'][1]['source'] = str(folder/'init.sql')
-for key in ('admin','app','library_Aurora','library_Boreal'):
+if action=='up' and not (folder/'factory_master').exists():
+    # Perfil preparado antes das fábricas cadastradas: a chave nasce uma única vez e nunca é trocada aqui.
+    with (folder/'factory_master').open('xb') as f:f.write(secrets.token_bytes(32))
+    (folder/'factory_master').chmod(0o444)
+for key in ('admin','app','library_Aurora','library_Boreal')+(('factory_master',) if (folder/'factory_master').exists() else ()):
     path = folder/key
-    if path.is_symlink() or path.stat().st_size != (32 if key.startswith('library') else 64):
+    if path.is_symlink() or path.stat().st_size != (32 if key.startswith(('library','factory')) else 64):
         sys.exit('Chave inválida')
     config['secrets'][key] = {'file':str(path)}
-services['api']['secrets'] = ['app','library_Aurora','library_Boreal']
+services['api']['secrets'] = ['app','library_Aurora','library_Boreal']+(['factory_master'] if 'factory_master' in config['secrets'] else [])
 services['migrate']['command'] = ['sh','-ec','alembic upgrade head && python fixtures.py && python backfill.py']
 if action=='up':
     (folder/'recovery').mkdir(exist_ok=True)

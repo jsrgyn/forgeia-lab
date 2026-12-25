@@ -24,8 +24,8 @@ SAMPLES={
  'Dockerfile':'FROM scratch\nCOPY resumo.txt /resumo.txt\nUSER 65534\n',
  'Compose':'services:\n  exemplo:\n    image: exemplo:local\n    network_mode: none\n    read_only: true\n',
  'Git':'write notas.md Revisão local\ngit add notas.md\ngit commit -m "Adiciona notas"\ngit push lab main\ngit log --oneline',
- 'shell':'printf "%s\\n" Aurora | tr "[:lower:]" "[:upper:]"',
- 'bash':'nomes=(Aurora Boreal)\necho "${#nomes[@]} projetos"',
+ 'shell':'printf "%s\\n" Oficina | tr "[:lower:]" "[:upper:]"',
+ 'bash':'nomes=(Oficina Loja)\necho "${#nomes[@]} projetos"',
  'PowerShell':'$itens = 1..3\nWrite-Output ($itens | Measure-Object -Sum).Sum',
  'SSH':'ssh laboratorio-efemero uname -s',
  'Prompts':'Resuma {tema} em português, em até {limite} frases.'}

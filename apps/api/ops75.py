@@ -38,11 +38,11 @@ kit=area_kit.Kit('Operações','Nina','analista de operações',[skill(i) for i 
 
 
 def manage(c,org,project,person,cmd,version,log):
-    def workflow(rows,actor,op,a):
+    def workflow(rows,actor,op,a,me):
         if op=='list':return dict(cases=[{k:v for k,v in r.items() if k!='file'} for r in list(rows.values())[::-1][:6]])
         if op=='files':return rows[a['id']]['file']
         if op=='open':
-            require(actor=='Lia',403,'Abertura pela autoria')
+            require(me.job=='Autoria',403,'Abertura pela autoria')
             key='sim75-'+uuid.uuid4().hex[:12]
             d=dict(id=key,env=inbox42.ENV,source='simulacao75',fingerprint=key,group=key,category='error',component='Fila local',
                    risk=False,summary='ERR_FILA',status='Recebido',receipts=1,code='')
@@ -55,7 +55,7 @@ def manage(c,org,project,person,cmd,version,log):
             d=rows.get(a.get('id'))
             require(d,404,'Incidente inexistente')
             if op=='communicate':
-                require(actor=='Lia' and d['stage']=='Triagem humana',403,'Triagem pela autoria')
+                require(me.job=='Autoria' and d['stage']=='Triagem humana',403,'Triagem pela autoria')
                 n=sum(1 for x in inbox42.config(c)[1].values() if x.get('source')=='simulacao75')
                 x=dict(count=n)
                 msg=plan(4,x)
@@ -66,7 +66,7 @@ def manage(c,org,project,person,cmd,version,log):
                 require(not text62.review(text,text62.GUIDE),409,'Revisão pendente')
                 d.update(stage='Comunicação revisada',notice=text,changes=len(changes),faq=msg['faq'],severity=plan(1,x))
             elif op=='execute':
-                require(actor=='Carla' and d['stage']=='Comunicação revisada',403,'Verificação pela Qualidade')
+                require(me.job=='QA' and d['stage']=='Comunicação revisada',403,'Verificação pela Qualidade')
                 devkit68.authorize(c,org,project,'Ivo agente','simular75')
                 received=inbox42.config(c)[1][d['id']]
                 require(received['status']=='Triagem humana' and d['notice'] and d['severity'],409,'POP incompleto')
@@ -79,7 +79,7 @@ def manage(c,org,project,person,cmd,version,log):
                     checks.append(dict(step=step,state=queue))
                 d.update(stage='Contenção simulada',executor='Ivo',checks=checks,popDone=POP,restored=queue=='normal')
             elif op=='report':
-                require(actor=='Lia' and d['stage']=='Contenção simulada',403,'Relatório após contenção')
+                require(me.job=='Autoria' and d['stage']=='Contenção simulada',403,'Relatório após contenção')
                 n=sum(1 for x in inbox42.config(c)[1].values() if x.get('source')=='simulacao75')
                 approved=sum(x['stage']=='Aprovado' for x in rows.values())
                 file=documents66.generate(dict(format='XLSX',values=[n]))
@@ -88,7 +88,7 @@ def manage(c,org,project,person,cmd,version,log):
                          decision='Monitorar a fila e revisar o limite antes de mudar capacidade.',
                          lessons='A fila simulada atrasou. A causa permanece em investigação. Operações deve revisar alertas no próximo exercício.')
             elif op=='approve':
-                require(actor=='Ana' and d['stage']=='Pós-mortem',403,'Aprovação de Produto')
+                require(me.job=='Produto' and d['stage']=='Pós-mortem',403,'Aprovação de Produto')
                 d.update(stage='Aprovado',approver=actor)
             else:require(False,403,'Sem correção automática')
         d['timeline'].append(dict(actor=actor,stage=d['stage'],at=datetime.now(timezone.utc).isoformat()))

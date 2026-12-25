@@ -1,6 +1,8 @@
 import os
 """Separate organization projection. Existing events and keys remain unchanged."""
 from alembic import op
+from sqlalchemy import text
+from sementes import base
 
 revision = "0007"
 down_revision = "0006"
@@ -14,9 +16,8 @@ def upgrade():
       UNIQUE(project,org_id));
     """)
     if os.getenv("FORGEIA_ENV") != "production":
-        op.execute("""
-    INSERT INTO lab_orgs(project) VALUES ('Aurora'),('Boreal');
-        """)
+        for project in base.FACTORIES:
+            op.get_bind().execute(text('INSERT INTO lab_orgs(project) VALUES(:p)'),dict(p=project))
     op.execute("""
 
     CREATE TABLE org_events(

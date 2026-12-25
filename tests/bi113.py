@@ -38,7 +38,7 @@ go('unschedule','Ana',id=a)
 # Painel: mover, conflito de revisão, detalhamento autorizado, cache por permissão e TV sem pessoas.
 p=go('panel_save','Lia',name='Painel '+t,widgets=[dict(report=i,block=0,width=1),dict(report=i,block=1,width=2)])['id'];G=lambda:W(lambda x:dict(x.get('painel',p)));v=G();go('panel_move','Lia',id=p,rev=v['rev'],widget=v['widgets'][1]['id'],to=0);assert G()['widgets'][0]['id']==v['widgets'][1]['id'];no(409,'mudou','panel_move','Lia',id=p,rev=v['rev'],widget=v['widgets'][1]['id'],to=1);no(403,'','panel_move','Rui',id=p,rev=2,widget=v['widgets'][1]['id'],to=1)
 see=lambda who,**k:go('list',who,panel=p,**k)['sections'];own=[str(see(q)[0]['widget']['widgets']) for q in ('Davi','Davi')];assert "'cached': True" in own[1];assert "'Davi'" in own[1] and "'Davi'" not in str(see('Rui')[0]['widget']['widgets'])
-tv=see('Davi',tv=True);people=[n for n in backlog.ROLES['Aurora'] if n!='Agente'];assert len(tv)==1 and not any(repr(n) in str(tv) for n in people) and not any(q['title'] in str(tv) for q in raw) and 'restrito' in str(tv)
+tv=see('Davi',tv=True);people=[n for n in W(lambda x:list(backlog.people.names('Aurora'))) if n!='Agente'];assert len(tv)==1 and not any(repr(n) in str(tv) for n in people) and not any(q['title'] in str(tv) for q in raw) and 'restrito' in str(tv)
 k=r['rows'][0][0];d=go('drill','Rui',id=i,block=0,group=[k]);assert d['linhas']==r['rows'][0][1] and all(q['Responsável']=='restrito' for q in d['registros']);assert go('drill','Lia',id=i,block=0,group=[k])['linhas']<=d['linhas']
 # Modelos prontos: criados em revisão, aprovados por QA e publicados.
 go('models','Lia')

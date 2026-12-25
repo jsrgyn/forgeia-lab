@@ -192,7 +192,7 @@ export default function Admin({post,session,initial}){
   useEffect(()=>{setData(null);shown.current={};send()},[area])
   const Panel=area==='Biblioteca editorial'?Editorial:initial==='Designer'?Designer:initial==='Memórias'?Memories:area==='Skills'?Skills:modules[area]
   // O menu fica fora do bloqueio: trocar de módulo durante a carga não pode perder o clique.
-  return <><div>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>k===area||k.toLowerCase().includes(find.toLowerCase())).filter(k=>k!=='E-mail'||['Ana','Bia'].includes(session.person)).filter(k=>k!=='Entrada de incidentes'||['Lia','Eva'].includes(session.person)).map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}
+  return <><div>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>k===area||k.toLowerCase().includes(find.toLowerCase())).filter(k=>k!=='E-mail'||session.job==='Produto').filter(k=>k!=='Entrada de incidentes'||session.job==='Autoria').map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}
     </div><fieldset disabled={busy}><button onClick={()=>send()}>Atualizar módulo</button>
     <p role="status">{busy?'Carregando…':message}</p>{error&&<p role="alert">{error}</p>}
     {data&&<><Panel selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send} ask={ask}/><details><summary>Auditoria</summary>

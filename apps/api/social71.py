@@ -1,4 +1,4 @@
-"""Etapa 71 · Kit de Social & Conteúdo (persona Bia, editora de conteúdo; não é a pessoa fictícia Bia da Boreal).
+"""Etapa 71 · Kit de Social & Conteúdo (persona Bia, editora de conteúdo).
 
 Comportamentos do CATALOGO.txt (social, copywriting, content-strategy, video, lead-magnets e emails) reimplementados de forma
 local e determinística sobre a base comum: revisão linguística pelo corretor da 62 (check62 na ponte isolada), imagens
@@ -363,10 +363,10 @@ PERSONA=dict(name='Bia',role='editora de conteúdo',tone='acolhedor, prático e 
     responsibilities='Calendário editorial, carrosséis, legendas por rede, roteiros e briefings de vídeo, iscas digitais e sequências de e-mail',
     limits='Sem publicação nem envio externo; só usa imagens aprovadas da 63; respeita consentimento e descadastro; não aprova a própria entrega; dados fictícios',
     excellence='Calendário equilibrado de 30 dias, peças dentro dos limites documentados, revisão linguística sem pendências e rótulo de IA em tudo',
-    reviewer='Tereza (revisora de conteúdo)',human='Lia')
+    reviewer='Tereza (revisora de conteúdo)',human='Autoria')
 REVIEW_PERSONA=dict(name='Tereza',role='revisora de conteúdo',tone='objetivo',
     responsibilities='Revisar entregas de Bia contra calendário, limites, vídeo, PDF, e-mails, revisão linguística, marca, ética e rótulo de IA',
-    limits='Não cria o que revisa',excellence='Apontamentos verificáveis por evidência',reviewer='Bia',human='Carla')
+    limits='Não cria o que revisa',excellence='Apontamentos verificáveis por evidência',reviewer='Bia',human='QA')
 skill=marketing70.skill
 WRONG_CAL=[dict(dia=1,data='2027-01-04',pilar='educar',funil='Topo',rede='instagram',formato='post',legenda='x',hashtags=[],rotulo=LABEL),
            dict(dia=2,data='2027-01-04',pilar='converter',funil='Fundo',rede='instagram',formato='post',legenda='x',hashtags=[],rotulo=LABEL)]
@@ -693,8 +693,8 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(main=main,review=review,note='Rascunhos criados. Envio, aprovação por outra pessoa e ativação em Personas e kits.')
     if op=='agents':
         access.check(c,project,actor,'Estrutura')
-        return dict(bia=skills68.ensure_agent(c,org,project,actor,AGENT,'Documentador','Lia',log),
-                    tereza=skills68.ensure_agent(c,org,project,actor,REVIEWER,'QA','Carla',log))
+        return dict(bia=skills68.ensure_agent(c,org,project,actor,AGENT,'Documentador','Autoria',log),
+                    tereza=skills68.ensure_agent(c,org,project,actor,REVIEWER,'QA','QA',log))
     if op=='evaluate':
         sk=kits57.state(c,project)['items']['skill'].get(a.get('id'))
         require(sk,404,'Skill inexistente')
@@ -702,7 +702,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return {k:ev[k] for k in ('name','version','score','passed','tests','ms','results')}
     if op=='pauta':
         access.check(c,project,actor,'Editar')
-        require(access.ROLES[project].get(actor)=='Autoria',403,'Pauta pela autoria')
+        require(access.jobs(project).get(actor)=='Autoria',403,'Pauta pela autoria')
         p=dict(PAUTA,**{k:str(a[k]).strip()[:200] for k in ('titulo','objetivo','publico','mensagem','inicio') if k in a})
         require(all(p[k] for k in PAUTA),422,'Pauta incompleta')
         try:date.fromisoformat(p['inicio'])
@@ -852,7 +852,7 @@ def manage(c,org,project,actor,cmd,version,log):
     elif op=='review':
         require(d['stage']=='Produzida',409,'Revisão depois da produção')
         require(actor not in (d['author'],d['generator']),403,'Revisão por pessoa diferente da autoria e de quem gerou')
-        require(access.ROLES[project].get(actor)=='QA',403,'Revisão de conteúdo pela Qualidade')
+        require(access.jobs(project).get(actor)=='QA',403,'Revisão de conteúdo pela Qualidade')
         rev=skills68.status(c,org,project,SK,REVIEW_KIT,REVIEWER)
         eff=rev['agent'] and rev['agent']['effective']
         require(eff and eff['persona_name']=='Tereza',409,'Persona revisora Tereza inativa')
@@ -864,17 +864,17 @@ def manage(c,org,project,actor,cmd,version,log):
         d['stage']='Revisada' if verdict=='aprovar' else 'Devolvida'
     elif op=='approve':
         require(d['stage']=='Revisada',409,'Aprovação depois da revisão')
-        require(access.ROLES[project].get(actor)=='Produto' and actor not in (d['author'],d['generator'],d['review']['human']),403,
+        require(access.jobs(project).get(actor)=='Produto' and actor not in (d['author'],d['generator'],d['review']['human']),403,
                 'Aprovação por Produto, diferente da autoria e da revisão')
         d.update(stage='Aprovada',approval=dict(actor=actor,reason=str(a.get('reason','Entrega conferida'))[:200],hashes=d['hashes'],
                                                 pdf=d['pdf']['sha256'],video=d['video']['hash']))
     elif op=='schedule':
         require(d['stage']=='Aprovada',409,'Agendamento só de entrega aprovada')
-        require(access.ROLES[project].get(actor)=='Operações' and actor not in (d['author'],d['approval']['actor']),403,'Agendamento simulado por Operações')
+        require(access.jobs(project).get(actor)=='Operações' and actor not in (d['author'],d['approval']['actor']),403,'Agendamento simulado por Operações')
         devkit68.authorize(c,org,project,AGENT,'soc-agenda')
         require(hashes(d)==d['approval']['hashes'],409,'Entrega alterada depois da aprovação')
         vids,_=video64.records(c,project)
-        if vids.get(d['video']['id'],{}).get('status')=='Concluído':  # aprovação do vídeo na própria 64 (Davi é Aprovador; autoria é Lia)
+        if vids.get(d['video']['id'],{}).get('status')=='Concluído':  # aprovação do vídeo na própria 64 (Operações aprova; a autoria é de outra pessoa)
             video64.manage(c,org,project,actor,SimpleNamespace(op='approve',args=dict(id=d['video']['id']),expected=version),version,log)
         items=[]
         for i in d['draft']['calendario']['itens']:
@@ -887,7 +887,7 @@ def manage(c,org,project,actor,cmd,version,log):
         d['stage']='Agendada'
     elif op=='enroll':
         require(d['stage']=='Agendada',409,'Sequência só depois do agendamento')
-        require(access.ROLES[project].get(actor)=='Operações',403,'Sequência operada por Operações')
+        require(access.jobs(project).get(actor)=='Operações',403,'Sequência operada por Operações')
         devkit68.authorize(c,org,project,AGENT,'soc-email44')
         ems=skills68.run('sequencia_emails',dict(mensagem=d['pauta']['mensagem'],suprimidos=sorted(suppressed)))
         base=next(i['data'] for i in d['draft']['calendario']['itens'] if i['peca']=='ebook')
@@ -898,7 +898,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return put(dict(kind='sequence',id=sid,delivery=d['id'],base=base,clock=-1,queue=queue,omitidos=ems['omitidos'],consent={x:True for x in ems['inscritos']},
                         eventos=[dict(evento='inscricao',inscritos=ems['inscritos'],omitidos=ems['omitidos'])],emails_sha256=d['hashes']['emails']),'inscrever')
     elif op=='tick':
-        require(access.ROLES[project].get(actor)=='Operações',403,'Sequência operada por Operações')
+        require(access.jobs(project).get(actor)=='Operações',403,'Sequência operada por Operações')
         require(d['stage']=='Agendada' and sha(d['draft']['emails']['emails'])==s['emails_sha256'],409,'E-mails divergem dos aprovados')
         devkit68.authorize(c,org,project,AGENT,'soc-email44')
         day=a.get('dia')

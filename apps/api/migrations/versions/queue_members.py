@@ -1,5 +1,7 @@
 import os
 from alembic import op
+from sqlalchemy import text
+from sementes import base
 
 revision = "0004"
 down_revision = "0003"
@@ -12,13 +14,8 @@ def upgrade():
       PRIMARY KEY(project,person));
     """)
     if os.getenv("FORGEIA_ENV") != "production":
-        op.execute("""
-    INSERT INTO queue_members VALUES
-      ('Aurora','Ana','Produto'),('Aurora','Lia','Autoria'),('Aurora','Rui','Engenharia'),
-      ('Aurora','Carla','QA'),('Aurora','Davi','Operações'),
-      ('Boreal','Eva','Autoria'),('Boreal','Bruno','Engenharia'),('Boreal','Bia','Produto'),
-      ('Boreal','Ivo','QA'),('Boreal','Teo','Operações');
-        """)
+        for project,person,job in base.MEMBERS:
+            op.get_bind().execute(text('INSERT INTO queue_members VALUES(:p,:n,:j)'),dict(p=project,n=person,j=job))
     op.execute("""
     ALTER TABLE queue_members ENABLE ROW LEVEL SECURITY;
     ALTER TABLE queue_members FORCE ROW LEVEL SECURITY;

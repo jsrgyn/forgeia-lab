@@ -85,7 +85,7 @@ def test(x):
     return later(x,k,run)
 def mapping(x):
     x.check('Editar');x.role('Operações','Engenharia');k=x.get('conexao',x.text('id',20));t=x.pick('type',list(MAPS));e=x.text('external',12);require(any(str(r['id'])==e for r in k.get('found',{}).get(t,[])),409,'Teste a conexão e escolha um item encontrado')
-    inside=x.pick('internal',dict(entidade=[x.project],usuário=list(evo.backlog.ROLES[x.project]),categoria=list(support89.CATEGORY),fila=support89.LEVELS)[t]);x.save('conexao',dict(k,maps=dict(k['maps'],**{t:dict(k['maps'][t],**{e:inside})})),'mapear '+t)
+    inside=x.pick('internal',dict(entidade=[x.project],usuário=list(evo.access.jobs(x.project)),categoria=list(support89.CATEGORY),fila=support89.LEVELS)[t]);x.save('conexao',dict(k,maps=dict(k['maps'],**{t:dict(k['maps'][t],**{e:inside})})),'mapear '+t)
 def switch(x):x.role('Operações');k=x.get('conexao',x.text('id',20));on=x.args.get('on',True) is True;require(not on or k['state']=='Testada' and k['maps']['entidade'],409,'Teste a conexão e mapeie a entidade antes de ativar');x.save('conexao',dict(k,active=on),'ativar conexão' if on else 'desativar conexão')
 def live(x,ident,tool):
     k=x.get('conexao',ident);require(k['active'],409,'Conexão desativada');require(tool in k['tools'],403,'Ferramenta não concedida a esta conexão: '+tool);return k

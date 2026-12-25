@@ -107,6 +107,7 @@ def save(c,org,project,actor,kind,item,log):
 def upsert(c,org,project,actor,kind,data,log,extra=None):
     """Cria rascunho ou nova versão do autor quando o conteúdo mudou. Itens ativos iguais são mantidos."""
     s=kit_state(c,project)
+    if kind=='persona' and data.get('human') in access.people.FUNCTIONS:data=dict(data,human=access.responsible(project,data['human'],actor))
     d=kits57.clean(kind,data,s)
     cur=by_name(s,kind,d['name'],d.get('area'))
     if cur and all(cur.get(k)==v for k,v in d.items()) and all(cur.get(k)==v for k,v in (extra or {}).items()):
@@ -144,6 +145,7 @@ def tools_from(c,project):
 def ensure_agent(c,org,project,actor,name,function,human,log):
     """Agente fictício exclusivo da área: criar, validar e ativar pela etapa de Pessoas e agentes."""
     access.check(c,project,actor,'Estrutura')
+    if human in access.people.FUNCTIONS:human=access.responsible(project,human,actor)
     records=roster.roster(c,org,project)
     found=next((k for k,v in records.items() if v['name']==name),None)
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']

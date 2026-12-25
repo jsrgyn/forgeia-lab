@@ -19,7 +19,7 @@ def new():return uuid.uuid4().hex[:12]
 class Ctx:
     def __init__(x,c,org,project,actor,area,args,version,log):
         x.c,x.org,x.project,x.actor,x.area,x.args,x.version,x.log=c,org,project,actor,area,args,version,log
-        x.job=backlog.ROLES[project][actor]
+        x.job=access.jobs(project)[actor]
         x.after=[]
         x._cache={}
     def of(x,area,args=None):

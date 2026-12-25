@@ -2,7 +2,7 @@ import os
 from alembic import op
 from sqlalchemy import text
 import json
-from pathlib import Path
+from sementes import base
 
 revision = "0002"
 down_revision = "0001"
@@ -29,22 +29,15 @@ def upgrade():
     BEGIN RAISE EXCEPTION 'Evento imutável'; END $$;
     CREATE TRIGGER immutable BEFORE UPDATE OR DELETE ON ledger FOR EACH ROW EXECUTE FUNCTION immutable_event();
     """)
-    for project, author, reviewer, name in [] if os.getenv('FORGEIA_ENV')=='production' else [('Aurora','Ana','Carla','Lua Azul'),('Boreal','Eva','Bruno','Sol Verde')]:
+    for project, author, reviewer, name in [] if os.getenv('FORGEIA_ENV')=='production' else base.CATALOG:
         db.execute(text("INSERT INTO projects VALUES (:p)"),dict(p=project))
-        db.execute(text("INSERT INTO modules VALUES (:p,'Clientes')"),dict(p=project))
+        db.execute(text("INSERT INTO modules VALUES (:p,:m)"),dict(p=project,m=base.MODULE))
         db.execute(text("INSERT INTO members VALUES (:p,:a,'autor'),(:p,:r,'revisor')"),dict(p=project,a=author,r=reviewer))
-        docs = {
-            'global': {'formato':'JSON','nivel':'obrigatória'},
-            'sistema': {'formato':'XML','nivel':'preferência','sistema':project},
-            'modulo': {'limite':120,'nivel':'obrigatória'},
-            'metamodelo': {**json.loads(Path('mysql.json').read_text()),'exemplo':{'C001':name}},
-            'fisico': {'relacoes':['cliente.id → endereco.cliente_id']},
-            'codigo': {'regras':['Validar o código antes de consultar']}
-        }
+        docs = base.documents(project,name)
         def add(actor,kind,data):
             return db.execute(text("""INSERT INTO ledger(project,module,actor,kind,data)
-              VALUES(:p,'Clientes',:a,:k,CAST(:d AS jsonb)) RETURNING id"""),
-              dict(p=project,a=actor,k=kind,d=json.dumps(data))).scalar()
+              VALUES(:p,:m,:a,:k,CAST(:d AS jsonb)) RETURNING id"""),
+              dict(p=project,m=base.MODULE,a=actor,k=kind,d=json.dumps(data))).scalar()
         for key,body in docs.items():
             doc=add(author,'document',dict(key=key,version=1,body=body,critical=False))
             add(reviewer,'approval',dict(document=doc,reason='Base fictícia revisada'))

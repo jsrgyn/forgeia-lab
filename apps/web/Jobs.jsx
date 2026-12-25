@@ -52,7 +52,7 @@ export default function Jobs({session,post,item,edit}){
           <pre>{JSON.stringify(j.result.saida,null,2)}</pre>
           {j.result.incertezas.map(x=><p key={x}>{x}</p>)}
         </>}
-        {item.version===j.version&&j.result?.saida.proposta_DNA&&['Ana','Eva'].includes(session.person)&&
+        {item.version===j.version&&j.result?.saida.proposta_DNA&&session.editorial==='autor'&&
           <button onClick={()=>load('rascunho','',j.id)}>Enviar rascunho para revisão de DNA</button>}
         <details><summary>Contexto, evidências e tentativas</summary>
           <pre>{JSON.stringify({contexto:j.contexto,evidencias:j.result?.evidencias,historico:j.audit},null,2)}</pre>

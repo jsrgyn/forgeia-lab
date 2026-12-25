@@ -131,7 +131,7 @@ def manage(c,org,project,actor,cmd,version,log):
             validate(item,records,tools,project)
             require(not matches,409,'Conflito de finalidade. Inative a versão sobreposta.')
             if op=='review':
-                require(access.ROLES[project][actor]=='Engenharia' and actor!=item['author'])
+                require(access.jobs(project)[actor]=='Engenharia' and actor!=item['author'])
                 require(item['status']=='Rascunho',409)
                 item.update(status='Aprovada',reviewer=actor)
             else:

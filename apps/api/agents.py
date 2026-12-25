@@ -2,12 +2,13 @@ from typing import Literal
 from pydantic import BaseModel, Field, ConfigDict
 from backlog import Ticket
 
+# Setor → agente líder e função humana responsável. A pessoa sai do cadastro da fábrica.
 TEAMS={
-    'Produto': ('Íris','Ana Luz'),
-    'Engenharia': ('Atlas','Bruno Vale'),
-    'Qualidade': ('Lume','Carla Sol'),
-    'Operações': ('Nexo','Davi Mar'),
-    'Suporte': ('Eco','Eva Rio')
+    'Produto': ('Íris','Produto'),
+    'Engenharia': ('Atlas','Engenharia'),
+    'Qualidade': ('Lume','QA'),
+    'Operações': ('Nexo','Operações'),
+    'Suporte': ('Eco','Operações')
 }
 SPECIALTIES={'Analista':'Produto','Arquiteto':'Engenharia','Líder técnico':'Engenharia',
              'Programador':'Engenharia','QA':'Qualidade','Documentador':'Produto',
@@ -53,7 +54,7 @@ class Contract(Strict):
 def simulate(payload):
     job=Contract.model_validate(payload)
     kind=job.especialidade
-    if SPECIALTIES[kind]!=job.setor or TEAMS[job.setor]!=(job.lider,job.responsavel):
+    if SPECIALTIES[kind]!=job.setor or TEAMS[job.setor][0]!=job.lider or not job.responsavel:
         raise ValueError('Setor inconsistente')
     t=job.entrada
     if kind=='Analista':

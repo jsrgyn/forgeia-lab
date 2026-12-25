@@ -54,12 +54,12 @@ kit=area_kit.Kit('Jurídico','Dora','analista jurídica',SKILLS,
 
 
 kit.panel=AREA
-def workflow(rows,actor,op,a):
+def workflow(rows,actor,op,a,me):
     if op=='list':
         return dict(label=LABEL,controls=CHECK,cases=[{k:v for k,v in r.items() if k!='files'} for r in list(rows.values())[::-1][:4]])
     if op=='files':return rows[a['id']]['files']
     if op=='review':
-        require(actor=='Lia',403,'Revisão pela autoria')
+        require(me.job=='Autoria',403,'Revisão pela autoria')
         limit=a.get('limit',24)
         require(type(limit)==int and 1<=limit<=60,422,'Limite de 1 a 60 meses')
         lines=review(CLAUSES)
@@ -69,18 +69,18 @@ def workflow(rows,actor,op,a):
         report=[LABEL]+[f"{x['number']}. {x['reason']} ({x['score']}/25). {x['suggestion']}" for x in lines]
         pdf=documents66.generate(dict(format='REPORT_PDF',title='Matriz de riscos',lines=report))
         return dict(id=uuid.uuid4().hex[:12],limit=limit,lines=lines,ndas=triage,files=dict(DOCX=doc,PDF=pdf),version='1.0',
-                    pending=pending([]),author=actor,stage='Bloqueado',approved=False,designated='Ana')
+                    pending=pending([]),author=actor,stage='Bloqueado',approved=False,designated=me.holder('Produto'))
     d=rows.get(a.get('id'))
     require(d,404,'Revisão inexistente')
     require(not d['approved'],409,'Registro já aprovado')
     if op=='check':
-        require(actor=='Carla',403,'Conferência por Qualidade')
+        require(me.job=='QA',403,'Conferência por Qualidade')
         checked=a.get('checked')
         require(isinstance(checked,list) and all(k in CHECK for k in checked),422,'Controle inválido')
         missing=pending(checked)
         return dict(d,pending=missing,reviewer=actor,stage='Bloqueado' if missing else 'Aguardando aprovação')
     require(op=='approve' and actor==d['designated'],403,'Aprovação humana designada')
-    require(not d['pending'] and d.get('reviewer')=='Carla',409,'Lançamento bloqueado por pendência')
+    require(not d['pending'] and d.get('reviewer') not in (None,actor),409,'Lançamento bloqueado por pendência')
     return dict(d,approved=True,approver=actor,stage='Aprovado em simulação',hashes={k:v['hash'] for k,v in d['files'].items()})
 
 

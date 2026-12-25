@@ -78,7 +78,7 @@ export default function MarketingKit({data,send}){
   const L=data.limits.redes
   return <section style={{overflowWrap:'anywhere'}}>
     <h2>Kit de Marketing</h2>
-    <p>Persona Rui (estrategista de marketing; não é a pessoa Rui da Engenharia): auditoria SEO de site fictício servido localmente, páginas programáticas sem duplicação, conteúdo citável por IA, CRO com hipótese mensurável, variantes de anúncio dentro dos limites e gatilhos éticos. Métricas sintéticas; nada é publicado nem enviado. Revisão pela persona Nara e aprovação humana antes de qualquer uso externo.</p>
+    <p>Persona Rui (estrategista de marketing): auditoria SEO de site fictício servido localmente, páginas programáticas sem duplicação, conteúdo citável por IA, CRO com hipótese mensurável, variantes de anúncio dentro dos limites e gatilhos éticos. Métricas sintéticas; nada é publicado nem enviado. Revisão pela persona Nara e aprovação humana antes de qualquer uso externo.</p>
     {!data.enabled&&<p role="status">Disponível somente no perfil de simulação.</p>}
     <div className="actions"><button onClick={()=>run('setup',{})}>Preparar rascunhos do kit</button><button onClick={()=>run('agents',{})}>Criar agentes Rui e Nara</button></div>
     <Status title="Rui" s={data.status} send={run}/>

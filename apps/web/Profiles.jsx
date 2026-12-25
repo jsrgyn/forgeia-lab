@@ -33,7 +33,7 @@ function Editor({data,send,item,done}){
    <label>Nome<input name="name" required defaultValue={v('name')}/></label>
    <label>Alias<input name="alias" required pattern="[a-z][a-z0-9\-]{2,39}" defaultValue={v('alias')}/></label>
    <label>Tipo<select name="type" defaultValue={v('type')||'Especialização'}>{opts(['Personalidade','Especialização'])}</select></label>
-   <label>Responsável humano<select name="owner" defaultValue={v('owner')||'Ana'}>{opts(data.people)}</select></label>
+   <label>Responsável humano<select name="owner" defaultValue={v('owner')||data.people[0]}>{opts(data.people)}</select></label>
    <label>Profissão ou função<input name="function" list="profissoes" defaultValue={v('function')}/></label>
    <datalist id="profissoes">{data.professions.map(x=><option key={x} value={x}/>)}</datalist>
    <label>Área<input name="area" defaultValue={v('area')}/></label>
@@ -84,7 +84,7 @@ export default function Profiles({data,send}){
   const [filter,setFilter]=useState('')
   const [result,show]=useState()
   const [text,setText]=useState('')
-  const people=[...new Set(data.profiles.map(p=>p.owner).concat(['Ana']))]
+  const people=[...new Set(data.profiles.map(p=>p.owner).concat(data.people||[]))]
   const d={...data,people}
   const matrix=data.matrix.filter(m=>!filter||[m.name,m.vendor,m.competence,m.category].join(' ').toLowerCase().includes(filter.toLowerCase()))
   return <section style={{overflowWrap:'anywhere'}}>

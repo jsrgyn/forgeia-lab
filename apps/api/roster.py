@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 from agents import SPECIALTIES
 from catalog import require
 import access,library
+from sementes import base
 
 AREA='Pessoas e agentes'
 LEVELS=['Executor','Líder','Orquestrador']
@@ -46,11 +47,11 @@ def activate(r):
 
 def roster(c,org,project):
     records={}
-    for name,kind,n in [('João','Programador',10),('Maria','Analista',10),('Rosa','Programador',1),('Caio','Analista',1)]:
-        if name=="João" and os.getenv("FORGEIA_FIXTURE_29")=="empty":
+    for name,kind,n in base.AGENTS if project in base.FACTORIES else []:
+        if name==base.PROGRAMMER and os.getenv("FORGEIA_FIXTURE_29")=="empty":
             continue
         key=str(uuid5(NAMESPACE_URL,str(org)+name))
-        spec=Profile(name=name,function=kind,human='Ana' if project=='Aurora' else 'Bia',
+        spec=Profile(name=name,function=kind,human=base.AGENT_OWNER[project],
                      repo='fixtures/clientes' if kind=='Programador' else '',priority=n)
         r=profile(org,project,spec,key)
         activate(r)
@@ -92,7 +93,7 @@ def manage(c,org,project,actor,cmd,version,log):
     records=roster(c,org,project)
     op,d=cmd.op,cmd.args
     jobs=work(c)
-    people=[p for p,j in access.ROLES[project].items() if j in access.SECTOR]
+    people=[p for p,j in access.jobs(project).items() if j in access.SECTOR]
     if op=='list':
         return dict(version=version,records=list(records.values()),people=people,levels=LEVELS,functions=list(SPECIALTIES),
             jobs=[dict(id=j['id'],code=j['code'],state=j['state'],agent=owner(j)) for j in jobs],

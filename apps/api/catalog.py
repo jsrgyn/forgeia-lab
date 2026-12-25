@@ -11,7 +11,6 @@ from pydantic import BaseModel, Field
 from db import connect
 
 router = APIRouter(prefix="/api")
-profiles = {"Ana":"Aurora","Carla":"Aurora","Eva":"Boreal","Bruno":"Boreal"}
 sessions = {}
 port,cookie_name={"12":(4174,"lab12"),"ciclo":(4175,"labciclo")}.get(os.getenv("FORGEIA_ENSAIO"),(4173,"lab"))
 if "FORGEIA_ENV" in os.environ:
@@ -46,7 +45,11 @@ def login(person: str, request: Request, response: Response, body:dict|None=None
     guard(request)
     simulation=os.getenv("FORGEIA_SIMULATION")=="local"
     if person=="mode":
-        return dict(simulation=simulation,official=os.getenv("FORGEIA_ENV")=="production")
+        # A lista de perfis só existe na simulação, onde não há senha.
+        found=access.people.everywhere().values() if simulation else []
+        return dict(simulation=simulation,official=os.getenv("FORGEIA_ENV")=="production",
+                    profiles=[dict(person=r['person'],name=r['name'],project=f.project,factory=f.name,job=r['responsibility'] or 'Sem função')
+                              for f in found for r in f.rows if r['active']])
     code=None
     if person=="invite":
         token=(body or {}).get("token")
@@ -54,8 +57,8 @@ def login(person: str, request: Request, response: Response, body:dict|None=None
         person,_,code=token.partition('.')
     else:
         require(simulation)
-    require(person in profiles and (not access.ACTIVE or person!="Agente"))
-    generation=access.authenticate(person,code)
+    who=access.authenticate(person,code,(body or {}).get('project'))
+    person,project,generation=who['person'],who['project'],who.pop('generation')
     sid,csrf = secrets.token_urlsafe(),secrets.token_urlsafe()
     sessions.pop(request.cookies.get(cookie_name),None)
     now=time.monotonic()
@@ -64,13 +67,14 @@ def login(person: str, request: Request, response: Response, body:dict|None=None
             sessions.pop(old,None)
     require(len(sessions)<1024,429)
     ttl=900 if secure else 3600
-    sessions[sid]=(person,csrf,now+ttl,generation)
+    sessions[sid]=(person,csrf,now+ttl,generation,project)
     response.set_cookie(cookie_name,sid,max_age=ttl,secure=secure,httponly=True,samesite="strict",path="/api")
-    return dict(project=profiles[person],person=person,csrf=csrf,extras=access.extras(profiles[person]))
+    return dict(who,csrf=csrf,extras=access.extras(project))
 
 
 def scope(c,project,person):
-    c.execute("SELECT set_config('lab.project',%s,true),set_config('lab.person',%s,true)",(project,person))
+    import people
+    people.enter(c,project,person)
     member=c.execute("SELECT role FROM members WHERE project=%s AND person=%s",(project,person)).fetchone()
     require(member)
     return member["role"]
@@ -99,18 +103,20 @@ def resolve(docs):
 
 def run(c,project,person,a):
     role=scope(c,project,person)
+    import people
+    module=people.module(project)
     # Serializa a publicação e a captura de contexto dentro do projeto.
     c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(project,))
     def add(kind,data):
         return c.execute("""INSERT INTO ledger(project,module,actor,kind,data)
-            VALUES (%s,'Clientes',%s,%s,%s) RETURNING id""",
-            (project,person,kind,Jsonb(data))).fetchone()['id']
+            VALUES (%s,%s,%s,%s,%s) RETURNING id""",
+            (project,module,person,kind,Jsonb(data))).fetchone()['id']
 
     if a.op in ('get','export'):
         row=c.execute("SELECT * FROM ledger WHERE project=%s AND id=%s AND kind='activity'",(project,a.id)).fetchone()
         require(row,404,"Atividade indisponível")
         return row
-    rows=c.execute("SELECT * FROM ledger WHERE project=%s AND module='Clientes' ORDER BY id",(project,)).fetchall()
+    rows=c.execute("SELECT * FROM ledger WHERE project=%s AND module=%s ORDER BY id",(project,module)).fetchall()
     approved={r['data']['document']:r['id'] for r in rows if r['kind']=='approval'}
     docs=[dict(**r['data'],id=r['id'],author=r['actor'],created=r['created'].isoformat(),hash=digest(r['data']),approval=approved.get(r['id']))
           for r in rows if r['kind']=='document']
@@ -147,6 +153,7 @@ def run(c,project,person,a):
     require(role=='autor')
     require(a.text.strip(),422,"Preencha o campo")
     if a.op=='draft':
+        require(a.key in current,409,'Cadastre e aprove as regras desta fábrica antes de propor alteração')
         base=current[a.key]
         require(not any(d['key']==a.key and not d['approval'] for d in docs),409,"Há uma versão em revisão")
         body={**base['body']}
@@ -157,6 +164,8 @@ def run(c,project,person,a):
         else:
             body['formato']=a.text.strip()
         return dict(id=add('document',dict(key=a.key,body=body,version=base['version']+1,critical=a.critical)))
+    missing=[k for k in ('global','sistema','modulo') if k not in current]
+    require(not missing,409,'Faltam regras aprovadas nesta fábrica: '+', '.join(missing))
     rules,conflict=resolve(current)
     if conflict:
         message=f"Conflito obrigatório em {conflict}. Decisão necessária antes de abrir a atividade."
@@ -186,6 +195,6 @@ def identity(request,project):
     guard(request)
     session=sessions.get(request.cookies.get(cookie_name))
     require(session and session[2]>time.monotonic(),401,"Selecione um perfil")
-    person,csrf,_,request.state.generation=session
-    require(secrets.compare_digest(request.headers.get('x-csrf',''),csrf) and profiles[person]==project)
+    person,csrf,_,request.state.generation,active=session
+    require(secrets.compare_digest(request.headers.get('x-csrf',''),csrf) and active==project)
     return person

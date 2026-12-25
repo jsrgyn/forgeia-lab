@@ -1,4 +1,4 @@
-"""Etapa 69 · Kit de Design (persona Lia, designer de produto; não confundir com a pessoa fictícia Lia da Autoria).
+"""Etapa 69 · Kit de Design (persona Lia, designer de produto).
 
 Comportamentos de referência, reimplementados sem copiar conteúdo: frontend-design, web-artifacts-builder, canvas-design,
 algorithmic-art e theme-factory do repositório anthropics/skills (licença por skill) e ui-ux-pro-max (MIT) apenas como
@@ -451,10 +451,10 @@ PERSONA=dict(name='Lia',role='designer de produto',tone='claro e propositivo',
     responsibilities='Direção visual com justificativa, app em HTML único, pôsteres, arte por semente, guia de estilos e temas acessíveis',
     limits='Sem publicação externa; sem fontes ou recursos remotos; não aprova a própria entrega; Canva só com autorização registrada',
     excellence='Contraste WCAG 2.2 aferido, SVG sanitizado, semente reproduzível e revisão por outra persona',
-    reviewer='Mila (revisora de design e acessibilidade)',human='Ana')
+    reviewer='Mila (revisora de design e acessibilidade)',human='Produto')
 REVIEW_PERSONA=dict(name='Mila',role='revisora de design e acessibilidade',tone='objetivo',
     responsibilities='Revisar entregas de Lia contra contraste, sanitização, ausência de recursos remotos, reprodutibilidade e formatos',
-    limits='Não cria o que revisa',excellence='Apontamentos verificáveis por evidência',reviewer='Lia',human='Carla')
+    limits='Não cria o que revisa',excellence='Apontamentos verificáveis por evidência',reviewer='Lia',human='QA')
 
 
 def skill(name,h,instructions,tests,params=None,inputs=('briefing',),outputs=('resultado',)):
@@ -575,8 +575,8 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(main=main,review=review,note='Rascunhos criados. Envio, aprovação por outra pessoa e ativação em Personas e kits.')
     if op=='agents':
         access.check(c,project,actor,'Estrutura')
-        return dict(lia=skills68.ensure_agent(c,org,project,actor,AGENT,'Designer','Ana',log),
-                    mila=skills68.ensure_agent(c,org,project,actor,REVIEWER,'Acessibilidade','Carla',log))
+        return dict(lia=skills68.ensure_agent(c,org,project,actor,AGENT,'Designer','Produto',log),
+                    mila=skills68.ensure_agent(c,org,project,actor,REVIEWER,'Acessibilidade','QA',log))
     if op=='evaluate':
         sk=kits57.state(c,project)['items']['skill'].get(a.get('id'))
         require(sk,404,'Skill inexistente')
@@ -597,7 +597,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(CANVA,requests=image63.contracts(d['briefing']['titulo'],png='<PNG do pôster '+d['poster']['png_sha256'][:12]+'>')['canva'],
                     projection=design49.canva(design49.fixture('Canva')),sent=False)
     if op in ('apply_theme','reset_theme'):
-        require(access.ROLES[project].get(actor)=='Produto',403,'Tema do portal aplicado por Produto')
+        require(access.jobs(project).get(actor)=='Produto',403,'Tema do portal aplicado por Produto')
         access.check(c,project,actor,'Editar')
         if op=='reset_theme':
             require(cur,409,'Portal já usa o tema padrão')
@@ -610,7 +610,7 @@ def manage(c,org,project,actor,cmd,version,log):
                         css_sha256=hashlib.sha256(portal_css(t).encode()).hexdigest()),'tema aplicado')
     if op=='briefing':
         access.check(c,project,actor,'Editar')
-        require(access.ROLES[project].get(actor)=='Autoria',403,'Briefing pela autoria')
+        require(access.jobs(project).get(actor)=='Autoria',403,'Briefing pela autoria')
         b=dict(BRIEFING,**{k:a[k] for k in ('titulo','objetivo','publico','tom','entregas','semente') if k in a})
         require(type(b['semente']) is int and 0<=b['semente']<2**32,422,'Semente inteira de 0 a 2³²−1')
         b['titulo']=gateway61.safe(str(b['titulo']))[:80]
@@ -668,7 +668,7 @@ def manage(c,org,project,actor,cmd,version,log):
     elif op=='review':
         require(d['stage']=='Gerada',409,'Revisão depois da geração')
         require(actor not in (d['author'],d['generator']),403,'Revisão por pessoa diferente da autoria e de quem gerou')
-        require(access.ROLES[project].get(actor)=='QA',403,'Revisão de design pela Qualidade')
+        require(access.jobs(project).get(actor)=='QA',403,'Revisão de design pela Qualidade')
         rev=skills68.status(c,org,project,'Design',REVIEW_KIT,REVIEWER)
         eff=rev['agent'] and rev['agent']['effective']
         require(eff and eff['persona_name']=='Mila',409,'Persona revisora Mila inativa')
@@ -681,7 +681,7 @@ def manage(c,org,project,actor,cmd,version,log):
         d['stage']='Revisada' if verdict=='aprovar' else 'Devolvida'
     elif op=='approve':
         require(d['stage']=='Revisada',409,'Aprovação depois da revisão')
-        require(access.ROLES[project].get(actor)=='Produto' and actor not in (d['author'],d['generator'],d['review']['human']),403,'Aprovação por Produto, diferente da autoria e da revisão')
+        require(access.jobs(project).get(actor)=='Produto' and actor not in (d['author'],d['generator'],d['review']['human']),403,'Aprovação por Produto, diferente da autoria e da revisão')
         d.update(stage='Aprovada',approval=dict(actor=actor,reason=str(a.get('reason','Entrega conferida'))[:200]))
     elif op=='handoff49':
         require(d['stage']=='Aprovada',403,'Somente entrega aprovada vai ao fluxo da 49')

@@ -8,7 +8,7 @@ Próximos manuais: [05 · Equipe virtual](05-equipe-virtual.md) · [06 · IA e c
 
 1. Suba o perfil de simulação: `FORGEIA_ENV=simulation sh lab32 up`. Para conferir a saúde: `FORGEIA_ENV=simulation sh lab32 health`. Veja [etapa 54](../ciclo-3/etapa-54.md#guia-de-operação).
 2. Abra http://127.0.0.1:4232.
-3. No seletor **SIMULAÇÃO · PERFIL LOCAL**, escolha a pessoa (ex.: `Ana · Aurora · Produto / Autora do catálogo`). Não há senha: as identidades são fictícias.
+3. No seletor **SIMULAÇÃO · PERFIL LOCAL**, escolha a pessoa (ex.: `Ana · Aurora · Produto`). Não há senha: as identidades são fictícias.
 4. O menu do portal mostra **Visão geral, Demandas, Minha fila, Agentes, Conhecimento, Versões, Suporte, Processos, Operação, Administração**.
 5. Em **Administração**, os módulos aparecem como botões. Todo módulo tem **Atualizar módulo** e, no rodapé, **Auditoria** (últimas 30 alterações do módulo).
 
@@ -16,10 +16,10 @@ Próximos manuais: [05 · Equipe virtual](05-equipe-virtual.md) · [06 · IA e c
 
 | Função pedida | Situação | Observação |
 |---|---|---|
-| Criar organização | **Ausente** | Aurora e Boreal vêm prontas (código `apps/api/backlog.py`, `ROLES`). Não há tela para criar outra organização |
-| Criar fábrica | **Real e testado** (alternativa) | Administração → **Nova unidade** (modelo *Fábrica de Software*) ou **Fábrica de Software → Criar simulação no Designer** (só Aurora). Ver [07](07-processos-aprovacoes.md) |
+| Criar organização | **Ausente** | A simulação traz duas fábricas de exemplo. O servidor já cria outras pela operação interna `create_factory` ([people.py](../../apps/api/people.py)); ainda não há tela |
+| Criar fábrica | **Real e testado** (alternativa) | Administração → **Nova unidade** (modelo *Fábrica de Software*) ou **Fábrica de Software → Criar simulação no Designer**. Ver [07](07-processos-aprovacoes.md) |
 | Fuso horário | **Ausente como configuração** | Fixo em `America/Sao_Paulo` (`apps/web/metrics.mjs`) |
-| Criar usuários | **Ausente** | Pessoas fixas por organização. Só é possível bloquear, desbloquear, revogar sessão, gerar convite e trocar papel |
+| Criar usuários | **Ausente na tela** | Pessoas e vínculos ficam no banco. Pela tela só é possível bloquear, desbloquear, revogar sessão, gerar convite e trocar papel |
 | Perfis (papéis de acesso) | **Real e testado** | `tests/ciclo14.py`, `tests/tela14.mjs` (pilha ciclo, porta 4175) |
 | Grupos | **Ausente** | Mais próximo: papel (Leitor, Operador…) como sujeito de regra, e **Equipe** na Estrutura |
 | Responsáveis | **Real e testado** | Campo **Responsável** em cada item da Estrutura e vínculos com vigência (`tests/tela-ciclo.mjs 13`) |

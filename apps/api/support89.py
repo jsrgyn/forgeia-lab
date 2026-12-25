@@ -26,12 +26,12 @@ def priority(impact,urgency):return ['Baixa','Baixa','Média','Alta','Crítica']
 def classify(text):
     scores={k:len(re.findall(v,text,re.I)) for k,v in CATEGORY.items()};best=max(scores,key=scores.get)
     return best if scores[best] else 'Aplicações'
-def staff(x):return [p for p,j in evo.backlog.ROLES[x.project].items() if j!='Agente']
+def staff(x):return [p for p,j in evo.access.jobs(x.project).items() if j!='Agente']
 def attends(x):require(x.job in ('Operações','Engenharia'),403,'Atendimento é da equipe de suporte: Operações ou Engenharia')
 
 
 def setup(x):
-    x.check('Editar');require(x.job in ('Operações','Produto'),403);people=evo.backlog.ROLES[x.project];ops=next(p for p,j in people.items() if j=='Operações');eng=next(p for p,j in people.items() if j=='Engenharia');made=0
+    x.check('Editar');require(x.job in ('Operações','Produto'),403);ops,eng=evo.access.holder(x.project,'Operações'),evo.access.holder(x.project,'Engenharia');made=0
     for level,(member,backup) in dict(N1=(ops,eng),N2=(ops,eng),N3=(eng,ops)).items():
         if level not in x.items('fila'):x.save('fila',dict(id=level,member=member,backup=backup,start=8,end=18,days=[0,1,2,3,4],absent=''),'criar fila');made+=1
     return dict(filas=made)

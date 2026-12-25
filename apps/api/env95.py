@@ -25,11 +25,11 @@ def expire(x):
 
 # ---------- Canal do operador (docker exec no host); não faz parte das operações da API ----------
 def host(command,**a):
-    """O laboratório tem dois projetos; o operador reconcilia ambos com a pessoa de Operações de cada um."""
-    import backlog
+    """O operador reconcilia todas as fábricas com quem responde por Operações em cada uma."""
     out=[]
-    for project,people in backlog.ROLES.items():
-        who=next(p for p,j in people.items() if j=='Operações')
+    for project,found in evo.access.people.everywhere().items():
+        if 'Operações' not in found.jobs.values():continue
+        who=evo.access.people.pick(found,'Operações')
         def run(x):
             if command=='desired':return [dict({k:e[k] for k in ('id','name','sha','files','data','limits','state','expires')},project=project,due=due(e)) for e in x.items('ambiente').values() if e['state'] in OPEN]
             e=x.items('ambiente').get(a['id'])

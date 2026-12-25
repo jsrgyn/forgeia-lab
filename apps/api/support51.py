@@ -110,7 +110,7 @@ def opensearch(f):
 
 def scope(c,project,actor):
     seat=access.row(c,project,actor)
-    role=access.ROLES[project][actor]
+    role=access.jobs(project)[actor]
     return (SECTORS if role=='Operações' else (seat['sector'],'Suporte')),role
 
 

@@ -4,16 +4,8 @@ from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field, ConfigDict
 from psycopg.types.json import Jsonb
 from psycopg.rows import dict_row
-import selection
-from catalog import router, profiles, connect, digest, require, identity
-
-# Identidades humanas fictícias. O agente não possui nenhuma transição.
-ROLES = {
-    'Aurora': {'Ana':'Produto','Lia':'Autoria','Rui':'Engenharia','Carla':'QA','Davi':'Operações','Agente':'Agente'},
-    'Boreal': {'Eva':'Autoria','Bruno':'Engenharia','Bia':'Produto','Ivo':'QA','Teo':'Operações'}
-}
-for project,people in ROLES.items():
-    profiles.update(dict.fromkeys(people,project))
+import selection,people
+from catalog import router, connect, digest, require, identity
 
 A='Análise'
 S='Especificação em revisão'
@@ -82,12 +74,7 @@ class Command(BaseModel,extra='forbid'):
     content:Ticket|None=None
 
 def context(c,project,user):
-    role=ROLES.get(project,{}).get(user)
-    require(role and role!='Agente')
-    c.execute("SELECT set_config('lab.project',%s,true), set_config('lab.person',%s,true)",(project,user))
-    member=c.execute("SELECT responsibility FROM queue_members WHERE project=%s AND person=%s",(project,user)).fetchone()
-    require(member and member['responsibility']==role)
-    return role
+    return people.enter(c,project,user)
 
 def history(c):
     items={}
@@ -181,7 +168,7 @@ def execute(c,project,user,cmd):
     if cmd.action=='Aprovar':
         decisions[src]=len(events)+1
     # O hash aprovado identifica a ficha e todas as evidências até a versão examinada.
-    event=dict(project=project,module='Clientes',code=cmd.code,version=len(events)+1,
+    event=dict(project=project,module=people.module(project),code=cmd.code,version=len(events)+1,
                actor=user,role=role,author=author,utc=datetime.now(timezone.utc).isoformat(),
                action=cmd.action,source=src,state=dst,reason=cmd.reason,evidence=cmd.evidence,
                content=content,reviewedVersion=len(events),reviewedHash=last.get('hash'),
@@ -203,7 +190,7 @@ def backlog(project:str,cmd:Command,request:Request):
         from catalog import authorize
         c=db.cursor(row_factory=dict_row)
         authorize(c,request,project,person,'Ler' if cmd.action=='Consultar' else 'Editar')
-        if cmd.action=='Aprovar' and ROLES[project][person]=='Operações':
+        if cmd.action=='Aprovar' and people.job(project,person)=='Operações':
             authorize(c,request,project,person,'Aprovar entrega')
         return execute(c,project,person,cmd)
 

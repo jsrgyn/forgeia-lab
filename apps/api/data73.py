@@ -69,7 +69,7 @@ def analyze(sample,rows):
 
 
 def manage(c,org,project,person,cmd,version,log):
-    def workflow(records,actor,op,a):
+    def workflow(records,actor,op,a,me):
         if op=='list':return dict(reports=list(records.values())[::-1][:5],schema=SCHEMA)
         require(op=='analyze',422,'Operação inválida')
         access.check(c,project,actor,'Usar conexão')

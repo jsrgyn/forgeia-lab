@@ -5,7 +5,7 @@ from psycopg import IntegrityError
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from catalog import router, identity, require, connect
-from backlog import context, ROLES
+from backlog import context
 import structure, access, catalog, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
 
 
@@ -42,7 +42,7 @@ def manage(c,project,person,command,session_key=None):
     c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(str(org),))
     op=command.op
     area=command.area
-    people=[x for x in ROLES[project] if x!='Agente']
+    people=list(access.jobs(project))
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
     import evo,gov116

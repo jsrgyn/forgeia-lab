@@ -19,7 +19,7 @@ def records(c,project):
 def manage(c,org,project,actor,cmd,version,log):
     require(ENV in ('simulation','staging'))
     access.check(c,project,actor,'Ler')
-    role=access.ROLES[project][actor]
+    role=access.jobs(project)[actor]
     s=records(c,project)
     agents={k:v['name'] for k,v in roster.roster(c,org,project).items() if v['status']=='Ativo' and v['function'] in ('Programador','QA')}
     op,a=cmd.op,cmd.args

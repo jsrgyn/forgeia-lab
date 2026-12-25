@@ -29,7 +29,7 @@ def sources(x):
         'Relatório':{r['id']:dict(r,definition=x.get('versao',f"{r['id']}@{r['live']}",bi113.AREA)['definition']) for r in x.items('relatorio',bi113.AREA).values() if r['live']}}
 def pull(x,kind,r):
     """Definição portátil: papéis no lugar de pessoas, dependências do catálogo ou conexões a mapear no lugar de identificadores."""
-    jobs=evo.backlog.ROLES[x.project];needs={};req={};known={v['source']:v for v in x.items('versao').values() if v.get('source') and v['state']=='Aprovada'};L=library.items(x.c);S=logged(x,skills.AREA);R=logged(x,routing.AREA)
+    jobs=evo.access.jobs(x.project);needs={};req={};known={v['source']:v for v in x.items('versao').values() if v.get('source') and v['state']=='Aprovada'};L=library.items(x.c);S=logged(x,skills.AREA);R=logged(x,routing.AREA)
     def role(p):j=jobs.get(p,'Produto');k='papel-'+slugify(j);needs[k]=dict(key=k,type='papel',label=j);return j
     def link(i,t):
         if not i:return ''
@@ -141,7 +141,7 @@ def opened(x):
     out=[]
     for o in items.values():
         d=o['data'];require(d.get('catalogo')==1 and set(d)==FIELDS,422,'O pacote não é do catálogo');require(all(isinstance(d[k],str) and 0<len(d[k])<=400 for k in ('resource','tipo','name','purpose','license','origin','by','notes')) and isinstance(d['requires'],dict) and all(type(n) is int for n in d['requires'].values()) and type(d['minimum']) is int and isinstance(d['revogadas'],list),422,'Cabeçalho inválido')
-        require(re.fullmatch('[a-z][a-z0-9_]{5,45}',d['resource']) and d['origin'] in evo.backlog.ROLES and d['resource'].startswith(d['origin'].lower()+'_') and d['tipo'] in KINDS and o['type']==KINDS[d['tipo']] and d['license'] in LICENSES[1:] and d['name']==o['label'],422,'Cabeçalho inválido')
+        require(re.fullmatch('[a-z][a-z0-9_]{5,45}',d['resource']) and re.fullmatch('[A-Za-z]{2,40}',d['origin']) and d['resource'].startswith(d['origin'].lower()+'_') and d['tipo'] in KINDS and o['type']==KINDS[d['tipo']] and d['license'] in LICENSES[1:] and d['name']==o['label'],422,'Cabeçalho inválido')
         v={k:d[k] for k in FIELDS-{'catalogo','revogadas'}}|dict(number=o['version'],revoked=d['revogadas']);require(o['id']==oid(v) and sorted(oid(i['data']|dict(number=i['version'])) for i in items.values() if d['requires'].get(i['data'].get('resource'))==i['version'])==sorted(o['requires']) and len(o['requires'])==len(d['requires']),422,'Dependências não conferem')
         require(all(isinstance(r,dict) and set(r)=={'versao','motivo'} and type(r['versao']) is int and isinstance(r['motivo'],str) for r in v['revoked']),422,'Aviso de revogação inválido');strict(v['tipo'],v['name'],v['body'],v['needs'],v['requires']);v['hash']=seal(v);out.append(v)
     return out,m['origin']
@@ -165,7 +165,7 @@ def load(x):
 
 # ---------- Ativação ----------
 def choices(x,n):
-    if n['type']=='papel':return [p for p,j in evo.backlog.ROLES[x.project].items() if j==n['label']]
+    if n['type']=='papel':return [p for p,j in evo.access.jobs(x.project).items() if j==n['label']]
     if n['type']=='suíte':return [dict(id=k,name=s['name']) for k,s in x.items('suite',aval105.AREA).items()]
     R=library.items(x.c) if n['type']=='Ferramenta' else logged(x,skills.AREA if n['type']=='Skill' else routing.AREA)
     return [dict(id=k,name=r['name']) for k,r in R.items() if (n['type']!='Ferramenta' or r['status']=='Publicado' and r['tab']==n['tab']) and (n['type']!='Skill' or r['status']=='Ativa')]
@@ -272,7 +272,7 @@ def running(x):i=x.get('instalacao',x.text('id',80));return dict(execucoes=[dict
 def may_start(c,project,actor,template):
     """Chamada pelo Designer: processo ativado para um setor só começa por pessoa desse setor."""
     r=c.execute("SELECT DISTINCT ON (info->>'id') info FROM admin_log WHERE area=%s AND info->>'kind'='instalacao' AND info->>'project'=%s AND info->>'env'=%s ORDER BY info->>'id',seq DESC",(AREA,project,evo.ENV)).fetchall();i=next((q['info'] for q in r if q['info']['ref']==template),None)
-    require(not i or i['scope'] in ('Projeto',evo.backlog.ROLES[project][actor]),403,'Processo ativado só para o setor '+(i or {}).get('scope',''))
+    require(not i or i['scope'] in ('Projeto',evo.access.jobs(project)[actor]),403,'Processo ativado só para o setor '+(i or {}).get('scope',''))
 
 
 # ---------- Tela ----------

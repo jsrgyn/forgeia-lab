@@ -137,7 +137,7 @@ def manage(c,org,project,actor,cmd,version,log):
         require(sub and sub['active'])
         if op=='test':
             from datetime import datetime,timezone
-            enqueue(c,dict(project=project,role=access.ROLES[project][actor],actor=actor,
+            enqueue(c,dict(project=project,role=access.jobs(project)[actor],actor=actor,
                     hash=uuid.uuid4().hex,utc=datetime.now(timezone.utc).isoformat(),action='Teste',
                     code='D00',state='Teste',version=1),test=sub['id'])
             return {}

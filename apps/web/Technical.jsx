@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 
-const PROMPT_TESTS=[{variables:{tema:'Aurora',limite:'3'},expected:'Resuma Aurora em português, em até 3 frases.'}]
+const PROMPT_TESTS=[{variables:{tema:'Vendas',limite:'3'},expected:'Resuma Vendas em português, em até 3 frases.'}]
 
 export default function Technical({data,send}){
   const [kind,pick]=useState('HTML5')

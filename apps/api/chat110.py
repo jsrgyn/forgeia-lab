@@ -7,7 +7,7 @@ import evo,mem107,obs103,sec97,motor103 as motor
 from catalog import digest,require
 
 AREA='Conversas';KINDS=['Setor','Demanda','Reunião','Direta'];SKILLS=['analisar','propor','validar'];HOPS=4;FILES={'md','txt','csv','json','log'};MENTION=re.compile(r'(?<![\w.])@([A-Za-zÀ-ÿ][\wÀ-ÿ-]{1,29})')
-people=lambda x:[p for p in evo.backlog.ROLES[x.project] if p!='Agente'];fold=str.casefold
+people=lambda x:[p for p in evo.access.jobs(x.project) if p!='Agente'];fold=str.casefold
 
 
 # ---------- Sala ----------
@@ -15,7 +15,7 @@ def room(x,ident=None,write=False):
     r=x.get('sala',ident or x.text('room',20),AREA);require(x.actor in r['people'],404,'Sala indisponível');require(not write or r['state']=='Aberta',409,'Sala encerrada');return r
 def create(x):
     x.check('Editar');k=x.pick('kind',KINDS);P=x.many('people',people(x));sector=str(x.args.get('sector') or '')
-    if k=='Setor':require(sector in evo.backlog.ROLES[x.project].values() and sector!='Agente',422,'Escolha o setor');P+=[p for p,j in evo.backlog.ROLES[x.project].items() if j==sector]
+    if k=='Setor':require(sector in evo.access.jobs(x.project).values() and sector!='Agente',422,'Escolha o setor');P+=[p for p,j in evo.access.jobs(x.project).items() if j==sector]
     d=str(x.args.get('demand') or '').strip()
     if k=='Demanda' or d:require(d in evo.backlog.history(x.c),422,'Demanda inexistente neste projeto')
     r=x.save('sala',dict(name=x.text('name',80,3),kind_=k,sector=sector,demand=d,people=sorted({x.actor,*P}),agents={},owner=x.actor,agenda=[l.strip()[:200] for l in str(x.args.get('agenda') or '').splitlines() if l.strip()][:20],max_messages=x.num('max_messages',2,500,200),max_calls=x.num('max_calls',0,200,40),budget=x.num('budget',0,1000,None,float) if x.args.get('budget') is not None else None,days=x.num('days',1,365,90),state='Aberta'),'abrir sala');require(k!='Reunião' or r['agenda'],422,'Reunião exige pauta');return dict(id=r['id'],pessoas=r['people'])
@@ -43,7 +43,7 @@ def say(x,r,who,text,mentions=(),**k):
     m=x.save('mensagem',dict(room=r['id'],by=who,mentions=list(mentions),hash=digest(text),hop=k.pop('hop',0),**k),'registrar mensagem',AREA);mem107.put(x,m['id'],'mensagem',dict(text=text),r['id'],r['days']*1440);return m
 def reads(r,x):
     """Menor leitura entre as pessoas da sala: a resposta do agente não revela a ninguém o que essa pessoa não leria."""
-    jobs={evo.backlog.ROLES[x.project][p] for p in r['people']};least=min((obs103.clearance(SimpleNamespace(job=j)) for j in jobs),key=len);M=x.items('manual',mem107.AREA)
+    jobs={evo.access.jobs(x.project)[p] for p in r['people']};least=min((obs103.clearance(SimpleNamespace(job=j)) for j in jobs),key=len);M=x.items('manual',mem107.AREA)
     D=[d for d in obs103.knowledge(x) if d.get('klass','Interna') in least]+[d for d in mem107.current(x) if jobs<=set(M[d['id'].split('@')[0]]['readers'])];return D,least
 def spent(x,r):
     L=[m for m in log_of(x,r) if m.get('request')];return sum(m['calls'] for m in L),sum(m['cost'] or 0 for m in L)
@@ -162,7 +162,7 @@ def view(x):
         cards.append(evo.card(r['name'],f"{r['kind_']}{' · '+r['demand'] if r['demand'] else ''} · responde {r['owner']} · pessoas: {', '.join(r['people'])}",r['agents'] and 'Agentes: '+'; '.join(f"{h} ({', '.join(a['skills'])}, com {a['human']})" for h,a in r['agents'].items()),f"Uso: {len(L)} de {r['max_messages']} mensagens, {n} de {r['max_calls']} chamadas"+(f", BRL {c:.4f} de {r['budget']}" if r['budget'] is not None else ''),r['agenda'] and 'Pauta: '+'; '.join(r['agenda']),*opts,a and f"Ata {a['state'].lower()}: {a['notes']} Decisões: "+('; '.join(f"{d['assunto']}: {d['resultado']} ({d['tipo']}, {d['por']})" for d in a['decisions']) or 'nenhuma'),badge=r['state'],key=r['id'],forms=f,actions=acts,widget=dict(name='Conversa',messages=[dict(id=m['id'],by=m['by'],kind='sistema' if m['by']=='sistema' else 'agente' if m['by'] in r['agents'] else 'pessoa',at=m['created'],text=T.get(m['id'],'Mensagem apagada ou fora do prazo'),mine=m['by']==x.actor or m['by']!='sistema' and own,gone=m['id'] not in T,note=(f"Responsável {m['human']}. Requisição {m['request']}" if m.get('request') else '')) for m in L[-30:]])))
     return dict(title=AREA,intro='O que se escreve aqui não aprova nada. Aprovações usam decisão formal ou a fila de demandas.',sections=[
         *([evo.section(f'Chamaram você · {len(A)}',cards=[evo.card(names.get(a['room'],'Sala encerrada para você'),a['at'][:16],key=a['id']) for a in A[-10:]],forms=[evo.form('seen','Marcar como lidas')])] if A else []),
-        evo.section(f'Salas · {len(S)}',cards=cards,forms=[evo.form('create','Abrir sala',F('name','Nome'),F('kind','Tipo','text',KINDS),F('sector','Setor','text',sorted(set(evo.backlog.ROLES[x.project].values())-{'Agente'}),optional=True),F('demand','Demanda',optional=True),F('people','Pessoas','multi',[p for p in P if p!=x.actor]),F('agenda','Pauta, um item por linha','textarea'),F('max_messages','Limite de mensagens','number',value=200),F('max_calls','Limite de chamadas a modelos','number',value=40),F('budget','Teto em BRL','number',optional=True),F('days','Guardar por (dias)','number',value=90))]),
+        evo.section(f'Salas · {len(S)}',cards=cards,forms=[evo.form('create','Abrir sala',F('name','Nome'),F('kind','Tipo','text',KINDS),F('sector','Setor','text',sorted(set(evo.access.jobs(x.project).values())-{'Agente'}),optional=True),F('demand','Demanda',optional=True),F('people','Pessoas','multi',[p for p in P if p!=x.actor]),F('agenda','Pauta, um item por linha','textarea'),F('max_messages','Limite de mensagens','number',value=200),F('max_calls','Limite de chamadas a modelos','number',value=40),F('budget','Teto em BRL','number',optional=True),F('days','Guardar por (dias)','number',value=90))]),
         evo.section('Histórico de decisões',open=False,table=evo.table(['Sala','Assunto','Resultado','Tipo','Por','Motivo','Quando'],[[names[d['room']],d['topic'],d['result'],'formal' if d['formal'] else 'escolha da sala',d['author'],d['note'],d['created'][:16]] for d in x.items('decisao').values() if d['room'] in names]))])
 
 

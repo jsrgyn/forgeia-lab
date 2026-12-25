@@ -3,11 +3,23 @@
 ## Ordem de decisão
 
 1. Sessão válida, origem e CSRF.
-2. Projeto da pessoa. A política do banco esconde as demais organizações.
+2. Fábrica ativa na sessão e vínculo ativo da pessoa com ela. A política do banco esconde as demais, mesmo de quem participa de várias.
 3. Ação exigida, como Ler, Editar ou Exportar. Uma negação explícita vence.
 4. Papel na etapa: autoria, revisão, Engenharia ou Operações.
 5. Independência: quem criou não aprova.
 6. Versão e hash do que foi aprovado.
+
+## Pessoas
+
+| Situação | Efeito |
+|---|---|
+| Sem função na fábrica | lê, mas não edita nem decide |
+| Várias pessoas na mesma função | todas atuam; quem fez não aprova o próprio trabalho, mesmo que mude de função |
+| Vínculo encerrado | a sessão cai e a pessoa deixa de decidir; o histórico mantém o nome dela |
+| Pessoa bloqueada na instância | não entra em nenhuma fábrica |
+| Dono | cria fábricas e altera situação de pessoas |
+
+O login faz a única consulta sem fábrica. Ela devolve chave, situação e fábricas ativas da pessoa.
 
 ## Agente
 

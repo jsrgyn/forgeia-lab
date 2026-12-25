@@ -77,7 +77,8 @@ def advise(x):
 
 
 # ---------- Canal do operador ----------
-def host(command,**a):
+def host(command,factory=None,**a):
+    """Com mais de uma fábrica, quem opera informa qual; sem indicação vale a que já tem pilhas registradas."""
     def run(x):
         if command=='inventory':
             for r in a['items']:old=x.items('recurso').get(r['id'],{});x.save('recurso',dict(old,**r,stage='laboratório',owner='Operações',origin='observado',seen=evo.now(),version=old.get('version',0)+1),'observar recurso')
@@ -90,7 +91,13 @@ def host(command,**a):
         if command=='destroyed':st=x.get('pilha',a['stack']);x.save('pilha',dict(st,desired=None,lock=None,serial=st['serial']+1),'destruir pilha');return True
         if command=='drift':st=x.get('pilha',a['stack']);x.save('pilha',dict(st,drift=a['drift'],checked=evo.now()),'conferir desvio');return a['drift']
         require(False,422)
-    return evo.within('Aurora','Davi',AREA,run)
+    found=evo.access.people.everywhere()
+    if factory:require(factory in found,404,'Fábrica inexistente');options=[found[factory]]
+    else:
+        options=[f for f in found.values() if 'Operações' in f.jobs.values()]
+        if len(options)>1:options=[f for f in options if evo.within(f.project,evo.access.people.pick(f,'Operações'),AREA,lambda x:bool(x.items('recurso') or x.items('plano') or x.items('pilha')))]
+    require(len(options)==1,409,'Informe a fábrica em FORGEIA_FABRICA: '+', '.join(f.project for f in found.values()))
+    return evo.within(options[0].project,evo.access.people.pick(options[0],'Operações'),AREA,run)
 
 
 def view(x):

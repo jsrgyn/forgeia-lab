@@ -22,9 +22,10 @@ export default function Catalog(){
   const [official,setOfficial]=useState(false)
   const [description,describe]=useState('')
   const [simulation,mode]=useState(false)
+  const [profiles,setProfiles]=useState([])
   const [session,setSession]=useState(null)
   React.useEffect(()=>{loadPortalTheme(post,session)},[session])
-  React.useEffect(()=>{post('session/mode').then(r=>{mode(r.simulation);setOfficial(r.official)}).catch(()=>setMessage('Modo indisponível'))},[])
+  React.useEffect(()=>{post('session/mode').then(r=>{mode(r.simulation);setProfiles(r.profiles||[]);setOfficial(r.official)}).catch(()=>setMessage('Modo indisponível'))},[])
   const [project,setProject]=useState('')
   const [page,setPage]=useState('Visão geral')
   const [data,setData]=useState(null)
@@ -40,7 +41,7 @@ export default function Catalog(){
       let s=session
       if(op==='login'){
         setPage('Visão geral');setSession(null);setData(null);setSearch(null);setPair([null,null]);setTab('Atividades')
-        s=typeof args==='string'?await post('session/'+args):await post('session/invite',args)
+        s=typeof args==='string'?await post('session/'+args.split('@')[0],args.includes('@')?{project:args.split('@')[1]}:{}):await post('session/invite',args)
         setSession(s)
       }else{
         const result=await call(op,args)
@@ -55,7 +56,7 @@ export default function Catalog(){
           if(op==='open'&&result.id)setPair([null,null])
         }
       }
-      if(!['Ana','Carla','Eva','Bruno'].includes(s.person))return
+      if(!s.editorial)return
       setData(await call('state',{},s))
     }catch(e){setMessage(e.message)}
     finally{setBusy(false)}
@@ -68,26 +69,30 @@ export default function Catalog(){
       act(op,{...args,...fields})
     }
   }
+  // A primeira fábrica da pessoa é a entrada padrão; nas demais a chave da fábrica acompanha o valor.
+  const entry=p=>profiles.find(x=>x.person===p.person)===p?p.person:p.person+'@'+p.project
+  const mine=session&&profiles.find(p=>p.person===session.person&&p.project===session.project)
+  const chosen=mine?entry(mine):''
   const list=data?.activities||[]
   const alerts=data?.events.filter(e=>e.kind==='alert'&&e.data.owner===session.person)||[]
   if(official)return <p>Acesso suspenso até configurar identidade oficial e segundo fator.</p>
   return <div className="catalog">
     <div className="profiles">{simulation&&<label>SIMULAÇÃO · PERFIL LOCAL
-      <select disabled={busy} value={session?.person||''} onChange={e=>{describe(e.target.selectedOptions[0].text);act('login',e.target.value)}}>
+      <select disabled={busy} value={chosen} onChange={e=>{describe(e.target.selectedOptions[0].text);act('login',e.target.value)}}>
         <option disabled value="">Selecionar perfil</option>
-        {['Ana · Aurora · Produto / Autora do catálogo','Lia · Aurora · Autoria','Rui · Aurora · Engenharia','Davi · Aurora · Operações','Bia · Boreal · Produto','Ivo · Boreal · QA','Teo · Boreal · Operações','Carla · Aurora · QA / Revisora','Eva · Boreal · Autora','Bruno · Boreal · Revisor'].filter(x=>!project||x.includes(project)).map(x=><option key={x} value={x.split(' ')[0]}>{x}</option>)}
+        {profiles.filter(p=>!project||p.project===project).map(p=><option key={entry(p)} value={entry(p)}>{[p.name,p.factory,p.job].join(' · ')}</option>)}
       </select>
-    {session&&description.startsWith(session.person+" ·")&&<span className="chosen-profile">{description}</span>}
+    {session&&description.startsWith(session.name+" ·")&&<span className="chosen-profile">{description}</span>}
     </label>}
     <form onSubmit={submit('login')}><label>Convite local<input name="token" type="password" required autoComplete="off"/></label><button>Entrar</button></form>
     <label>Projeto<select disabled={busy} value={project||session?.project||''} onChange={e=>{
       setProject(e.target.value);setSession(null);setData(null);setMessage('Selecione um perfil do projeto.')
-    }}><option value="">Todos os projetos</option><option>Aurora</option><option>Boreal</option></select></label></div>
+    }}><option value="">Todos os projetos</option>{[...new Map(profiles.map(p=>[p.project,p.factory]))].map(([k,name])=><option key={k} value={k}>{name}</option>)}</select></label></div>
     <div role="status">{message}</div>
     {session&&<Queue key={session.csrf} session={session} post={post} page={page} setPage={setPage} alerts={alerts.length}/>}
     {page==='Conhecimento'&&!data&&!busy&&<p>Catálogo restrito aos perfis de autoria e revisão do conhecimento.</p>}
     {page==='Conhecimento'&&data&&<fieldset disabled={busy}>
-      <h2>{session.project} / Clientes</h2>
+      <h2>{session.factory} / {session.module}</h2>
       {alerts.length>0&&<details className="notice"><summary>{alerts.length} alerta(s) de atualização crítica</summary>
         {alerts.map(e=><p key={e.id}>Atividade #{e.data.activity} · Documento #{e.data.document} · {e.data.message}</p>)}</details>}
       <nav>{['Atividades','DNA','Busca','Histórico','Memórias','Biblioteca editorial'].filter(t=>session.extras||!['Memórias','Biblioteca editorial'].includes(t)).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>

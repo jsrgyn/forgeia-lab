@@ -159,7 +159,7 @@ def gate(s,sha,requirement=None):
 def manage(c,org,project,actor,cmd,version,log):
     require(ENV in ('simulation','staging'))
     access.check(c,project,actor,'Ler')
-    role=access.ROLES[project][actor]
+    role=access.jobs(project)[actor]
     s=state(c,project)
     if cmd.op=='list':
         agents={k:v['name'] for k,v in roster.roster(c,org,project).items() if v['status']=='Ativo'}

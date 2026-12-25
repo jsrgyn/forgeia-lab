@@ -51,7 +51,7 @@ Todos os comandos rodam **na raiz**. Os scripts carregam `env.sh` (HOME, DOCKER_
 | `FORGEIA_ENV` | `simulation` | único valor que você define. Escolhe porta 4232, projeto Compose `forgeia33-simulation` e pasta `.local/share/33/simulation` |
 | demais `FORGEIA_*` | **não definir** | `profiles32.py` deriva `FORGEIA_PORT`, `FORGEIA_TARGET`, `FORGEIA_NETWORK`, `FORGEIA_ENSAIO` e `FORGEIA_SIMULATION=local`. Qualquer outra variável `FORGEIA_` ou `DEBUG` no terminal gera `Configuração ambígua` |
 
-Arquivos criados por `sh lab32 prepare` em `.local/share/33/simulation/` (somente nomes; nunca abra nem copie entre perfis): `target`, `app`, `admin`, `library_Aurora`, `library_Boreal`, `init.sql`. No primeiro `up` surgem `export_key`, `export_pub`, `recovery/` e `data48/`.
+Arquivos criados por `sh lab32 prepare` em `.local/share/33/simulation/` (somente nomes; nunca abra nem copie entre perfis): `target`, `app`, `admin`, `factory_master`, `library_Aurora`, `library_Boreal`, `init.sql`. No primeiro `up` surgem `export_key`, `export_pub`, `recovery/` e `data48/`.
 
 ## Exemplo fictício preenchido
 

@@ -57,7 +57,7 @@ def archive(raw):
     check(checks==''.join(sha256(files[k]).hexdigest()+'  '+k+'\n' for k in sorted(files)).encode())
     m=parse(files.pop('manifest.json'))
     env=m['origin']['environment']
-    check(env in ('simulation','staging','production') and m['origin']['project'] in ('Aurora','Boreal'))
+    check(env in ('simulation','staging','production') and re.fullmatch('[A-Za-z]{2,40}',m['origin']['project']))
     check(m['format']==1 and m['minimum']=='36' and m['files']==sorted(files))
     key=Path('/run/secrets/trust_'+env)
     check(key.is_file())

@@ -81,7 +81,7 @@ def source(c,org,project,actor,alias):
 
 
 def compute(c,org,project,actor,a):
-    role=access.ROLES[project][actor]
+    role=access.jobs(project)[actor]
     sectors=a.get('sectors')
     require(type(sectors) is list and sectors and set(sectors)<=set(DATA_SECTORS),422)
     require(set(sectors)<=set(ROW_POLICY.get(role,())),403,'Setor de dados fora da restrição de linhas')
@@ -110,7 +110,7 @@ def compute(c,org,project,actor,a):
 def manage(c,org,project,actor,cmd,version,log):
     require(ENV in ('simulation','staging'))
     access.check(c,project,actor,'Usar conexão')
-    role=access.ROLES[project][actor]
+    role=access.jobs(project)[actor]
     s=records(c,project)
     if cmd.op=='list':
         team=[dict(name=r['name'],function=r['function'],status=r['status']) for r in roster.roster(c,org,project).values()

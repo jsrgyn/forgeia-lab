@@ -59,11 +59,11 @@ kit=area_kit.Kit('Finanças','Otávio','analista financeiro',[
  [area_kit.tool('financas74','Fechamento fictício e Calc 66',dict(revenue='integer'),dict(content='string'))])
 
 
-def workflow(rows,actor,op,a):
+def workflow(rows,actor,op,a,me):
     if op=='list':
         return dict(defaults=DEFAULT,label=LABEL,statement=STATEMENT,reports=[{k:v for k,v in r.items() if k!='files'} for r in list(rows.values())[::-1][:4]])
     if op=='files':return rows[a['id']]['files']
-    require(actor in ('Lia','Ana') and op=='close',403,'Fechamento pela autoria ou produto')
+    require(me.job in ('Autoria','Produto') and op=='close',403,'Fechamento pela autoria ou produto')
     r=calculate(a)
     s=r['financial-statements']
     v=r['variance-analysis']

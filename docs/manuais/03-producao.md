@@ -38,7 +38,7 @@ Raiz `/Volumes/MyDisc/Projetos/forgeia-lab`. Comandos `sh lab32 …`, `sh recove
 | `FORGEIA_PORT`, `FORGEIA_TARGET`, `FORGEIA_NETWORK`, `FORGEIA_ENSAIO` | derivados por `profiles32.py` | `4234`, `production-<32 hex>`, `internal`, `ciclo` |
 | `FORGEIA_SIMULATION` | vazio | sem seletor de pessoas |
 | Projeto e rede | `forgeia33-production`, `10.238.34.0/24` interna | sem saída externa, sem objetos compartilhados com outros perfis |
-| Segredos montados | `app`, `admin`, `library_Aurora`, `library_Boreal`, `tls_key`, `tls_cert`, `trust_*`, `reader`, `local_cert` | arquivos em `.local/share/33/production/`; `export_key` **não** é montado na API de produção |
+| Segredos montados | `app`, `admin`, `factory_master`, `library_Aurora`, `library_Boreal`, `tls_key`, `tls_cert`, `trust_*`, `reader`, `local_cert` | arquivos em `.local/share/33/production/`; `export_key` **não** é montado na API de produção |
 | Migração | só `alembic upgrade head` | sem `fixtures.py`, sem `backfill.py`; migrações 0002, 0004 e 0007 omitem a carga fictícia |
 
 ## Exemplo fictício preenchido

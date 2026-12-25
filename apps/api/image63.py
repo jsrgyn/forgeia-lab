@@ -17,7 +17,7 @@ def contracts(prompt,fmt='png',png='',design='D-lab',template='B-lab'):
         google={'sdk':'google.genai','method':'client.interactions.create',
                 'args':{'model':'gemini-nano-banana-3','input':prompt}},
         canva=[dict(method='POST',path='/rest/v1/'+path,body=payload) for path,payload in (
-            ('designs',{'design_type':{'type':'custom','width':1080,'height':1080},'title':'Aurora'}),
+            ('designs',{'design_type':{'type':'custom','width':1080,'height':1080},'title':'Arte de exemplo'}),
             ('asset-uploads',{'content_type':'application/octet-stream','headers':{'Asset-Upload-Metadata':json.dumps({'name_base64':'YXJ0ZS5wbmc='})},'binary_base64':png}),
             ('exports',{'design_id':design,'format':{'type':fmt}}),
             ('autofills',{'brand_template_id':template,'data':{'Titulo':{'type':'text','text':prompt}}}))],

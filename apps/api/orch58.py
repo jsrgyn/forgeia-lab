@@ -59,7 +59,7 @@ def state(c, project):
 
 
 def job(project, actor):
-    return access.ROLES[project].get(actor)
+    return access.jobs(project).get(actor)
 
 
 def admin(c, project, actor):

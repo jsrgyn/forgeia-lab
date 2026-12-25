@@ -57,7 +57,7 @@ def enqueue(c,event):
     elif event['action']=='Cadastrar' and event['content']['perfis']=='Suporte':kind,role='Incidente','Autoria'
     else:return
     for p in prefs.values():
-        if p['event']!=kind or access.ROLES[event['project']].get(p['person'])!=role:continue
+        if p['event']!=kind or access.jobs(event['project']).get(p['person'])!=role:continue
         if decision and p['person']==event['author']:continue
         key=digest([p['id'],event['hash']])
         if key in jobs:continue

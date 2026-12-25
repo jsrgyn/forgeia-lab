@@ -9,7 +9,7 @@ from collections import deque
 request=SimpleNamespace(headers={'origin':origin,'x-lab':'1','x-csrf':'unit'},
                         cookies={cookie_name:'unit'},state=SimpleNamespace())
 for seconds,project,expected in [(-1,'Aurora',401),(10,'Boreal',403),(10,'Aurora',200)]:
-    sessions['unit']=('Ana','unit',monotonic()+seconds,0)
+    sessions['unit']=('Ana','unit',monotonic()+seconds,0,'Aurora')
     try:
         assert identity(request,project)=='Ana' and expected==200
     except HTTPException as exc:

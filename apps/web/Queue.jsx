@@ -73,7 +73,7 @@ export default function Queue({session,post,page,setPage,alerts}){
       cmd.content=Object.fromEntries(Object.keys(fields).map(k=>[k,f[k]]))
       cmd.content.dependencias=f.dependencias.split(',').map(x=>x.trim()).filter(Boolean)
     }
-    const question=session.project+' / Clientes · '+cmd.code+' · v'+cmd.expected+' → v'+(cmd.expected+1)+' · Laboratório local simulado'
+    const question=session.factory+' / '+session.module+' · '+cmd.code+' · v'+cmd.expected+' → v'+(cmd.expected+1)+' · Laboratório local simulado'
     if(window.confirm(question+'\n'+impact+'\nConfirmar '+action+'?'))load(cmd)
   }
   const target=data?.targets[last?.state||'Início']?.[action]
@@ -88,7 +88,7 @@ export default function Queue({session,post,page,setPage,alerts}){
   return <fieldset disabled={busy} className="queue">
     <nav aria-label="Portal">{pages.filter(name=>session.extras||!['Administração','Processos','Operação'].includes(name)).map(name=><button key={name} aria-pressed={page===name} onClick={()=>navigate(name)}>{name}</button>)}</nav>
     <h2>{page}</h2>
-    <span>{session.project} / Clientes · {session.person} · {data?.role}</span>
+    <span>{session.factory} / {session.module} · {session.name} · {data?.role}</span>
     {!!alerts&&<p className="notice">Conhecimento · {alerts} alerta(s) de atualização crítica</p>}
     {page==='Operação'?<Live session={session} post={post}/>:page==='Processos'?<Admin key='designer' initial='Designer' {...{post,session}}/>:page==='Administração'?<Admin {...{post,session}}/>:page!=='Conhecimento'&&<>
     <nav><button onClick={()=>load()}>Atualizar</button>
@@ -125,7 +125,7 @@ export default function Queue({session,post,page,setPage,alerts}){
     </>}
     {action==='Registrar defeito'?<form className="decision" id="decision" tabIndex="-1" onSubmit={e=>{
       e.preventDefault()
-      if(window.confirm(session.project+' · '+selected+' v'+last.version+' · Laboratório local simulado · '+impact))
+      if(window.confirm(session.factory+' · '+selected+' v'+last.version+' · Laboratório local simulado · '+impact))
         load({code:selected,version:last.version,key:token,symptom:new FormData(e.currentTarget).get('symptom')})
     }}><label>Defeito observado<input name="symptom" required maxLength={500}/></label><button>Confirmar registro</button></form>:
     action&&<form className="decision" id="decision" tabIndex="-1"  key={action+selected} onSubmit={submit}>
@@ -151,12 +151,12 @@ function Selection({data,session,load}){
     e.preventDefault()
     const reason=new FormData(e.currentTarget).get('reason')
     const effect=s.enabled?'Voltar à lista anterior':'Exibir somente elegíveis para congelamento'
-    if(window.confirm(action+' · '+session.project+' · revisão '+s.revision+' · Laboratório local. '+effect+'?'))
+    if(window.confirm(action+' · '+session.factory+' · revisão '+s.revision+' · Laboratório local. '+effect+'?'))
       load({action,expected:s.revision,reason,key:crypto.randomUUID()})
   }
   return <div className="job">
     <h3>Seleção por organização · {s.enabled?'Ativa':'Desligada'}</h3>
-    <span>{session.project} · {s.org} · revisão {s.revision}</span>
+    <span>{session.factory} · {s.org} · revisão {s.revision}</span>
     {s.actor&&<p>Última alteração · {s.actor} · {local(s.created)} · {s.reason}</p>}
     {!s.ready&&<p role="alert">Preenchimento incompleto ou histórico inválido. Verifique a projeção.</p>}
     {s.enabled&&<p>Somente elegíveis. Abra a demanda para congelar a versão. Nenhuma publicação automática.</p>}

@@ -34,7 +34,7 @@ class Binding(BaseModel):
 def context(agent,project,activity,extra):
     r=agent
     return {'Global':'*','Organização':project,'Fábrica':project,'Projeto':project,'Sistema':project,
-        'Módulo':'Clientes','Setor':r['area'],'Área':r['area'],'Perfil':r['function'],'Agente':r['id'],
+        'Módulo':access.module(project),'Setor':r['area'],'Área':r['area'],'Perfil':r['function'],'Agente':r['id'],
         'Equipe':r.get('superior') or r['area'],'Líder':r['id'] if r['level']=='Líder' else r.get('superior',''),
         'Orquestrador':r['id'] if r['level']=='Orquestrador' else extra.get('orchestrator',''),
         'Atividade':activity,'Processo':extra.get('process',''),'Workflow':extra.get('workflow',''),
@@ -192,7 +192,7 @@ def manage(c,org,project,actor,cmd,version,log,session):
     if op=='list':
         visible=[]
         for s in bases.values():
-            if not rag81.allowed(actor,s,s['agent'],pool) and access.ROLES[project][actor]!='Operações':continue
+            if not rag81.allowed(actor,s,s['agent'],pool) and access.jobs(project)[actor]!='Operações':continue
             ctx=context(pool[s['agent']],project,'prévia',dict(session=session)) if s['agent'] in pool else {}
             visible.append(dict(alias=s['alias'],agent=s['agent'],collection=s['collection'],active=s['active'],
                 documents=list(rag81.current(s)),bindings=[{k:v for k,v in b.items() if k not in ('target','fixed')} for b in s.get('bindings',[])],effective=effective(s,ctx),

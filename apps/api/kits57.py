@@ -61,7 +61,7 @@ def state(c, project):
 
 
 def people(project):
-    return [p for p in access.ROLES[project] if p != 'Agente']
+    return [p for p in access.jobs(project) if p != 'Agente']
 
 
 def approver(c, project, actor):

@@ -42,7 +42,7 @@ def propose(x):
     require(c!='Sensível',403,'Dado sensível não entra em memória');clean,found=sec97.minimize(x.of(sec97.AREA),t);basis=str(x.args.get('basis') or '').strip()[:200]
     require(c!='Pessoal' or len(basis)>=5,422,'Informe a base ou o consentimento para dado pessoal')
     team=x.job if s=='Equipe' else '';rev=str(x.args.get('reviewer') or '')
-    if not short:require(rev in evo.backlog.ROLES[x.project] and rev not in (x.actor,'Agente'),422,'Escolha outra pessoa para revisar')
+    if not short:require(rev in evo.access.jobs(x.project) and rev not in (x.actor,'Agente'),422,'Escolha outra pessoa para revisar')
     m=x.num('minutes',-1 if evo.ENV=='simulation' else 1,525600,LIMIT.get(k,129600));require(m<=LIMIT.get(k,525600),422,f'Prazo máximo para {k}: {LIMIT.get(k)} minutos')
     r=x.save('memoria',dict(kind_=k,scope=s,team=team,subject=sec97.minimize(x.of(sec97.AREA),x.text('subject',120,3))[0],holder=x.actor,reviewer=rev,klass=c,basis=basis,origin=x.text('origin',200,3),session=x.text('session',60,1) if short else '',hash=digest(clean),state='Ativa na sessão' if short else 'Proposta',minutes=m,removed=found),'propor memória')
     put(x,r['id'],'memoria',dict(text=clean),minutes=m);put(x,evo.new(),'indice',dict(terms=sorted(motor.STEM(r['subject']+' '+clean)),version=INDEX),r['id'],m);CACHE.clear();return dict(id=r['id'],situacao=r['state'],conflitos=[o['id'] for o in rivals(x,r)] or 'nenhum',removidos=found or 'nada')
@@ -158,7 +158,7 @@ def settle(x):
 
 
 def view(x):
-    F=evo.field;people=[p for p in evo.backlog.ROLES[x.project] if p not in (x.actor,'Agente')];M=sorted((m for m in x.items('memoria').values() if sees(x,m) and m['state'] not in ('Esquecida','Revogada')),key=lambda m:m['created'],reverse=True)[:40];staff=x.job in ('Produto','Engenharia','QA')
+    F=evo.field;people=[p for p in evo.access.jobs(x.project) if p not in (x.actor,'Agente')];M=sorted((m for m in x.items('memoria').values() if sees(x,m) and m['state'] not in ('Esquecida','Revogada')),key=lambda m:m['created'],reverse=True)[:40];staff=x.job in ('Produto','Engenharia','QA')
     def mem(m):
         b=body(x,m['id']);f=[];st=m['state'] if b or m['state']=='Expirada' else 'Expirada'
         if b and m['reviewer']==x.actor and st in ('Proposta','Contestada'):f=[evo.form('conflict','Comparar com a vigente',extra=dict(id=m['id'])),evo.form('review','Revisar',F('result','Decisão','text',['aprovar','recusar']),F('replace','Substituir a regra em conflito','checkbox'),F('note','Motivo'),extra=dict(id=m['id']))]

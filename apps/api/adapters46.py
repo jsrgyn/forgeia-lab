@@ -110,7 +110,7 @@ def manage(c,org,project,actor,cmd,version,log):
     d,op=cmd.args,cmd.op
     state=records(c)
     if op=='list':
-        return dict(version=version,providers=list(PROVIDERS),canImport=access.ROLES[project][actor]=='Autoria',
+        return dict(version=version,providers=list(PROVIDERS),canImport=access.jobs(project)[actor]=='Autoria',
             records=[x for x in state.values() if x['actor']==actor],
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall())
     require(cmd.expected==version,409)
@@ -144,7 +144,7 @@ def manage(c,org,project,actor,cmd,version,log):
         require(d['branch']!='main' and not any(protected and branch==d['branch'] for _,branch,protected in rows))
         key=digest([scope,d['code'],d['sha']])
         return state.get(key) or save(key,code=d['code'],sha=d['sha'],branch=d['branch'],status='Proposta de PR local',base='main')
-    require(adapter in (Trello,GLPI) and access.ROLES[project][actor]=='Autoria')
+    require(adapter in (Trello,GLPI) and access.jobs(project)[actor]=='Autoria')
     external=d['key']
     key=digest([scope,external])
     row=state.get(key)

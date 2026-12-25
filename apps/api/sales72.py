@@ -47,12 +47,12 @@ kit=area_kit.Kit('Vendas','Caio','executivo de vendas',SKILLS,[
  [area_kit.tool('crm-api72','Central 59 · GET /accounts/{id} · desligado',dict(id='string'),dict(account='object'),True)])
 
 
-def workflow(rows,actor,op,a):
+def workflow(rows,actor,op,a,me):
     if op=='list':
         return dict(deals=[{k:v for k,v in d.items() if k!='files'} for d in reversed(list(rows.values()))],
                     metrics=forecast(dict(deals=list(rows.values())),{}),guide=GUIDE,questions=QUESTIONS,weights=STAGES)
     if op=='lead':
-        require(actor=='Lia',403,'Prospecção pela autoria')
+        require(me.job=='Autoria',403,'Prospecção pela autoria')
         value,size=a.get('value'),a.get('size')
         require(type(value)==int and 0<value<=100000000 and type(size)==int and 1<=size<=5000,422,'Valor ou porte inválido')
         require(a.get('segment') in ('Serviços','Educação','Varejo'),422,'Segmento inválido')
@@ -63,18 +63,18 @@ def workflow(rows,actor,op,a):
     d=rows.get(a.get('id'))
     require(d,404,'Oportunidade inexistente')
     if op=='revoke':
-        require(actor in ('Lia','Davi'),403,'Perfil sem autorização')
+        require(me.job in ('Autoria','Operações'),403,'Perfil sem autorização')
         return dict(d,consent=False,follow=None)
     if op=='files':
         require(d.get('files'),409,'Proposta pendente')
         return d['files']
     require(d['consent'],403,'Contato sem consentimento')
-    transitions={'qualify':('Lead','Lia','Qualificada'),'proposal':('Qualificada','Lia','Proposta'),
-                 'review':('Proposta','Carla','Revisada'),'approve':('Revisada','Ana','Aprovada'),
-                 'follow':('Aprovada','Davi','Aprovada'),'win':('Aprovada','Lia','Ganha'),'lose':('Aprovada','Lia','Perdida')}
+    transitions={'qualify':('Lead','Autoria','Qualificada'),'proposal':('Qualificada','Autoria','Proposta'),
+                 'review':('Proposta','QA','Revisada'),'approve':('Revisada','Produto','Aprovada'),
+                 'follow':('Aprovada','Operações','Aprovada'),'win':('Aprovada','Autoria','Ganha'),'lose':('Aprovada','Autoria','Perdida')}
     require(op in transitions,422,'Ação desconhecida')
     before,who,after=transitions[op]
-    require(actor==who,403,'Ação reservada ao perfil de '+who)
+    require(me.job==who,403,'Ação reservada ao perfil de '+who)
     require(d['stage']==before,409,'Etapa incompatível')
     if op=='qualify':
         require(d['fit'],422,'Fora do perfil ideal')

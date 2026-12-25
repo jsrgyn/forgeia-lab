@@ -8,11 +8,22 @@ from psycopg import Error
 import access, backlog, library, roster, webhooks41
 from catalog import connect, dict_row, digest, require, router
 from operations33 import allowed
+from sementes import base
 
 AREA='Entrada de incidentes'
 ENV=os.getenv('FORGEIA_ENV')
-OWNERS={'a':('Aurora','Lia'),'b':('Boreal','Eva')}
 traffic=deque()
+# O endereço leva a chave da fábrica. Os antigos começam por uma letra e seguem aceitos.
+ADDRESS='([ab]|[A-Za-z]{2,40}-)[0-9a-f]{32}'
+
+
+def owner_of(source_id):
+    """Fábrica do endereço e a pessoa que recebe por ela. O segredo ainda precisa conferir."""
+    if '-' not in source_id:return base.INBOX[source_id[0]]
+    found=access.people.everywhere().get(source_id.split('-')[0])
+    require(found,401)
+    try:return found.project,access.people.pick(found,'Autoria')
+    except HTTPException:raise HTTPException(401,'Fábrica sem responsável pela entrada')
 
 
 class Incident(BaseModel,extra='forbid'):
@@ -92,7 +103,7 @@ def process(project,actor,tracking):
 async def accept(source_id:str,op:str,request:Request,tasks:BackgroundTasks):
     from admin import log
     require(allowed(traffic,100),429)
-    require(re.fullmatch('[ab][0-9a-f]{32}',source_id) and op in ('events','status'),404)
+    require(re.fullmatch(ADDRESS,source_id) and op in ('events','status'),404)
     raw=b''
     async for chunk in request.stream():
         require(len(raw)+len(chunk)<=4096,413)
@@ -102,12 +113,16 @@ async def accept(source_id:str,op:str,request:Request,tasks:BackgroundTasks):
     stamp=h.get('webhook-timestamp','')
     require(re.fullmatch('[a-zA-Z0-9_-]{8,64}',ident) and re.fullmatch('[0-9]{10}',stamp)
             and abs(time.time()-int(stamp))<=300,401)
-    project,actor=OWNERS[source_id[0]]
+    project,actor=owner_of(source_id)
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
         org,account=context(c,project,actor)
         sources,items=config(c)
         source=sources.get(source_id)
+        # Vale o acesso de quem cadastrou o endereço, mesmo que outra pessoa responda hoje pela função.
+        if source and source.get('owner',actor)!=actor:
+            actor=source['owner']
+            org,account=context(c,project,actor)
         require(source and source['active'] and source['generation']==account['generation'],401)
         signature=webhooks41.headers(secret(org,project,source),ident,raw,int(stamp))['webhook-signature']
         require(hmac.compare_digest(signature.encode(),h.get('webhook-signature','').encode()),401)
@@ -138,7 +153,7 @@ async def accept(source_id:str,op:str,request:Request,tasks:BackgroundTasks):
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require((project,actor) in OWNERS.values())
+    require(access.job(project,actor)=='Autoria')
     _,account=context(c,project,actor)
     sources,items=config(c)
     agents=roster.roster(c,org,project)
@@ -150,8 +165,7 @@ def manage(c,org,project,actor,cmd,version,log):
     d=cmd.args
     if cmd.op=='register':
         require(type(d['auto']) is bool and (not d['agent'] or d['agent'] in candidates),422)
-        prefix=next(k for k,v in OWNERS.items() if v==(project,actor))
-        source=dict(id=prefix+uuid.uuid4().hex,env=ENV,reference=secrets.token_hex(16),
+        source=dict(id=project+'-'+uuid.uuid4().hex,owner=actor,env=ENV,reference=secrets.token_hex(16),
             generation=account['generation'],agent=d['agent'],auto=d['auto'],available=True,active=True)
     else:
         if cmd.op=='triage' and d['id'].startswith('mail-'):

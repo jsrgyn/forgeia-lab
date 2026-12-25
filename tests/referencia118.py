@@ -22,10 +22,12 @@ def hint(k):
     if O:return 'lista'
     if isinstance(v,(int,float)) and not isinstance(v,bool) or isinstance(v,str) and v and len(v)<25 and '\\n' not in v and not re.search(r'[a-f0-9]{8}',v):return 'padrão '+str(v)
     return {'date':'data','textfile':'arquivo','file':'arquivo'}.get(k.get('type'),'')
+with evo.connect() as db:
+    backlog.context(db.cursor(row_factory=evo.dict_row),'Aurora','Ana');JOBS=dict(evo.access.jobs('Aurora'))
 res={}
 for area,mod in evo.MODULES.items():
     m=importlib.import_module(mod);ops={};sections=[];who=[];doc=(m.__doc__ or '').strip().splitlines()
-    for person,job in backlog.ROLES['Aurora'].items():
+    for person,job in JOBS.items():
         if person=='Agente':continue
         try:v=evo.call('Aurora',person,area)
         except HTTPException:continue

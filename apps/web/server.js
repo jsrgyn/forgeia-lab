@@ -45,7 +45,7 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status,{'Content-Type':'application/json'}).end(await r.text())
     }catch{return res.writeHead(502).end('{}')}
   }
-  const inbox=/^\/api\/inbox\/v1\/[ab][0-9a-f]{32}\/(events|status)$/.test(req.url)
+  const inbox=/^\/api\/inbox\/v1\/([ab]|[A-Za-z]{2,40}-)[0-9a-f]{32}\/(events|status)$/.test(req.url)
   if(inbox||req.url.startsWith('/api/v1/')){
     if((inbox&&req.method!=='POST')||!port||req.headers.host!=='127.0.0.1:'+port||!['POST','GET'].includes(req.method)||
       (req.headers.origin&&req.headers.origin!==protocol+'://'+req.headers.host))return res.writeHead(403).end()

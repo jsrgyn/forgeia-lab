@@ -1,10 +1,10 @@
 """Operador local da etapa 99. Aplica somente plano autorizado, com proteção obrigatória e rótulos do laboratório."""
-import json,re,subprocess,sys
+import json,os,re,subprocess,sys
 from pathlib import Path
 from efemero95 import docker
 API='forgeia33-simulation-api-1';LAB='colima-forgeia-lab';LABEL={'forgeia.owner':'forgeia-lab','forgeia.step':'99'}
 def portal(command,**a):
-    p=subprocess.run(['docker','exec','-i',API,'python','-B','-c',f"import json,iac99\nfrom fastapi import HTTPException\ntry:r=dict(ok=iac99.host({command!r},**json.loads({json.dumps(a)!r})))\nexcept HTTPException as e:r=dict(erro=e.detail)\nprint('R99'+json.dumps(r))"],capture_output=True,text=True,timeout=60)
+    p=subprocess.run(['docker','exec','-i',API,'python','-B','-c',f"import json,iac99\nfrom fastapi import HTTPException\ntry:r=dict(ok=iac99.host({command!r},factory={os.getenv('FORGEIA_FABRICA')!r},**json.loads({json.dumps(a)!r})))\nexcept HTTPException as e:r=dict(erro=e.detail)\nprint('R99'+json.dumps(r))"],capture_output=True,text=True,timeout=60)
     r=json.loads(p.stdout.split('R99')[-1]) if 'R99' in p.stdout else dict(erro=p.stderr[-400:])
     if 'erro' in r:sys.exit('Recusado: '+str(r['erro']))
     return r['ok']
@@ -30,7 +30,6 @@ def main(a):
     # O destino efetivo é lido do motor, não do plano nem do argumento.
     target=docker('info','--format','{{.Name}}')
     if a[:1]==['validate']:
-        import os
         subprocess.run([sys.executable,'-B','profiles32.py','validate'],check=True,env=dict(os.environ,FORGEIA_ENV=os.getenv('FORGEIA_ENV','simulation')),stdout=subprocess.DEVNULL);return 'Configuração real do laboratório válida'
     if target!=LAB:sys.exit('Motor diferente do laboratório')
     if a[:1]==['inventory']:

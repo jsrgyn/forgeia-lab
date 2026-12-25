@@ -50,7 +50,7 @@ API e worker recusam conexão se o marcador do banco divergir do `target` (`apps
 | `FORGEIA_SIMULATION` | `profiles32.py` | vazio (desliga o seletor de perfis) |
 | `FORGEIA_DEBUG`, `FORGEIA_CALLBACK`, `DEBUG` | ninguém | qualquer valor é recusado |
 
-Segredos entram como arquivos montados em `/run/secrets/` e nunca como variável: `app`, `admin`, `library_Aurora`, `library_Boreal`, `export_key`, `trust_simulation`/`trust_staging`/`trust_production` (chaves públicas `export_pub` existentes), `tls_key`, `tls_cert`, `reader`, `local_cert`. Origem: `.local/share/33/staging/` (e `…/staging/tls-<versão>/` após rotação, apontada pelo arquivo `certificate`). Não abra, não copie entre perfis, não versione.
+Segredos entram como arquivos montados em `/run/secrets/` e nunca como variável: `app`, `admin`, `factory_master`, `library_Aurora`, `library_Boreal`, `export_key`, `trust_simulation`/`trust_staging`/`trust_production` (chaves públicas `export_pub` existentes), `tls_key`, `tls_cert`, `reader`, `local_cert`. Origem: `.local/share/33/staging/` (e `…/staging/tls-<versão>/` após rotação, apontada pelo arquivo `certificate`). Não abra, não copie entre perfis, não versione.
 
 ## Exemplo fictício preenchido
 

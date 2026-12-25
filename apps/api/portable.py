@@ -56,7 +56,7 @@ def inventory(c,org,project):
     def records(area):
         return {r['item']['id']:r['item'] for r in c.execute(
             "SELECT info->'item' item FROM admin_log WHERE area=%s AND info ? 'item' ORDER BY seq",(area,))}.values()
-    roles=access.ROLES[project]
+    roles=access.jobs(project)
     def role(person):
         return roles.get(person,'Remapear')
     profiles=put('Perfis','Responsabilidades',dict(base={k:sorted(v) for k,v in access.BASE.items()},

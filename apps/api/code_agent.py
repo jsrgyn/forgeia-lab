@@ -3,13 +3,13 @@ import re
 from catalog import require,digest
 from hashlib import sha256
 import access,roster,model_profiles
+from sementes import base
 
 AREA='Programação'
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(project=='Aurora')
-    profile=next((r for r in roster.roster(c,org,project).values() if r['name']=='João' and
+    profile=next((r for r in roster.roster(c,org,project).values() if r['name']==base.PROGRAMMER and
                  r['status']=='Ativo' and r['validated'] and r['git']['reference'] and
                  'fixtures/clientes' in r['git']['repositories']),None)
     models=[r for r in model_profiles.records(c).values() if r['profile']=='Programação' and r['connection']=='fake']
@@ -21,7 +21,7 @@ def manage(c,org,project,actor,cmd,version,log):
             'SELECT info FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 20',(AREA,))],
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 20',(AREA,)).fetchall())
     access.check(c,project,actor,'Executar')
-    require(cmd.op=='report' and actor=='Lia' and profile)
+    require(cmd.op=='report' and access.job(project,actor)=='Autoria' and profile)
     require(version==cmd.expected,409)
     d=cmd.args
     require(set(d)==set('run base sha plan agent author owner model diff tests digest'.split()),422)

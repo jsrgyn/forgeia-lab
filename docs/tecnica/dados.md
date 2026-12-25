@@ -6,6 +6,10 @@
 |---|---|---|
 | Documentos editoriais, consultas, perfis, conexões | eventos em `admin_log` | número por item, sem apagar o anterior |
 | Bases, fontes, índice e vínculos | tabela `rag81` | versão por fonte e geração atual e anterior |
+| Pessoas da instância | tabela `people` | chave imutável; nome, login e e-mail podem mudar |
+| Fábricas | tabela `factories` | chave imutável, nome livre e módulo padrão |
+| Vínculo com a fábrica | tabela `queue_members` | função, situação e quem responde por ela |
+| Perfis de acesso | tabela `principals` | por fábrica |
 | Resultado de consulta SQL | memória da API | expira em dez minutos |
 | Rascunho do editor, favoritos e recentes | navegador | não entram no backup |
 
@@ -16,6 +20,9 @@
 
 ```mermaid
 erDiagram
+    people ||--o{ queue_members : participa
+    factories ||--o{ queue_members : reúne
+    projects ||--|| factories : nomeia
     lab_orgs ||--o{ projects : possui
     projects ||--o{ demand_events : registra
     projects ||--o{ jobs : executa
@@ -27,6 +34,18 @@ erDiagram
 ```
 
 O diagrama mostra as ligações lógicas. Nem todas são chave estrangeira.
+
+## Pessoas e fábricas
+
+O valor gravado em `actor`, `person` e `owner_name` é a chave da pessoa. Ela nunca muda, então o histórico continua correto depois de trocar nome, login, função ou fábrica. O mesmo vale para a chave da fábrica, usada em rotas e políticas.
+
+O código lê pessoas, funções e fábricas só por [people.py](../../apps/api/people.py). `enter` define o contexto e faz uma leitura por transação; as demais consultas usam esse resultado. Trabalhos automáticos pedem quem responde por uma função com `holder`. Se houver várias pessoas e nenhuma indicada, a operação para e pede a indicação.
+
+Nomes de exemplo ficam em `apps/api/sementes`. O teste `tests/guarda120.py` falha se um deles aparecer em outro arquivo de `apps`.
+
+## Cofre
+
+A chave de cada fábrica criada sai da chave mestra da instância (`factory_master`) e do identificador da organização. As duas fábricas de exemplo usam arquivos próprios. A chave mestra não entra no backup: sem ela, as referências das fábricas criadas não abrem.
 
 ## Concorrência
 
@@ -41,6 +60,7 @@ A tela envia a versão que leu. Se outra pessoa gravou antes, a API devolve 409 
 | 0014 | cria `conteudo107`, com permissão de apagar | manter: é aditiva |
 | 0015 | aceita texto de conversa na mesma tabela | manter |
 | 0016 | aceita cache de resposta na mesma tabela | manter |
+| 0017 | cria `people` e `factories`, amplia `queue_members` e revisa as políticas | manter: não altera eventos; a imagem anterior exige a cópia feita antes |
 
 `alembic downgrade` é recusado de propósito. As etapas 82 a 106, 108, 109, 111 e 113 a 118 não acrescentam migração. Para voltar o código, reverta o commit da etapa: os eventos novos permanecem e são ignorados.
 
@@ -53,4 +73,4 @@ FORGEIA_ENV=simulation sh recovery38 test ID
 FORGEIA_ENV=simulation sh recovery38 restore ID
 ```
 
-O backup inclui 26 tabelas e aceita também bancos de versões anteriores conhecidas, para que você copie **antes** de atualizar. `test` confere a assinatura e a recusa de arquivo truncado ou chave ausente, sem restaurar. `restore` cria um banco isolado, sem rede, e compara o conteúdo de cada tabela com a origem. O banco restaurado fica parado para inspeção. Nenhum dos dois cobre a perda da máquina.
+O backup inclui 28 tabelas e aceita também bancos de versões anteriores conhecidas, para que você copie **antes** de atualizar. `test` confere a assinatura e a recusa de arquivo truncado ou chave ausente, sem restaurar. `restore` cria um banco isolado, sem rede, e compara o conteúdo de cada tabela com a origem. O banco restaurado fica parado para inspeção. Nenhum dos dois cobre a perda da máquina.

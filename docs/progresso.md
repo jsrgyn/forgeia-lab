@@ -491,3 +491,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T14:39:06-03:00 · Ciclo 7 planejado. Prompts 31–118 auditados e retirados de temp; novos prompts 119–142 em temp/forgeia-ciclo-7, por fase. Nenhuma etapa executada. Próxima etapa 119.
 
 2026-12-25T15:19:52-03:00 · 119 · VALIDADA. Cópias de simulação e homologação restauradas com inventário igual; falhas anteriores listadas com causa; inventários de acoplamento e telas; decisões e ADRs do ciclo 7. Próxima etapa 120.
+
+2026-12-25T15:59:37-03:00 · 120 · VALIDADA. Pessoas, funções e fábricas no banco, com RLS por fábrica ativa; hashes antigos iguais; cópia nova e anterior restauradas; regressão sem falha nova. Próxima etapa 121.

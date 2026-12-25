@@ -2,8 +2,10 @@
 import os
 import secrets
 import hashlib
-from catalog import require, profiles, connect, dict_row
-from backlog import context, ROLES
+from catalog import require, connect, dict_row
+from backlog import context
+import people
+from people import jobs,job,holder,module,responsible
 
 AREA='Pessoas e acesso'
 ACTIVE=os.getenv('FORGEIA_ENSAIO')=='ciclo'
@@ -20,26 +22,29 @@ ACTIONS=sorted(set.union(*BASE.values()))
 SECTOR={'Produto':'Requisitos','Autoria':'Técnico','Engenharia':'Técnico','QA':'QA','Operações':'Implantação'}
 
 
+def roles_for(function,admin=False):
+    """Perfis iniciais conforme a função. Sem função, só leitura."""
+    roles=['Operador','Auditor'] if function else ['Leitor']
+    if admin or function=='Produto':
+        roles.extend([ADMIN,'Gestor'])
+    if function=='Operações':
+        roles.append('Aprovador')
+    return roles
+
+
 def seed(c,org,project):
-    for person,job in ROLES[project].items():
-        if job not in SECTOR:
-            continue
-        roles=['Operador','Auditor']
-        if job=='Produto':
-            roles.extend([ADMIN,'Gestor'])
-        if job=='Operações':
-            roles.append('Aprovador')
+    for person,function in jobs(project).items():
         c.execute("""INSERT INTO principals(org,person,roles) VALUES(%s,%s,%s)
-                     ON CONFLICT DO NOTHING""",(org,person,roles))
+                     ON CONFLICT DO NOTHING""",(org,person,roles_for(function)))
 
 
 def row(c,project,person):
-    job=context(c,project,person)
+    function=context(c,project,person)
     org=c.execute("SELECT org_id FROM lab_orgs").fetchone()['org_id']
     c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(str(org),))
     r=c.execute("SELECT person,roles,blocked,generation FROM principals WHERE person=%s",(person,)).fetchone()
     require(r)
-    return dict(**r,unit='Unidade padrão',sector=SECTOR[job],project=project)
+    return dict(**r,unit='Unidade padrão',sector=SECTOR.get(function,'Sem setor'),project=project)
 
 
 def effective(c,r,classification='Interna'):
@@ -57,7 +62,7 @@ def effective(c,r,classification='Interna'):
             (allow if g['allowed'] else deny).add(g['action'])
     if ADMIN not in subjects:
         deny.add('Acesso')
-    if ROLES[r['project']][r['person']]!='Operações':
+    if job(r['project'],r['person'])!='Operações':
         deny.add('Aprovar entrega')
     return sorted(allow-deny) if not r['blocked'] else []
 
@@ -80,33 +85,42 @@ def issue(c,person):
     return {'convite':person+'.'+code}
 
 
-def authenticate(person,code):
-    if not ACTIVE:
-        return 0
+def authenticate(wanted,code,project=None):
+    """Identidade da sessão: pessoa, fábrica ativa, geração, função e as fábricas em que ela pode entrar."""
+    require(isinstance(wanted,str) and (project is None or isinstance(project,str)))
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
-        r=row(c,profiles[person],person)
+        found=people.login(c,wanted)
+        require(found and found['status']=='Ativo' and found['factories'])
+        person,factories=found['person'],found['factories']
+        project=project or factories[0]['project']
+        require(project in [f['project'] for f in factories])
+        r=row(c,project,person) if ACTIVE else dict(blocked=False,generation=0)
         require(not r['blocked'])
         if code is not None:
             require(c.execute("""UPDATE principals SET ticket=NULL,deadline=NULL
                 WHERE person=%s AND ticket=%s AND deadline>clock_timestamp() RETURNING person""",
                 (person,fingerprint(code))).fetchone())
-        return r['generation']
+        if not ACTIVE:
+            context(c,project,person)
+        editorial=c.execute('SELECT role FROM members WHERE project=%s AND person=%s',(project,person)).fetchone()
+        return dict(person=person,project=project,generation=r['generation'],factories=factories,name=people.label(project,person),factory=people.factory(project).name,
+                    job=job(project,person),module=module(project),editorial=editorial['role'] if editorial else '')
 
 
 def manage(c,org,project,actor,cmd,version,log):
     check(c,project,actor,'Acesso')
-    people=[p for p,j in ROLES[project].items() if j in SECTOR]
+    everyone=list(jobs(project))
     def snapshot():
         result=[]
-        for p in people:
+        for p in everyone:
             r=row(c,project,p)
             r['effective']=[a for a in effective(c,r) if a not in ('Exportar','Acesso','Aprovar entrega')]
             r['effective']+=[a for a in effective(c,r,'Restrita') if a in ('Exportar','Acesso','Aprovar entrega')]
             result.append(r)
         return result
     if cmd.op=='list':
-        return dict(accounts=snapshot(),people=people,roles=list(BASE),parents=PARENT,actions=ACTIONS,
+        return dict(accounts=snapshot(),people=everyone,roles=list(BASE),parents=PARENT,actions=ACTIONS,
                     rules=c.execute('SELECT * FROM grants_lab ORDER BY subject,action').fetchall(),
                     version=version,audit=c.execute("SELECT * FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30",(AREA,)).fetchall())
     require(cmd.expected==version,409,'Atualize o módulo')
@@ -117,7 +131,7 @@ def manage(c,org,project,actor,cmd,version,log):
     require(p!=actor)
     if op=='rule':
         require(set(d)=={'subject','action','unit','sector','classification','effect'},422)
-        require(p in people or p in BASE)
+        require(p in everyone or p in BASE)
         require(d['unit'] in ('*','Unidade padrão') and d['sector'] in ['*',*SECTOR.values()])
         require(d['classification'] in ('*','Interna','Restrita') and d['effect'] in ('Permitir','Negar'))
         require(d['action'] in ACTIONS and d['action']!='Acesso')
@@ -125,7 +139,7 @@ def manage(c,org,project,actor,cmd,version,log):
             ON CONFLICT(org,subject,action,unit,sector,classification) DO UPDATE SET allowed=excluded.allowed""",
             (org,p,d['action'],d['unit'],d['sector'],d['classification'],d['effect']=='Permitir'))
     else:
-        require(p in people and set(d)==({'subject','role'} if op=='role' else {'subject'}))
+        require(p in everyone and set(d)==({'subject','role'} if op=='role' else {'subject'}))
         if op=='invite':
             result=issue(c,p)
         else:
@@ -142,7 +156,9 @@ def manage(c,org,project,actor,cmd,version,log):
 
 
 def bootstrap(c,project):
-    person={'Aurora':'Ana','Boreal':'Bia'}[project]
+    found=people.system(c).get(project)
+    require(found,404,'Fábrica inexistente')
+    person=people.pick(found,'Produto')
     account=row(c,project,person)
     require(ADMIN in account['roles'] and not account['blocked'])
     require(not c.execute("SELECT 1 FROM admin_log WHERE area=%s AND action='bootstrap'",(AREA,)).fetchone(),

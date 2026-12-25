@@ -103,9 +103,9 @@ PERSONA=dict(name='Téo',role='engenheiro de software',tone='técnico e direto',
     responsibilities='Explorar, planejar com testes primeiro, implementar o mínimo, depurar com hipótese e pedir revisão',
     limits='Sem push, merge ou produção; executa apenas no serviço isolado; não aprova a própria entrega',
     excellence='Teste vermelho antes do verde, documentação da versão fixada e QA independente aprovado',
-    reviewer='Ada (revisora de código)',human='Rui')
+    reviewer='Ada (revisora de código)',human='Engenharia')
 REVIEW_PERSONA=dict(name='Ada',role='revisora de código',tone='objetivo',responsibilities='Revisar entregas de Téo contra critérios e testes',
-    limits='Não implementa o que revisa',excellence='Apontamentos verificáveis',reviewer='Téo',human='Rui')
+    limits='Não implementa o que revisa',excellence='Apontamentos verificáveis',reviewer='Téo',human='Engenharia')
 
 
 def skill(name,h,instructions,tests,params=None,inputs=('entrada',),outputs=('saida',)):
@@ -224,8 +224,8 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(main=main,review=review,note='Rascunhos criados. Envio, aprovação por outra pessoa e ativação em Personas e kits.')
     if op=='agents':
         access.check(c,project,actor,'Estrutura')
-        return dict(teo=skills68.ensure_agent(c,org,project,actor,AGENT,'Programador','Rui',log),
-                    ada=skills68.ensure_agent(c,org,project,actor,REVIEWER,'Líder técnico','Rui',log))
+        return dict(teo=skills68.ensure_agent(c,org,project,actor,AGENT,'Programador','Engenharia',log),
+                    ada=skills68.ensure_agent(c,org,project,actor,REVIEWER,'Líder técnico','Engenharia',log))
     if op=='evaluate':
         ks=kits57.state(c,project)
         sk=ks['items']['skill'].get(a.get('id'))
@@ -255,7 +255,7 @@ def manage(c,org,project,actor,cmd,version,log):
         require(d and d.get('kind')=='demand',404,'Demanda inexistente')
         d=dict(d)
     if op=='approve_plan':
-        require(access.ROLES[project].get(actor)=='Engenharia',403,'Plano aprovado por Engenharia')
+        require(access.jobs(project).get(actor)=='Engenharia',403,'Plano aprovado por Engenharia')
         require(actor!=d['requester'],403,'Quem pediu não aprova o plano')
         require(d['stage']==STAGES[0],409,'Plano já decidido')
         d.update(stage=STAGES[1],plan_approver=actor)
@@ -285,7 +285,7 @@ def manage(c,org,project,actor,cmd,version,log):
     elif op=='review':
         require(d['stage']==STAGES[4],409,'Revisão depois do teste verde')
         require(actor not in (d['requester'],d['green']['implementer']),403,'Revisão por pessoa diferente do autor e de quem executou')
-        require(access.ROLES[project].get(actor)=='Engenharia',403,'Revisão técnica por Engenharia')
+        require(access.jobs(project).get(actor)=='Engenharia',403,'Revisão técnica por Engenharia')
         rev=skills68.status(c,org,project,'Programação',REVIEW_KIT,REVIEWER)
         require(rev['agent'] and rev['agent']['effective'] and rev['agent']['effective']['persona_name']=='Ada',409,'Persona revisora Ada inativa')
         require(rev['agent']['effective']['persona_name']!='Téo',403)
@@ -294,7 +294,7 @@ def manage(c,org,project,actor,cmd,version,log):
         else:d.update(stage=STAGES[5],review=dict(human=actor,persona='Ada',note=str(a.get('note',''))[:200]))
     elif op=='qa':
         require(d['stage']==STAGES[5],409,'QA depois da revisão')
-        require(access.ROLES[project].get(actor)=='QA',403,'QA independente pela Qualidade')
+        require(access.jobs(project).get(actor)=='QA',403,'QA independente pela Qualidade')
         g=d['green']
         q=lambda op,**args:qa50.manage(c,org,project,actor,SimpleNamespace(op=op,args=args,expected=version),version,log)
         for x in g['cases']:q('case',name=x['name'],requirement=d['id'],mandatory=True,type='Funcional')

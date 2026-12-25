@@ -6,7 +6,7 @@ TYPES={'Unidade':(), 'Setor':('Unidade','Setor'), 'Área':('Setor','Área'),
        'Equipe':('Área','Setor'), 'Projeto':('Equipe','Unidade')}
 
 
-def seed(c,org,project,person):
+def seed(c,org,project,person,name=None):
     def node(key,name,kind,parent=None):
         c.execute("""INSERT INTO nodes(org,seed,name,kind,parent,owner_name)
           VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",(org,key,name,kind,parent,person))
@@ -14,7 +14,7 @@ def seed(c,org,project,person):
     unit=node('default','Unidade padrão','Unidade')
     for name in ('Requisitos','Técnico','QA','Implantação','Suporte'):
         node(name,name,'Setor',unit)
-    target=node('legacy',project,'Projeto',unit)
+    target=node('legacy',name or project,'Projeto',unit)
     c.execute("""INSERT INTO assignments(org,code,node)
         SELECT DISTINCT %s::uuid,code,%s::uuid FROM demand_events ON CONFLICT DO NOTHING""",(org,target))
 

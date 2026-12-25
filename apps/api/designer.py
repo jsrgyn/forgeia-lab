@@ -52,7 +52,7 @@ def validate(nodes,people,project):
                 require(n['risk']=='Baixo' and n['kind'] in ('Triagem','Distribuir') and n['quorum']==1)
             for p in filter(None,[n['owner'],n['substitute']]):
                 if n['kind'] in ROLES:
-                    require(access.ROLES[project][p]==ROLES[n['kind']])
+                    require(access.jobs(project)[p]==ROLES[n['kind']])
             ancestors[k]=set(n['after']).union(*(ancestors[x] for x in n['after']))
     require(len(ancestors)==len(nodes),409,'Ciclo ou dependência ausente')
     sequence=[n['kind'] for n in nodes]
@@ -84,7 +84,7 @@ import telemetry
 def manage(c,org,project,actor,cmd,version,log):
     rows={r['info']['item']['id']:r['info']['item'] for r in c.execute(
         'SELECT info FROM admin_log WHERE area=%s ORDER BY seq',(AREA,))}
-    people=[p for p in access.ROLES[project] if p!='Agente']
+    people=[p for p in access.jobs(project) if p!='Agente']
     op,d=cmd.op,cmd.args
     if op=='list':
         return dict(version=version,records=list(rows.values()),people=people,types=TYPES,actor=actor,

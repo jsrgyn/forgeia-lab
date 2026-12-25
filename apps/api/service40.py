@@ -40,7 +40,7 @@ def clients(c,org,project,actor,cmd,version,log):
     require(ENV in ('simulation','staging'))
     account=access.row(c,project,actor)
     permitted=[k for k,v in scopes.items() if v in access.effective(c,account,'Restrita' if k=='logs' else 'Interna')
-               and (k!='tasks' or access.ROLES[project][actor]=='Autoria')]
+               and (k!='tasks' or access.jobs(project)[actor]=='Autoria')]
     now=time.time()
     for k,x in list(tokens.items()):
         if x['exp']<=now:tokens.pop(k,None)
@@ -138,7 +138,7 @@ def page(c,org,project,g,version,kind,q='',cursor='',limit=20,target=None):
             if 'done' not in x and (kind!='instructions' or x['status']=='Ativa'):
                 row(x['id'],x['instructions'] if kind=='instructions' else x['name'],x['status'])
     elif kind in ('documents','dna'):
-        require(actor in ('Ana','Carla','Eva','Bruno'))
+        require(c.execute('SELECT 1 FROM members WHERE project=%s AND person=%s',(project,actor)).fetchone())
         for x in c.execute("""SELECT id,data FROM ledger d WHERE kind='document' AND EXISTS
             (SELECT FROM ledger a WHERE a.kind='approval' AND (a.data->>'document')::bigint=d.id)"""):
             row(x['id'],x['data']['key'],x['data']['version'])

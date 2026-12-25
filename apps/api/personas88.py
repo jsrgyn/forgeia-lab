@@ -43,10 +43,9 @@ def personas(x):
 def install(x):
     x.check('Gerenciar modelo');pack=x.pick('pack',list(PACKS));s=profiles83.state(x.c,x.project);made=0
     require(s['level'],409,'Crie antes os dados iniciais em Personalidades e especializações')
-    aliases={p['alias'] for p in s['profile'].values()};human=dict(zip(('Produto','Autoria','Engenharia','QA','Operações'),[next(p for p,j in evo.backlog.ROLES[x.project].items() if j==job) for job in ('Produto','Autoria','Engenharia','QA','Operações')]))
-    jobs={'Ana':'Produto','Lia':'Autoria','Rui':'Engenharia','Carla':'QA','Davi':'Operações'}
+    aliases={p['alias'] for p in s['profile'].values()}
     for alias,p in catalog(pack).items():
-        owner=human[jobs[p['human']]]
+        owner=evo.access.responsible(x.project,p['human'],x.actor)
         if alias not in aliases:
             # O texto da 83 não aceita rótulos de segredo seguidos de dois-pontos; as regras usam frases comuns.
             d=profiles83.clean_profile(s,x.project,dict(name=p['name'],type='Especialização',alias=alias,owner=owner,description=p['purpose'],objective=p['purpose'],area=PACKS[pack],function=p['function'],

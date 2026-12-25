@@ -1,4 +1,4 @@
-"""Etapa 70 · Kit de Marketing (persona Rui, estrategista de marketing; não confundir com a pessoa fictícia Rui da Engenharia).
+"""Etapa 70 · Kit de Marketing (persona Rui, estrategista de marketing).
 
 Comportamentos de referência do CATALOGO.txt (seo-audit, programmatic-seo, ai-seo, cro, ad-creative e marketing-psychology),
 reimplementados de forma local e determinística. O site fictício Horta Aurora é servido por um servidor HTTP efêmero em
@@ -729,10 +729,10 @@ PERSONA=dict(name='Rui',role='estrategista de marketing',tone='claro, honesto e 
     responsibilities='Auditoria SEO local, páginas programáticas, conteúdo citável por IA, CRO com hipótese mensurável, variantes de anúncio e gatilhos éticos',
     limits='Sem publicação nem envio a redes de anúncio; nunca usa prática da lista praticas-proibidas; não aprova a própria entrega; dados fictícios',
     excellence='Todos os achados com prioridade e correção, páginas sem duplicata, anúncios nos limites documentados e hipóteses com amostra calculada',
-    reviewer='Nara (revisora de marketing)',human='Ana')
+    reviewer='Nara (revisora de marketing)',human='Produto')
 REVIEW_PERSONA=dict(name='Nara',role='revisora de marketing',tone='objetivo',
     responsibilities='Revisar entregas de Rui contra auditoria, duplicação, limites de anúncio, hipótese, dados estruturados e ética',
-    limits='Não cria o que revisa',excellence='Apontamentos verificáveis por evidência',reviewer='Rui',human='Carla')
+    limits='Não cria o que revisa',excellence='Apontamentos verificáveis por evidência',reviewer='Rui',human='QA')
 
 
 def skill(name,h,instructions,tests,params=None,inputs=('briefing',),outputs=('resultado',)):
@@ -857,8 +857,8 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(main=main,review=review,note='Rascunhos criados. Envio, aprovação por outra pessoa e ativação em Personas e kits.')
     if op=='agents':
         access.check(c,project,actor,'Estrutura')
-        return dict(rui=skills68.ensure_agent(c,org,project,actor,AGENT,'Analista','Ana',log),
-                    nara=skills68.ensure_agent(c,org,project,actor,REVIEWER,'QA','Carla',log))
+        return dict(rui=skills68.ensure_agent(c,org,project,actor,AGENT,'Analista','Produto',log),
+                    nara=skills68.ensure_agent(c,org,project,actor,REVIEWER,'QA','QA',log))
     if op=='evaluate':
         sk=kits57.state(c,project)['items']['skill'].get(a.get('id'))
         require(sk,404,'Skill inexistente')
@@ -875,7 +875,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return v
     if op=='briefing':
         access.check(c,project,actor,'Editar')
-        require(access.ROLES[project].get(actor)=='Autoria',403,'Briefing pela autoria')
+        require(access.jobs(project).get(actor)=='Autoria',403,'Briefing pela autoria')
         b=dict(BRIEFING,**{k:a[k] for k in ('titulo','objetivo','publico','gatilhos') if k in a})
         b['titulo']=gateway61.safe(str(b['titulo']))[:80]
         require(isinstance(b['gatilhos'],list) and len(b['gatilhos'])<=6,422,'Gatilhos inválidos')
@@ -932,7 +932,7 @@ def manage(c,org,project,actor,cmd,version,log):
     elif op=='review':
         require(d['stage']=='Gerada',409,'Revisão depois da geração')
         require(actor not in (d['author'],d['generator']),403,'Revisão por pessoa diferente da autoria e de quem gerou')
-        require(access.ROLES[project].get(actor)=='QA',403,'Revisão de marketing pela Qualidade')
+        require(access.jobs(project).get(actor)=='QA',403,'Revisão de marketing pela Qualidade')
         rev=skills68.status(c,org,project,'Marketing',REVIEW_KIT,REVIEWER)
         eff=rev['agent'] and rev['agent']['effective']
         require(eff and eff['persona_name']=='Nara',409,'Persona revisora Nara inativa')
@@ -944,7 +944,7 @@ def manage(c,org,project,actor,cmd,version,log):
         d['stage']='Revisada' if verdict=='aprovar' else 'Devolvida'
     elif op=='approve':
         require(d['stage']=='Revisada',409,'Aprovação depois da revisão')
-        require(access.ROLES[project].get(actor)=='Produto' and actor not in (d['author'],d['generator'],d['review']['human']),403,'Aprovação por Produto, diferente da autoria e da revisão')
+        require(access.jobs(project).get(actor)=='Produto' and actor not in (d['author'],d['generator'],d['review']['human']),403,'Aprovação por Produto, diferente da autoria e da revisão')
         d.update(stage='Aprovada',approval=dict(actor=actor,reason=str(a.get('reason','Entrega conferida'))[:200]))
     elif op=='ads46':
         require(d['stage']=='Aprovada',403,'Somente entrega aprovada gera o contrato de anúncios')

@@ -7,20 +7,20 @@ from catalog import require
 AREA='Fábrica de Software'
 
 
-def graph():
-    steps=[('Análise','Evento','Lia'),('Especificação','Especificação','Ana'),('Viabilidade','Viabilidade','Rui'),
-           ('Plano','Plano','Rui'),('Desenvolvimento','Código','Lia'),('Revisão','Revisão técnica','Rui'),
-           ('QA independente','QA','Carla'),('Manual','Documentação','Ana'),('Treinamento','Evento','Ana'),
-           ('Implantação','Implantação','Davi'),('Suporte','Evento','Davi')]
-    return [dict(id='n'+str(i),kind=kind,owner=owner,after=['n'+str(i-1)] if i else [],queue=name,event=name,
+def graph(project=None):
+    """Sem fábrica, `owner` traz a função; com fábrica, a pessoa que responde por ela."""
+    steps=[('Análise','Evento','Autoria'),('Especificação','Especificação','Produto'),('Viabilidade','Viabilidade','Engenharia'),
+           ('Plano','Plano','Engenharia'),('Desenvolvimento','Código','Autoria'),('Revisão','Revisão técnica','Engenharia'),
+           ('QA independente','QA','QA'),('Manual','Documentação','Produto'),('Treinamento','Evento','Produto'),
+           ('Implantação','Implantação','Operações'),('Suporte','Evento','Operações')]
+    return [dict(id='n'+str(i),kind=kind,owner=access.holder(project,owner) if project else owner,after=['n'+str(i-1)] if i else [],queue=name,event=name,
                  documents='DNA, critérios e evidência da versão') for i,(name,kind,owner) in enumerate(steps)]
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    require(project=='Aurora')
     if cmd.op=='install':
         access.check(c,project,actor,'Gerenciar modelo')
-        definition=cmd.model_copy(update=dict(area=designer.AREA,op='simulate',args=dict(name=AREA,nodes=graph())))
+        definition=cmd.model_copy(update=dict(area=designer.AREA,op='simulate',args=dict(name=AREA,nodes=graph(project))))
         result=designer.manage(c,org,project,actor,definition,version,log)
         log(c,org,actor,AREA,'install',dict(process=result['id'],hash=result['hash']))
         return dict(id=result['id'])
@@ -43,5 +43,5 @@ def manage(c,org,project,actor,cmd,version,log):
             state='Aguarda resposta'
         cards.append(dict(code=code,state=state,criteria=last['content']['objetivo'],deps=last['content']['dependencias'],
                           reason=last['reason'],version=last['version'],hash=last['hash']))
-    return dict(version=version,steps=graph(),records=reports,cards=cards,
+    return dict(version=version,steps=[dict(x,owner=access.responsible(project,x['owner'],x['owner'])) for x in graph()],records=reports,cards=cards,
                 audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())

@@ -129,7 +129,7 @@ def clean_profile(s,project,a,old=None):
     require(isinstance(a.get('name'),str) and 2<=len(a['name'].strip())<=60,422,'Nome obrigatório')
     require(a.get('type') in KINDS,422,'Tipo inválido')
     require(re.fullmatch('[a-z][a-z0-9-]{2,39}',a.get('alias') or ''),422,'Alias inválido')
-    require(a.get('owner') in [p for p in access.ROLES[project] if p!='Agente'],422,'Responsável humano inexistente')
+    require(a.get('owner') in [p for p in access.jobs(project) if p!='Agente'],422,'Responsável humano inexistente')
     p={k:a.get(k,'') for k in SCALARS}
     for k in SCALARS:
         require(isinstance(p[k],str) and len(p[k])<=(6000 if k=='instructions' else 400),422,'Campo inválido: '+k)
@@ -163,7 +163,7 @@ def seed(c,org,project,actor,log,s):
         if ident not in s['level']:
             s['level'][ident]=write(c,org,actor,project,'level',dict(id=ident,name=name,complexity=cx,supervision=sup,
                 review=rev,autonomy=aut,human=human,minimum=minimum,version=1),log);created+=1
-    base=dict(owner='Ana',type='Especialização',area='Engenharia',function='DBA',communication='objetiva e técnica',
+    base=dict(owner=access.responsible(project,'Produto',actor),type='Especialização',area='Engenharia',function='DBA',communication='objetiva e técnica',
         methodology='diagnóstico, evidência, alternativa, teste e retorno',autonomy='Sênior',experience='',
         limits='Sem alteração crítica sem autorização específica',instructions=DBA_MD,
         responsibilities=['diagnosticar','propor SQL','revisar modelagem'],required=['DNA','regras','catálogo'],
@@ -252,10 +252,10 @@ EXERCISES={
   'mssql-para-postgresql':dict(title='Migrar consulta T-SQL para PostgreSQL',competence='conversão de dialetos',vendor='SQL Server',version='2019',
       complexity=4,risk='leitura',prompt='Converta SELECT TOP 2 nome, ISNULL(cidade,\'?\') FROM clientes ORDER BY nome para PostgreSQL.')}
 FIXTURE=[('CREATE TABLE clientes(id INTEGER PRIMARY KEY, nome TEXT, cidade TEXT)',),
-         ("INSERT INTO clientes VALUES(1,'Lua',NULL),(2,'Sol','Goiânia'),(3,'Ana','Recife')",),
+         ("INSERT INTO clientes VALUES(1,'Lua',NULL),(2,'Sol','Goiânia'),(3,'Lira','Recife')",),
          ('CREATE TABLE pedidos(id INTEGER PRIMARY KEY, cliente INTEGER, valor INTEGER)',),
          ('INSERT INTO pedidos VALUES(1,1,10),(2,1,30),(3,2,20),(4,3,5),(5,3,7)',)]
-GABARITO={'mysql57-otimizacao':[(1,2,30),(2,3,20),(3,5,7)],'mssql-para-postgresql':[('Ana','Recife'),('Lua','?')]}
+GABARITO={'mysql57-otimizacao':[(1,2,30),(2,3,20),(3,5,7)],'mssql-para-postgresql':[('Lira','Recife'),('Lua','?')]}
 
 
 def answer(exercise,profile_eff,declared):
@@ -313,7 +313,7 @@ def grade(exercise,sql,pg=None):
             try:
                 pg.execute('SAVEPOINT avaliacao83')
                 pg.execute('CREATE TEMP TABLE clientes(id int PRIMARY KEY, nome text, cidade text) ON COMMIT DROP')
-                pg.execute("INSERT INTO clientes VALUES(1,'Lua',NULL),(2,'Sol','Goiânia'),(3,'Ana','Recife')")
+                pg.execute("INSERT INTO clientes VALUES(1,'Lua',NULL),(2,'Sol','Goiânia'),(3,'Lira','Recife')")
                 rows=[tuple(r.values()) if isinstance(r,dict) else tuple(r) for r in pg.execute(sql).fetchall()]
             except Exception:
                 rows=None
@@ -426,7 +426,7 @@ def manage(c,org,project,actor,cmd,version,log):
     agents={k:v for k,v in roster.roster(c,org,project).items()}
     op,a=cmd.op,cmd.args
     if op=='list':
-        return dict(version=version,levels=list(s['level'].values()),profiles=[dict(p,effective=safe_effective(s,p['id'])) for p in s['profile'].values()],
+        return dict(version=version,people=list(access.jobs(project)),levels=list(s['level'].values()),profiles=[dict(p,effective=safe_effective(s,p['id'])) for p in s['profile'].values()],
             collections=list(s['collection'].values()),assignments=list(s['assignment'].values()),
             matrix=matrix(s,agents),vendors=VENDORS,tested={f'{k[0]} {k[1]}':v for k,v in TESTED.items()},
             lifecycle=LIFECYCLE_SOURCES,competences=COMPETENCES,behaviors=BEHAVIORS,professions=PROFESSIONS,
