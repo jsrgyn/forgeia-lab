@@ -96,3 +96,24 @@ Em 25/12/2026 o usuário autorizou expressamente enviar a branch forgeia/87-118-
 - Sem política aplicável, o agente só observa. A política mais restritiva prevalece.
 - Risco alto e dado sensível exigem pessoa. Política e exceção não mudam isso.
 - Fornecedor precisa de termos revisados por finalidade, com validade.
+
+## Ciclo 7 · acesso, navegação, cadastros e operação
+
+Tomadas pelo usuário em 25/12/2026. Valem para as etapas 119 a 142.
+
+| Nº | Decisão | Substitui |
+|---|---|---|
+| 1 | Homologação e produção usam login local com senha. Segundo fator e login corporativo seguem como pendência registrada | A recusa de todo login em produção até existir provedor oficial (etapas 32 e 33) |
+| 2 | Cada instância tem um único convite, que cria o dono. Depois do cadastro não há outro convite, salvo se a base for zerada, o que cria outra instância. Novos acessos nascem do cadastro de usuários | O convite por pessoa fictícia, com dez minutos de validade (etapas 14 e 33) |
+| 3 | Homologação e produção começam sem dados de exemplo. A simulação mantém os exemplos | A carga de exemplos em homologação (etapa 32) e as inserções das migrações |
+| 4 | O editor Markdown pode usar um componente livre de mercado, baixado do npm e conferido por hash, só na imagem do laboratório | Complementa a autorização de 24/12 para CodeMirror 6 |
+| 5 | Os agentes ganham habilidades de React e React Native, com verificação de código em ambiente isolado | A situação "Compilação pendente" de projetos React (etapa 91) |
+| 6 | O usuário pode zerar a homologação com `--zerar`, com cópia testada e confirmação digitada | Exceção expressa à regra de não apagar dados, só para esse comando |
+| 7 | README, manuais e especificação descrevem o produto como um todo, sem etapas, ciclos ou commits | A organização dos manuais por etapa |
+
+Limites que permanecem:
+
+- Commits só locais. Push, integração na `main` e implantação exigem nova autorização. A autorização de envio de 25/12 valeu para o roteiro 87 a 118 e não se estende a este ciclo.
+- Subir uma versão mantém os cadastros. Só `sh lab32 up --zerar`, digitado pelo usuário, apaga a base da homologação. Agente usa `--zerar` apenas na instância descartável.
+- Pacote fora da decisão 4 exige autorização com nome, versão, licença e motivo.
+- Produção é ensaiada só em instância local e descartável. Liberar uso real continua decisão humana.

@@ -489,3 +489,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T11:41:06-03:00 · 118 · INTEGRADA. main avançou de b1258c0 para 5a2bb7e, sem força e sem implantação, conferida no servidor. Relatório final atualizado.
 
 2026-12-25T14:39:06-03:00 · Ciclo 7 planejado. Prompts 31–118 auditados e retirados de temp; novos prompts 119–142 em temp/forgeia-ciclo-7, por fase. Nenhuma etapa executada. Próxima etapa 119.
+
+2026-12-25T15:19:52-03:00 · 119 · VALIDADA. Cópias de simulação e homologação restauradas com inventário igual; falhas anteriores listadas com causa; inventários de acoplamento e telas; decisões e ADRs do ciclo 7. Próxima etapa 120.

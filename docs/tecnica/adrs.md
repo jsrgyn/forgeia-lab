@@ -1,6 +1,6 @@
 # Decisões de arquitetura (ADRs)
 
-Decisões das etapas 87 a 118. As anteriores estão em [decisões do laboratório](../decisoes.md) e em [Arquitetura](arquitetura.md#decisões). Para registrar as do seu projeto, use **Engenharia e tecnologias → Propor decisão**.
+Decisões que valem para o produto. As anteriores estão em [decisões do laboratório](../decisoes.md) e em [Arquitetura](arquitetura.md#decisões). Para registrar as do seu projeto, use **Engenharia e tecnologias → Propor decisão**.
 
 | Nº | Decisão | Motivo | Consequência | Como voltar |
 |---|---|---|---|---|
@@ -17,3 +17,7 @@ Decisões das etapas 87 a 118. As anteriores estão em [decisões do laboratóri
 | 11 | Tela descrita pelo servidor | Uma tela nova sem código no navegador | Aparência uniforme; casos especiais viram componente | — |
 | 12 | Parada e retomada por pessoas diferentes | Evitar religar por pressa | Precisa de duas pessoas de plantão | — |
 | 13 | Integração na `main` por avanço direto | Pedido do responsável; `master` não existe | Os commits por etapa ficam preservados | Reverter commits, sem reescrever histórico |
+| 14 | Identidade local: usuário da instância com chave imutável, senha guardada só como resumo e sessão no banco | Homologação e produção precisam de entrada própria, e o histórico grava a chave em eventos que não mudam | A instância responde pela guarda das senhas; segundo fator e login corporativo ficam pendentes. Descartado: esperar um provedor externo, porque ninguém entraria até lá | Ligar um provedor OIDC ao mesmo cadastro, pela chave do usuário |
+| 15 | Fábrica criada pela interface, com chave técnica gerada e nome livre | Rotas, políticas de RLS e eventos usam a chave; o nome precisa poder mudar | Toda tela troca chave por nome ao exibir. Descartado: usar o nome como chave, porque acento, espaço e troca de nome quebrariam rotas e eventos | A chave permanece; basta não oferecer a criação na tela |
+| 16 | Rotas do portal no navegador, com o servidor devolvendo a mesma página para caminhos conhecidos | Voltar, atualizar e compartilhar um endereço | O proxy mantém uma lista de caminhos aceitos. Descartado: biblioteca de rotas, por exigir pacote novo para pouco ganho | Abrir sempre `/` e manter o menu em memória |
+| 17 | Um padrão único de cadastro: lista paginada, detalhe, formulário por campos e situação ativa ou inativa | Hoje cada módulo tem tela própria, em ordem de criação | Telas especiais viram exceção declarada. Descartado: um gerador externo de telas administrativas, que não conhece RLS, versão nem separação entre autoria e aprovação | As telas antigas continuam no servidor até a troca de cada uma |

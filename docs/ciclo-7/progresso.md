@@ -1,0 +1,30 @@
+# Progresso do ciclo 7
+
+Estados: pendente, em execução, em correção, bloqueada e validada. O commit de cada etapa é localizado por `git log --grep "ForgeIA-Step: NNN"`.
+
+| Etapa | Fase | Título | Estado | Data | Commit | Evidência |
+|---|---|---|---|---|---|---|
+| 119 | 1 | Linha de base, cópias e decisões | validada | 2026-12-25 | `git log --grep "ForgeIA-Step: 119"` | [registro](etapa-119.md) |
+| 120 | 1 | Pessoas e fábricas saem do código | pendente | — | — | — |
+| 121 | 1 | Homologação e produção nascem vazias | pendente | — | — | — |
+| 122 | 1 | Módulos essenciais fora da simulação | pendente | — | — | — |
+| 123 | 2 | Convite único e dono da instância | pendente | — | — | — |
+| 124 | 2 | Login, sessão e senha | pendente | — | — | — |
+| 125 | 2 | Perfis e permissões | pendente | — | — | — |
+| 126 | 2 | Gestão de usuários | pendente | — | — | — |
+| 127 | 3 | Rotas, menu lateral e página de status | pendente | — | — | — |
+| 128 | 3 | Padrão de cadastro, formulário e paginação | pendente | — | — | — |
+| 129 | 3 | Menu por categoria e fim das duplicidades | pendente | — | — | — |
+| 130 | 3 | Roteiro de implantação e dependências | pendente | — | — | — |
+| 131 | 3 | Telas restantes no padrão novo | pendente | — | — | — |
+| 132 | 4 | Fábrica, escritórios e setores | pendente | — | — | — |
+| 133 | 4 | Agente como profissional | pendente | — | — | — |
+| 134 | 4 | Conhecimento, habilidades, ferramentas e memória | pendente | — | — | — |
+| 135 | 4 | Editor Markdown | pendente | — | — | — |
+| 136 | 4 | Habilidades de React e React Native | pendente | — | — | — |
+| 137 | 5 | Minhas atividades | pendente | — | — | — |
+| 138 | 5 | Arquivos produzidos | pendente | — | — | — |
+| 139 | 5 | Monitor de agentes | pendente | — | — | — |
+| 140 | 5 | Fábrica ao vivo | pendente | — | — | — |
+| 141 | 6 | Ensaio completo | pendente | — | — | — |
+| 142 | 6 | Manuais e entrega | pendente | — | — | — |
