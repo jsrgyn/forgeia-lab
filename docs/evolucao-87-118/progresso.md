@@ -25,3 +25,5 @@ Commits locais por etapa. O envio ao servidor está pendente de autorização ([
 2026-12-24T23:12:07-03:00 · 97 · Saída de dados por ponto único, exceções com prazo e pacote assinado. Próxima etapa 98.
 
 2026-12-24T23:12:08-03:00 · 98 · Registro imutável de artefatos, com promoção sem novo pacote. Próxima etapa 99.
+
+2026-12-24T23:12:08-03:00 · 99 · Plano com autorização presa ao hash e pilha descartável real. Próxima etapa 100.

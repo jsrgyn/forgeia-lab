@@ -1,0 +1,5 @@
+#!/bin/sh
+# sh iac99 validate | inventory | apply ID | drift PILHA | destroy PILHA
+set -eu
+. ./engine.sh
+exec python3 -B iac99.py "$@"

@@ -1,0 +1,14 @@
+"""Etapa 99 · política, diferença, autorização presa ao plano, destino diferente e assistente."""
+import json,uuid
+import iac99 as M
+go,no=caller(M.AREA);s='t'+uuid.uuid4().hex[:6];Y=lambda **k:'services:\n  painel:\n    image: '+k.get('image',M.IMAGE)+'\n    command: ["python", "-c", "import time; time.sleep(60)"]\n    mem_limit: '+k.get('mem','64m')+'\n'+k.get('extra','')
+p=go('plan','Rui',stack=s,source=Y());assert p['mudancas'][0]['acao']=='criar';no(403,'','authorize','Rui',id=p['id'],plan=p['plano']);go('authorize','Davi',id=p['id'],plan=p['plano']);q=go('change','Rui',id=p['id'],source=Y(mem='96m'));assert q['autorizacao']=='anulada' and q['plano']!=p['plano']
+def host(code,text,*a,**k):
+    try:M.host(*a,**k)
+    except HTTPException as e:assert e.status_code==code and text in e.detail,e.detail
+    else:raise AssertionError('esperava '+text)
+host(409,'autorização','begin',id=p['id'],destination=M.LAB);host(409,'autorização','begin',id=q['id'],destination=M.LAB);go('authorize','Davi',id=q['id'],plan=q['plano']);host(403,'Destino diferente','begin',id=q['id'],destination='outro-servidor');z=go('plan','Rui',stack=s,source=Y(),destination='nuvem-externa');assert z['custo']=='desconhecido';no(403,'não é o laboratório','authorize','Davi',id=z['id'],plan=z['plano'])
+M.host('begin',id=q['id'],destination=M.LAB);no(409,'bloqueada','plan','Rui',stack=s,source=Y());M.host('end',id=q['id'],ok=True);old=go('plan','Rui',stack=s,source=Y(mem='80m'));assert old['mudancas'][0]['campos']==['mem_limit'];n=go('plan','Rui',stack=s,source=Y(mem='72m'));[go('authorize','Davi',id=k['id'],plan=k['plano']) for k in (old,n)];M.host('begin',id=n['id'],destination=M.LAB);M.host('end',id=n['id'],ok=True);host(409,'estado mudou','begin',id=old['id'],destination=M.LAB);M.host('destroyed',stack=s)
+B=lambda t,c=403,**k:no(c,t,'plan','Rui',stack=s,source=Y(**k));B('imagem',image='nginx:latest');B('privilégio',extra='    privileged: true\n');B('montagem',extra='    volumes: ["/etc:/x"]\n');B('loopback',extra='    ports: ["0.0.0.0:80:80"]\n');B('não suportado',422,extra='    build: .\n');B('16m a 256m',422,mem='4096m')
+t=go('external','Rui',content=json.dumps({'resource_changes':[{'address':'a.b','change':{'actions':['delete','create'],'before':{'x':1},'after':{'x':2}}}]}));assert t['mudancas'][0]['acao']=='remover/criar' and 'bloqueada' in t['aplicacao'];k=go('manifest','Rui',source='apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n      containers:\n        - name: api\n          image: api:latest\n');assert len(k['pendencias'])==5
+a=go('advise',users=20);b=go('advise',users=5000,high_availability=True,cluster_team=True);c=go('advise',users=5000);assert (a['recomendacao'],b['recomendacao'],c['recomendacao'])==('Docker Compose','Kubernetes','Docker Compose') and 'desconhecido' in a['previa']['escalavel']['custo'];no(404,'','change','Bruno','Boreal',id=q['id'],source=Y());print('iac99 OK')
