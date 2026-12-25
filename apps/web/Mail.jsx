@@ -57,7 +57,7 @@ export default function Mail({data,send}){
  <label>Texto<textarea name="text" defaultValue={model.text}/></label>
  <label>HTML<textarea name="html" defaultValue={model.html}/></label>
  <button value="model">Salvar nova versão</button>
- <label>Demanda<input name="code" defaultValue="D01"/></label>
+ <label>Demanda<input name="code" required placeholder="D01"/></label>
  <label>Versão da demanda<input name="version" type="number" min="1" defaultValue="1"/></label>
  <button value="preview">Prévia da versão {model.revision}</button>
  {account.send&&<button value="deliver">Testar entrega pela rota</button>}</form>

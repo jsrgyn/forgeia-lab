@@ -41,7 +41,7 @@ O valor gravado em `actor`, `person` e `owner_name` é a chave da pessoa. Ela nu
 
 O código lê pessoas, funções e fábricas só por [people.py](../../apps/api/people.py). `enter` define o contexto e faz uma leitura por transação; as demais consultas usam esse resultado. Trabalhos automáticos pedem quem responde por uma função com `holder`. Se houver várias pessoas e nenhuma indicada, a operação para e pede a indicação.
 
-Nomes de exemplo ficam em `apps/api/sementes`. O teste `tests/guarda120.py` falha se um deles aparecer em outro arquivo de `apps`.
+Nomes de exemplo ficam em `apps/api/sementes`. A carga só roda na simulação. Homologação e produção novas têm linha apenas em `alembic_version` e `heartbeat`; uma base já migrada mantém o que tinha. O teste `tests/guarda120.py` falha se um deles aparecer em outro arquivo de `apps`.
 
 ## Cofre
 

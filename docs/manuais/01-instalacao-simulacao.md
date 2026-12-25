@@ -73,9 +73,9 @@ Depois de abrir o portal, escolha **Ana · Aurora · Produto / Autora do catálo
 6. Primeiro build com rede e pilha base: `./lab up`, depois `./lab stop`. Isso só popula o cache de camadas; a pilha base (porta 4173) não é usada neste manual.
 7. Build offline das imagens dos perfis: `sh lab32 build`. Imagens idênticas servirão aos três perfis.
 8. No terminal 1: `export FORGEIA_ENV=simulation` e, **somente na primeira vez deste perfil**, `sh lab32 prepare`. Uma segunda execução falha porque a pasta já existe (proteção contra sobrescrita).
-9. Ainda no terminal 1: `sh lab32 validate && sh lab32 up && sh lab32 health`. O `up` aplica migrações (`alembic upgrade head`), carrega dados de demonstração (`fixtures.py`, `backfill.py`) e espera até 120 s pelos serviços.
+9. Ainda no terminal 1: `sh lab32 validate && sh lab32 up && sh lab32 health`. O `up` aplica migrações (`alembic upgrade head`), carrega os dados de exemplo (só a simulação os recebe) e espera até 120 s pelos serviços.
 10. No terminal 2: `export FORGEIA_ENV=simulation` e `sh lab32 portal`. Deixe em primeiro plano; é a ponte para 127.0.0.1:4232.
-11. Abra http://127.0.0.1:4232. Confira a faixa azul **Simulação · http://127.0.0.1:4232** no topo.
+11. Abra http://127.0.0.1:4232. Confira a faixa azul **Simulação · dados de exemplo · http://127.0.0.1:4232** no topo.
 12. Login inicial: no seletor **SIMULAÇÃO · PERFIL LOCAL** escolha Ana. Não há senha. A sessão dura uma hora em memória e é perdida ao reiniciar a API.
 
 ## Salvar e ativar
@@ -115,6 +115,20 @@ FORGEIA_ENV=simulation sh lab32 portal
 
 `stop` apenas para os contêineres. **Nunca** use `docker compose down -v`, `docker volume rm` ou `sh lab32 prepare` de novo: isso perderia dados ou chaves. Após reiniciar o Mac, rode `sh start-vm` antes do `up`.
 
+## Instância descartável para testes
+
+Cria uma homologação ou produção **vazia**, com nome, porta, rede e volume próprios. Não toca nos três perfis.
+
+```sh
+sh instancia criar staging meuteste   # ou production
+sh instancia listar
+sh instancia portal meuteste          # terminal próprio; a porta aparece em listar
+sh instancia subir meuteste           # aplica a versão compilada e mantém os dados
+sh instancia remover meuteste         # apaga só o que tem o rótulo desta instância
+```
+
+O nome tem de 4 a 16 letras minúsculas ou números. A porta fica entre 4300 e 4399, só em 127.0.0.1. `remover` confere o rótulo de cada contêiner, volume e rede antes de apagar o primeiro. ⚠️ `remover` apaga também as cópias e as chaves dessa instância.
+
 ## Onde consultar logs
 
 ```sh
@@ -135,6 +149,7 @@ Os logs não contêm corpo de requisição nem segredos (auditoria por identific
 | `Socket exclusivo indisponível` | VM parada | `sh start-vm`; não recrie a VM |
 | `Restaurar segredos originais antes de continuar` | `.local/share/admin` ou `app` ausente | recuperar a cópia original; não gerar outro sobre banco existente |
 | `Informe FORGEIA_ENV e prepare, validate, …` | variável ausente ou ação inválida | `export FORGEIA_ENV=simulation` |
+| `Opção não reconhecida` | argumento a mais no comando | `sh lab32 up` aceita só `--zerar`, e apenas em [homologação](02-homologacao.md#subir-mantendo-ou-subir-zerado) |
 | `Configuração ambígua` | outra `FORGEIA_*` ou `DEBUG` no terminal | `unset` dessas variáveis ou abrir terminal novo |
 | `FileExistsError` no `prepare` | perfil já preparado | não repetir; seguir com `validate` e `up` |
 | `lab32 build` falha em `pip`/`npm` ou `COPY .local/deps4*` | cache vazio ou wheels ausentes | `sh prepare43` e `./lab up` com rede, depois repetir |
@@ -154,7 +169,7 @@ Os logs não contêm corpo de requisição nem segredos (auditoria por identific
 |---|---|
 | `lab32 build/prepare/validate/up/health/portal/stop` na simulação | **Real e testado** no laboratório ([etapa 32](../ciclo-3/etapa-32.md), [33](../ciclo-3/etapa-33.md), [54](../ciclo-3/etapa-54.md): simulação APTO PARA ENSAIO) |
 | Login por seletor sem senha | **Simulado** por desenho; sem autenticação real |
-| Dados Aurora e Boreal | **Fictícios**, carregados por `fixtures.py` |
+| Dados Aurora e Boreal | **Fictícios**. A carga fica em `apps/api/sementes` e se recusa a rodar fora da simulação |
 | Compilar e migrar a partir de cópia limpa | **Testado** na [etapa 118](../evolucao-87-118/etapa-118.md): só arquivos do Git, sem rede, banco vazio até o esquema `0016` |
 | Passos 2–7 em uma máquina nova, com os downloads | **Não testado** de ponta a ponta |
 | Linux, WSL2 ou outra raiz | **Não testado**; scripts presos a esta raiz |

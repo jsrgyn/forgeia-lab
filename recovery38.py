@@ -2,20 +2,19 @@
 from pathlib import Path
 import base64, hashlib, json, os, re, secrets, subprocess, sys, time
 from datetime import datetime, timezone
-from apps.api.environment32 import PORTS
+import alvo
 
 os.umask(0o077)
-env=os.getenv('FORGEIA_ENV')
-if env not in PORTS or os.getenv('DOCKER_CONTEXT')!='colima-forgeia-lab':
+if os.getenv('DOCKER_CONTEXT')!='colima-forgeia-lab':
     sys.exit('Ambiente inválido')
-root=Path.cwd()
-if root!=Path('/Volumes/MyDisc/Projetos/forgeia-lab'):
-    sys.exit('Fora do laboratório')
-project='forgeia33-'+env
+place=alvo.resolve()
+root=alvo.ROOT
+env=place.env
+project=place.project
 db=project+'-db-1'
-vault=root/'.local/recovery-keys'/env
-store=root/'.local/recovery'/env
-public=root/'.local/share/33'/env/'recovery'
+vault=root/'.local/recovery-keys'/place.key
+store=root/'.local/recovery'/place.key
+public=place.folder/'recovery'
 for path in (vault,store,public):
     if path.is_symlink():sys.exit('Diretório inválido')
     path.mkdir(parents=True,exist_ok=True)
@@ -136,7 +135,10 @@ def restore(ref,sanitize=False):
     with pw.open('xb') as f:f.write(secrets.token_hex(32).encode())
     pw.chmod(0o444)
     if docker('volume','ls','-q','--filter','name=^'+name+'$').strip():raise ValueError('Destino ocupado')
-    docker('run','-d','--pull','never','--name',name,'--network','none','--user','postgres','--cap-drop','ALL',
+    # Na instância descartável, o ensaio de restauração leva o rótulo dela e sai junto na remoção.
+    owned=['--label','forgeia.instancia='+place.instance] if place.instance else []
+    docker('volume','create',*owned,name)
+    docker('run','-d','--pull','never','--name',name,*owned,'--network','none','--user','postgres','--cap-drop','ALL',
            '--security-opt','no-new-privileges','--memory','384m','--cpus','0.75','--pids-limit','96',
            '-v',name+':/var/lib/postgresql/data','-v',str(pw)+':/run/secrets/new:ro',
            '-e','POSTGRES_PASSWORD_FILE=/run/secrets/new','-e','POSTGRES_DB=lab',pg)

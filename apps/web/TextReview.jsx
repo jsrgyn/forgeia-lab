@@ -30,7 +30,7 @@ export default function TextReview({data,send,navigate}){
     <button onClick={()=>navigate('Gateway de IA')}>Gerar no gateway</button>
     <form className="decision" onSubmit={submit(review)}>
       <label>Origem<select name="source"><option value="">Texto digitado</option>{Object.entries(data.sources).map(([k,v])=><option key={k} value={k}>{v.slice(0,45)}</option>)}</select></label>
-      <label>Texto fictício<textarea name="text" maxLength={512}/></label>
+      <label>Texto<textarea name="text" maxLength={512}/></label>
       <button>Revisar texto</button>
     </form>
     {doc&&<article key={doc.id}>

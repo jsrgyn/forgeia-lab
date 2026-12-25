@@ -2,7 +2,11 @@ import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 
 const profile=process.env.FORGEIA_ENV
-const port=new Map([['simulation',4232],['staging',4233],['production',4234]]).get(profile)
+// A porta fixa é do perfil. A instância descartável de homologação ou produção usa a faixa própria.
+const instance=process.env.FORGEIA_INSTANCIA
+const own=Number(process.env.FORGEIA_PORT)
+const port=!instance?new Map([['simulation',4232],['staging',4233],['production',4234]]).get(profile):
+  ['staging','production'].includes(profile)&&/^[a-z][a-z0-9]{3,15}$/.test(instance)&&own>=4300&&own<4400?own:undefined
 if ((profile!==undefined || process.env.FORGEIA_PORT!==undefined) &&
     (!port || String(port)!==process.env.FORGEIA_PORT)) throw Error('Ambiente inválido')
 const tls=profile==='production'||profile==='staging'
@@ -103,7 +107,7 @@ const handler=async (req,res)=>{
     const file=await readFile('dist'+path)
     res.setHeader('Content-Type',{'html':'text/html','js':'text/javascript','css':'text/css'}[path.split('.').pop()])
     if(port && path==='/index.html'){
-      const label={simulation:'Simulação',staging:'Homologação',production:'Produção · ensaio isolado'}[profile]
+      const label={simulation:'Simulação · dados de exemplo',staging:'Homologação',production:'Produção · ensaio isolado'}[profile]+(instance?` · instância ${instance}`:'')
       return res.end(file.toString().replace('<div id="root">',`<aside style="position:sticky;top:0;z-index:9999;background:#102643;color:white;text-align:center;font:16px/1.6 sans-serif">${label} · ${protocol}://127.0.0.1:${port}</aside><div id="root">`))
     }
     res.end(file)

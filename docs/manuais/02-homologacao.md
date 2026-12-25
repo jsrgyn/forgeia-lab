@@ -50,7 +50,7 @@ API e worker recusam conexão se o marcador do banco divergir do `target` (`apps
 | `FORGEIA_SIMULATION` | `profiles32.py` | vazio (desliga o seletor de perfis) |
 | `FORGEIA_DEBUG`, `FORGEIA_CALLBACK`, `DEBUG` | ninguém | qualquer valor é recusado |
 
-Segredos entram como arquivos montados em `/run/secrets/` e nunca como variável: `app`, `admin`, `factory_master`, `library_Aurora`, `library_Boreal`, `export_key`, `trust_simulation`/`trust_staging`/`trust_production` (chaves públicas `export_pub` existentes), `tls_key`, `tls_cert`, `reader`, `local_cert`. Origem: `.local/share/33/staging/` (e `…/staging/tls-<versão>/` após rotação, apontada pelo arquivo `certificate`). Não abra, não copie entre perfis, não versione.
+Segredos entram como arquivos montados em `/run/secrets/` e nunca como variável: `app`, `admin`, `factory_master`, `library_*` (só em perfis criados antes da chave mestra), `export_key`, `trust_simulation`/`trust_staging`/`trust_production` (chaves públicas `export_pub` existentes), `tls_key`, `tls_cert`, `reader`, `local_cert`. Origem: `.local/share/33/staging/` (e `…/staging/tls-<versão>/` após rotação, apontada pelo arquivo `certificate`). Não abra, não copie entre perfis, não versione.
 
 ## Exemplo fictício preenchido
 
@@ -58,7 +58,32 @@ Segredos entram como arquivos montados em `/run/secrets/` e nunca como variável
 - Primeira demanda: código `D05`, cadastrada por Lia.
 - Conector de teste: alias `projetos-local`, conta `equipe-local`, setor `Requisitos`, cota `30`.
 
+## Subir mantendo ou subir zerado
+
+A homologação nova nasce **vazia**: nenhuma fábrica, pessoa, agente ou demanda.
+
+| Comando, com `FORGEIA_ENV=staging` | Efeito |
+|---|---|
+| `sh lab32 up` | Aplica a versão e as migrações e **mantém todos os cadastros** |
+| `sh lab32 up --zerar` | ⚠️ Apaga a base da homologação e sobe outra, sem nenhum registro |
+
+Como `--zerar` funciona:
+
+1. Mostra o ambiente, o volume e quantas fábricas, usuários, agentes e demandas serão apagados.
+2. Pede que você digite `ZERAR HOMOLOGACAO`. Qualquer outra resposta cancela.
+3. Para o portal, faz a cópia, testa e restaura a cópia em separado. Se algo falhar, nada é apagado e o portal volta.
+4. Apaga só o volume de dados da homologação e sobe a base nova.
+5. Mostra a referência da cópia e o comando para recuperá-la.
+
+Certificados, chaves de recuperação e cópias permanecem. As sessões antigas deixam de valer. Se o comando parar depois de apagar, repita-o: ele termina a criação. Até lá, `up`, `health` e `portal` avisam que a base não está pronta.
+
+Exige terminal interativo. Produção e simulação recusam.
+
+> **Antes de zerar:** a base nova não tem usuário e ainda não há tela para criar o primeiro. Uma homologação zerada hoje abre, mas ninguém entra. Para experimentar, use uma [instância descartável](01-instalacao-simulacao.md#instância-descartável-para-testes).
+
 ## Passo a passo
+
+Os passos com Ana, Lia, Carla e Davi valem para uma homologação que já tinha as fábricas de exemplo. Numa base nova eles não existem.
 
 1. Confirme a raiz e o motor:
 
@@ -74,7 +99,7 @@ Segredos entram como arquivos montados em `/run/secrets/` e nunca como variável
    sh lab32 prepare
    ```
 
-3. Validar, subir (migração + carga fictícia + `backfill.py`) e conferir:
+3. Validar, subir e conferir. O `up` aplica as migrações e não carrega exemplo:
 
    ```sh
    sh lab32 validate && sh lab32 up && sh lab32 health
@@ -152,6 +177,8 @@ Histórico de ações: **Auditoria** em cada módulo de Administração.
 | `403 Acesso negado` ao entrar | convite expirado (10 min), já usado ou pessoa bloqueada | gerar outro convite |
 | `409 Administrador já inicializado` | bootstrap já feito | pedir a Ana um convite pelo portal |
 | `access.py` termina com `Acesso negado` | sem terminal interativo (faltou `-it`) ou perfil não permitido | repetir com `docker exec -it` no perfil staging |
+| `Opção não reconhecida` | argumento a mais, ou `--zerar` fora do `up` | usar só `sh lab32 up` ou `sh lab32 up --zerar` |
+| `A zeragem deste perfil não terminou` | `--zerar` parou depois de apagar | repetir `sh lab32 up --zerar` |
 | `Destino divergente` | banco não corresponde a `target` | parar; não reapontar volumes |
 | Promoção com `IncompleteRead` | intermitência observada no ensaio 54 | repetir a operação idempotente; registrar |
 | `429` | limite de login/POST | aguardar `Retry-After` (60 s) |
@@ -184,7 +211,7 @@ As migrações não voltam. O retorno de dados é pela cópia, com `sh recovery3
 
 | Item | Em homologação |
 |---|---|
-| Massa de dados | A carga do `up` é inventada: Aurora, Boreal e pessoas fictícias. Para volume maior, crie mais registros fictícios. `sh recovery38 sanitize REF` só funciona no perfil de simulação e não serve para limpar dado real. Nunca traga dado real para cá |
+| Massa de dados | O `up` não carrega nada. Uma homologação antiga mantém Aurora e Boreal, que eram de exemplo. Crie registros inventados. `sh recovery38 sanitize REF` só funciona no perfil de simulação e não serve para limpar dado real. Nunca traga dado real para cá |
 | Destinos de teste | Só `local:staging`, contratos locais e caixa de e-mail interceptada. O simulador do GLPI e o coletor de traces existem apenas na simulação |
 | Configuração da simulação | Em **Portabilidade**, exporte na simulação e, em homologação, use **Importar e comparar ZIP** → **Prévia sem aplicação** → **Aprovar e registrar versão** |
 | Conexões importadas | Chegam desligadas. Informe a referência de segredo deste ambiente e teste sem escrita |

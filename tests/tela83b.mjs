@@ -28,6 +28,8 @@ try{
  await click('Processar cópia')
  await page.getByRole('heading',{name:/4001 linhas|4000 linhas/}).waitFor()
  await page.getByRole('tab',{name:'Landing page'}).click()
+ for(const [l,v] of [['Identificador','horta-ficticia'],['Subtítulo','Mudas revisadas a cada quarenta dias'],['Descrição (metadados)','Página de teste'],['Contato','Atendimento']])await page.getByLabel(l,{exact:true}).fill(v)
+ await page.locator('input[name=title]').fill('Horta Fictícia')
  await click('Gerar nova versão')
  const frame=page.getByTitle('Prévia isolada da landing page')
  await frame.waitFor()

@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal,InvalidOperation
 from pathlib import Path
 import sqlite3,psycopg
+from sementes import allowed
 import access,databases48,evo,sqltext85 as text
 from catalog import require,digest
 from fastapi import HTTPException
@@ -51,7 +52,9 @@ def catalog_of(profile):
 
 
 def concept():
-    m=json.loads((Path(__file__).parent/'mysql.json').read_text())
+    # O dicionário conceitual que acompanha o laboratório é exemplo. Fora da simulação vale só o metadado lido do banco.
+    if not allowed():return dict(origin='',entities={},domains={},functions=[],helps={},returns={},queries=[])
+    m=json.loads((Path(__file__).parent/'sementes/mysql.json').read_text())
     return dict(origin=m['origem'],entities={e['nome']:[f"{a['nome']}: {a['dominio']}" for a in e['atributos']] for e in m['entidades']},
         domains=m['dominios'],functions=[f['nome'] for f in m['funcoes']],helps=m['Helps'],returns=m['retornos'],queries=[q['id']+' · '+q['descricao'] for q in m['consultas']])
 
@@ -303,7 +306,7 @@ def metadata(x):
 def view(x):
     import rag81,roster
     qs=list(x.items('consulta').values())
-    return dict(records=qs[::-1],dialects=text.DIALECTS,types=TYPES,concept=concept(),executed=list(EXECUTED),
+    return dict(records=qs[::-1],dialects=text.DIALECTS,types=TYPES,concept=concept(),module=access.module(x.project),executed=list(EXECUTED),
         aliases=[dict(alias=k,engine=v['engine'],env=v['env'],real=v['engine'] in databases48.REAL) for k,v in profiles(x).items()],
         agents={k:r['name'] for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'},
         mine=[k for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo' and r['human']==x.actor],

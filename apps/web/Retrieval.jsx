@@ -63,7 +63,7 @@ export default function Retrieval({data,send}){
  <form onSubmit={e=>run('dimension',{dimension:Number(values(e).dimension)})}>
  <label>Nova dimensão<select name="dimension">{options([128,256,512].filter(n=>n!==s.dimension))}</select></label><button>Trocar e reindexar</button></form>
  <details><summary>Fontes, documentos e biblioteca SQL</summary>
- <p>Envie apenas material fictício autorizado. Git, Wiki, GLPI e metadados usam exportações locais. SQL é texto. Mesmo título cria outra versão.</p>
+ <p>Envie apenas material autorizado. Git, Wiki, GLPI e metadados usam exportações locais. SQL é texto. Mesmo título cria outra versão.</p>
  <form onSubmit={ingest} className="decision">
  <label>Título da fonte<input name="title" required/></label>
  <label>Categoria<select name="category" defaultValue="Manuais">{options(data.categories)}</select></label>
@@ -71,7 +71,7 @@ export default function Retrieval({data,send}){
  <label>Licença<select name="license">{options(['Própria','CC0'])}</select></label>
  <label>Arquivo local<input type="file" name="file"/></label>
  <label>Ou cole o texto<textarea name="body"/></label>
- <label><input type="checkbox" name="rights" required/>Tenho autorização para indexar este material fictício</label>
+ <label><input type="checkbox" name="rights" required/>Tenho autorização para indexar este material</label>
  <button>Indexar fonte</button></form>
  {s.docs.map(d=><article key={d.title}><strong>{d.title} · v{d.version}</strong> {d.category} · {d.language} · {d.license}
  <button onClick={()=>run('remove',{title:d.title})}>Revogar fonte {d.title}</button></article>)}

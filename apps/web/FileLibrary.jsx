@@ -74,14 +74,14 @@ export default function FileLibrary({data,send}){
     {result.warnings.map(w=><p key={w} role="note">{w}</p>)}
     <button onClick={()=>download('copia.'+result.format.toLowerCase(),result.content,'application/octet-stream')}>Baixar cópia</button></article>}
    {group==='Landing page'&&<form onSubmit={landing} className="decision">
-    <label>Identificador<input name="name" required pattern="[a-z0-9\-]{3,40}" defaultValue="horta-ficticia"/></label>
-    <label>Briefing<textarea name="briefing" defaultValue="Apresentar a horta fictícia e o prazo de revisão das mudas."/></label>
-    <label>Título<input name="title" required defaultValue="Horta Fictícia"/></label>
-    <label>Subtítulo<input name="subtitle" defaultValue="Mudas revisadas a cada quarenta dias"/></label>
-    <label>Descrição (metadados)<input name="description" defaultValue="Página de demonstração sem dados reais"/></label>
-    <label>Chamada<input name="cta" defaultValue="Fale conosco"/></label><label>Contato fictício<input name="contact" defaultValue="Atendimento fictício"/></label>
-    {[1,2,3].map(i=><fieldset key={i}><legend>Seção {i}</legend><label>Título<input name={'s'+i+'t'} defaultValue={i===1?'Como funciona':''}/></label>
-     <label>Texto<textarea name={'s'+i} defaultValue={i===1?'Plantio e revisão periódica.':''}/></label></fieldset>)}
+    <label>Identificador<input name="name" required pattern="[a-z0-9\-]{3,40}" placeholder="minha-pagina"/></label>
+    <label>Briefing<textarea name="briefing"/></label>
+    <label>Título<input name="title" required/></label>
+    <label>Subtítulo<input name="subtitle"/></label>
+    <label>Descrição (metadados)<input name="description"/></label>
+    <label>Chamada<input name="cta" defaultValue="Fale conosco"/></label><label>Contato<input name="contact"/></label>
+    {[1,2,3].map(i=><fieldset key={i}><legend>Seção {i}</legend><label>Título<input name={'s'+i+'t'}/></label>
+     <label>Texto<textarea name={'s'+i}/></label></fieldset>)}
     <label>Texto<input type="color" name="fg" defaultValue="#1b1f24"/></label><label>Fundo<input type="color" name="bg" defaultValue="#ffffff"/></label>
     <label>Destaque<input type="color" name="accent" defaultValue="#0b5cad"/></label>
     <button>Gerar nova versão</button><p>Formulário, rastreamento e publicação ficam desligados.</p></form>}

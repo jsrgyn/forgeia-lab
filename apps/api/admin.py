@@ -48,6 +48,12 @@ def manage(c,project,person,command,session_key=None):
     import evo,gov116
     # Etapa 116: única passagem de toda operação administrativa; durante uma parada, só consulta e contenção.
     gov116.gate(c,project,person,area,op)
+    import ambiente
+    closed=ambiente.closed(area)
+    if closed:
+        # A leitura do tema do portal continua: quem não escolheu tema recebe vazio.
+        require(op in ('list','theme'),409,closed)
+        if op=='list':return dict(version=version,audit=[],unavailable=closed)
     if area in evo.MODULES:return evo.manage(c,org,project,person,command,version,log)
     import google83
     if area==google83.AREA:return google83.manage(c,org,project,person,command,version,log)

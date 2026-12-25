@@ -1,4 +1,5 @@
 """Demandas fictícias de exemplo."""
+from sementes import only_simulation
 from backlog import Command,Ticket,execute,context,history,connect,dict_row
 
 def ticket(problem,goal,rule,deps=None):
@@ -7,6 +8,7 @@ def ticket(problem,goal,rule,deps=None):
                   responsavel='Lia',dependencias=deps or [])
 
 def seed(c):
+    only_simulation()
     context(c,'Aurora','Lia')
     c.execute("SELECT pg_advisory_xact_lock(hashtext('fila:Aurora'))")
     existing=history(c)

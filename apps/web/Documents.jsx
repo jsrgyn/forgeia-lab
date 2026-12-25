@@ -33,15 +33,15 @@ export default function Documents({data,send}){
     </details>
     <details><summary>Inspecionar original Office</summary>
       <form className="decision" onSubmit={form(inspect)}>
-        <label>DOCX, XLSX ou PPTX fictício<input type="file" name="file" required/></label>
+        <label>DOCX, XLSX ou PPTX<input type="file" name="file" required/></label>
         <button>Inspecionar sem alterar</button><p>{check}</p>
       </form>
     </details>
     <form className="decision" onSubmit={form(generate)}>
       <label>Formato do documento<select name="format">{data.formats.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>Texto anterior para revisão DOCX<input name="old" required defaultValue="Rascunho inicial"/></label>
-      <label>Texto proposto<textarea name="text" required defaultValue="Resumo da entrega fictícia"/></label>
-      <label>Quantidades separadas por vírgula · preço unitário 2<input name="values" required defaultValue="10,20"/></label>
+      <label>Texto anterior para revisão DOCX<input name="old" required/></label>
+      <label>Texto proposto<textarea name="text" required/></label>
+      <label>Quantidades separadas por vírgula · preço unitário 2<input name="values" required placeholder="10,20"/></label>
       <button>Gerar documento</button>
     </form>
     {doc&&<article>

@@ -1,7 +1,6 @@
-import os
 from alembic import op
 from sqlalchemy import text
-from sementes import base
+from sementes import allowed,base
 
 revision = "0004"
 down_revision = "0003"
@@ -13,7 +12,7 @@ def upgrade():
       project text REFERENCES projects, person text, responsibility text NOT NULL,
       PRIMARY KEY(project,person));
     """)
-    if os.getenv("FORGEIA_ENV") != "production":
+    if allowed():
         for project,person,job in base.MEMBERS:
             op.get_bind().execute(text('INSERT INTO queue_members VALUES(:p,:n,:j)'),dict(p=project,n=person,j=job))
     op.execute("""

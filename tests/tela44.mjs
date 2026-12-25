@@ -14,6 +14,7 @@ try {
  await button('Adicionar conta').click()
  await page.getByLabel(/^Conta/).selectOption(alias)
  await page.getByLabel(/^Idioma/).selectOption('en')
+ await page.getByLabel('Demanda',{exact:true}).fill('D01')
  await page.getByRole('button',{name:/Prévia da versão/}).click()
  const frame=page.frameLocator('iframe[title="Prévia móvel"]')
  await frame.getByText('Approval request · D01').waitFor()

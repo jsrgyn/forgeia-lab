@@ -43,7 +43,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 ## Função 1 · Conexão de IA por API (simulada) e teste
 
 - **Caminho:** Administração → **IA · Conexões** → (provedor).
-- **Campos:** **Apelido fictício** (1–24, `A-Z a-z 0-9 -`); **Modelo simulado** (1–48, `A-Z a-z 0-9 . -`); **Região** (minúsculas, números, hífen); **Cota de testes** (1–1000); **Expiração** (data).
+- **Campos:** **Apelido** (1–24, `A-Z a-z 0-9 -`); **Modelo simulado** (1–48, `A-Z a-z 0-9 . -`); **Região** (minúsculas, números, hífen); **Cota de testes** (1–1000); **Expiração** (data).
 - **Exemplo:** provedor `Anthropic`, Apelido `aurora-lab`, Modelo `modelo-lab`, Região `local`, Cota `10`, Expiração `2027-06-30`.
 
 1. Como Ana, abra o provedor e preencha. Clique **Configurar**.

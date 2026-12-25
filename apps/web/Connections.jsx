@@ -5,9 +5,9 @@ export default function Connections({data,send}){
   <h2>IA · Conexões · {data.scope}</h2>
   <p>Somente simulação. Teste real desativado, sujeito a cobrança. Nenhuma conexão autoriza tarefas no servidor.</p>
   {[...data.providers,...data.personal].map(provider=><details key={provider}><summary>{provider}</summary>
-   {data.personal.includes(provider)?<p>Abra o aplicativo oficial e use seu próprio login. Registre somente um apelido fictício. Nunca envie cookies, tokens ou arquivos.</p>:<p>Referência opaca gerada no cofre local. Escopo {data.scope}.</p>}
+   {data.personal.includes(provider)?<p>Abra o aplicativo oficial e use seu próprio login. Registre somente um apelido. Nunca envie cookies, tokens ou arquivos.</p>:<p>Referência opaca gerada no cofre local. Escopo {data.scope}.</p>}
    <Form op="create" title="Configurar" send={send} extra={{provider}}>
-    <Field name="account" label="Apelido fictício" value="conta-lab"/>
+    <Field name="account" label="Apelido" value="conta-lab"/>
     <Field name="model" label="Modelo simulado" value="modelo-lab"/>
     <Field name="region" label="Região" value="local"/>
     <Field name="quota" label="Cota de testes" type="number" value="10"/>

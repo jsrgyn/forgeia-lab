@@ -493,3 +493,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T15:19:52-03:00 · 119 · VALIDADA. Cópias de simulação e homologação restauradas com inventário igual; falhas anteriores listadas com causa; inventários de acoplamento e telas; decisões e ADRs do ciclo 7. Próxima etapa 120.
 
 2026-12-25T15:59:37-03:00 · 120 · VALIDADA. Pessoas, funções e fábricas no banco, com RLS por fábrica ativa; hashes antigos iguais; cópia nova e anterior restauradas; regressão sem falha nova. Próxima etapa 121.
+
+2026-12-25T16:33:19-03:00 · 121 · VALIDADA. Homologação e produção novas sem nenhum registro; up mantém e up --zerar copia, testa e recria; exemplos só na simulação; regressão sem falha nova. Próxima etapa 122.

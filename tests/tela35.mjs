@@ -14,7 +14,7 @@ try{
  await p.getByLabel(/PERFIL LOCAL/).selectOption('Ana')
  const {csrf}=await (await login).json()
  await button('Operação').click()
- const office=p.waitForResponse(r=>r.url().endsWith('/admin/Aurora'))
+ const office=p.waitForResponse(r=>r.url().endsWith('/admin/Aurora')&&r.request().postDataJSON()?.area==='Fábrica ao vivo')
  await button('Fábrica ao vivo').click()
  const data=await (await office).json()
  await p.getByText(/Sincronizado/).waitFor()

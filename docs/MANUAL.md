@@ -435,7 +435,7 @@ A recuperação lê **somente fontes aprovadas** do projeto:
 | Fonte | Conteúdo |
 |---|---|
 | DNA | Regras e decisões permanentes do projeto (não podem ser excluídas) |
-| Metamodelo | Entidades, domínios, funções e Helps (MySQL simulado em `apps/api/mysql.json`) |
+| Metamodelo | Entidades, domínios, funções e Helps (MySQL simulado em `apps/api/sementes/mysql.json`) |
 | Exemplos | Referências de fixtures; SQL de exemplo é só texto, nunca executado |
 
 | Recurso | Uso |

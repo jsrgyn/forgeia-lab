@@ -6,7 +6,7 @@ Estados: pendente, em execução, em correção, bloqueada e validada. O commit 
 |---|---|---|---|---|---|---|
 | 119 | 1 | Linha de base, cópias e decisões | validada | 2026-12-25 | `git log --grep "ForgeIA-Step: 119"` | [registro](etapa-119.md) |
 | 120 | 1 | Pessoas e fábricas saem do código | validada | 2026-12-25 | `git log --grep "ForgeIA-Step: 120"` | [registro](etapa-120.md) |
-| 121 | 1 | Homologação e produção nascem vazias | pendente | — | — | — |
+| 121 | 1 | Homologação e produção nascem vazias | validada | 2026-12-25 | `git log --grep "ForgeIA-Step: 121"` | [registro](etapa-121.md) |
 | 122 | 1 | Módulos essenciais fora da simulação | pendente | — | — | — |
 | 123 | 2 | Convite único e dono da instância | pendente | — | — | — |
 | 124 | 2 | Login, sessão e senha | pendente | — | — | — |

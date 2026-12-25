@@ -14,7 +14,7 @@ export default function Roster({data,send,navigate}){
   <h2>Agentes</h2>
   <details><summary>Cadastrar agente</summary>
    <Form op="create" send={send} title="Cadastrar">
-    <Field label="Nome fictício" name="name"/>
+    <Field label="Nome" name="name"/>
     <Field label="Função" name="function" options={data.functions}/>
     <Field label="Nível" name="level" options={data.levels}/>
     <Field label="Responsável humano" name="human" options={data.people}/>

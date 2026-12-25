@@ -2,11 +2,22 @@
 import re
 
 PORTS = {"simulation": 4232, "staging": 4233, "production": 4234}
+# Instância descartável: outro nome e outra porta, só para homologação e produção de teste.
+INSTANCE = r"[a-z][a-z0-9]{3,15}"
+INSTANCE_PORTS = range(4300, 4400)
+
+
+def address(name, port, instance):
+    """A porta fixa pertence ao perfil. A instância descartável usa só a faixa própria."""
+    if not instance:
+        return name in PORTS and port == str(PORTS[name])
+    return (name in ("staging", "production") and re.fullmatch(INSTANCE, instance) is not None
+            and port.isdecimal() and int(port) in INSTANCE_PORTS)
 
 
 def validate(env):
     name = env.get("FORGEIA_ENV")
-    if name not in PORTS or env.get("FORGEIA_PORT") != str(PORTS[name]):
+    if name not in PORTS or not address(name, env.get("FORGEIA_PORT") or "", env.get("FORGEIA_INSTANCIA", "")):
         raise ValueError("Ambiente ausente ou endereço divergente")
     if env.get("FORGEIA_ENSAIO") != "ciclo" or env.get("FORGEIA_NETWORK") != "internal":
         raise ValueError("Perfil fora do laboratório")

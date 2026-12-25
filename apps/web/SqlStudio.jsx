@@ -9,7 +9,7 @@ const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean)
 const used=sql=>[...new Set([...sql.replace(/'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g,' ').matchAll(/(^|[^:\w]):([A-Za-z_]\w*)/g)].map(m=>m[2]))]
 export default function SqlStudio({data,send,ask}){
  const prefix=`forgeia85:${data.project}:${data.person}:`
- const blank={name:'',slug:'',folder:'Consultas',description:'',goal:'',category:'Consulta',module:'Clientes',alias:data.aliases[0]?.alias||'',dialect:data.dialects.includes(data.aliases[0]?.engine)?data.aliases[0].engine:'PostgreSQL',sql:'',params:{},columns:[],masked:[],entities:[],tags:[],sectors:[],rag:true,base:0}
+ const blank={name:'',slug:'',folder:'Consultas',description:'',goal:'',category:'Consulta',module:data.module,alias:data.aliases[0]?.alias||'',dialect:data.dialects.includes(data.aliases[0]?.engine)?data.aliases[0].engine:'PostgreSQL',sql:'',params:{},columns:[],masked:[],entities:[],tags:[],sectors:[],rag:true,base:0}
  const [tabs,setTabs]=useState([{key:'novo',q:blank,saved:''}]),[cur,setCur]=useState('novo')
  const [mode,setMode]=useState('Editor'),[theme,setTheme]=useState(()=>store.get(prefix+'tema','Escuro')),[pane,setPane]=useState(420),[full,setFull]=useState(false)
  const [search,setSearch]=useState(''),[tag,setTag]=useState(''),[fav,setFav]=useState(()=>store.get(prefix+'fav',[])),[recent,setRecent]=useState(()=>store.get(prefix+'rec',[]))
@@ -69,7 +69,7 @@ export default function SqlStudio({data,send,ask}){
   {store.get(prefix+'rascunho',null)?.sql&&cur==='novo'&&!q.sql&&<button type="button" onClick={()=>set({...blank,...store.get(prefix+'rascunho',{}),id:undefined,base:0})}>Recuperar rascunho</button>}
   <details onToggle={async e=>{if(e.currentTarget.open&&!meta&&alias?.real)setMeta(await ask('metadata',{alias:q.alias}))}}><summary>Metadados autorizados</summary>
    {meta?Object.entries(meta.physical).map(([t,v])=><details key={t}><summary>{t}</summary><ul>{v.columns.map(c=><li key={c.name}>{c.name} · {c.type}{c.pk?' · chave':''}</li>)}</ul><p>Índices: {v.indexes.join(', ')||'nenhum'}</p></details>):<p>Escolha um alias com conexão local.</p>}
-   <h4>Dicionário conceitual · {data.concept.origin}</h4>{Object.entries(data.concept.entities).map(([k,v])=><p key={k}>{k}: {v.join(' · ')}</p>)}<p>Funções: {data.concept.functions.join(', ')}</p>{Object.entries(data.concept.helps).map(([k,v])=><p key={k}>Help {k}: {v}</p>)}</details>
+   {data.concept.origin?<h4>Dicionário conceitual · {data.concept.origin}</h4>:<p>Nenhum dicionário conceitual cadastrado.</p>}{Object.entries(data.concept.entities).map(([k,v])=><p key={k}>{k}: {v.join(' · ')}</p>)}<p>Funções: {data.concept.functions.join(', ')}</p>{Object.entries(data.concept.helps).map(([k,v])=><p key={k}>Help {k}: {v}</p>)}</details>
  </aside>
  <div style={{minWidth:0}}>
   <div role="tablist" aria-label="Abas SQL">{tabs.map(t=><span key={t.key} style={{display:'inline-block'}}><button type="button" role="tab" aria-selected={t.key===cur} onClick={()=>setCur(t.key)}>{t.q.name||'Nova consulta'}{t.q.sql!==t.saved?' ●':''}</button><button type="button" aria-label={'Fechar '+(t.q.name||'Nova consulta')} onClick={()=>close(t.key)}>×</button></span>)}

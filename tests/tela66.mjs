@@ -12,6 +12,8 @@ try {
   await click('Documentos locais')
   await page.locator('select[name=format]').selectOption('XLSX')
   await page.locator('input[name=values]').fill('8,13')
+  await page.getByLabel('Texto anterior para revisão DOCX').fill('Rascunho inicial')
+  await page.getByLabel('Texto proposto').fill('Resumo da entrega fictícia')
   await click('Gerar documento')
   await page.getByText(/"cached": 42/).waitFor({timeout:30000})
   for(const width of [390,1280]){

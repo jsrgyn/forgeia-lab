@@ -4,7 +4,8 @@ import secrets,sqlite3,subprocess
 
 def configure(config,folder,profile,action):
     base=folder/'data48'
-    if action=='up' and not base.exists():
+    # A base de ensaio é exemplo: nasce só na simulação. Um perfil antigo que já a tem continua com ela.
+    if action=='up' and profile=='simulation' and not base.exists():
         base.mkdir(mode=0o700)
         for name in ('manager','reader'):
             (base/name).write_text(secrets.token_hex(32))

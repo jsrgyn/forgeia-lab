@@ -57,7 +57,7 @@ Cadastrar outro agente com nome `Maria` ou `João` dá 409 (nome repetido, sem d
 
 | Campo | Obrigatório | Significado |
 |---|---|---|
-| Nome fictício | sim | 2–50 letras, números, espaço ou hífen; único na organização |
+| Nome | sim | 2–50 letras, números, espaço ou hífen; único na organização |
 | Função | sim | Analista, Arquiteto, Líder técnico, Programador, QA, Documentador, Implantação, Suporte, Conhecimento, Designer, Pesquisa UX, UI, Acessibilidade, Analista de dados, Revisor de dados. Define a área (Produto, Engenharia, Qualidade, Operações, Suporte) |
 | Nível | sim | `Executor`, `Líder`, `Orquestrador` |
 | Responsável humano | sim | Pessoa que responde pelo agente e pode atribuir trabalho a ele |
@@ -71,7 +71,7 @@ Cadastrar outro agente com nome `Maria` ou `João` dá 409 (nome repetido, sem d
 
 **Exemplo fictício (Aurora), na ordem:**
 
-| Nome fictício | Função | Nível | Responsável humano | Superior | Capacidade | Prioridade | Repositório |
+| Nome | Função | Nível | Responsável humano | Superior | Capacidade | Prioridade | Repositório |
 |---|---|---|---|---|---|---|---|
 | Nexo Orquestra | Programador | Orquestrador | Ana | — | 4 | 5 | — |
 | Atlas Lider | Programador | Líder | Rui | Nexo Orquestra | 6 | 5 | — |

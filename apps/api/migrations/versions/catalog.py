@@ -1,8 +1,7 @@
-import os
 from alembic import op
 from sqlalchemy import text
 import json
-from sementes import base
+from sementes import allowed,base
 
 revision = "0002"
 down_revision = "0001"
@@ -29,7 +28,7 @@ def upgrade():
     BEGIN RAISE EXCEPTION 'Evento imutável'; END $$;
     CREATE TRIGGER immutable BEFORE UPDATE OR DELETE ON ledger FOR EACH ROW EXECUTE FUNCTION immutable_event();
     """)
-    for project, author, reviewer, name in [] if os.getenv('FORGEIA_ENV')=='production' else base.CATALOG:
+    for project, author, reviewer, name in base.CATALOG if allowed() else []:
         db.execute(text("INSERT INTO projects VALUES (:p)"),dict(p=project))
         db.execute(text("INSERT INTO modules VALUES (:p,:m)"),dict(p=project,m=base.MODULE))
         db.execute(text("INSERT INTO members VALUES (:p,:a,'autor'),(:p,:r,'revisor')"),dict(p=project,a=author,r=reviewer))

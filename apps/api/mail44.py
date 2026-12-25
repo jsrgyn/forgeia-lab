@@ -13,7 +13,7 @@ AREA='E-mail'
 ENV=os.getenv('FORGEIA_ENV')
 TYPES=['Pedido de aprovação','Devolução','Tarefa pronta','Incidente']
 LANG=['pt-BR','en']
-PORTAL={'simulation':'http://127.0.0.1:4232/','staging':'https://127.0.0.1:4233/'}
+PORTAL={e:('http' if e=='simulation' else 'https')+'://127.0.0.1:'+os.getenv('FORGEIA_PORT','')+'/' for e in ('simulation','staging')}
 
 
 class Account(BaseModel,extra='forbid'):

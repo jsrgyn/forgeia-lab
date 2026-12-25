@@ -23,7 +23,7 @@ class Manifest(BaseModel):
 
 
 def examples():
-    info=dict(title='Projetos fictícios',version='1.0.0')
+    info=dict(title='Projetos',version='1.0.0')
     return [
       dict(name='projetos',version='1.0.0',protocol='OpenAPI',auth='key',
         description=dict(openapi='3.1.1',info=info,paths={'/projects':{

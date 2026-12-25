@@ -50,7 +50,7 @@ export default function Bindings({data,send,selectedAgent,navigate}){
  <details><summary>Propostas de conhecimento</summary>
  <form onSubmit={e=>call('propose',values(e))}>
  <label>Tipo<select name="kind">{opts(data.kinds)}</select></label>
- <label>Título<input name="title" required/></label><label>Proposta fictícia<textarea name="text" required/></label>
+ <label>Título<input name="title" required/></label><label>Proposta<textarea name="text" required/></label>
  <button>Propor para revisão</button></form>
  {s.proposals.map(x=><div key={x.id}><strong>{x.kind} · {x.title}</strong><p>{x.text}</p>{x.published?'Publicado · reindexe a base':<button onClick={()=>call('publish',{id:x.id})}>Aprovar publicação</button>}</div>)}
  </details></article>})}

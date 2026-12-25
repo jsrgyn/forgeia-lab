@@ -21,7 +21,7 @@ def documents(project,name):
         'global': {'formato':'JSON','nivel':'obrigatória'},
         'sistema': {'formato':'XML','nivel':'preferência','sistema':project},
         'modulo': {'limite':120,'nivel':'obrigatória'},
-        'metamodelo': {**json.loads(Path('mysql.json').read_text()),'exemplo':{'C001':name}},
+        'metamodelo': {**json.loads((Path(__file__).parent/'mysql.json').read_text()),'exemplo':{'C001':name}},
         'fisico': {'relacoes':['cliente.id → endereco.cliente_id']},
         'codigo': {'regras':['Validar o código antes de consultar']}
     }

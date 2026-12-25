@@ -47,7 +47,7 @@ export default function CentralMCP({data,send}){
           <form className="decision" onChange={()=>{show(null);confirm(null)}} onSubmit={submit(f=>run('call',{agent:f.agent,tool:f.tool,input:{texto:f.texto}}))}>
             <label>Agente<select name="agent" required>{Object.entries(data.agents).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
             <label>Ferramenta MCP<select name="tool" required>{data.tools.filter(t=>t.mcp.server===selected&&t.status==='Ativo').map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-            <label>Texto fictício<input name="texto" required maxLength={512}/></label>
+            <label>Texto<input name="texto" required maxLength={512}/></label>
             <button>Conferir prévia</button>
           </form>
           <details><summary>Simular mudança de descrição</summary><form className="decision" onSubmit={submit(f=>run('change',f))}>
