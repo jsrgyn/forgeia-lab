@@ -14,7 +14,7 @@ one(){
     *.mjs) node "tests/$name" >"$out/$name.log" 2>&1 || code=$? ;;
     host:*) python3 -B "tests/${name#host:}.py" >"$out/$name.log" 2>&1 || code=$? ;;
     library83) { echo "DOC='$(base64 < fixtures/library83/legado.doc | tr -d '\n')'"; cat tests/library83.py; } | docker exec -i forgeia33-simulation-api-1 python -Bu - >"$out/$name.log" 2>&1 || code=$? ;;
-    *) docker exec -i forgeia33-simulation-api-1 python -Bu - <"tests/$name.py" >"$out/$name.log" 2>&1 || code=$? ;;
+    *) cat tests/lib88.py "tests/$name.py" | docker exec -i forgeia33-simulation-api-1 python -Bu - >"$out/$name.log" 2>&1 || code=$? ;;
   esac
   [ $code = 0 ] && r=OK || r=FALHA
   echo "$name $r $(($(date +%s)-start))s" | tee -a "$out/results"

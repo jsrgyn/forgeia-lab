@@ -2,7 +2,7 @@
 import React,{useState} from 'react'
 import {widgets} from './Widgets.jsx'
 // Áreas atendidas por este componente (a ordem define o menu).
-export const EVO_AREAS=['Biblioteca de personas','Transferência de conhecimento']
+export const EVO_AREAS=['Biblioteca de personas','Central de atendimento','Transferência de conhecimento']
 
 async function collect(form,fields){
  const f=new FormData(form),out={}

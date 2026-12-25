@@ -6,7 +6,7 @@ import evo,profiles83,roster
 from catalog import digest,require
 
 AREA='Biblioteca de personas'
-PACKS={'88':'Qualidade'}
+PACKS={'88':'Qualidade','89':'Atendimento'}
 TARGETS=['Setor','Líder','Processo','Atividade','Agente']  # do mais geral ao mais específico
 ENVS=['simulation','staging','production']
 OUTPUT=dict(type='object',required=['persona','achados','evidencias','decisao','escalonar'],properties=dict(persona=dict(type='string'),achados=dict(type='array'),evidencias=dict(type='array'),decisao=dict(enum=['prosseguir','revisar','escalonar']),escalonar=dict(type='string')))
