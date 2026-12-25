@@ -473,3 +473,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T06:22:12-03:00 · 111 · adaptador A2A 1.0 opcional, saída e entrada; teste de contrato com dois agentes locais, sem SDK oficial nem terceiros
 
 2026-12-25T08:43:13-03:00 · 112 · razão único, limites herdados, reserva atômica e cache; valores fictícios, sem fornecedor pago
+
+2026-12-25T08:54:02-03:00 · 113 · métricas com amostra, relatórios revisados por QA, PDF/XLSX/CSV iguais à tela, painel com modo TV sem pessoas; aviso interceptado, sem envio real
