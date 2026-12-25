@@ -419,3 +419,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-24T21:04:31-03:00 · 84 · Estúdio Markdown com CodeMirror 6, prévia segura, concorrência por versão, índice RAG oficial e exportações. Auditoria de 81–83 repetida sem falha. Próxima etapa 85.
 
 2026-12-24T21:22:08-03:00 · 85 · Biblioteca SQL com prévias sem execução, leitura real em PostgreSQL 17 e SQLite, cinco dialetos por validação estática. Próxima etapa 86.
+
+2026-12-24T22:21:25-03:00 · 86 · Transferência assinada, cenário integrado, manuais, tutoriais e documentação técnica. 32 de 32 suítes, restauração com 26 comparações iguais, 971 links válidos. Envio pendente. Próxima etapa 87.

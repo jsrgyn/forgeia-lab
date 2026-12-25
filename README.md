@@ -3,13 +3,27 @@
 > Laboratório local de uma **fábrica de trabalho orquestrada por IA com aprovação humana obrigatória**. Duas organizações fictícias — uma fábrica de software e uma agência de marketing — rodam no mesmo núcleo, isoladas por políticas de linha no banco, com processos versionados, agentes, skills, roteamento de modelos, memória aprovada, execução durável e um escritório virtual ao vivo.
 
 ![Estado](https://img.shields.io/badge/estado-laborat%C3%B3rio%20validado-blue)
-![Etapas](https://img.shields.io/badge/etapas-11%E2%80%9355%20validadas-success)
+![Etapas](https://img.shields.io/badge/etapas-11%E2%80%9386%20validadas%20localmente-success)
 ![Regressão histórica do ciclo 3](https://img.shields.io/badge/regress%C3%A3o%20final-57%2F57%20OK-success)
 ![Produção](https://img.shields.io/badge/produ%C3%A7%C3%A3o-BLOQUEADO-lightgrey)
 
 **Manuais por função (ciclos 3 e 4):** [docs/manuais/README.md](docs/manuais/README.md) · **Manual de uso das etapas 11–30:** [docs/MANUAL.md](docs/MANUAL.md) · **Relatório final do ciclo 3:** [docs/ciclo-3/relatorio-final.md](docs/ciclo-3/relatorio-final.md)
 
 ---
+
+## Ciclo 81–86 · conhecimento, especialistas e bibliotecas
+
+| Capacidade | Situação | Limite |
+|---|---|---|
+| RAG local com vínculos por agente e citação | Real, em simulação | Compara termos; não reconhece sinônimos |
+| Personalidades, competências e sete agentes DBA | Cadastro e regras reais | Respostas de provedor simulado |
+| Editor Markdown com revisão e publicação | Real | Exporta até 8 documentos por pasta |
+| Biblioteca SQL com leitura restrita | Real em PostgreSQL 17 e SQLite | Outros dialetos só com validação estática |
+| OCR, XML, WSDL, OpenAPI e landing page | Real, sem rede | Até 200 KB por arquivo; SOAP não é chamado |
+| Google Drive e Workspace | Testado com servidor simulado | Sem conta real; falta ligar o segredo do cliente |
+| Transferência assinada entre projetos | Real, de Aurora para Boreal | Tudo chega em rascunho ou revisão |
+
+Comece pelos [tutoriais](docs/tutoriais/README.md). Veja também os [manuais](docs/manuais/README.md#ciclo-8186--conhecimento-especialistas-e-bibliotecas), a [documentação técnica](docs/tecnica/README.md) e o [relatório](docs/ciclo-4-81-86/relatorio-final.md).
 
 ## Ciclo 4 · agência local e ensaio integrado
 
@@ -462,6 +476,8 @@ Requisitos mínimos **antes de um piloto** (do [relatório final](docs/refatorac
 
 | Documento | Conteúdo |
 |---|---|
+| [docs/tutoriais/README.md](docs/tutoriais/README.md) | Seis exercícios completos |
+| [docs/tecnica/README.md](docs/tecnica/README.md) | Arquitetura, dados, permissões, bancos, contratos e falhas |
 | [docs/manuais/README.md](docs/manuais/README.md) | **Manuais por função do ciclo 3** (01–16): instalação, homologação, produção, administração, equipe, IA, processos, conexões, comunicação, fábrica animada, API, MCP, webhooks, portabilidade, operação e inventário |
 | [docs/ciclo-3/relatorio-final.md](docs/ciclo-3/relatorio-final.md) | Relatório final do ciclo 3: matriz 31–55, SHAs, decisões e pendências |
 | [docs/ciclo-3/progresso.md](docs/ciclo-3/progresso.md) | Índice e log das etapas 31–55 |
