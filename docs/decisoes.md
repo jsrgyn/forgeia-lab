@@ -85,3 +85,7 @@ Em 22/12/2026 o usuário autorizou baixar pacotes livres públicos verificados, 
 ## Ciclos 81–118 · publicação, destino e dependências
 
 Em 24/12/2026 o usuário decidiu: commits locais por etapa, sem push nem acesso de escrita ao remoto, conforme AGENTS.md. Recibos ficam como ENVIO PENDENTE. O destino de integração do roteiro 87–118 é main, porque refs/heads/master não existe no servidor. Não criar master. Autorizados downloads públicos verificados de Tesseract OCR (português e inglês, pacotes Debian conferidos por hash) e CodeMirror 6 (npm, MIT), somente nas imagens do laboratório.
+
+## Ciclos 81–118 · envio ao servidor
+
+Em 25/12/2026 o usuário autorizou expressamente enviar a branch forgeia/87-118-engenharia ao repositório jsrgyn/forgeia-lab a cada etapa validada e, depois da 118 testada, integrá-la na main por avanço direto. A autorização substitui, somente para esse repositório e esse roteiro, a proibição de push do AGENTS.md e a decisão de 24/12. Continuam proibidos push forçado, criação de master, implantação e outros remotos. No mesmo dia foi autorizado encerrar o agente travado da VM exclusiva e religá-la, sem recriar disco ou volumes.
