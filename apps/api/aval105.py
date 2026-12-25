@@ -88,7 +88,7 @@ def run(x,cfg,s,baseline=None,reps=1,days=30,scope=''):
     d['seal']=digest({k:d[k] for k in ('key','config','suite','revision','evaluator','decision','reasons','metrics','source')});return x.save('relatorio',d,'executar suíte',AREA)
 def report_for(x,cfg,suite_id=None):
     """Último relatório da configuração exata, na revisão vigente da suíte."""
-    k=motor.config_hash(cfg);R=[r for r in x.items('relatorio',AREA).values() if r['config']==k and (not suite_id or r['suite']==suite_id)];return R[-1] if R else None
+    k=motor.config_hash(cfg);R=[r for r in x.items('relatorio',AREA).values() if r.get('seal') and r['config']==k and (not suite_id or r['suite']==suite_id)];return R[-1] if R else None
 def cleared(x,cfg,suite_id):
     """Porta usada por prompts, roteador e pipeline. Devolve o motivo exato do bloqueio."""
     s=x.items('suite',AREA).get(suite_id)
@@ -141,7 +141,7 @@ def promptfoo(x):
 
 
 def view(x):
-    F=evo.field;S=list(x.items('suite').values());R=sorted(x.items('relatorio').values(),key=lambda r:r['created'],reverse=True)[:12];ok=[dict(id=s['id'],name=f"{s['name']} v{s['version']}") for s in S if s['state']=='Aprovada'];g=agreement(x);opt=[dict(id=r['id'],name=f"{r['suite_name']} · {r['parts']['modelo']} · {r['decision']} · {r['id'][:6]}") for r in R]
+    F=evo.field;S=list(x.items('suite').values());R=sorted((r for r in x.items('relatorio').values() if r.get('seal')),key=lambda r:r['created'],reverse=True)[:12];ok=[dict(id=s['id'],name=f"{s['name']} v{s['version']}") for s in S if s['state']=='Aprovada'];g=agreement(x);opt=[dict(id=r['id'],name=f"{r['suite_name']} · {r['parts']['modelo']} · {r['decision']} · {r['id'][:6]}") for r in R]
     def rep(r):
         bad=sorted({c['case'] for c in r['rows'] if not c['ok']});return evo.card(f"{r['suite_name']} · {r['parts']['modelo']}",'Executado pelo motor local' if r['source']=='executado' else 'Provedor simulado: não mede fornecedor real',f"{len({c['case'] for c in r['rows']})} casos × {r['reps']} · p95 {r['p95']} ms",*r['reasons'],badge=r['decision'] if valid(r) else 'vencido',key=r['id'],table=evo.table(['Métrica','Valor','Amostra','Intervalo de 95%'],[[k,f"{v['value']:.2f}" if v['value'] is not None else 'sem amostra',f"{v['n']}/{v['d']}",f"{v['ci'][0]:.2f} a {v['ci'][1]:.2f}" if v['ci'] else ''] for k,v in r['metrics'].items()]),forms=[evo.form('human','Conferir uma resposta',F('case','Caso','text',sorted({c['case'] for c in r['rows']})),F('verdict','Sua avaliação','text',['correta','incorreta']),F('note','Motivo'),extra=dict(report=r['id']))] if x.job in ('QA','Produto','Engenharia') else [],actions=[evo.action('ragas','Exportar para Ragas',report=r['id'])],code='Casos com falha: '+', '.join(bad) if bad else '')
     return dict(title=AREA,intro='Uma aprovação vale só para o prompt, o modelo, a recuperação e a suíte avaliados.',sections=[

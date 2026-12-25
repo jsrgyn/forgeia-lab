@@ -477,3 +477,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T08:54:02-03:00 · 113 · métricas com amostra, relatórios revisados por QA, PDF/XLSX/CSV iguais à tela, painel com modo TV sem pessoas; aviso interceptado, sem envio real
 
 2026-12-25T08:56:59-03:00 · 114 · pedido de ponta a ponta até reabertura; notas e anexos internos ocultos; avisos só no portal
+
+2026-12-25T09:08:12-03:00 · 115 · fluxo de QA levado de Aurora a Boreal com conexões locais; pacote inválido recusado; reversão com execuções abertas

@@ -123,6 +123,8 @@ def manage(c,org,project,actor,cmd,version,log):
                             AND info->'item'->>'id'=%s ORDER BY seq DESC LIMIT 1""",(area,node[field])).fetchone()
                         require(item and (field!='skill' or item['item']['status']=='Ativa'),409)
             if op=='start':
+                import cat115
+                cat115.may_start(c,project,actor,r['id'])
                 require(isinstance(d['delivery'],str) and d['delivery'].strip(),422)
                 r=dict(**{**r,'id':str(uuid4()),'status':'Aberta'},template=r['id'],author=actor,done=[],votes={},
                        delivery=d['delivery'],fingerprint=digest(d['delivery']),past=[],returns={},deadlines={})
