@@ -56,7 +56,9 @@ import Connections from './Connections.jsx'
 import Roster from './Roster.jsx'
 import Skills from './Skills.jsx'
 import Library from './Library.jsx'
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useContext,useEffect,useRef,useState} from 'react'
+import {Permission,allowed} from './permissao.js'
+import {ProfilePicker} from './Perfis.jsx'
 import {local} from './metrics.mjs'
 
 export function Field({label,name,options,optional=false,value='',type='text'}){
@@ -65,6 +67,8 @@ export function Field({label,name,options,optional=false,value='',type='text'}){
   </select>:<input name={name} defaultValue={value} required={!optional} type={type}/>}</label>
 }
 export function Form({op,send,children,title,extra={},confirm=false}){
+  // Sem permissão de gravar, o formulário nem aparece: a API recusaria do mesmo jeito.
+  if(!allowed(useContext(Permission),op))return null
   return <form className="decision" onSubmit={e=>{
     e.preventDefault()
     if(confirm&&!window.confirm(title+' · Confirmar no laboratório?'))return
@@ -80,7 +84,7 @@ function Structure({data,send}){
   const selected=nodes.find(x=>x.id===id)
   const choices=k=>nodes.filter(x=>data.types[k].includes(x.kind))
   function tree(parent){
-    return nodes.filter(x=>x.parent===parent).map(x=><li key={x.id}>
+    return nodes.filter(x=>parent===null?!nodes.some(n=>n.id===x.parent):x.parent===parent).map(x=><li key={x.id}>
       <button aria-pressed={id===x.id} onClick={()=>pick(x.id)}>{x.kind} · {x.name}</button> {x.owner_name}
       <ul>{tree(x.id)}</ul></li>)
   }
@@ -94,6 +98,8 @@ function Structure({data,send}){
         <Field name="name" label="Nome"/><Field name="owner" label="Responsável" options={data.people}/>
         {kind!=='Unidade'&&<Field name="parent" label="Superior" options={choices(kind)}/>}
       </Form></details>}
+    {data.editable&&<details><summary>Alocar demanda</summary><p>Leva a demanda ao lugar que cuida dela. Quem tem alcance limitado só vê as demandas do seu lugar.</p>
+      <Form send={send} op="allocate" title="Alocar"><Field name="name" label="Código da demanda"/><Field name="target" label="Lugar" options={nodes.map(n=>({id:n.id,name:n.kind+' · '+n.name}))}/></Form></details>}
     {selected&&<div key={id} className="job"><h3>{selected.name}</h3>
       <p>Pendências diretas · {data.pending.filter(x=>x.node===id).map(x=>x.code).join(', ')||'Nenhuma'}</p>
       {data.links.filter(x=>x.node===id).map(x=><p key={x.id}>{x.duty} · {x.person||nodes.find(n=>n.id===x.target)?.name} · {x.scope} · {x.since} até {x.until_day||'sem término'}</p>)}
@@ -114,27 +120,33 @@ function Structure({data,send}){
     </div>}
   </>
 }
+function Person({r,data,send}){
+  const [value,change]=useState({ids:r.roles,scopes:r.scopes})
+  return <details><summary>{r.name} · {r.profiles.join(', ')||'Sem perfil'} · {r.blocked?'Bloqueado':'Ativo'}</summary>
+    <p>{r.sector} · Acesso efetivo — {r.effective.join(', ')||'Nenhum'}</p>
+    {r.admin?<p>É administrador da instância: já soma tudo o que os outros perfis dão nesta fábrica.</p>:<form className="decision" onSubmit={e=>{e.preventDefault();send('profiles',{subject:r.person,profiles:value.ids,scopes:value.scopes})}}>
+      <ProfilePicker profiles={data.profiles} places={data.places} value={value} change={change}/><button>Salvar perfis</button></form>}
+    <Form op="admin" extra={{subject:r.person,on:!r.admin}} title={r.admin?'Retirar Administrador':'Tornar Administrador'} send={send} confirm/>
+    {[[r.blocked?'unblock':'block',r.blocked?'Desbloquear':'Bloquear'],['revoke','Revogar sessões']].map(([op,title])=><Form key={op} {...{op,title,send}} extra={{subject:r.person}} confirm/>)}
+  </details>
+}
 function Access({data,send}){
-  const {people,roles,accounts,actions,rules}=data
+  const {people,profiles,accounts,actions,rules}=data,name=k=>people.find(p=>p.id===k)?.name||profiles.find(p=>p.id===k)?.name||k
   return <>
     <h2>Pessoas e acesso · {accounts[0].project}</h2>
-    <p>Serviço @worker sem aprovações humanas. Uma negação prevalece sobre permissões herdadas.</p>
-    {accounts.map(r=><details key={r.person}><summary>{r.person} · {r.roles.join(', ')} · {r.blocked?'Bloqueado':'Ativo'}</summary>
-      <p>{r.unit} · {r.sector} · Acesso efetivo — {r.effective.join(', ')||'Nenhum'}</p>
-      <Form op="role" extra={{subject:r.person}} title="Substituir papéis" send={send} confirm><Field name="role" label="Papel" options={roles}/></Form>
-      {[[r.blocked?'unblock':'block',r.blocked?'Desbloquear':'Bloquear'],['revoke','Revogar sessões']].map(([op,title])=><Form key={op} {...{op,title,send}} extra={{subject:r.person}} confirm/>)}
-    </details>)}
-    <h3>Matriz de acesso</h3>
-    <p>{Object.entries(data.parents).map(([a,b])=>a+' herda de '+b).join(' · ')}</p>
+    <p>O perfil abre portas. A função no processo decide etapas e é conferida à parte. A mudança vale na próxima ação da pessoa, sem novo login. Ninguém muda o próprio acesso.</p>
+    {accounts.map(r=><Person key={r.person+JSON.stringify([r.roles,r.scopes,r.admin])} {...{r,data,send}}/>)}
+    <h3>Regras adicionais</h3>
+    <p>Uma negação prevalece sobre o que os perfis permitem. O acesso do administrador não é limitado por regra.</p>
     <Form op="rule" title="Salvar regra" send={send} confirm>
-      <Field label="Pessoa ou papel" name="subject" options={[...people,...roles]}/>
+      <Field label="Pessoa ou perfil" name="subject" options={[...people,...profiles]}/>
       <Field label="Ação" name="action" options={actions.filter(x=>x!=='Acesso')}/>
       <Field label="Unidade" name="unit" options={['*','Unidade padrão']}/>
       <Field label="Setor" name="sector" options={['*',...new Set(accounts.map(x=>x.sector))]}/>
       <Field label="Classificação" name="classification" options={['*','Interna','Restrita']}/>
       <Field label="Efeito" name="effect" options={['Negar','Permitir']}/>
     </Form>
-    {rules.length?rules.map((r,i)=><p key={i}>{[r.subject,r.action,r.unit,r.sector,r.classification,r.allowed?'Permitir':'Negar'].join(' · ')}</p>):'Sem regras adicionais.'}
+    {rules.length?rules.map((r,i)=><p key={i}>{[name(r.subject),r.action,r.unit,r.sector,r.classification,r.allowed?'Permitir':'Negar'].join(' · ')}</p>):'Sem regras adicionais.'}
   </>
 }
 function Recovery({data}){
@@ -151,8 +163,9 @@ function Recovery({data}){
  </section>
 }
 const modules={...Object.fromEntries(EVO_AREAS.map(a=>[a,Evo])),'Biblioteca SQL':SqlStudio,'Integrações · Google Workspace':Google,'Biblioteca de arquivos':FileLibrary,'Personalidades e especializações':Profiles,'Conhecimento e RAG':Bindings,'Conhecimento · RAG':Retrieval,'Interoperabilidade':Interop,'Kit de Direção':DirectionKit,'Kit Jurídico':LegalKit,'Kit de Operações':OpsKit,'Kit de Finanças':FinanceKit,'Kit de Dados':DataKit,'Kit de Vendas':SalesKit,'Kit de Social & Conteúdo':SocialKit,'Kit de Marketing':MarketingKit,'Kit de Design':DesignKit,'Kit de Programação':DevKit,'Ferramentas técnicas':Technical,'Documentos locais':Documents,'Áudio local':AudioLab,'Vídeo local':Video,'Estúdio de imagem':Studio,'Revisão de texto':TextReview,'Gateway de IA':Gateway,'Central MCP':CentralMCP,'Central de APIs':ApiCentral,'Personas e kits':Kits,'Orquestração':Orchestration,'Runtimes e formatos':Runtimes,'Analistas e BI':BI,'Suporte e logs':Support,'QA e evidências':QA,'Design e UX':Design,'Bancos de dados':Databases,'Serviços e Git':Services,'Notificações':Notify,'E-mail':Mail,'Entrada de incidentes':Inbox,'Webhooks de saída':Webhooks,'Clientes da API':Clients,'Central de integrações':Integrations,'Recuperação':Recovery,'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
-export default function Admin({post,session,initial}){
-  const [area,setArea]=useState(initial||'Estrutura')
+export default function Admin({post,session,initial,rights}){
+  const open=k=>!rights?.modulos||k in rights.modulos
+  const [area,setArea]=useState(initial||(open('Estrutura')?'Estrutura':Object.keys(modules).find(open)))
   const [selectedAgent,selectAgent]=useState('')
   const [data,setData]=useState()
   const [error,fail]=useState('')
@@ -195,11 +208,11 @@ export default function Admin({post,session,initial}){
   useEffect(()=>{setData(null);shown.current={};send()},[area])
   const Panel=area==='Biblioteca editorial'?Editorial:initial==='Designer'?Designer:initial==='Memórias'?Memories:area==='Skills'?Skills:modules[area]
   // O menu fica fora do bloqueio: trocar de módulo durante a carga não pode perder o clique.
-  return <><div>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>k===area||k.toLowerCase().includes(find.toLowerCase())).filter(k=>k!=='E-mail'||session.job==='Produto').filter(k=>k!=='Entrada de incidentes'||session.job==='Autoria').map(k=><button key={k} aria-pressed={k===area} title={shut[k]?.reason} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}{shut[k]&&' · indisponível'}</button>)}</nav>}
+  return <><div>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>open(k)&&(k===area||k.toLowerCase().includes(find.toLowerCase()))).filter(k=>k!=='E-mail'||session.job==='Produto').filter(k=>k!=='Entrada de incidentes'||session.job==='Autoria').map(k=><button key={k} aria-pressed={k===area} title={shut[k]?.reason} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}{shut[k]&&' · indisponível'}</button>)}</nav>}
     </div><fieldset disabled={busy}><button onClick={()=>send()}>Atualizar módulo</button>
     <p role="status">{busy?'Carregando…':message}</p>{error&&<p role="alert">{error}</p>}
     {data?.unavailable&&<section><h2>{area}</h2><p role="status">Indisponível neste ambiente. {data.unavailable.reason}</p><p><strong>O que falta:</strong> {data.unavailable.needs}</p></section>}
-    {data&&!data.unavailable&&<><Panel trial={session.trial} selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send} ask={ask}/><details><summary>Auditoria</summary>
-    {data.audit.length?data.audit.map(x=><p key={x.seq}>{local(x.created)} · {x.actor} · {x.action}</p>):'Sem alterações.'}</details></>}
+    {data&&!data.unavailable&&<Permission.Provider value={data.can}>{data.can&&!data.can.gravar&&<p>Seu perfil só consulta este módulo.</p>}<Panel trial={session.trial} selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send} ask={ask}/><details><summary>Auditoria</summary>
+    {data.audit.length?data.audit.map(x=><p key={x.seq}>{local(x.created)} · {x.actor} · {x.action}</p>):'Sem alterações.'}</details></Permission.Provider>}
   </fieldset></>
 }

@@ -4,16 +4,35 @@
 
 1. Sessão válida no banco, origem e CSRF. Senha provisória só abre a troca de senha.
 2. Fábrica ativa na sessão e vínculo ativo da pessoa com ela. A política do banco esconde as demais, mesmo de quem participa de várias.
-3. Ação exigida, como Ler, Editar ou Exportar. Uma negação explícita vence.
-4. Papel na etapa: autoria, revisão, Engenharia ou Operações.
-5. Independência: quem criou não aprova.
-6. Versão e hash do que foi aprovado.
+3. Perfil: o recurso está aberto e a ação está na matriz. Perfis somam; uma negação explícita vence.
+4. Alcance: a consulta só devolve o que está nos escritórios, setores ou agentes da pessoa.
+5. Função na etapa: autoria, revisão, Engenharia ou Operações.
+6. Independência: quem criou não aprova.
+7. Versão e hash do que foi aprovado.
+
+## Matriz única
+
+`matriz.py` guarda recursos, módulos de cada recurso, ações e perfis prontos. Perfis próprios ficam na tabela `profiles`.
+
+| Peça | Onde |
+|---|---|
+| Conferência na porta | `access.gate`, chamada por `admin.manage`, `catalog.authorize` e `service40.session` |
+| Conferência dentro do módulo | `access.check`, que vale para o recurso aberto na porta |
+| Menu e botões | `POST /api/profiles/meu` e o campo `can` de cada lista |
+| Perfil de cada pessoa | `principals.roles` e `principals.scopes`, por fábrica |
+| Administrador | `people.owner` ou `people.admin`, na instância |
+
+Quem não tem ação de gravar no recurso roda em transação somente leitura. Uma gravação esquecida em um módulo falha no banco.
+
+O alcance vai para a transação em `lab.reach*`. Políticas restritivas em `nodes`, `assignments`, `agent_nodes`, `demand_events`, `jobs`, `defects`, `live_events`, `event_outbox` e `admin_log` filtram toda leitura.
+
+Um módulo novo precisa entrar em `matriz.py`. Uma consulta nova, em `READS` do módulo ou em `admin.CONSULTS`; fora dali, conta como gravação.
 
 ## Pessoas
 
 | Situação | Efeito |
 |---|---|
-| Sem função na fábrica | lê, mas não edita nem decide |
+| Sem função na fábrica | age conforme o perfil, mas não decide etapa |
 | Várias pessoas na mesma função | todas atuam; quem fez não aprova o próprio trabalho, mesmo que mude de função |
 | Vínculo encerrado | a sessão cai e a pessoa deixa de decidir; o histórico mantém o nome dela |
 | Pessoa bloqueada na instância | não entra em nenhuma fábrica |

@@ -9,7 +9,7 @@ import ambiente
 ENV=os.getenv('FORGEIA_ENV','simulation')
 # área → módulo. Ponto único de registro usado por admin.py, API, MCP e pelo modo de emergência.
 MODULES={'Biblioteca SQL':'sql85','Transferência de conhecimento':'transfer86',
-    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92','Integração e entrega contínuas':'ci93','Pipelines':'pipe94','Ambientes temporários':'env95','Central de qualidade':'qual96','Segurança e privacidade':'sec97','Artefatos e versões':'art98','Infraestrutura':'iac99','Publicações':'dep100','Incidentes e problemas':'glpi101','Prazos, serviços e mudanças':'sla102','Observabilidade de IA':'obs103','Avaliações de IA':'aval105','Engenharia de prompts':'prompt104','Comparação e roteamento':'comp106','Memória e provas':'mem107','Grafo de conhecimento':'graph108','Impacto no ERP':'impact109','Conversas':'chat110','Agentes externos (A2A)':'a2a111','Custos e orçamento':'fin112','Métricas e capacidade':'metr113','Relatórios e painéis':'bi113','Portal do solicitante':'portal114','Catálogo de recursos':'cat115','Governança e emergência':'gov116'}
+    'Biblioteca de personas':'personas88','Central de atendimento':'support89','Segurança e operação':'ops90','Engenharia e tecnologias':'eng91','Produto e planejamento':'plan92','Integração e entrega contínuas':'ci93','Pipelines':'pipe94','Ambientes temporários':'env95','Central de qualidade':'qual96','Segurança e privacidade':'sec97','Artefatos e versões':'art98','Infraestrutura':'iac99','Publicações':'dep100','Incidentes e problemas':'glpi101','Prazos, serviços e mudanças':'sla102','Observabilidade de IA':'obs103','Avaliações de IA':'aval105','Engenharia de prompts':'prompt104','Comparação e roteamento':'comp106','Memória e provas':'mem107','Grafo de conhecimento':'graph108','Impacto no ERP':'impact109','Conversas':'chat110','Agentes externos (A2A)':'a2a111','Custos e orçamento':'fin112','Métricas e capacidade':'metr113','Relatórios e painéis':'bi113','Portal do solicitante':'portal114','Catálogo de recursos':'cat115','Governança e emergência':'gov116','Trilha de registros':'trilha125'}
 SECRET=re.compile(r'(?i)(-----BEGIN|\b(?:sk|ghp|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}|(?:password|senha|token|secret)\s*[:=]\s*[^\s*]{6,})')
 
 
@@ -112,7 +112,7 @@ def call(project,actor,area,op='list',args=None):
         c=db.cursor(row_factory=dict_row)
         backlog.context(c,project,actor)
         c.execute("SELECT pg_advisory_xact_lock(hashtext(org_id::text)) FROM lab_orgs")
-        view=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+        view=access.version(c)
         r=admin.manage(c,project,actor,admin.Operation(area=area,op=op,args=args or {},expected=view))
     return finish(r)
 
@@ -123,7 +123,7 @@ def within(project,actor,area,fn):
     with connect() as db:
         c=db.cursor(row_factory=dict_row);backlog.context(c,project,actor)
         c.execute("SELECT pg_advisory_xact_lock(hashtext(org_id::text)) FROM lab_orgs")
-        org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'];version=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+        org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'];version=access.version(c)
         x=Ctx(c,org,project,actor,area,{},version,admin.log);r=fn(x)
     for f in x.after:f()
     return r
@@ -208,7 +208,7 @@ def verify(raw,signature,env):
 def delegate(x,area,op,args):
     """Executa operação de outro módulo na mesma transação, com as permissões de quem pediu."""
     import admin
-    n=x.c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+    n=access.version(x.c)
     r=admin.manage(x.c,x.project,x.actor,admin.Operation(area=area,op=op,args=args,expected=n))
     x._cache.clear()
     if isinstance(r,dict):x.after+=r.pop('_after',[])

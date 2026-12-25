@@ -29,11 +29,11 @@ Testes acima: pilha `ciclo` (porta 4175). O mesmo código roda em 4232; o [ensai
 | Ação | Exige | Quem tem na semente |
 |---|---|---|
 | Ver cadastro de agentes | sessão na organização | todos |
-| Cadastrar, revalidar, ativar, pausar, drenar, transferir, inativar | **Gerenciar modelo** (Gestor) | Ana (Aurora), Bia (Boreal) |
+| Cadastrar, revalidar, ativar, pausar, drenar, transferir, inativar | **Gerenciar modelo** em Agentes (Administrador e responsáveis) | Ana (Aurora), Bia (Boreal) |
 | Enfileirar e operar tarefas na Coordenação | **Executar**; com IA, também **Usar conexão** | Operadores |
 | Atribuir/delegar/transferir para um agente | ser o **Responsável humano** do agente ou Administrador | Ana/Bia, ou o humano indicado |
 | Vaga de emergência | **Aprovar entrega** | Davi (Aurora), Teo (Boreal) |
-| Autorizar ferramentas por agente | perfil Produto (Gestor) em QA e evidências | Ana, Bia |
+| Autorizar ferramentas por agente | função Produto em QA e evidências | Ana, Bia |
 
 ---
 
@@ -52,7 +52,7 @@ Cadastrar outro agente com nome `Maria` ou `João` dá 409 (nome repetido, sem d
 ## Função 2 · Criar orquestrador, líder e executores
 
 - **Pré-requisitos:** Função 1; pessoa responsável não bloqueada ([04](04-primeira-administracao.md)); para usar **Ferramenta**, item publicado na Biblioteca ([06](06-ia-conhecimento.md)).
-- **Perfil e permissão:** Gestor (**Gerenciar modelo**): Ana ou Bia.
+- **Perfil e permissão:** **Gerenciar modelo** em Agentes: Ana ou Bia.
 - **Caminho:** Administração → Pessoas e agentes → **Cadastrar agente**.
 
 | Campo | Obrigatório | Significado |
@@ -127,7 +127,7 @@ Detalhes: [etapa 50](../ciclo-3/etapa-50.md). Para revogar, autorize de novo sem
 
 ## Função 5 · Pausa, transferência, inativação e retomada
 
-- **Perfil:** Gestor (Ana/Bia).
+- **Perfil:** Administrador (Ana/Bia).
 - **Caminho:** Administração → Pessoas e agentes → (agente).
 - **Campo:** **Substituto** (agente `Ativo`, mesma função e nível). É exigido sempre que o agente tem tarefas abertas e em **Transferir**.
 - **Exemplo:** pausar `Maria Clara` com Substituto `Caio`.

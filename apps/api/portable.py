@@ -60,8 +60,9 @@ def inventory(c,org,project):
     roles=access.jobs(project)
     def role(person):
         return roles.get(person,'Remapear')
-    profiles=put('Perfis','Responsabilidades',dict(base={k:sorted(v) for k,v in access.BASE.items()},
-        parents=access.PARENT,accounts=[dict(role=role(x['person']),profiles=x['roles'],disabled=True)
+    import perfis
+    profiles=put('Perfis','Responsabilidades',dict(base={p.id:{k:sorted(v) for k,v in p.grants.items()} for p in perfis.available(c)},
+        accounts=[dict(role=role(x['person']),profiles=x['roles'],disabled=True)
         for x in c.execute('SELECT person,roles FROM principals ORDER BY person')],
         rules=[{**x,'subject':roles.get(x['subject'],x['subject'])} for x in c.execute(
             'SELECT subject,action,unit,sector,classification,allowed FROM grants_lab ORDER BY subject,action,unit,sector,classification')]))

@@ -61,7 +61,7 @@ def profile(c,org,project,actor,dim,log):
         if p['connection']=='local81' and p['output']==dim and p['revision']=='1' and p['embeddings']:
             return p['id']
     from admin import Operation
-    n=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    n=access.version(c)
     cmd=Operation(area=model_profiles.AREA,op='create',expected=n,args=dict(profile='Embeddings',
         connection='local81',model='termos-pt',revision='1',parameters='TF normalizado L2',context=8192,
         output=dim,tools=False,structured=False,embeddings=True,unit='termos',pricing=str(date.today()),policy='Somente local'))
@@ -205,7 +205,7 @@ def put(s,title,text,category,fmt,license):
 
 
 def manager_permission(c,project,actor):
-    return access.ADMIN in access.row(c,project,actor)['roles']
+    return access.row(c,project,actor)['admin']
 
 
 def manage(c,org,project,actor,cmd,version,log):

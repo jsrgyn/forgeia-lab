@@ -61,7 +61,7 @@ A API pública fica em `/api/v1/` e o MCP em `/mcp/`. Os módulos 81 a 118 **nã
 
 | Código | Significado |
 |---|---|
-| 403 | sem permissão ou papel |
+| 403 | sem permissão, alcance ou função |
 | 402 | limite de gasto atingido |
 | 409 | versão mudou, conflito ou pré-requisito ausente |
 | 413 | conteúdo acima do limite |

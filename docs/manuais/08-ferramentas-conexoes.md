@@ -48,7 +48,7 @@ Decisão de prontidão da [etapa 54](../ciclo-3/etapa-54.md): simulação **apta
 
 Fonte: [etapa 39](../ciclo-3/etapa-39.md), `apps/api/connectors.py`, `apps/web/Integrations.jsx`.
 
-- **Perfil e permissão:** instalar, testar, publicar, rotacionar e revogar exigem **Autorizar ferramenta** (Gestor). **Consultar por alias** exige **Usar conexão** e que o perfil pertença ao setor autorizado da instância. Exemplo testado: Ana (Aurora).
+- **Perfil e permissão:** instalar, testar, publicar, rotacionar e revogar exigem **Autorizar ferramenta**. **Consultar por alias** exige **Usar conexão** e que o perfil pertença ao setor autorizado da instância. Exemplo testado: Ana (Aurora).
 - **Caminho:** Administração → Central de integrações.
 - **Campos:**
 

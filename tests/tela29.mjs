@@ -97,7 +97,7 @@ try{
  await p.getByText('Exemplo 13',{exact:true}).waitFor()
  console.log('100 sintéticos, 12 renderizados, troca de página ms',Math.round(performance.now()-t))
  await p.locator('.office').screenshot({path:'.local/ciclo/office29-100.png'})
- await admin('Pessoas e acesso','role',{subject:'Lia',role:'Leitor'})
+ await admin('Pessoas e acesso','profiles',{subject:'Lia',profiles:['leitor-anterior'],scopes:{}})
  await q.getByLabel(/PERFIL LOCAL/).selectOption('Lia')
  await button(q,'Operação').click()
  await button(q,'Fábrica ao vivo').click()

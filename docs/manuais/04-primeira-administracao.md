@@ -19,39 +19,28 @@ Próximos manuais: [05 · Equipe virtual](05-equipe-virtual.md) · [06 · IA e c
 | Criar organização | **Ausente** | A simulação traz duas fábricas de exemplo. O servidor já cria outras. O dono cria a primeira na tela de boas-vindas ([Entrada](acesso.md)) |
 | Criar fábrica | **Real e testado** (alternativa) | Administração → **Nova unidade** (modelo *Fábrica de Software*) ou **Fábrica de Software → Criar simulação no Designer**. Ver [07](07-processos-aprovacoes.md) |
 | Fuso horário | **Ausente como configuração** | Fixo em `America/Sao_Paulo` (`apps/web/metrics.mjs`) |
-| Criar usuários | **Ausente na tela** | Pessoas e vínculos ficam no banco. Pela tela só é possível bloquear, desbloquear, revogar sessão e trocar papel |
-| Perfis (papéis de acesso) | **Real e testado** | `tests/ciclo14.py`, `tests/tela14.mjs` (pilha ciclo, porta 4175) |
-| Grupos | **Ausente** | Mais próximo: papel (Leitor, Operador…) como sujeito de regra, e **Equipe** na Estrutura |
+| Criar usuários | **Ausente na tela** | Pessoas e vínculos ficam no banco. Pela tela só é possível bloquear, desbloquear, revogar sessão e trocar perfis |
+| Perfis | **Real e testado** | [Perfis e permissões](perfis.md) |
+| Grupos | **Ausente** | Mais próximo: um perfil próprio, dado a várias pessoas, e **Equipe** na Estrutura |
 | Responsáveis | **Real e testado** | Campo **Responsável** em cada item da Estrutura e vínculos com vigência (`tests/tela-ciclo.mjs 13`) |
-| Permissões (regras Permitir/Negar) | **Real e testado** | Matriz de acesso em Pessoas e acesso |
+| Permissões (regras Permitir/Negar) | **Real e testado** | Regras adicionais em Pessoas e acesso |
 | Setores Requisitos, Técnico, QA, Implantação, Suporte | **Real** (já semeados) | Criados automaticamente sob *Unidade padrão* (`apps/api/structure.py`) |
-| Teste com operador e aprovador distintos | **Real e testado** | Lia (Operador) e Davi (Aprovador) em Aurora |
+| Teste com operador e aprovador distintos | **Real e testado** | Lia e Davi em Aurora |
 
 Os testes 13–30 rodaram na pilha `ciclo` (porta 4175, `sh tests/regressao30.sh`, 46/46 em 17/12/2026). O mesmo código roda em 4232 com `FORGEIA_ENSAIO=ciclo`, mas o [ensaio geral 54](../ciclo-3/etapa-54.md) não reexecutou especificamente estas telas.
 
-## Quem pode o quê (semente do laboratório)
+## Quem pode o quê
 
-Perfis e ações vêm de `apps/api/access.py`:
+Os perfis e o que cada um abre estão em [Perfis e permissões](perfis.md). As pessoas de exemplo da simulação têm acesso amplo, para os ensaios:
 
-| Perfil | Ações próprias | Herda de |
+| Fábrica | Pessoa · função | Acesso |
 |---|---|---|
-| Leitor | Ler | — |
-| Auditor | Exportar, Ver custo | Leitor |
-| Operador | Editar, Executar, Usar conexão | Leitor |
-| Gestor | Editar skill, Gerenciar modelo, Autorizar ferramenta | Operador |
-| Aprovador | Aprovar entrega | Leitor |
-| Administrador | Acesso, Estrutura | Leitor |
+| Aurora | Ana · Produto | Administrador |
+| Aurora | Lia · Autoria, Rui · Engenharia, Carla · QA | Acesso anterior de Operador e Auditor |
+| Aurora | Davi · Operações | O mesmo, mais aprovar entrega |
+| Boreal | Bia; Eva, Bruno e Ivo; Teo | As mesmas regras: Bia administra e Teo aprova |
 
-| Organização | Pessoa · função | Setor de acesso | Perfis iniciais |
-|---|---|---|---|
-| Aurora | Ana · Produto | Requisitos | Operador, Auditor, Administrador, Gestor |
-| Aurora | Lia · Autoria | Técnico | Operador, Auditor |
-| Aurora | Rui · Engenharia | Técnico | Operador, Auditor |
-| Aurora | Carla · QA | QA | Operador, Auditor |
-| Aurora | Davi · Operações | Implantação | Operador, Auditor, Aprovador |
-| Boreal | Bia, Eva, Bruno, Ivo, Teo | mesmas regras | Bia é a administradora; Teo é o aprovador |
-
-Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Operações; **Acesso** só para Administrador; Exportar, Acesso e Aprovar entrega exigem classificação **Restrita**; uma negação prevalece sobre permissões herdadas; ninguém altera o próprio acesso; o último administrador não pode ser removido (409 `Último administrador`). O setor **Suporte** existe na estrutura, mas nenhuma pessoa tem Suporte como setor de acesso.
+Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Operações; usuários e perfis são só do Administrador; uma negação prevalece sobre o que os perfis permitem; ninguém altera o próprio acesso; o dono da instância não é bloqueado nem rebaixado. O setor **Suporte** existe na estrutura, mas nenhuma pessoa tem Suporte como setor de acesso.
 
 ---
 
@@ -110,29 +99,14 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 ## Função 4 · Perfis de acesso por pessoa
 
-- **Pré-requisitos:** nenhum.
-- **Perfil e permissão:** Administrador (ação **Acesso**, classificação Restrita).
-- **Caminho:** Administração → **Pessoas e acesso**.
-- **Campos:** **Papel** (um dos seis perfis).
-- **Exemplo:** dar a Rui somente leitura durante uma auditoria: Papel `Leitor`.
-
-1. Como Ana, abra a linha `Rui · Operador, Auditor · Ativo`.
-2. Confira **Acesso efetivo**.
-3. Em **Papel**, escolha `Leitor` e clique **Substituir papéis** (confirmação).
-4. Use **Revogar sessões** se a pessoa estiver conectada.
-
-- **Atenção:** **Substituir papéis** troca *todos* os papéis por um só. Não é possível devolver dois papéis (ex.: Operador + Auditor) pela tela.
-- **Outros botões:** **Bloquear** / **Desbloquear**; **Revogar sessões**.
-- **Verificar:** o resumo da pessoa mostra o novo papel e o novo **Acesso efetivo**.
-- **Logs/auditoria:** Auditoria do módulo (`role`, `block`, `unblock`, `revoke`).
-- **Desfazer:** **Substituir papéis** de novo para `Operador` e acrescente uma regra `Permitir` para `Exportar`/`Ver custo` (Função 5) se precisar repor as ações de Auditor.
+Siga [Dar perfis a uma pessoa](perfis.md#dar-perfis-a-uma-pessoa). Na mesma linha ficam **Tornar Administrador**, **Bloquear**, **Desbloquear** e **Revogar sessões**. O **Acesso efetivo** mostra o resultado, e a **Auditoria** do módulo guarda quem mudou.
 
 ## Função 5 · Regras de permissão (Permitir/Negar)
 
 - **Pré-requisitos:** Função 4.
 - **Perfil e permissão:** Administrador.
-- **Caminho:** Administração → Pessoas e acesso → **Matriz de acesso**.
-- **Campos (todos obrigatórios):** **Pessoa ou papel**; **Ação** (todas exceto Acesso); **Unidade** (`*` ou `Unidade padrão`); **Setor** (`*` ou setor das pessoas); **Classificação** (`*`, `Interna`, `Restrita`); **Efeito** (`Negar`, `Permitir`).
+- **Caminho:** Administração → Pessoas e acesso → **Regras adicionais**.
+- **Campos (todos obrigatórios):** **Pessoa ou perfil**; **Ação** (todas exceto Acesso); **Unidade** (`*` ou `Unidade padrão`); **Setor** (`*` ou setor das pessoas); **Classificação** (`*`, `Interna`, `Restrita`); **Efeito** (`Negar`, `Permitir`).
 - **Exemplo:** Pessoa `Lia`, Ação `Usar conexão`, Unidade `*`, Setor `Técnico`, Classificação `*`, Efeito `Negar`.
 
 1. Preencha os seis campos.
@@ -145,9 +119,9 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 ## Função 6 · Testar acessos com operador e aprovador distintos
 
 - **Pré-requisitos:** Funções 4–5 sem bloqueios em Lia e Davi.
-- **Perfis:** Lia (Operador, Autoria) e Davi (Operador + Aprovador, Operações).
+- **Pessoas:** Lia (Autoria) e Davi (Operações).
 
-1. Escolha **Lia** → Administração → **Pessoas e acesso**. Esperado: mensagem `Acesso negado` (403).
+1. Escolha **Lia** → Administração. Esperado: **Pessoas e acesso** não aparece no menu. A chamada direta é recusada (403).
 2. Ainda como Lia → Administração → **Estrutura**: a árvore aparece, mas sem **Novo item** (sem ação Estrutura).
 3. Como Lia → **Demandas** → **Nova demanda** fica disponível (Autoria). Veja [07](07-processos-aprovacoes.md).
 4. Escolha **Davi** → abra uma demanda em `Autorização de implantação`: o botão **Aprovar** aparece para ele e não para Lia.
@@ -160,15 +134,16 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 | Mensagem ou sintoma | Causa | Correção |
 |---|---|---|
-| `Acesso negado` | Pessoa sem a ação exigida, ou tentando alterar a si mesma | Use Ana/Bia; peça a outro administrador para mudar seu acesso |
+| `Seu perfil não abre …` ou `Seu perfil só consulta …` | O perfil não inclui a ação | Peça a quem o aviso indica |
+| `Ninguém muda o próprio acesso` | Você tentou alterar a si mesmo | Peça a outro administrador |
 | `Atualize o módulo` / `Dados alterados. Atualize a tela.` (409) | Outra pessoa alterou antes | **Atualizar módulo** e repita |
-| `Último administrador` (409) | A mudança deixaria a organização sem administrador | Mantenha ao menos um Administrador ativo |
+| `O dono da instância não pode ser bloqueado nem rebaixado` (409) | O dono garante que sempre haja um administrador | Passe a propriedade antes, em Minha conta |
 | `Chefia incompatível` / `Destino incompatível` | Tipo não aceito abaixo do superior | Siga a hierarquia da Função 2 |
 | `Ciclo de chefia` | Mover um item para dentro de seu descendente | Escolha outro superior |
 | `Indique escopo e vigência` | Escopo vazio ou Fim antes do Início | Preencha Escopo e datas coerentes |
 | `Delegação exige duas equipes` | Delegação fora de Equipe → Equipe | Use Função Delegação entre duas Equipes |
 | `Mova descendentes e encerre vínculos antes de arquivar` | Item com filhos ou vínculos vigentes | Mova filhos e aguarde o Fim dos vínculos |
-| `Sessão revogada` (401) | Sessão invalidada por bloqueio, troca de papel ou revogação | Selecione o perfil de novo |
+| `Sessão revogada` (401) | Sessão invalidada por bloqueio ou revogação | Selecione o perfil de novo |
 
 ## Como desativar ou desfazer (resumo)
 

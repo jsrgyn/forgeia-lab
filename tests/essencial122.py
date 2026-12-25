@@ -23,7 +23,8 @@ def tx(fn,p=None,w=None):
 def crew(c):
     F=people.create_factory(c,OWNER,'Fábrica Água Viva '+S,'Pedidos','Produto');P={'Produto':OWNER}
     for n,f in (('Íris Paz','Autoria'),('Noé Lima','Engenharia'),('Nair Luz','QA'),('Gil Sá','Operações')):
-        P[f]=people.add_person(c,F,n+' '+S);people.link(c,F,P[f],f,lead=True)
+        P[f]=people.add_person(c,F,n+' '+S);people.link(c,F,P[f],f,lead=True,roles=['operador','curador'] if f=='QA' else None)
+        if f=='Operações':c.execute('UPDATE people SET admin=true WHERE person=%s',(P[f],)) # a recusa testada é a da simulação, não a do perfil
     return F,P
 F,P=tx(crew)
 def key(who):

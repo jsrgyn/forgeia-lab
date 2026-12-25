@@ -202,12 +202,16 @@ def catalog(project: str, a: Action, request: Request,response: Response):
         response.headers['Content-Disposition']='attachment; filename="contexto.json"'
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
-        authorize(c,request,project,person,{'state':'Ler','get':'Ler','search':'Ler','export':'Exportar'}.get(a.op,'Editar'))
+        authorize(c,request,project,person,{'state':'Ler','get':'Ler','search':'Ler','export':'Exportar'}.get(a.op,'Editar'),'conhecimento')
         return run(c,project,person,a)
 
 
-def authorize(c,request,project,person,action):
-    import access
+def authorize(c,request,project,person,action,resource=None):
+    """Confere a sessão e, com o recurso, abre a porta dele: perfil, alcance nas consultas e gravação."""
+    import access,matriz
+    if resource and access.ACTIVE:
+        matriz._now.set(resource)
+        access.gate(c,project,person,resource,action not in matriz.READ,False,request.state.generation)
     access.check(c,project,person,action,request.state.generation)
 
 

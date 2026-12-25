@@ -22,7 +22,8 @@ function Compare({events}){
     </div>)}</div>
   </details>
 }
-export default function Queue({session,post,page,setPage,alerts}){
+export default function Queue({session,post,rights,page,setPage,alerts}){
+  const demands=!rights.paginas||rights.paginas.includes('Demandas')
   const [data,setData]=useState(null)
   const [filters,setFilters]=useState({})
   const [cut,setCut]=useState('')
@@ -34,6 +35,7 @@ export default function Queue({session,post,page,setPage,alerts}){
   const [token,setToken]=useState('')
   const request=body=>post('backlog/'+session.project,body,session.csrf)
   async function load(cmd){
+    if(!demands)return
     setBusy(true);setMessage('');setError('')
     try{
       if(cmd){
@@ -47,7 +49,8 @@ export default function Queue({session,post,page,setPage,alerts}){
     }catch(e){setError(e.message)}
     finally{setBusy(false)}
   }
-  useEffect(()=>{load()},[])
+  // Mudou o perfil ou o alcance: o que estava na tela some antes da nova leitura.
+  useEffect(()=>{setData(null);setSelected('');load()},[JSON.stringify([rights.paginas,rights.limitado])])
   useEffect(()=>{
     if(!busy&&!action&&!error&&data){
       const timer=setTimeout(()=>load(),page==='Agentes'?3500:30000)
@@ -87,13 +90,14 @@ export default function Queue({session,post,page,setPage,alerts}){
   function open(code){setSelected(code);choose('')}
   function navigate(name,label=''){setPage(name);setCut(label);open('')}
   return <fieldset disabled={busy} className="queue">
-    <nav aria-label="Portal">{pages.filter(name=>session.extras||!['Administração','Processos','Operação'].includes(name)).map(name=><button key={name} aria-pressed={page===name} onClick={()=>navigate(name)}>{name}</button>)}</nav>
+    <nav aria-label="Portal">{pages.filter(name=>rights.paginas?rights.paginas.includes(name):!['Administração','Processos','Operação','Pedidos'].includes(name)).map(name=><button key={name} aria-pressed={page===name} onClick={()=>navigate(name)}>{name}</button>)}</nav>
     <h2>{page}</h2>
     <span>{session.factory} / {session.module} · {session.name} · {data?.role}</span>
     {!!alerts&&<p className="notice">Conhecimento · {alerts} alerta(s) de atualização crítica</p>}
-    {page==='Operação'?<Live session={session} post={post}/>:page==='Processos'?<Admin key='designer' initial='Designer' {...{post,session}}/>:page==='Administração'?<Admin {...{post,session}}/>:page!=='Conhecimento'&&<>
+    {rights.limitado?.length>0&&<p>Você vê só o que está no seu alcance em {rights.limitado.join(', ')}.</p>}
+    {page==='Pedidos'?<Admin key='pedidos' initial='Portal do solicitante' {...{post,session,rights}}/>:page==='Operação'?<Live session={session} post={post}/>:page==='Processos'?<Admin key='designer' initial='Designer' {...{post,session,rights}}/>:page==='Administração'?<Admin {...{post,session,rights}}/>:page!=='Conhecimento'&&<>
     <nav><button onClick={()=>load()}>Atualizar</button>
-      {data?.role==='Autoria'&&<button onClick={()=>{setSelected('');choose('Cadastrar')}}>Nova demanda</button>}
+      {(data?.can?data.can.criar:data?.role==='Autoria')&&<button onClick={()=>{setSelected('');choose('Cadastrar')}}>Nova demanda</button>}
     </nav>
     {busy&&<p role="status">Carregando…</p>}
     {error&&<p role="alert">{error}</p>}
@@ -104,7 +108,8 @@ export default function Queue({session,post,page,setPage,alerts}){
     {last&&<>
       <h3 id="detail" tabIndex="-1">{selected} · v{last.version} · {last.state}</h3>
       <nav>{Object.keys(data.options[selected]).map(a=><button key={a} onClick={()=>choose(a)} aria-pressed={a===action}>{a}</button>)}
-      {last.state===published&&<button onClick={()=>choose('Registrar defeito')}>Registrar defeito</button>}</nav>
+      {last.state===published&&data.can?.defeito!==false&&<button onClick={()=>choose('Registrar defeito')}>Registrar defeito</button>}</nav>
+      {data.missing?.[selected]&&<p className="notice">Falta uma pessoa com a função {data.missing[selected]} para a próxima etapa. {session.admin?'Cadastre ou ajuste a função de alguém em Pessoas e acesso, na Administração.':'Peça a '+rights.quem+'.'} A decisão continua exigindo outra pessoa.</p>}
       <h4>Linha do tempo e decisões</h4>
       <ol>{events.map(e=><li key={e.version}>{local(e.utc)} · v{e.version} · {e.actor} · {e.action} → {e.state}<p>Motivo · {e.reason}</p></li>)}</ol>
       {data.defects.filter(d=>d.code===selected).map((d,i)=><p key={i}>Defeito · {local(d.utc)} · {d.actor} · {d.symptom}</p>)}

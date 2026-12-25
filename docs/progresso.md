@@ -501,3 +501,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T18:36:31-03:00 · 123 · VALIDADA. Convite de uso único cria o dono; senha só em resumo; ticket e semente de acesso saíram; regressão sem falha nova. Próxima etapa 124.
 
 2026-12-25T18:53:07-03:00 · 124 · VALIDADA. Entrada por login ou e-mail, sessão persistente com inatividade e prazo, espera por tentativa, troca de senha, Minha conta e recuperação do dono pelo terminal. Testes de instância, sessão, telas representativas e cópia com restauração passaram. Pendência: segundo fator e login corporativo.
+
+2026-12-25T20:45:30-03:00 · 125 · VALIDADA. Perfis com alcance e uma matriz única de permissões. 11.964 combinações de perfil e operação conferidas; setor A não vê o setor B; 46 suítes de serviço, telas afetadas e cópia com 37 tabelas restaurada. Registro em docs/ciclo-7/etapa-125.md.

@@ -22,13 +22,20 @@ export default function Catalog({session,enter:setSession,simulation=false,profi
   const [message,setMessage]=useState('')
   const [busy,setBusy]=useState(false)
   const [search,setSearch]=useState(null)
+  // Páginas, módulos e botões que o perfil abre. Relido ao trocar de página: a mudança do administrador vale na hora.
+  const [rights,setRights]=useState(null)
+  const refresh=()=>session?.extras?post('profiles/meu',{},session.csrf).then(r=>{setRights(r);return r}).catch(e=>setMessage(e.message)):setRights({paginas:null,modulos:null})
   const [pair,setPair]=useState([null,null])
   const call=(op,args={},s=session)=>post('catalog/'+s.project,{op,...args},s.csrf)
   // Outra pessoa ou outra fábrica: a tela recomeça. Entrar de novo como a mesma mantém o que estava aberto.
   const who=session&&session.person+'@'+session.project
   React.useEffect(()=>{
     setPage('Visão geral');setData(null);setSearch(null);setPair([null,null]);setTab('Atividades')
-    if(session?.editorial)call('state').then(setData).catch(e=>setMessage(e.message))
+    setRights(null)
+    if(session)Promise.resolve(refresh()).then(r=>{
+      if(r?.paginas?.length&&!r.paginas.includes('Visão geral'))setPage(r.paginas[0])
+      if(session.editorial&&(!r?.paginas||r.paginas.includes('Conhecimento')))call('state').then(setData).catch(e=>setMessage(e.message))
+    })
   },[who])
   async function act(op,args={}){
     setBusy(true);setMessage('')
@@ -81,7 +88,9 @@ export default function Catalog({session,enter:setSession,simulation=false,profi
       setProject(e.target.value);setSession(null);setData(null);setMessage('Selecione um perfil do projeto.')
     }}><option value="">Todos os projetos</option>{[...new Map(profiles.map(p=>[p.project,p.factory]))].map(([k,name])=><option key={k} value={k}>{name}</option>)}</select></label></div>}
     <div role="status">{message}</div>
-    {session&&<Queue key={who} session={session} post={post} page={page} setPage={setPage} alerts={alerts.length}/>}
+    {session&&!rights&&<p role="status">Carregando…</p>}
+    {session&&rights&&rights.paginas&&!rights.paginas.length&&<section><h2>Seu acesso ainda não abre nenhuma página</h2><p>Falta um perfil nesta fábrica. Quem pode conceder: {rights.quem}.</p><button onClick={refresh}>Conferir de novo</button></section>}
+    {session&&rights&&!(rights.paginas&&!rights.paginas.length)&&<Queue key={who} session={session} post={post} rights={rights} page={page} setPage={p=>{setPage(p);refresh()}} alerts={alerts.length}/>}
     {page==='Conhecimento'&&!data&&!busy&&<p>Catálogo restrito aos perfis de autoria e revisão do conhecimento.</p>}
     {page==='Conhecimento'&&data&&<fieldset disabled={busy}>
       <h2>{session.factory} / {session.module}</h2>

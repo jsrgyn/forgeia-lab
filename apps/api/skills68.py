@@ -147,7 +147,7 @@ def ensure_agent(c,org,project,actor,name,function,human,log):
     if human in access.people.FUNCTIONS:human=access.responsible(project,human,actor)
     records=roster.roster(c,org,project)
     found=next((k for k,v in records.items() if v['name']==name),None)
-    version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    version=access.version(c)
     if not found:
         roster.manage(c,org,project,actor,SimpleNamespace(op='create',args=dict(name=name,function=function,human=human,
                       limits='Somente kit da persona; sem produção'),expected=version),version,log)

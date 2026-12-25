@@ -15,9 +15,9 @@ with connect() as db, db.transaction(force_rollback=True):
     assert j['code']==code
     r=access.row(c,'Aurora','Lia')
     assert 'Executar' in access.effective(c,r)
-    c.execute("""INSERT INTO grants_lab SELECT org_id,'Leitor','Executar','*','Técnico','Interna',false FROM lab_orgs""")
+    c.execute("""INSERT INTO grants_lab SELECT org_id,'operador-anterior','Executar','*','Técnico','Interna',false FROM lab_orgs""")
     assert 'Executar' not in access.effective(c,r)
     assert finish(c,j,simulate(j['payload']).model_dump())
     row=c.execute("SELECT * FROM jobs WHERE id=%s",(j['id'],)).fetchone()
     assert row['state']=='cancelado' and not row['result'] and row['audit'][-1]['erro']=='Permissão retirada'
-    print('Negação herdada após reserva descartou resultado')
+    print('Negação do perfil após reserva descartou resultado')

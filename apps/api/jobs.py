@@ -143,5 +143,5 @@ def route(project:str,order:Order,request:Request):
     with connect() as db:
         from catalog import authorize
         c=db.cursor(row_factory=dict_row)
-        authorize(c,request,project,person,'Ler' if order.action=='listar' else 'Executar')
+        authorize(c,request,project,person,'Ler' if order.action=='listar' else 'Executar','demandas')
         return manage(c,project,person,order)

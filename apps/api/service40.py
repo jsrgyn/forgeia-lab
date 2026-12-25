@@ -10,7 +10,7 @@ from graphql import build_schema, parse, validate, execute_sync
 from graphql.language import FieldNode,OperationDefinitionNode
 from graphql.error import GraphQLError
 from catalog import require,connect,dict_row,digest
-import access,admin,backlog,library,skills,roster,connectors,designer
+import access,admin,backlog,library,matriz,skills,roster,connectors,designer
 from operations33 import allowed
 import ambiente
 
@@ -33,6 +33,10 @@ def synchronized(function):
 
 
 scopes={'kit-run':'Executar','logs':'Exportar','read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar'}
+# Recurso da matriz que cada escopo ou tipo abre. A leitura depende do tipo pedido.
+places={'kit-run':'ferramentas','logs':'registros','sectors':'estrutura','agents':'agentes','skills':'conhecimento','tasks':'demandas','propose':'ferramentas'}
+reads={**{k:'estrutura' for k in 'organizations sectors teams supervisors'.split()},**{k:'agentes' for k in 'agents leaders orchestrators kits permissions approved_personas approved_kits'.split()},
+    **{k:'demandas' for k in 'tasks activities queues metrics processes'.split()},**{k:'conhecimento' for k in 'skills documents instructions dna rules contracts'.split()},**{k:'ferramentas' for k in 'manifests connections proposals'.split()}}
 kinds='organizations sectors teams agents leaders supervisors orchestrators tasks activities queues processes skills documents instructions dna rules manifests contracts connections metrics proposals kits permissions'.split()
 
 
@@ -40,7 +44,7 @@ kinds='organizations sectors teams agents leaders supervisors orchestrators task
 def clients(c,org,project,actor,cmd,version,log):
     ambiente.gate(AREA)
     account=access.row(c,project,actor)
-    permitted=[k for k,v in scopes.items() if v in access.effective(c,account,'Restrita' if k=='logs' else 'Interna')
+    permitted=[k for k,v in scopes.items() if v in access.effective(c,account,'Restrita' if k=='logs' else 'Interna',places.get(k)) or k=='read' and any('Ler' in access.effective(c,account,resource=r) for r in set(reads.values()))
                and (k!='tasks' or access.jobs(project)[actor]=='Autoria')]
     now=time.time()
     for k,x in list(tokens.items()):
@@ -90,15 +94,18 @@ def grant_for(request,project,scope,audience=AUD):
 
 
 @contextmanager
-def session(request,project,scope,audience=AUD):
+def session(request,project,scope,audience=AUD,kind=None):
     g=grant_for(request,project,scope,audience)
-    with connect() as db:
+    resource=places.get(scope) or reads.get(kind)
+    with connect() as db,matriz.using(resource):
         c=db.cursor(row_factory=dict_row)
+        # A credencial nunca passa do que a pessoa pode hoje: perfil e alcance são conferidos a cada chamada.
+        if resource:access.gate(c,project,g['actor'],resource,scope not in ('read','logs'),scope=='logs',g['generation'])
         access.check(c,project,g['actor'],scopes[scope],g['generation'])
         org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
         require(str(org)==g['org'] and access.extras(project))
         require(g['exp']>time.time() and g is tokens.get(digest(request.headers['authorization'][7:])),401)
-        version=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+        version=access.version(c)
         # REST, GraphQL, kits e MCP passam por aqui. Leitura continua; escrita para junto com o setor.
         if scope not in ('read','logs'):
             import gov116
@@ -108,7 +115,7 @@ def session(request,project,scope,audience=AUD):
 
 def query(request,project,kind,q='',cursor='',limit=20):
     require(kind in kinds and 1<=limit<=50 and len(q)<=80 and len(cursor)<=128,422)
-    with session(request,project,'read') as (c,org,g,version):
+    with session(request,project,'read',kind=kind) as (c,org,g,version):
         return page(c,org,project,g,version,kind,q,cursor,limit)
 
 

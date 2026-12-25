@@ -2,11 +2,12 @@ from datetime import date
 from fastapi import Request, HTTPException
 from pydantic import BaseModel, ConfigDict
 from psycopg import IntegrityError
+from psycopg.errors import ReadOnlySqlTransaction
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from catalog import router, identity, require, connect
 from backlog import context
-import structure, access, catalog, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
+import structure, access, catalog, matriz, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
 
 
 class Operation(BaseModel,extra="forbid"):
@@ -36,7 +37,53 @@ def log(c,org,actor,area,action,info):
 
 
 def manage(c,project,person,command,session_key=None):
+    """Porta dos módulos: perfil e alcance pela matriz única, antes de qualquer código do módulo."""
     require(access.extras(project),404,"Recursos desativados")
+    resource=matriz.resource(command.area)
+    if not access.ACTIVE or command.op=='modules' or (command.op=='theme' and command.area=='Kit de Design') or not resource:return run(c,project,person,command,session_key)
+    context(c,project,person);outer=matriz.current() and c.execute("""SELECT current_setting('lab.reach',true) a,current_setting('lab.reach_nodes',true) b,current_setting('lab.reach_agents',true) d,current_setting('lab.reach_areas',true) e""").fetchone()
+    with matriz.using(resource):
+        mine=access.gate(c,project,person,resource,not reading(command.area,command.op),command.op.startswith(('export','download')))
+        result=run(c,project,person,command,session_key)
+        if command.op=='list' and isinstance(result,dict):
+            writes=sorted(mine&set(matriz.WRITE))
+            if result.get('view') and not writes:result=bare(result,command.area)
+            # Botões da tela saem daqui: a mesma conta que recusaria a chamada direta.
+            if not outer:result['can']=dict(gravar=bool(writes),acoes=sorted(mine),leituras=reads(command.area))
+        # Módulo que consulta outro: ao voltar, vale de novo o alcance de quem chamou.
+        if outer:c.execute("SELECT set_config('lab.reach',%s,true),set_config('lab.reach_nodes',%s,true),set_config('lab.reach_agents',%s,true),set_config('lab.reach_areas',%s,true)",tuple(v or '' for v in outer.values()))
+    return result
+
+
+def bare(view,area):
+    """Tela descrita pelo servidor, sem os botões e formulários que gravam."""
+    def keep(v):return not (isinstance(v,dict) and 'op' in v and 'title' in v and not reading(area,v['op']))
+    def walk(v):
+        if isinstance(v,list):return [walk(x) for x in v if keep(x)]
+        return {k:walk(x) for k,x in v.items()} if isinstance(v,dict) else v
+    return walk(view)
+
+
+def reads(area):
+    import evo
+    return [*[o for a,o in CONSULTS if a==area],*(getattr(__import__(evo.MODULES[area]),'READS',()) if area in evo.MODULES else ())]
+
+
+def reading(area,op):
+    """Só o que não grava nada. Consulta declarada pelo módulo conta como leitura."""
+    import evo
+    if op in ('list','theme') or (area,op) in CONSULTS:return True
+    return area in evo.MODULES and op in getattr(__import__(evo.MODULES[area]),'READS',())
+
+
+# Consultas dos módulos que não têm lista própria de leituras.
+CONSULTS={(area,op) for area,ops in {'Estrutura':'preview','Nova unidade':'preview','Biblioteca':'preview','Biblioteca editorial':'comments compare find fragments open','Biblioteca de arquivos':'inspect openapi',
+    'Conhecimento · RAG':'search','Memórias':'search','Skills':'preview','Documentos locais':'inspect template','Personas e kits':'compare simulate','Personalidades e especializações':'card','Portabilidade':'preview',
+    'Suporte e logs':'query','Analistas e BI':'report','Áudio local':'contracts','Estúdio de imagem':'contracts preview','E-mail':'preview','Vídeo local':'preview','Revisão de texto':'guide','Kit de Design':'files guide tokens',
+    'Kit de Marketing':'files','Kit de Social & Conteúdo':'files','Kit de Vendas':'files','Kit de Finanças':'files','Kit Jurídico':'files','Kit de Operações':'report'}.items() for op in ops.split()}
+
+
+def run(c,project,person,command,session_key=None):
     role=context(c,project,person)
     org=c.execute("SELECT org_id FROM lab_orgs").fetchone()['org_id']
     c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(str(org),))
@@ -44,7 +91,7 @@ def manage(c,project,person,command,session_key=None):
     area=command.area
     people=list(access.jobs(project))
     editable=role=='Produto'
-    version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    version=access.version(c)
     import ambiente,evo,gov116
     if op=='modules':
         require(area=='Estrutura' and access.ACTIVE)
@@ -221,7 +268,7 @@ def manage(c,project,person,command,session_key=None):
     if area==access.AREA and access.ACTIVE:
         return access.manage(c,org,project,person,command,version,log)
     if access.ACTIVE:
-        editable='Estrutura' in access.effective(c,access.row(c,project,person))
+        editable='Estrutura' in access.effective(c,access.row(c,project,person),resource='estrutura')
     require(area=="Estrutura",404,"Módulo inexistente")
     if op=='list':
         return dict(**structure.snapshot(c),editable=editable,people=people,version=version,
@@ -276,6 +323,7 @@ def admin(project:str,command:Operation,request:Request):
         if command.area==webhooks41.AREA and command.op=='dispatch':
             return webhooks41.dispatch(project,person,result['id'])
         return result
+    except ReadOnlySqlTransaction:raise HTTPException(403,'Seu perfil só consulta este módulo. Esta operação grava')
     except (ValueError,KeyError,TypeError,IntegrityError):
         raise HTTPException(422,"Dados inválidos ou referência indisponível")
 

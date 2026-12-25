@@ -225,14 +225,14 @@ def dba_agents(c,org,project,actor,log,s):
     for name,spec,comps in DBA_AGENTS:
         r=names.get(name)
         if not r:
-            n=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+            n=access.version(c)
             # roster.manage exige o número de versão do admin_log, igual ao painel.
             roster.manage(c,org,project,actor,Operation(area=roster.AREA,op='create',expected=n,args=dict(
                 name=name,function='DBA',human=actor,capacity=2,priority=5,skills='SQL somente leitura',
                 limits='Sem escrita nem alteração crítica',documents='DNA e catálogo DBA')),n,log)
             r=next(x for x in roster.roster(c,org,project).values() if x['name']==name)
             for op in ('validate','activate'):
-                n=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+                n=access.version(c)
                 roster.manage(c,org,project,actor,Operation(area=roster.AREA,op=op,expected=n,args=dict(id=r['id'])),n,log)
             created.append(name)
         r=next(x for x in roster.roster(c,org,project).values() if x['name']==name)

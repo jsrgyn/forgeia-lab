@@ -35,7 +35,15 @@ def change(c,org,actor,cmd,people):
         require(key in nodes,404,'Item indisponível nesta organização')
         return nodes[key]
     op=cmd['op']
+    if op=='allocate':
+        # Põe a demanda no setor ou projeto que cuida dela. É o que decide quem a vê, para quem tem alcance limitado.
+        get(cmd['target']);code=cmd['name'].strip().upper()
+        require(c.execute('SELECT 1 FROM demand_events WHERE code=%s LIMIT 1',(code,)).fetchone(),404,'Demanda não encontrada')
+        c.execute('INSERT INTO assignments(org,code,node) VALUES(%s,%s,%s) ON CONFLICT(org,code) DO UPDATE SET node=excluded.node',(org,code,cmd['target']))
+        return dict(id=cmd['target'],code=code)
     if op=='create':
+        import access
+        require(cmd['kind']!='Unidade' or not access.confined(c),403,'Só quem cuida da fábrica inteira cria escritório')
         require(cmd['owner'] in people and cmd['kind'] in TYPES and cmd['name'].strip(),422,'Dados inválidos')
         parents=TYPES[cmd['kind']]
         require((get(cmd['parent'])['kind'] in parents) if parents else not cmd['parent'],409,'Chefia incompatível')

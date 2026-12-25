@@ -35,7 +35,8 @@ Processos, Operação e Administração só aparecem para quem tem acesso estend
 
 | Módulo | Manual | Situação |
 |---|---|---|
-| Pessoas e acesso | [04](04-primeira-administracao.md) | Real |
+| Pessoas e acesso | [Perfis](perfis.md) | Real |
+| Trilha de registros | [Perfis](perfis.md#exportar-a-trilha) | Real |
 | Estrutura | [04](04-primeira-administracao.md) | Real |
 | Biblioteca | [06](06-ia-conhecimento.md) | Real |
 | Pessoas e agentes | [05](05-equipe-virtual.md) | Real |
@@ -69,7 +70,7 @@ Processos, Operação e Administração só aparecem para quem tem acesso estend
 
 Módulo sem manual próprio na lista 01–15. Fica documentado aqui.
 
-- **Pré-requisitos:** perfil com a ação **Aprovar entrega** (papel Aprovador; em Aurora, Davi · Operações).
+- **Pré-requisitos:** perfil com a ação **Aprovar entrega** e função Operações (em Aurora, Davi).
 - **Caminho:** Administração → Execução durável.
 - **Campos:** **Motor** (`fila` ou `durável`) e **Motivo** (obrigatório, texto livre).
 - **Exemplo fictício:** Motor `durável`; Motivo `Ensaio de retomada após falha do worker`.
@@ -83,7 +84,7 @@ Módulo sem manual próprio na lista 01–15. Fica documentado aqui.
 
 | Erro | Causa | Correção |
 |---|---|---|
-| 403 | Pessoa sem Aprovar entrega | Use o Aprovador do projeto |
+| 403 | Pessoa sem Aprovar entrega | Use quem tem a função Operações |
 | 409 | Outra pessoa alterou antes | Atualize a tela e repita |
 | 422 | Motivo vazio ou motor inválido | Preencha o Motivo |
 

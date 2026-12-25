@@ -19,8 +19,16 @@ def publish(c):
     return c.rowcount
 
 
+def bring(c):
+    """Quem só consulta, ou enxerga só parte, não copia eventos: a cópia sai em outra transação, em nome do sistema."""
+    if c.execute('SHOW transaction_read_only').fetchone()['transaction_read_only']!='on' and not access.confined(c):return publish(c)
+    import people
+    with connect() as db:
+        other=db.cursor(row_factory=dict_row);people.system(other);return publish(other)
+
+
 def snapshot(c,q):
-    publish(c)
+    bring(c)
     clause=" FROM live_events WHERE utc>now()-interval '30 days' AND (%s='' OR sector=%s)"
     params=(q.sector,q.sector)
     rows=c.execute('SELECT *'+clause+' AND seq>%s ORDER BY seq LIMIT 150',(*params,q.cursor)).fetchall()
@@ -37,7 +45,7 @@ def snapshot(c,q):
     stats.update(tokens=None,cost=None)
     alerts=c.execute('SELECT sector,code,max(seq) seq'+clause+""" AND kind='falhas'
         GROUP BY sector,code ORDER BY seq DESC LIMIT 30""",params).fetchall()
-    return dict(rows=rows,stats=stats,alerts=alerts,cursor=rows[-1]['seq'] if rows else q.cursor)
+    return dict(rows=rows,stats=stats,alerts=alerts,cursor=rows[-1]['seq'] if rows else q.cursor,limited=access.confined(c))
 
 
 @router.post('/live/{project}')
@@ -47,7 +55,7 @@ def live(request:Request,project:str,q:Query):
         actor=identity(request,project)
         with connect() as db:
             c=db.cursor(row_factory=dict_row)
-            authorize(c,request,project,actor,'Ler')
+            authorize(c,request,project,actor,'Ler','paineis')
             return snapshot(c,q)
     first=read()
     if not q.stream:

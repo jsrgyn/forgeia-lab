@@ -181,7 +181,7 @@ def manage(c,org,project,actor,cmd,version,log):
         import admin
         made=[]
         for o in chosen:
-            n=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+            n=access.version(c)
             props={p['name']:{'type':p['schema'] or 'string'} for p in o['parameters'] if p['name']}
             r=kits57.manage(c,org,project,actor,admin.Operation(area=kits57.AREA,op='create',expected=n,args=dict(type='tool',data=dict(
                 name=(d['title'][:24]+' '+o['method']+' '+o['path'])[:60],risk='efeito externo' if o['mutation'] else 'leitura',executor='API (59)',

@@ -46,7 +46,10 @@ def activate(r):
 
 
 def roster(c,org,project):
+    """Agentes que a transação enxerga. Os de exemplo saem do código, então o alcance é aplicado aqui também."""
     records={}
+    only=None
+    if access.confined(c):only=set(c.execute('SELECT lab_agents() a').fetchone()['a'])
     for name,kind,n in base.AGENTS if project in base.FACTORIES else []:
         if name==base.PROGRAMMER and os.getenv("FORGEIA_FIXTURE_29")=="empty":
             continue
@@ -62,7 +65,7 @@ def roster(c,org,project):
     for row in c.execute("SELECT info FROM admin_log WHERE area=%s ORDER BY seq",(AREA,)):
         r=row['info']['item']
         records[r['id']]=r
-    return records
+    return {k:r for k,r in records.items() if only is None or k in only}
 
 
 def work(c):
@@ -97,11 +100,13 @@ def manage(c,org,project,actor,cmd,version,log):
     if op=='list':
         return dict(version=version,records=list(records.values()),people=people,levels=LEVELS,functions=list(SPECIALTIES),
             jobs=[dict(id=j['id'],code=j['code'],state=j['state'],agent=owner(j)) for j in jobs],
+            places={x['agent']:str(x['node']) for x in c.execute('SELECT agent,node FROM agent_nodes')},lugares=[dict(id=str(n['id']),name=n['kind']+' · '+n['name']) for n in c.execute('SELECT id,name,kind FROM nodes WHERE NOT archived ORDER BY kind,name')],
             tools=[r for r in library.items(c).values() if r['tab']=='Ferramentas' and r['status']=='Publicado'],
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
     access.check(c,project,actor,'Gerenciar modelo')
     require(cmd.expected==version,409,'Atualize o cadastro')
     if op=='create':
+        limited=access.confined(c);inside=c.execute('SELECT lab_nodes() n').fetchone()['n'] if limited else []
         spec=Profile.model_validate(d)
         require(spec.function in SPECIALTIES and spec.human in people,422)
         require(not any(r['name'].casefold()==spec.name.casefold() for r in records.values()),409)
@@ -110,7 +115,19 @@ def manage(c,org,project,actor,cmd,version,log):
         if spec.tool:
             require(library.items(c).get(spec.tool,{}).get('tab')=='Ferramentas')
             library.available(library.items(c),spec.tool)
+        # Quem cuida só de alguns lugares cadastra dentro do primeiro deles; quem cuida só de agentes escolhidos não cria outros.
+        require(not limited or inside,403,'Seu alcance é de agentes escolhidos. Peça a um administrador para cadastrar outro')
         r=profile(org,project,spec,str(uuid4()))
+        if inside:c.execute('INSERT INTO agent_nodes(org,agent,node) VALUES(%s,%s,%s)',(org,r['id'],inside[0]))
+    elif op=='place':
+        r=records.get(d['id']);require(r and set(d)<={'id','node'},404)
+        if d.get('node'):
+            require(c.execute('SELECT 1 FROM nodes WHERE id::text=%s AND NOT archived',(d['node'],)).fetchone(),404,'Lugar indisponível nesta fábrica')
+            c.execute('INSERT INTO agent_nodes(org,agent,node) VALUES(%s,%s,%s) ON CONFLICT(org,agent) DO UPDATE SET node=excluded.node',(org,r['id'],d['node']))
+        else:
+            require(not access.confined(c),403,'Só quem cuida da fábrica inteira tira o agente de um setor')
+            c.execute('DELETE FROM agent_nodes WHERE org=%s AND agent=%s',(org,r['id']))
+        log(c,org,actor,AREA,op,dict(item=r,target=d.get('node')));return {'id':r['id']}
     else:
         r=records.get(d['id'])
         require(r,404)

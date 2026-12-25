@@ -73,7 +73,7 @@ def manage(c,org,project,actor,cmd,version,log):
                 require(r['owner'] and (op=='transfer' or r['status']=='Executando'),409)
             target=agents.get(d['target'])
             require(target and target['function']==r['function'] and target['scope']==project)
-            require(actor==target['human'] or access.ADMIN in access.row(c,project,actor)['roles'])
+            require(actor==target['human'] or access.row(c,project,actor)['admin'])
             if op=='claim':
                 require(target['level'] in ('Líder','Orquestrador'))
             limit=1 if r['emergency'] else target['capacity']
@@ -92,7 +92,7 @@ def manage(c,org,project,actor,cmd,version,log):
             require(r['status']=='Executando',409)
             r['status']={'pause':'Pausada','fail':'Falha','doubt':'Intervenção humana','escalate':'Intervenção humana','deliver':'Entregue'}[op]
         owner=agents.get(r['owner'])
-        require(owner and (owner['human']==actor or access.ADMIN in access.row(c,project,actor)['roles']))
+        require(owner and (owner['human']==actor or access.row(c,project,actor)['admin']))
         if op in ('claim','delegate','resume','deliver','doubt'):
             access.check(c,project,actor,'Usar conexão')
             policy=policies[r['policy']]

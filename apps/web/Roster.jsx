@@ -37,6 +37,7 @@ export default function Roster({data,send,navigate}){
     <p>Superior {data.records.find(x=>x.id===r.superior)?.name||'sem superior'} · Subordinados {data.records.filter(x=>x.superior===r.id).map(x=>x.name).join(', ')||'nenhum'}</p>
     {r.git&&<><p>Autoria não autentica. Perfil Git local simulado.</p><pre>{JSON.stringify(r.git,null,2)}</pre></>}
     <p>Tarefas {data.jobs.filter(j=>j.agent===r.id).map(j=>j.code+' '+j.state).join(', ')||'nenhuma'}</p>
+    <Form op="place" extra={{id:r.id}} title="Salvar lugar" send={send}><p>Lugar · {data.lugares.find(n=>n.id===data.places[r.id])?.name||'fábrica inteira'}</p><Field label="Lugar do agente" name="node" value={data.places[r.id]||''} options={data.lugares} optional/></Form>
     {Object.entries({validate:'Revalidar permissões',activate:'Ativar',pause:'Pausar',drain:'Drenar',transfer:'Transferir',disable:'Inativar'}).map(([op,title])=><Form key={op} {...{op,title,send}} extra={{id:r.id}} confirm>
      {!['activate','validate'].includes(op)&&<Field label="Substituto" name="target" optional options={data.records.filter(x=>x.status==='Ativo'&&x.id!==r.id&&x.function===r.function&&x.level===r.level)}/>}
     </Form>)}

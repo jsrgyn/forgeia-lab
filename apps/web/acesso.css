@@ -30,3 +30,27 @@ form .principal.perigo{background:#ffb48a;color:#2a1408}
 .lista li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;border:1px solid #33455f;border-radius:10px;padding:12px}
 .lista strong{font-size:16px}
 .topo select{padding:8px}
+.acesso:has(.duas){width:min(1240px,94%)}
+.duas{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+.duas>nav{display:grid;gap:8px;margin:0}
+.duas>nav h2{font-size:16px;margin:12px 0 2px}
+.duas>nav button{display:grid;gap:2px;text-align:left;min-width:0}
+.duas small,.matriz small{display:block;border:0;padding:0;background:none;font:400 13px/1.45 system-ui;color:#b7c7dc;letter-spacing:0;text-transform:none}
+.acesso article{font-weight:400;font-size:16px;background:none}
+.acesso p strong,.acesso li strong{font-size:inherit}
+.duas>nav button[aria-pressed=true] small{color:inherit}
+.duas article{display:block;border:0;padding:0;min-width:0}
+.selo{display:inline-block;border:1px solid #4a6280;border-radius:999px;padding:3px 12px;font-size:14px!important}
+.rolagem{overflow:auto;max-height:82vh;border:1px solid #33455f;border-radius:10px;margin:16px 0}
+.matriz{border-collapse:collapse;width:100%;font-size:14px}
+.matriz caption{text-align:left;padding:10px 12px;color:#cfdcec}
+.matriz th,.matriz td{padding:9px 10px;border-top:1px solid #2a3a52;text-align:center;vertical-align:top}
+.matriz th[scope=row]{text-align:left;min-width:190px}
+.matriz thead th{font-size:13px;vertical-align:bottom;position:sticky;top:0;background:#1a2636;z-index:1}
+.matriz .sim{color:#80e6cd;font-weight:650;display:inline;margin:0}.matriz .nao{color:#8fa3bd;display:inline;margin:0}
+.matriz input,.escolha input{width:20px;height:20px;min-width:20px}
+.escolha{border:1px solid #33455f;border-radius:10px;padding:12px 16px;display:grid;gap:10px;margin:12px 0}
+.escolha label{display:flex;align-items:center;gap:8px}
+.escolha .ajuda{margin:2px 0 0 28px;font-size:14px;color:#b7c7dc}
+.escolha .alcance{margin:8px 0 0 28px;border:1px dashed #4a6280;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px 18px}
+@media(max-width:800px){.duas{grid-template-columns:minmax(0,1fr)}}

@@ -30,7 +30,7 @@ export default function Live({session,post}){
      for(const part of parts){
       if(signal.signal.aborted)return
       const data=JSON.parse(part.split('data: ')[1])
-      if(!sector&&cursor.current&&data.rows.length&&data.rows[0].seq!==cursor.current+1){
+      if(!sector&&!data.limited&&cursor.current&&data.rows.length&&data.rows[0].seq!==cursor.current+1){
        cursor.current=0;show([]);throw Error('Reconciliação de lacuna em andamento')
       }
       cursor.current=data.cursor

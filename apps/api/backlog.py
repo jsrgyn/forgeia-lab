@@ -4,6 +4,7 @@ from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field, ConfigDict
 from psycopg.types.json import Jsonb
 from psycopg.rows import dict_row
+from psycopg import errors
 import selection,people
 from catalog import router, connect, digest, require, identity
 
@@ -131,14 +132,14 @@ def execute(c,project,user,cmd):
     transition=MATRIX.get((src,cmd.action))
     require(transition,409,'Transição não permitida')
     who,dst,_=transition
-    require(role==who)
+    require(role==who,403,f'Esta etapa é decidida pela função {who}')
     if cmd.action=='Congelar':
         view=selection.read(c,items)
         if view and view['enabled']:
             require(cmd.code in view['codes'],409,'Versão sem evidências válidas')
     author=last.get('author',user)
     if cmd.action in ('Aprovar','Rejeitar','Devolver','Validar'):
-        require(user!=author)
+        require(user!=author,403,f'A decisão exige outra pessoa com a função {who}. Quem escreveu não decide')
     changed=cmd.action in ('Cadastrar','Editar')
     require(changed==(cmd.content is not None),422,'Ficha permitida apenas no cadastro e na edição')
     content=cmd.content.model_dump() if changed else last['content']
@@ -183,16 +184,34 @@ def execute(c,project,user,cmd):
     notify45.enqueue(c,event)
     return event
 
+def short(project,person,items):
+    """Função que falta para a próxima etapa andar: ninguém nela, ou só quem escreveu, quando a decisão exige outra pessoa."""
+    out={}
+    jobs=people.jobs(project)
+    for code,events in items.items():
+        last=events[-1];who={(role,act in ('Aprovar','Validar')) for (src,act),(role,_,_) in MATRIX.items() if src==last['state'] and act in ('Especificar','Aprovar','Planejar','Programar','Integrar','Documentar','Congelar','Validar','Retomar')}
+        for role,other in sorted(who):
+            if not any(job==role and not (other and p==last['author']) for p,job in jobs.items()):out[code]=role
+    return out
+
 @router.post('/backlog/{project}')
 def backlog(project:str,cmd:Command,request:Request):
     person=identity(request,project)
     with connect() as db:
         from catalog import authorize
         c=db.cursor(row_factory=dict_row)
-        authorize(c,request,project,person,'Ler' if cmd.action=='Consultar' else 'Editar')
+        authorize(c,request,project,person,'Ler' if cmd.action=='Consultar' else 'Editar','demandas')
         if cmd.action=='Aprovar' and people.job(project,person)=='Operações':
-            authorize(c,request,project,person,'Aprovar entrega')
-        return execute(c,project,person,cmd)
+            authorize(c,request,project,person,'Aprovar entrega','demandas')
+        try:result=execute(c,project,person,cmd)
+        except errors.UniqueViolation:raise HTTPException(409,'Este código já está em uso em outra parte da fábrica')
+        if cmd.action=='Consultar':
+            import access
+            r=access.row(c,project,person);can='Editar' in access.effective(c,r,resource='demandas')
+            # Botões saem da mesma conta que a API confere.
+            result.update(can=dict(criar=can and result['role']=='Autoria',defeito='Editar' in access.effective(c,r,resource='atendimento')),missing=short(project,person,result['items']) if can else {})
+            if not can:result['options']={k:{} for k in result['options']}
+        return result
 
 
 class Report(BaseModel,extra='forbid'):
@@ -208,7 +227,7 @@ def report(project:str,cmd:Report,request:Request):
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
         from catalog import authorize
-        authorize(c,request,project,person,'Editar')
+        authorize(c,request,project,person,'Editar','atendimento')
         return register_defect(c,project,person,cmd)
 
 

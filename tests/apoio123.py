@@ -15,7 +15,7 @@ def call(path,body,cookie='',csrf='',head={}):
     except ValueError:pass
     return s,t,(h.get('set-cookie') or ''),h.get_all('set-cookie') or []
 jobs=json.loads(sys.stdin.readline())
-with ThreadPoolExecutor(max(1,len(jobs))) as pool:print(json.dumps(list(pool.map(lambda j:call(*j),jobs))))
+with ThreadPoolExecutor(min(24,max(1,len(jobs)))) as pool:print(json.dumps(list(pool.map(lambda j:call(*j),jobs))))
 '''
 
 

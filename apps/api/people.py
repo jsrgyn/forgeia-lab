@@ -123,12 +123,12 @@ def new_key(prefix):return prefix+''.join(secrets.choice(string.ascii_lowercase)
 
 
 def create_factory(c,creator,name,module='Geral',function=None):
-    """Projeto, organização, módulo inicial, vínculo e acesso de quem criou. Exige dono ativo; a transação é de quem chama."""
+    """Projeto, organização, módulo inicial, vínculo e acesso de quem criou. Exige administrador ativo; a transação é de quem chama."""
     name=name.strip();module=module.strip()
     if not 2<=len(name)<=80 or not 2<=len(module)<=60 or function not in (None,*FUNCTIONS):_no(422,'Informe nome, módulo e função válidos')
     project=new_key('F')
     c.execute("SELECT set_config('lab.project',%s,true),set_config('lab.person',%s,true)",(project,creator))
-    if not c.execute('SELECT lab_owner() ok').fetchone()['ok']:_no(403,'Só o dono da instância cria fábricas')
+    if not c.execute('SELECT lab_instance() ok').fetchone()['ok']:_no(403,'Só um administrador da instância cria fábricas')
     c.execute('INSERT INTO projects VALUES(%s)',(project,))
     c.execute('INSERT INTO modules VALUES(%s,%s)',(project,module))
     from psycopg import errors
@@ -139,8 +139,9 @@ def create_factory(c,creator,name,module='Geral',function=None):
     if function in EDITORIAL:c.execute('INSERT INTO members VALUES(%s,%s,%s)',(project,creator,EDITORIAL[function]))
     enter(c,project,creator)
     org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
-    import access,structure
-    c.execute('INSERT INTO principals(org,person,roles) VALUES(%s,%s,%s)',(org,creator,access.roles_for(function,admin=True)))
+    import structure
+    # Quem cria é administrador da instância: o perfil dele já vale aqui, sem outro.
+    c.execute('INSERT INTO principals(org,person,roles) VALUES(%s,%s,%s)',(org,creator,[]))
     structure.seed(c,org,project,creator,name)
     return project
 
@@ -164,8 +165,9 @@ def link(c,project,person,function=None,roles=None,lead=False):
         DO UPDATE SET responsibility=excluded.responsibility,lead=excluded.lead,active=true,ended=NULL""",(project,person,function,lead))
     if function in EDITORIAL:
         c.execute('INSERT INTO members VALUES(%s,%s,%s) ON CONFLICT(project,person) DO UPDATE SET role=excluded.role',(project,person,EDITORIAL[function]))
-    c.execute("""INSERT INTO principals(org,person,roles) SELECT org_id,%s,%s FROM lab_orgs ON CONFLICT(org,person)
-        DO UPDATE SET roles=excluded.roles,generation=principals.generation+1""",(person,roles or access.roles_for(function)))
+    # Sem escolha explícita, quem já tinha perfil continua com ele: mudar a função não muda o acesso.
+    c.execute("""INSERT INTO principals(org,person,roles) SELECT org_id,%s,%s FROM lab_orgs WHERE project=%s ON CONFLICT(org,person)
+        DO UPDATE SET roles=CASE WHEN %s THEN excluded.roles ELSE principals.roles END,generation=principals.generation+1""",(person,access.roles_for(function) if roles is None else roles,project,roles is not None))
     refresh(c,project)
 
 

@@ -145,12 +145,12 @@ def promote(project:str,body:dict,request:Request):
     try:
         with connect() as db:
             c=db.cursor(row_factory=dict_row)
-            catalog.authorize(c,request,project,person,'Estrutura')
+            catalog.authorize(c,request,project,person,'Estrutura','parametros')
             access.check(c,project,person,'Exportar')
             org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
             c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(str(org),))
             rows,current=state(c)
-            revision=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+            revision=access.version(c)
             scope=[target,str(org),project,revision]
             action=body['op']
             if action=='export':

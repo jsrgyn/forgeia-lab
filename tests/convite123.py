@@ -41,7 +41,7 @@ if not again:
   assert t.post('account/fabrica',dict(nome='Fábrica São João'),jar)[0]==403,'sem CSRF'
   s,b,_=t.post('account/fabrica',dict(nome='Fábrica São João',modulo='Geral',funcao='Produto'),jar,me['csrf']);assert s==200 and b['factory']=='Fábrica São João' and b['job']=='Produto',b
   F,csrf=b['project'],b['csrf']  # a sessão é a mesma: trocar de fábrica não emite cookie
-  s,b,_=t.post('admin/'+F,dict(area='Pessoas e acesso'),jar,csrf);assert s==200 and 'Administrador' in b['accounts'][0]['roles']
+  s,b,_=t.post('admin/'+F,dict(area='Pessoas e acesso'),jar,csrf);assert s==200 and b['accounts'][0]['admin'] is True,(s,str(b)[:600])
   s,b,_=t.post('admin/'+F,dict(area='Pessoas e acesso',op='invite',args=dict(subject=person),expected=b['version']),jar,csrf);assert s in (403,422) and 'convite' not in str(b).lower(),b
   ok('Dono criou a primeira fábrica; a operação de convite por pessoa não existe mais')
   # 7 · Dono protegido no serviço e no banco. Transferência com a senha atual.
@@ -52,8 +52,8 @@ from psycopg import errors
 F,O=os.environ['F'],os.environ['O']
 with connect() as db:
     c=db.cursor(row_factory=dict_row);people.enter(c,F,O);p=people.add_person(c,F,'Nair Luz','nair','nair@example.invalid')
-    people.link(c,F,p,'QA',roles=['Administrador','Operador']);conta.store(c,p,senha.make('Chuva fina na serra'))
-for text in ("UPDATE people SET status='Bloqueado' WHERE owner","UPDATE people SET owner=false WHERE owner","DELETE FROM people WHERE owner","UPDATE principals SET blocked=true WHERE person='%s'"%O,"UPDATE principals SET roles='{Leitor}' WHERE person='%s'"%O):
+    people.link(c,F,p,'QA',roles=['operador']);c.execute('UPDATE people SET admin=true WHERE person=%s',(p,));conta.store(c,p,senha.make('Chuva fina na serra'))
+for text in ("UPDATE people SET status='Bloqueado' WHERE owner","UPDATE people SET owner=false WHERE owner","DELETE FROM people WHERE owner","UPDATE principals SET blocked=true WHERE person='%s'"%O,"UPDATE principals SET roles='{usuario}' WHERE person='%s'"%O):
     try:
         with connect() as db:c=db.cursor(row_factory=dict_row);people.enter(c,F,O);n=c.execute(text).rowcount
     except errors.RaiseException:continue

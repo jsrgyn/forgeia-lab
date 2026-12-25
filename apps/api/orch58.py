@@ -64,7 +64,7 @@ def job(project, actor):
 
 
 def admin(c, project, actor):
-    return access.ADMIN in access.row(c, project, actor)['roles']
+    return access.row(c, project, actor)['admin']
 
 
 def candidates(c, org, project):

@@ -266,7 +266,7 @@ def admins(c,person):
     found={}
     for f in people.login(c,person)['factories']:
         people.enter(c,f['project'],person)
-        found.update({r['person']:r['name'] for r in c.execute("SELECT a.person,u.name FROM principals a JOIN people u ON u.person=a.person JOIN queue_members q ON q.person=a.person AND q.project=%s AND q.active WHERE 'Administrador'=ANY(a.roles) AND NOT a.blocked AND u.status='Ativo'",(f['project'],)).fetchall()})
+        found.update({r['person']:r['name'] for r in c.execute("SELECT u.person,u.name FROM people u JOIN queue_members q ON q.person=u.person AND q.project=%s AND q.active WHERE u.admin AND u.status='Ativo'",(f['project'],))})
     found.pop(person,None);return found
 
 

@@ -24,7 +24,7 @@ Manual da **Fábrica ao vivo**: o escritório virtual com uma mesa por agente, a
 ## Perfil e permissão
 
 - Ver: qualquer perfil com **Ler** no projeto. Cada perfil vê somente o próprio projeto (Aurora ou Boreal), pelo isolamento RLS.
-- **Inativar** agente e atalhos de configuração (Estrutura, Pessoas e agentes, Designer, Biblioteca): só quem tem **Gerenciar modelo** (Gestor), e apenas em **Ao vivo**.
+- **Inativar** agente e atalhos de configuração (Estrutura, Pessoas e agentes, Designer, Biblioteca): só quem tem **Gerenciar modelo**, e apenas em **Ao vivo**.
 - A TV de totais troca a sessão interativa por uma credencial **somente leitura** de até 15 minutos.
 
 ## Abrir
@@ -76,7 +76,7 @@ Manual da **Fábrica ao vivo**: o escritório virtual com uma mesa por agente, a
 
 Abra **Legenda** para ver a cor de cada estado. Quando um agente é inativado, aparece por instantes “*Nome* · saída confirmada”.
 
-**Inativar (Gestor):** na ficha, escolha **Transferir N tarefa(s)** para outro agente da mesma função e nível (ou Sem destino se não houver tarefas), clique **Inativar** e confirme a caixa “Inativar … e transferir …?”. O agente inativo some do escritório. Para desfazer, em Administração → Pessoas e agentes abra o agente e use **Revalidar permissões** e depois **Ativar**; as tarefas transferidas não voltam sozinhas.
+**Inativar:** na ficha, escolha **Transferir N tarefa(s)** para outro agente da mesma função e nível (ou Sem destino se não houver tarefas), clique **Inativar** e confirme a caixa “Inativar … e transferir …?”. O agente inativo some do escritório. Para desfazer, em Administração → Pessoas e agentes abra o agente e use **Revalidar permissões** e depois **Ativar**; as tarefas transferidas não voltam sozinhas.
 
 ## Tempo real × simulação
 
