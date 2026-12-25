@@ -423,3 +423,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-24T22:21:25-03:00 · 86 · Transferência assinada, cenário integrado, manuais, tutoriais e documentação técnica. 32 de 32 suítes, restauração com 26 comparações iguais, 971 links válidos. Envio pendente. Próxima etapa 87.
 
 2026-12-24T22:22:54-03:00 · 87 · Diagnóstico com rastreio de demanda, matriz por etapa, mapa de dados e linha de base. Lacuna principal: a fila aprova QA sem consultar o portão. Próxima etapa 88.
+
+2026-12-24T22:27:58-03:00 · 88 · Vinte personas de QA, convocação por impacto, gabarito protegido e acesso negado por padrão. Próxima etapa 89.

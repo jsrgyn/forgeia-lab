@@ -7,7 +7,8 @@ from catalog import connect,dict_row,digest,require
 
 ENV=os.getenv('FORGEIA_ENV','simulation')
 # área → módulo. Ponto único de registro usado por admin.py, API, MCP e pelo modo de emergência.
-MODULES={'Biblioteca SQL':'sql85','Transferência de conhecimento':'transfer86'}
+MODULES={'Biblioteca SQL':'sql85','Transferência de conhecimento':'transfer86',
+    'Biblioteca de personas':'personas88'}
 SECRET=re.compile(r'(?i)(-----BEGIN|\b(?:sk|ghp|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}|(?:password|senha|token|secret)\s*[:=]\s*[^\s*]{6,})')
 
 
