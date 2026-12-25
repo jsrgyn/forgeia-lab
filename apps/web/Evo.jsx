@@ -2,7 +2,9 @@
 import React,{useState} from 'react'
 import {widgets} from './Widgets.jsx'
 // Áreas atendidas por este componente (a ordem define o menu).
-export const EVO_AREAS=['Biblioteca de personas','Central de atendimento','Segurança e operação','Engenharia e tecnologias','Produto e planejamento','Integração e entrega contínuas','Pipelines','Ambientes temporários','Central de qualidade','Segurança e privacidade','Artefatos e versões','Infraestrutura','Publicações','Transferência de conhecimento']
+// Chave de dados vira rótulo legível: sem_mudanca → Sem mudanca.
+const nice=k=>{const t=String(k).replaceAll('_',' ');return t.charAt(0).toUpperCase()+t.slice(1)}
+export const EVO_AREAS=['Biblioteca de personas','Central de atendimento','Segurança e operação','Engenharia e tecnologias','Produto e planejamento','Integração e entrega contínuas','Pipelines','Ambientes temporários','Central de qualidade','Segurança e privacidade','Artefatos e versões','Infraestrutura','Publicações','Incidentes e problemas','Transferência de conhecimento']
 
 async function collect(form,fields){
  const f=new FormData(form),out={}
@@ -44,7 +46,7 @@ export function EvoForm({f,run}){
 }
 export function EvoTable({t}){
  return <div style={{overflowX:'auto'}} tabIndex={0} role="region" aria-label={t.caption||'Tabela'}><table className="evo-table">{t.caption&&<caption>{t.caption}</caption>}
-  <thead><tr>{t.columns.map(c=><th key={c} scope="col">{c}</th>)}</tr></thead>
+  <thead><tr>{t.columns.map(c=><th key={c} scope="col">{nice(c)}</th>)}</tr></thead>
   <tbody>{t.rows.length?t.rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v===null||v===undefined?'sem dado':typeof v==='object'?JSON.stringify(v):String(v)}</td>)}</tr>):<tr><td colSpan={t.columns.length}>Sem registros.</td></tr>}</tbody></table></div>
 }
 export function Value({v}){
@@ -53,7 +55,7 @@ export function Value({v}){
   if(v.length&&v.every(x=>x&&typeof x==='object'&&!Array.isArray(x))){const columns=[...new Set(v.flatMap(Object.keys))].slice(0,12);return <EvoTable t={{columns,rows:v.map(x=>columns.map(k=>x[k]))}}/>}
   return <ul>{v.map((x,i)=><li key={i}><Value v={x}/></li>)}</ul>
  }
- if(typeof v==='object')return <dl>{Object.entries(v).map(([k,x])=><div key={k}><dt><b>{k}</b></dt><dd><Value v={x}/></dd></div>)}</dl>
+ if(typeof v==='object')return <dl>{Object.entries(v).map(([k,x])=><div key={k}><dt><b>{nice(k)}</b></dt><dd><Value v={x}/></dd></div>)}</dl>
  const s=String(v)
  return s.includes('\n')?<pre>{s}</pre>:<>{v===true?'sim':v===false?'não':s}</>
 }

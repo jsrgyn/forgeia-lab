@@ -40,7 +40,7 @@ export async function start(){
  async function use(where,name,fields=[],{wait=true}={}){
   const s=typeof where==='string'?await box(where):where,f=s.getByRole('form',{name,exact:true}).first()
   if(!await f.isVisible())await s.locator('summary').getByText(name,{exact:true}).first().click()
-  for(const [l,v] of fields){const e=f.getByLabel(new RegExp('^'+l)).first(),t=await e.evaluate(n=>n.tagName+(n.type||''));if(t.startsWith('SELECT'))await e.selectOption(v);else if(t.endsWith('checkbox'))await e.setChecked(v);else if(t.endsWith('file'))await e.setInputFiles(v);else await e.fill(String(v))}
+  for(const [l,v] of fields){const e=f.getByLabel(new RegExp('^\\s*'+l)).first(),t=await e.evaluate(n=>n.tagName+(n.type||''));if(t.startsWith('SELECT'))await e.selectOption(v);else if(t.endsWith('checkbox'))await e.setChecked(v);else if(t.endsWith('file'))await e.setInputFiles(v);else await e.fill(String(v))}
   await f.locator('button').last().click();if(wait)await page.locator('fieldset[disabled]').waitFor({state:'detached'})
  }
  async function done(name){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(name+' OK')}
