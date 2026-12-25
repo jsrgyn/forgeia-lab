@@ -17,7 +17,7 @@
 | Várias pessoas na mesma função | todas atuam; quem fez não aprova o próprio trabalho, mesmo que mude de função |
 | Vínculo encerrado | a sessão cai e a pessoa deixa de decidir; o histórico mantém o nome dela |
 | Pessoa bloqueada na instância | não entra em nenhuma fábrica |
-| Dono | cria fábricas e altera situação de pessoas |
+| Dono | nasce do convite único, cria fábricas e altera situação de pessoas. O banco recusa suspender ou rebaixar o dono e recusa ficar sem dono |
 
 O login faz a única consulta sem fábrica. Ela devolve chave, situação e fábricas ativas da pessoa.
 

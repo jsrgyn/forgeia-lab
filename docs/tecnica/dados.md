@@ -9,6 +9,9 @@
 | Pessoas da instância | tabela `people` | chave imutável; nome, login e e-mail podem mudar |
 | Fábricas | tabela `factories` | chave imutável, nome livre e módulo padrão |
 | Vínculo com a fábrica | tabela `queue_members` | função, situação e quem responde por ela |
+| Senhas | tabela `credentials` | só o resumo scrypt com sal e parâmetros; cada linha abre apenas para a conferência daquela pessoa |
+| Convite do dono | tabela `invites` | só o resumo; índices garantem um vigente por vez e um usado por base |
+| Registro da instância | tabela `instance_log` | só recebe linhas: convite, dono, fábrica e propriedade |
 | Perfis de acesso | tabela `principals` | por fábrica |
 | Resultado de consulta SQL | memória da API | expira em dez minutos |
 | Rascunho do editor, favoritos e recentes | navegador | não entram no backup |
@@ -61,6 +64,7 @@ A tela envia a versão que leu. Se outra pessoa gravou antes, a API devolve 409 
 | 0015 | aceita texto de conversa na mesma tabela | manter |
 | 0016 | aceita cache de resposta na mesma tabela | manter |
 | 0017 | cria `people` e `factories`, amplia `queue_members` e revisa as políticas | manter: não altera eventos; a imagem anterior exige a cópia feita antes |
+| 0018 | cria `invites`, `credentials` e `instance_log` e protege o dono | manter: a imagem anterior exige a cópia feita antes |
 
 `alembic downgrade` é recusado de propósito. As etapas 82 a 106, 108, 109, 111 e 113 a 118 não acrescentam migração. Para voltar o código, reverta o commit da etapa: os eventos novos permanecem e são ignorados.
 

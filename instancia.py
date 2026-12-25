@@ -30,7 +30,7 @@ def create(env,name=None):
     os.umask(0o077);(HOME/name).mkdir(parents=True)
     (HOME/name/'ambiente').write_text(env);(HOME/name/'porta').write_text(str(port))
     run(name,'profiles32.py','prepare');run(name,'recovery38.py','init');run(name,'profiles32.py','up')
-    print(f'Instância {name} · {env} · porta {port}. Para abrir: sh instancia portal {name}. Para remover: sh instancia remover {name}')
+    print(f'Instância {name} · {env} · porta {port}. Para abrir: sh instancia portal {name}. Para criar o dono: sh instancia convite {name}. Para remover: sh instancia remover {name}')
 
 
 def remove(name):
@@ -57,9 +57,9 @@ def main():
     if action=='criar' and len(args) in (1,2):create(*args)
     elif action=='listar' and not args:
         for n in names():print(n,(HOME/n/'ambiente').read_text(),(HOME/n/'porta').read_text())
-    elif action in ('subir','portal') and len(args)==1:known(args[0]);run(args[0],'profiles32.py','up' if action=='subir' else 'portal')
+    elif action in ('subir','portal','convite') and len(args)==1:known(args[0]);run(args[0],'profiles32.py','up' if action=='subir' else action)
     elif action=='remover' and len(args)==1:remove(args[0])
-    else:sys.exit('Uso: sh instancia criar staging|production [nome] | listar | subir NOME | portal NOME | remover NOME')
+    else:sys.exit('Uso: sh instancia criar staging|production [nome] | listar | subir NOME | portal NOME | convite NOME | remover NOME')
 
 
 if __name__=='__main__':main()

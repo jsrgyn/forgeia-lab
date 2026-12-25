@@ -21,13 +21,3 @@ with connect() as db, db.transaction(force_rollback=True):
     row=c.execute("SELECT * FROM jobs WHERE id=%s",(j['id'],)).fetchone()
     assert row['state']=='cancelado' and not row['result'] and row['audit'][-1]['erro']=='Permissão retirada'
     print('Negação herdada após reserva descartou resultado')
-
-    from fastapi import HTTPException
-    assert access.bootstrap(c,'Aurora')['convite']
-    try:
-        access.bootstrap(c,'Aurora')
-    except HTTPException as e:
-        assert e.status_code==409
-    else:
-        raise AssertionError('Inicialização duplicada')
-    print('Inicialização única OK')

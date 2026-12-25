@@ -16,10 +16,10 @@ Próximos manuais: [05 · Equipe virtual](05-equipe-virtual.md) · [06 · IA e c
 
 | Função pedida | Situação | Observação |
 |---|---|---|
-| Criar organização | **Ausente** | A simulação traz duas fábricas de exemplo. O servidor já cria outras pela operação interna `create_factory` ([people.py](../../apps/api/people.py)); ainda não há tela |
+| Criar organização | **Ausente** | A simulação traz duas fábricas de exemplo. O servidor já cria outras. O dono cria a primeira na tela de boas-vindas ([Entrada](acesso.md)) |
 | Criar fábrica | **Real e testado** (alternativa) | Administração → **Nova unidade** (modelo *Fábrica de Software*) ou **Fábrica de Software → Criar simulação no Designer**. Ver [07](07-processos-aprovacoes.md) |
 | Fuso horário | **Ausente como configuração** | Fixo em `America/Sao_Paulo` (`apps/web/metrics.mjs`) |
-| Criar usuários | **Ausente na tela** | Pessoas e vínculos ficam no banco. Pela tela só é possível bloquear, desbloquear, revogar sessão, gerar convite e trocar papel |
+| Criar usuários | **Ausente na tela** | Pessoas e vínculos ficam no banco. Pela tela só é possível bloquear, desbloquear, revogar sessão e trocar papel |
 | Perfis (papéis de acesso) | **Real e testado** | `tests/ciclo14.py`, `tests/tela14.mjs` (pilha ciclo, porta 4175) |
 | Grupos | **Ausente** | Mais próximo: papel (Leitor, Operador…) como sujeito de regra, e **Equipe** na Estrutura |
 | Responsáveis | **Real e testado** | Campo **Responsável** em cada item da Estrutura e vínculos com vigência (`tests/tela-ciclo.mjs 13`) |
@@ -122,9 +122,9 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 4. Use **Revogar sessões** se a pessoa estiver conectada.
 
 - **Atenção:** **Substituir papéis** troca *todos* os papéis por um só. Não é possível devolver dois papéis (ex.: Operador + Auditor) pela tela.
-- **Outros botões:** **Bloquear** / **Desbloquear**; **Revogar sessões**; **Gerar convite de uso único (10 min)** (o código aparece uma vez na mensagem e é usado no campo **Convite local** do seletor; não copie para documentos).
+- **Outros botões:** **Bloquear** / **Desbloquear**; **Revogar sessões**.
 - **Verificar:** o resumo da pessoa mostra o novo papel e o novo **Acesso efetivo**.
-- **Logs/auditoria:** Auditoria do módulo (`role`, `block`, `unblock`, `revoke`, `invite`).
+- **Logs/auditoria:** Auditoria do módulo (`role`, `block`, `unblock`, `revoke`).
 - **Desfazer:** **Substituir papéis** de novo para `Operador` e acrescente uma regra `Permitir` para `Exportar`/`Ver custo` (Função 5) se precisar repor as ações de Auditor.
 
 ## Função 5 · Regras de permissão (Permitir/Negar)

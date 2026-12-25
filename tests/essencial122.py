@@ -26,20 +26,21 @@ def crew(c):
         P[f]=people.add_person(c,F,n+' '+S);people.link(c,F,P[f],f,lead=True)
     return F,P
 F,P=tx(crew)
+def key(who):
+    def give(c):
+        import conta,senha
+        c.execute('UPDATE people SET login=%s WHERE person=%s AND login IS NULL',(who.lower(),who));conta.store(c,who,senha.make('Vento leve na varanda'))
+        return c.execute('SELECT login FROM people WHERE person=%s',(who,)).fetchone()['login']
+    return dict(quem=tx(give,F,OWNER),senha='Vento leve na varanda')
 def post(path,body,who=None,status=200):
     h={'Content-Type':'application/json','Origin':origin,'X-Lab':'1',**(HEAD[who] if who else {})}
     try:
         with urllib.request.urlopen(urllib.request.Request(BASE+'/api/'+path,json.dumps(body).encode(),h),timeout=30) as r:code,data,cookie=r.status,json.loads(r.read()),r.headers.get('set-cookie')
     except urllib.error.HTTPError as e:code,data,cookie=e.code,json.loads(e.read()),None
-    assert code==status,(path,'' if 'token' in body else body,code,data);return (data,cookie) if path.startswith('session/') else data
-if ENV=='production':
-    import importlib,threading,uvicorn,operations33;operations33.env='ensaio'
-    server=uvicorn.Server(uvicorn.Config(importlib.import_module('main').app,host='127.0.0.1',port=8001,log_level='error'));threading.Thread(target=server.run,daemon=True).start()
-    while not server.started:time.sleep(.1)
-    BASE='http://127.0.0.1:8001'
+    assert code==status,(path,'' if 'senha' in body else body,code,data);return (data,cookie) if path.startswith('account/') else data
 HEAD={}
 for job,who in P.items():
-    me,cookie=post('session/invite',{'token':tx(lambda c:access.issue(c,who),F,who)['convite'],'project':F});HEAD[job]={'Cookie':cookie.split(';')[0],'X-CSRF':me['csrf']};assert me['trial'] is False
+    me,cookie=post('account/entrar',dict(key(who),fabrica=F));HEAD[job]={'Cookie':cookie.split(';')[0],'X-CSRF':me['csrf']};assert me['trial'] is False
 ROUTE={'Conhecimento · RAG':'rag/','Documentos locais':'documents/','Biblioteca editorial':'editor/'}
 def area(who,module,op='list',status=200,**args):
     path=ROUTE.get(module,'admin/')+F;v=0 if op=='list' else post(path,dict(area=module,op='list',args={},expected=0),who).get('version',0)

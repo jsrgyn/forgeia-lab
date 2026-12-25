@@ -10,11 +10,11 @@ import alvo, zerar
 from apps.api.environment32 import PORTS, validate
 from apps.api.sementes import base as exemplos
 
-ACTIONS = ('prepare','validate','up','health','stop','portal','rotate-tls')
+ACTIONS = ('prepare','validate','up','health','stop','portal','convite','rotate-tls')
 # Argumento a mais, desconhecido ou na ação errada é recusado: ninguém pode achar que uma opção valeu.
 action, *options = sys.argv[1:] or ['']
 if action not in ACTIONS or os.environ.get('FORGEIA_ENV') not in PORTS:
-    sys.exit('Informe FORGEIA_ENV e prepare, validate, up, health, portal, rotate-tls ou stop')
+    sys.exit('Informe FORGEIA_ENV e prepare, validate, up, health, portal, convite, rotate-tls ou stop')
 if options and (action != 'up' or options != ['--zerar']):
     sys.exit('Opção não reconhecida: '+' '.join(options)+'. Só existe sh lab32 up --zerar')
 if any(k for k in os.environ if (k.startswith('FORGEIA_') and k not in ('FORGEIA_ENV','FORGEIA_INSTANCIA')) or k == 'DEBUG'):
@@ -47,8 +47,12 @@ if action == 'prepare':
     zerar.mark(place)
     sys.exit(0)
 
-if action in ('up','health','portal'):
+if action in ('up','health','portal','convite'):
     zerar.gate(place, bool(options))
+if action == 'convite':
+    import entrada
+    entrada.invite(place)
+    sys.exit(0)
 if options:
     zerar.erase(place)
 env = dict(FORGEIA_ENV=name, FORGEIA_PORT=str(place.port), FORGEIA_ENSAIO='ciclo',

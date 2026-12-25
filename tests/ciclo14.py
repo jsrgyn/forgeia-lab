@@ -10,14 +10,13 @@ a.post('catalog/Boreal',dict(op='get',id=1),403)
 a.post('catalog/Boreal',dict(op='export',id=1),403)
 a.do('revoke',subject='Lia')
 l.read(401)
-t=a.do('invite',subject='Lia')
-assert l.post('session/invite',dict(token=t['convite']))['person']=='Lia'
-a.post('session/invite',dict(token=t['convite']),403)
+l=Client('Lia',area)
+a.do('invite',422,subject='Lia')
 a.do('block',subject='Lia')
 try:
     a.post('session/Lia',{},403)
 finally:
     a.do('unblock',subject='Lia')
-print('Acesso, administração, isolamento, sessão, convite único e bloqueio OK')
+print('Acesso, administração, isolamento, sessão, fim do convite por pessoa e bloqueio OK')
 
 a.do('rule',409,subject='Administrador',action='Ler',unit='*',sector='*',classification='*',effect='Negar')

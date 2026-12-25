@@ -128,4 +128,5 @@ try:
 finally:free()
 for w,p_ in (('Lia','Aurora'),('Eva','Boreal')):go('list',w,p_)
 for g_ in (api,mcp):v=lia('admin',dict(area='Clientes da API',op='list'))[1]['version'];lia('admin',dict(area='Clientes da API',op='revoke',args=dict(client=g_['client']),expected=v))
+old(WH.AREA,'pause',id=hook)
 print('gov116 OK')

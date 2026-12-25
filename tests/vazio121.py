@@ -42,6 +42,12 @@ def crew(c):
         people.link(c,F,people.add_person(c,F,n),f,lead=True)
     return F
 F=tx(crew) if fresh else tx(lambda c:people.login(c,OWNER))['factories'][0]['project']
+def key(who):
+    def give(c):
+        import conta,senha
+        c.execute('UPDATE people SET login=%s WHERE person=%s AND login IS NULL',(who.lower(),who));conta.store(c,who,senha.make('Vento leve na varanda'))
+        return c.execute('SELECT login FROM people WHERE person=%s',(who,)).fetchone()['login']
+    return dict(quem=tx(give,F,OWNER),senha='Vento leve na varanda')
 team=tx(lambda c:dict(people.jobs(F)),F,OWNER);origin='https://127.0.0.1:'+os.environ['FORGEIA_PORT'];bad=[];n=0;seen={}
 BASE='http://127.0.0.1:8000'
 def post(path,body,head={}):
@@ -50,18 +56,10 @@ def post(path,body,head={}):
         with urllib.request.urlopen(q,timeout=30) as r:return r.status,r.read().decode(),r.headers
     except urllib.error.HTTPError as e:return e.code,e.read().decode(),e.headers
 mode=json.loads(post('session/mode',{})[1]);assert mode['profiles']==[] and not mode['simulation'],mode
-for p in ('session/Ana','admin/'+F,'backlog/'+F,'jobs/'+F):
+for p in ('session/Ana','account/entrar','admin/'+F,'backlog/'+F,'jobs/'+F):
     s=post(p,{})[0];assert 400<=s<500,(p,s)
-if os.environ['FORGEIA_ENV']=='production':
-    # Produção recusa entrada por desenho. A leitura usa o mesmo aplicativo em outro processo, sem essa trava.
-    s,t,_=post('session/invite',{'token':'x'});assert s==403 and 'Sem provedor oficial' in t,(s,t)
-    import threading,time,uvicorn,operations33,importlib;operations33.env='ensaio'
-    server=uvicorn.Server(uvicorn.Config(importlib.import_module('main').app,host='127.0.0.1',port=8001,log_level='error'))
-    threading.Thread(target=server.run,daemon=True).start()
-    while not server.started:time.sleep(.1)
-    BASE='http://127.0.0.1:8001';print('produção: entrada recusada; leitura conferida sem a trava')
 for who,job in team.items():
-    code=tx(lambda c:access.issue(c,who),F,who)['convite'];s,t,h=post('session/invite',{'token':code});assert s==200,(who,t)
+    s,t,h=post('account/entrar',key(who));assert s==200,(who,t)
     me=json.loads(t);head={'Cookie':h['set-cookie'].split(';')[0],'X-CSRF':me['csrf']}
     calls=[('evo/' if a in seen.get('evo',()) else 'admin/',dict(area=a,op='list',args={},expected=0),a) for a in areas]
     calls+=[('backlog/',dict(action='Consultar'),'fila'),('catalog/',dict(op='state'),'catálogo'),('jobs/',dict(action='listar',code='D01',version=0),'execuções'),('live/',{},'ao vivo'),('display/',dict(mode='Ao vivo'),'TV')]

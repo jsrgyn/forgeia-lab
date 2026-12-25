@@ -159,5 +159,6 @@ def finish(place,code):
     done=state(place);(place.folder/'zerando.json').unlink()
     print(f"""
 Homologação nova, sem nenhum registro: https://127.0.0.1:{place.port}
+Para criar o dono: {place.command}sh lab32 convite
 Cópia da base anterior: {done['ref']}
 Para recuperar em destino isolado: {place.command}sh recovery38 restore {done['ref']}""")

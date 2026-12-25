@@ -9,17 +9,17 @@ const docker=(...a)=>execFileSync('docker',a,{encoding:'utf8',timeout:60000}).tr
 assert.equal(docker('inspect',box+'-api-1','--format','{{index .Config.Labels "forgeia.instancia"}}'),name,'não é instância descartável')
 const row=docker('exec',box+'-db-1','psql','-XAtq','-F',' ','-U','postgres','-d','lab','-c',"select j.project,q.person from jobs j join queue_members q on q.project=j.project and q.responsibility='Autoria' where j.state='concluído' order by j.id desc limit 1").split(' ')
 const token=docker('exec','-e','F='+row[0],'-e','P='+row[1],box+'-api-1','python','-B','-c',`
-import os,access,people
+import os,conta,people,senha
 from catalog import connect,dict_row
 with connect() as db:
-    c=db.cursor(row_factory=dict_row);people.enter(c,os.environ['F'],os.environ['P']);print(access.issue(c,os.environ['P'])['convite'])
+    c=db.cursor(row_factory=dict_row);people.enter(c,os.environ['F'],os.environ['P']);conta.store(c,os.environ['P'],senha.make('Vento leve na varanda'));print(c.execute('SELECT login FROM people WHERE person=%s',(os.environ['P'],)).fetchone()['login'])
 `)
 const bridge=spawn('sh',['instancia','portal',name],{stdio:'ignore',detached:true}),browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try{
  const page=await (await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:850}})).newPage(),errors=[]
  page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message))
  for(let i=0;;i++)try{await page.goto(origin);break}catch(e){if(i>30)throw e;await page.waitForTimeout(400)}
- await page.getByLabel('Convite local').fill(token);await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await page.getByLabel('Login ou e-mail').fill(token);await page.getByLabel('Senha',{exact:true}).fill('Vento leve na varanda');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  await page.getByRole('button',{name:'Demandas',exact:true}).click();await page.getByRole('button',{name:/D01/}).first().click()
  const jobs=page.locator('fieldset.jobs');await jobs.getByRole('heading',{name:'Agentes',exact:true}).waitFor()
  await jobs.getByText(/^Analista · quem responde: Motor local por regras/).waitFor()

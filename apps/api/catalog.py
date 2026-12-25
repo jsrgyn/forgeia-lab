@@ -16,7 +16,8 @@ sessions = {}
 port,cookie_name={"12":(4174,"lab12"),"ciclo":(4175,"labciclo")}.get(os.getenv("FORGEIA_ENSAIO"),(4173,"lab"))
 if "FORGEIA_ENV" in os.environ:
     port = int(os.environ["FORGEIA_PORT"])
-    cookie_name = "forgeia_" + os.environ["FORGEIA_ENV"]
+    # O navegador não separa cookies por porta: a instância descartável precisa de nome próprio.
+    cookie_name = "forgeia_" + os.environ["FORGEIA_ENV"] + ("_" + os.environ["FORGEIA_INSTANCIA"] if os.getenv("FORGEIA_INSTANCIA") else "")
 secure = os.getenv("FORGEIA_ENV") in ("staging","production")
 origin=("https" if secure else "http")+f"://127.0.0.1:{port}"
 
@@ -44,23 +45,25 @@ def guard(request):
 
 @router.post("/session/{person}")
 def login(person: str, request: Request, response: Response, body:dict|None=None):
+    """Situação da entrada (`mode`) e seletor de pessoas de exemplo, que só existe na simulação."""
     import access
     guard(request)
     simulation=os.getenv("FORGEIA_SIMULATION")=="local"
     if person=="mode":
-        # A lista de perfis só existe na simulação, onde não há senha.
-        found=access.people.everywhere().values() if simulation else []
-        return dict(simulation=simulation,official=os.getenv("FORGEIA_ENV")=="production",
-                    profiles=[dict(person=r['person'],name=r['name'],project=f.project,factory=f.name,job=r['responsibility'] or 'Sem função')
-                              for f in found for r in f.rows if r['active']])
-    code=None
-    if person=="invite":
-        token=(body or {}).get("token")
-        require(access.ACTIVE and isinstance(token,str))
-        person,_,code=token.partition('.')
-    else:
-        require(simulation)
-    who=access.authenticate(person,code,(body or {}).get('project'))
+        if simulation:
+            found=access.people.everywhere().values()
+            return dict(simulation=True,first=False,
+                        profiles=[dict(person=r['person'],name=r['name'],project=f.project,factory=f.name,job=r['responsibility'] or 'Sem função')
+                                  for f in found for r in f.rows if r['active']])
+        import convite
+        with connect() as db:return dict(simulation=False,profiles=[],first=not convite.owned(db.cursor(row_factory=dict_row)))
+    require(simulation)
+    return begin(request,response,access.entrance(person,(body or {}).get('project')))
+
+
+def begin(request,response,who):
+    """Abre a sessão de quem já provou quem é. O identificador é sempre novo."""
+    import access
     person,project,generation=who['person'],who['project'],who.pop('generation')
     sid,csrf = secrets.token_urlsafe(),secrets.token_urlsafe()
     sessions.pop(request.cookies.get(cookie_name),None)
@@ -72,7 +75,7 @@ def login(person: str, request: Request, response: Response, body:dict|None=None
     ttl=900 if secure else 3600
     sessions[sid]=(person,csrf,now+ttl,generation,project)
     response.set_cookie(cookie_name,sid,max_age=ttl,secure=secure,httponly=True,samesite="strict",path="/api")
-    return dict(who,csrf=csrf,extras=access.extras(project),trial=ambiente.trial())
+    return dict(who,csrf=csrf,extras=bool(project) and access.extras(project),trial=ambiente.trial())
 
 
 def scope(c,project,person):

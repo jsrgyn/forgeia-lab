@@ -497,3 +497,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T16:33:19-03:00 · 121 · VALIDADA. Homologação e produção novas sem nenhum registro; up mantém e up --zerar copia, testa e recria; exemplos só na simulação; regressão sem falha nova. Próxima etapa 122.
 
 2026-12-25T17:22:36-03:00 · 122 · VALIDADA. Essenciais nos três ambientes, com disponibilidade em uma tabela só; Analista conclui citando fonte e demais especialidades aguardam com motivo; ensaio recusado fora da simulação; regressão sem falha nova. Fase 1 concluída. Próxima etapa 123, fase 2, em sessão nova.
+
+2026-12-25T18:36:31-03:00 · 123 · VALIDADA. Convite de uso único cria o dono; senha só em resumo; ticket e semente de acesso saíram; regressão sem falha nova. Próxima etapa 124.

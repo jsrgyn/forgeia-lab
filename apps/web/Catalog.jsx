@@ -2,30 +2,19 @@ import Admin from './Admin.jsx'
 import Queue from './Queue.jsx'
 import React,{useState} from 'react'
 import {loadPortalTheme} from './theme69.js'
+import {post} from './api.js'
 
 const titles={global:'Global',sistema:'Sistema',modulo:'Módulo',metamodelo:'Metamodelo MySQL',fisico:'Relações físicas',codigo:'Regras do código'}
 const kinds={approval:'Aprovação',alert:'Alerta',search:'Busca',conflict:'Conflito'}
-async function post(path,body={},csrf=''){
-  const res=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Lab':'1','X-CSRF':csrf},body:JSON.stringify(body)})
-  if(res.status===413)throw Error('Conteúdo acima do limite aceito por esta tela')
-  if(res.status===502)throw Error('Serviço temporariamente indisponível; tente novamente')
-  const result=await res.json()
-  if(!res.ok) throw Error(typeof result.detail==='string'?result.detail:'Verifique os dados da solicitação')
-  return result
-}
 function Source({doc}){
   return <details><summary>{titles[doc.key]} · v{doc.version} · #{doc.id}</summary>
     <pre>{JSON.stringify(doc.body,null,2)}</pre><span>SHA-256 {doc.hash}</span>
     <span>{doc.author} · {doc.approval?'Aprovação #'+doc.approval:'Em revisão'}</span></details>
 }
-export default function Catalog(){
-  const [official,setOfficial]=useState(false)
+// A sessão vem de quem abriu a entrada. Na simulação, o seletor de pessoas de exemplo fica aqui.
+export default function Catalog({session,enter:setSession,simulation=false,profiles=[]}){
   const [description,describe]=useState('')
-  const [simulation,mode]=useState(false)
-  const [profiles,setProfiles]=useState([])
-  const [session,setSession]=useState(null)
   React.useEffect(()=>{loadPortalTheme(post,session)},[session])
-  React.useEffect(()=>{post('session/mode').then(r=>{mode(r.simulation);setProfiles(r.profiles||[]);setOfficial(r.official)}).catch(()=>setMessage('Modo indisponível'))},[])
   const [project,setProject]=useState('')
   const [page,setPage]=useState('Visão geral')
   const [data,setData]=useState(null)
@@ -35,14 +24,18 @@ export default function Catalog(){
   const [search,setSearch]=useState(null)
   const [pair,setPair]=useState([null,null])
   const call=(op,args={},s=session)=>post('catalog/'+s.project,{op,...args},s.csrf)
+  // Sessão nova: a tela recomeça e carrega o catálogo de quem entrou.
+  React.useEffect(()=>{
+    setPage('Visão geral');setData(null);setSearch(null);setPair([null,null]);setTab('Atividades')
+    if(session?.editorial)call('state').then(setData).catch(e=>setMessage(e.message))
+  },[session?.csrf])
   async function act(op,args={}){
     setBusy(true);setMessage('')
     try{
-      let s=session
       if(op==='login'){
-        setPage('Visão geral');setSession(null);setData(null);setSearch(null);setPair([null,null]);setTab('Atividades')
-        s=typeof args==='string'?await post('session/'+args.split('@')[0],args.includes('@')?{project:args.split('@')[1]}:{}):await post('session/invite',args)
-        setSession(s)
+        setSession(null)
+        setSession(await post('session/'+args.split('@')[0],args.includes('@')?{project:args.split('@')[1]}:{}))
+        return
       }else{
         const result=await call(op,args)
         if(op==='search') setSearch(result)
@@ -56,8 +49,8 @@ export default function Catalog(){
           if(op==='open'&&result.id)setPair([null,null])
         }
       }
-      if(!s.editorial)return
-      setData(await call('state',{},s))
+      if(!session.editorial)return
+      setData(await call('state'))
     }catch(e){setMessage(e.message)}
     finally{setBusy(false)}
   }
@@ -75,19 +68,17 @@ export default function Catalog(){
   const chosen=mine?entry(mine):''
   const list=data?.activities||[]
   const alerts=data?.events.filter(e=>e.kind==='alert'&&e.data.owner===session.person)||[]
-  if(official)return <p>Acesso suspenso até configurar identidade oficial e segundo fator.</p>
   return <div className="catalog">
-    <div className="profiles">{simulation&&<label>SIMULAÇÃO · PERFIL LOCAL
+    {simulation&&<div className="profiles"><label>SIMULAÇÃO · PERFIL LOCAL
       <select disabled={busy} value={chosen} onChange={e=>{describe(e.target.selectedOptions[0].text);act('login',e.target.value)}}>
         <option disabled value="">Selecionar perfil</option>
         {profiles.filter(p=>!project||p.project===project).map(p=><option key={entry(p)} value={entry(p)}>{[p.name,p.factory,p.job].join(' · ')}</option>)}
       </select>
     {session&&description.startsWith(session.name+" ·")&&<span className="chosen-profile">{description}</span>}
-    </label>}
-    <form onSubmit={submit('login')}><label>Convite local<input name="token" type="password" required autoComplete="off"/></label><button>Entrar</button></form>
+    </label>
     <label>Projeto<select disabled={busy} value={project||session?.project||''} onChange={e=>{
       setProject(e.target.value);setSession(null);setData(null);setMessage('Selecione um perfil do projeto.')
-    }}><option value="">Todos os projetos</option>{[...new Map(profiles.map(p=>[p.project,p.factory]))].map(([k,name])=><option key={k} value={k}>{name}</option>)}</select></label></div>
+    }}><option value="">Todos os projetos</option>{[...new Map(profiles.map(p=>[p.project,p.factory]))].map(([k,name])=><option key={k} value={k}>{name}</option>)}</select></label></div>}
     <div role="status">{message}</div>
     {session&&<Queue key={session.csrf} session={session} post={post} page={page} setPage={setPage} alerts={alerts.length}/>}
     {page==='Conhecimento'&&!data&&!busy&&<p>Catálogo restrito aos perfis de autoria e revisão do conhecimento.</p>}

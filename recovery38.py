@@ -21,7 +21,7 @@ for path in (vault,store,public):
 key=vault/'private.pem'
 cert=vault/'public.pem'
 pg='postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
-tables='admin_log affiliations alembic_version assignments conteudo107 defects demand_events effects event_outbox factories grants_lab heartbeat jobs lab_orgs ledger live_clock live_events members memory68 modules nodes org_events people principals projects queue_members rag81 selection_flags'.split()
+tables='admin_log affiliations alembic_version assignments conteudo107 credentials defects demand_events effects event_outbox factories grants_lab heartbeat instance_log invites jobs lab_orgs ledger live_clock live_events members memory68 modules nodes org_events people principals projects queue_members rag81 selection_flags'.split()
 def run(*args,data=None):
     return subprocess.run(args,input=data,capture_output=True,check=True,timeout=180).stdout
 
@@ -40,9 +40,10 @@ def validate_source():
     return found
 
 
+NEW18=('credentials','instance_log','invites')
 def known():
     """Esquema atual e os anteriores. As tabelas são aditivas por etapa: uma cópia antiga só pode faltar as que não existiam."""
-    return [[t for t in tables if t not in gone] for gone in ((),*(('people','factories')+old for old in ((),('conteudo107',),('conteudo107','rag81'),('conteudo107','rag81','memory68'))))]
+    return [[t for t in tables if t not in gone] for gone in ((),NEW18,*(NEW18+('people','factories')+old for old in ((),('conteudo107',),('conteudo107','rag81'),('conteudo107','rag81','memory68'))))]
 
 
 def report(state,**details):

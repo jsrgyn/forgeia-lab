@@ -1,0 +1,19 @@
+.acesso{width:min(560px,92%);margin:5vh auto}
+.acesso h1{font-size:clamp(26px,5vw,36px);margin:28px 0 12px;outline:none}
+.acesso p{line-height:1.55;color:#cfdcec;font-size:16px}
+.ficha{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin:22px 0}
+.campo{display:grid;gap:6px;min-width:0}
+.campo>label{font:600 15px system-ui;letter-spacing:0;color:#eef4ff}
+.campo input,.campo select{width:100%;flex:1;min-width:0}
+.campo .com-botao{display:flex;gap:8px}
+.campo .com-botao button,.ficha form button[type=button]{background:#24334a;color:#fff;font-weight:500}
+.acesso .ajuda{margin:0;font-size:14px;color:#b7c7dc}
+.acesso .erro{margin:0;font-size:14px;color:#ffc18d}
+.acesso .erro.geral{border:1px solid #ffc18d;border-radius:8px;padding:12px;font-size:16px}
+.campo [aria-invalid]{border-color:#ffc18d}
+.acesso .forca{margin:0;min-height:22px;font-size:14px}
+.acesso .forca strong{font-size:14px;color:#80e6cd}
+form .principal{justify-self:start;background:#72e0c8;color:#102534;font-weight:650;padding:11px 20px}
+form .com-botao button,form .com-botao button:hover{background:#24334a;color:#fff}
+.topo{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0}
+.topo span{display:inline;margin:0}

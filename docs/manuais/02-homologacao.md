@@ -2,7 +2,7 @@
 
 ## Para quem é
 
-Para quem opera o laboratório e precisa de uma instância de **homologação** isolada, em https://127.0.0.1:4233, para validar uma versão antes da janela semanal. Diferenças em relação à simulação: TLS local, login apenas por **convite de uso único**, sessão de 15 minutos e destino de dados próprio. Leia antes [Instalação e simulação](01-instalacao-simulacao.md).
+Para quem opera o laboratório e precisa de uma instância de **homologação** isolada, em https://127.0.0.1:4233, para validar uma versão antes da janela semanal. Diferenças em relação à simulação: TLS local, login com **senha própria**, sessão de 15 minutos e destino de dados próprio. Leia antes [Instalação e simulação](01-instalacao-simulacao.md).
 
 ## Pré-requisitos
 
@@ -15,8 +15,8 @@ Para quem opera o laboratório e precisa de uma instância de **homologação** 
 
 | Papel | Quem (fictício) | Faz |
 |---|---|---|
-| Operações (host) | Davi | sobe a pilha, gera o primeiro convite no contêiner, para e recupera |
-| Administração (portal) | Ana em Aurora, Bia em Boreal | gera convites para as demais pessoas em **Administração → Pessoas e acesso** |
+| Operações (host) | Davi | sobe a pilha, gera o convite do dono, para e recupera |
+| Dono (portal) | quem recebeu o convite | cria a própria conta e a primeira fábrica |
 | Autoria | Lia (Aurora) | cadastra a primeira demanda |
 | Qualidade | Carla (Aurora) | registra evidência de QA e aprova como QA humano |
 
@@ -104,7 +104,7 @@ Certificados, chaves de recuperação e cópias permanecem. As sessões antigas 
 
 Exige terminal interativo. Produção e simulação recusam.
 
-> **Antes de zerar:** a base nova não tem usuário e ainda não há tela para criar o primeiro. Uma homologação zerada hoje abre, mas ninguém entra. Para experimentar, use uma [instância descartável](01-instalacao-simulacao.md#instância-descartável-para-testes).
+> A base nova não tem usuário. Depois de zerar, crie o dono com `sh lab32 convite`. Para experimentar sem tocar nesta base, use uma [instância descartável](01-instalacao-simulacao.md#instância-descartável-para-testes).
 
 ## Passo a passo
 
@@ -148,17 +148,11 @@ Os passos com Ana, Lia, Carla e Davi valem para uma homologação que já tinha 
 
    Esperado: `{"api":"ok","database":"ok","worker":"ok"}`. O certificado é de laboratório e não tem confiança pública; o navegador mostrará alerta.
 
-6. Criação do administrador por convite (uma única vez por banco). No terminal 3:
-
-   ```sh
-   (. ./engine.sh && docker exec -it forgeia33-staging-api-1 python access.py Aurora)
-   ```
-
-   O comando imprime um convite `Ana.<código>` válido por 10 minutos e de uso único. **Não registre nem cole a saída em lugar nenhum.** Exige terminal interativo (`-t`); é recusado em production e na simulação. Uma segunda execução retorna `409 Administrador já inicializado`. Para Boreal use `Boreal` (gera convite de Bia).
-7. Abra https://127.0.0.1:4233, confira a faixa **Homologação · https://127.0.0.1:4233**, cole o convite no campo **Convite local** e clique **Entrar**.
-8. Convites das demais pessoas: como Ana, **Administração → Pessoas e acesso**, na linha de Lia ou Carla use **Gerar convite de uso único (10 min)**. Entregue o convite pessoalmente, fora do sistema.
+6. Numa base nova, crie o dono. No terminal 3: `sh lab32 convite`. Siga [Entrada, contas e dono](acesso.md#criar-o-dono-da-instância).
+7. Abra https://127.0.0.1:4233 e confira a faixa **Homologação · https://127.0.0.1:4233**.
+8. Uma homologação antiga, com as fábricas de exemplo, já tem dono e não aceita convite. As pessoas de exemplo não têm senha.
 9. Módulo fechado: como Ana, abra **Administração → Central de integrações**. A tela deve mostrar o motivo e o que falta, sem formulário. O conector de teste só existe na simulação.
-10. Primeira demanda: entre como Lia (convite), **Minha fila → Nova demanda**, código `D05` (padrão `D` + 2 a 6 dígitos), confirme com motivo e evidência.
+10. Primeira demanda: entre com a conta de quem tem a função Autoria, **Minha fila → Nova demanda**, código `D05` (padrão `D` + 2 a 6 dígitos), confirme com motivo e evidência.
 11. Evidência de QA por SHA (terminal 3):
 
     ```sh
@@ -198,10 +192,9 @@ Histórico de ações: **Auditoria** em cada módulo de Administração.
 | Sintoma | Causa | Correção |
 |---|---|---|
 | `curl: (60)` | certificado antigo ou caminho errado | usar o bloco do passo 5, que segue o arquivo `certificate` |
-| Tela sem seletor de pessoas | esperado em staging | usar **Convite local** |
-| `403 Acesso negado` ao entrar | convite expirado (10 min), já usado ou pessoa bloqueada | gerar outro convite |
-| `409 Administrador já inicializado` | bootstrap já feito | pedir a Ana um convite pelo portal |
-| `access.py` termina com `Acesso negado` | sem terminal interativo (faltou `-it`) ou perfil não permitido | repetir com `docker exec -it` no perfil staging |
+| Tela sem seletor de pessoas | esperado em homologação | entrar com login e senha |
+| `Convite inválido ou vencido` | código errado, vencido, trocado ou já usado | gerar outro com `sh lab32 convite` |
+| `Esta base já tem dono` | a instância já foi iniciada | entrar com a conta do dono |
 | `Opção não reconhecida` | argumento a mais, ou `--zerar` fora do `up` | usar só `sh lab32 up` ou `sh lab32 up --zerar` |
 | `A zeragem deste perfil não terminou` | `--zerar` parou depois de apagar | repetir `sh lab32 up --zerar` |
 | `Destino divergente` | banco não corresponde a `target` | parar; não reapontar volumes |
@@ -250,7 +243,7 @@ Faça na ordem e anote o resultado. Uma falha encerra a janela.
 | 1 | `sh lab32 health` | Serviços saudáveis e `migrate` com saída 0 |
 | 2 | Leitura de `/api/readiness` com o certificado | `api`, `database` e `worker` iguais a `ok` |
 | 3 | Mesma imagem da simulação | Os dois IDs coincidem |
-| 4 | Entrar com convite e tentar usar o mesmo de novo | Primeiro entra, segundo recebe 403 |
+| 4 | Usar o convite e tentar o mesmo de novo | Primeiro cria o dono, segundo recebe 403 |
 | 5 | Lia cria uma demanda; Eva, de Boreal, procura | Eva não encontra |
 | 6 | Autora tenta aprovar a própria demanda | Recusado |
 | 7 | **Governança e emergência** → **Ver alcance** | Mostra o que seria parado, sem parar |
@@ -268,7 +261,7 @@ Merge, entrega e implantação são decisões diferentes. O código estar na lin
 |---|---|
 | Subida, saúde, TLS, mesma imagem, rede interna, runtimes e promoção em staging | **Real e testado** ([etapa 33](../ciclo-3/etapa-33.md), [37](../ciclo-3/etapa-37.md), [54](../ciclo-3/etapa-54.md)) |
 | Decisão de prontidão | **PENDENTE** ([etapa 54](../ciclo-3/etapa-54.md)) |
-| Bootstrap por `access.py` no staging | **Não testado** neste ciclo (exercitado só em transação revertida na etapa 14; testes emitem convite direto) |
+| Convite e criação do dono | **Real e testado** em instância descartável de homologação e de produção |
 | Conector, primeira demanda e QA pela interface em staging | **Não testados** em staging (testados na simulação); `tests/qa50.sh` rodou com `FORGEIA_ENV=staging` |
 | Identidade oficial com MFA | **Ausente**; depende de fornecedor |
 | Integrações reais | **Simuladas** por contrato local |

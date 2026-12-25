@@ -8,30 +8,29 @@ const name=process.argv[2],box='forgeia121-'+name,port=readFileSync(`.local/shar
 const docker=(...a)=>execFileSync('docker',a,{encoding:'utf8',timeout:60000}).trim()
 assert.equal(docker('inspect',box+'-api-1','--format','{{index .Config.Labels "forgeia.instancia"}}'),name,'não é instância descartável')
 docker('exec',box+'-db-1','psql','-XAtq','-U','postgres','-d','lab','-c',"insert into people(person,name,login,owner) values('Pdonoinstancia','Marta Reis','marta',true) on conflict do nothing")
-// Os convites ficam só na memória deste processo.
-// Com convite, quem está em duas fábricas entra na primeira: reaproveita a que já existe.
+// Quem está em duas fábricas entra na primeira: reaproveita a que já existe.
 const before=docker('exec',box+'-db-1','psql','-XAtq','-U','postgres','-d','lab','-c',"select project from factories where creator='Pdonoinstancia' order by created limit 1")
 const keys=JSON.parse(docker('exec','-e','F='+before,box+'-api-1','python','-B','-c',`
-import json,os,uuid,access,people
+import json,os,uuid,conta,people,senha
 from catalog import connect,dict_row
 s=uuid.uuid4().hex[:5];O='Pdonoinstancia'
 with connect() as db:
     c=db.cursor(row_factory=dict_row);F=os.environ.get('F') or people.create_factory(c,O,'Fábrica Vazia '+s,'Pedidos','Produto')
-    people.enter(c,F,O);A=people.add_person(c,F,'Íris Paz '+s);people.link(c,F,A,'Autoria',lead=True)
-    G=people.add_person(c,F,'Gil Sá '+s);people.link(c,F,G,'Operações',lead=True)
-with connect() as db:
-    c=db.cursor(row_factory=dict_row);people.enter(c,F,O);print(json.dumps([access.issue(c,O)['convite'],access.issue(c,A)['convite'],access.issue(c,G)['convite']]))
+    people.enter(c,F,O);A=people.add_person(c,F,'Íris Paz '+s,'iris'+s);people.link(c,F,A,'Autoria',lead=True)
+    G=people.add_person(c,F,'Gil Sá '+s,'gil'+s);people.link(c,F,G,'Operações',lead=True)
+    for w in (O,A,G):conta.store(c,w,senha.make('Vento leve na varanda'))
+    print(json.dumps([c.execute('SELECT login FROM people WHERE person=%s',(w,)).fetchone()['login'] for w in (O,A,G)]))
 `))
 const bridge=spawn('sh',['instancia','portal',name],{stdio:'ignore',detached:true})
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 const SIZES=[[390,850],[850,390],[800,850],[1280,850],[1920,1080]],errors=[],texts={},shut=[],denied=[]
 const EXAMPLES=/Aurora|Boreal|Lua Azul|Sol Verde|\b(Ana|Bia|Lia|Carla|Davi|Eva|Bruno|Rui) (Sol|Mar|Lua|Reis)\b/
-async function enter(token){
+async function enter(login){
  const ctx=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:850}}),page=await ctx.newPage()
  page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message))
  page.on('response',r=>{if(r.status()>=500)errors.push(r.status()+' '+r.url())})
  for(let i=0;;i++)try{await page.goto(origin);break}catch(e){if(i>30)throw e;await page.waitForTimeout(400)}
- await page.getByLabel('Convite local').fill(token);await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await page.getByLabel('Login ou e-mail').fill(login);await page.getByLabel('Senha',{exact:true}).fill('Vento leve na varanda');await page.getByRole('button',{name:'Entrar',exact:true}).click()
  await page.getByRole('button',{name:'Administração',exact:true}).waitFor()
  return page
 }

@@ -122,7 +122,7 @@ function Access({data,send}){
     {accounts.map(r=><details key={r.person}><summary>{r.person} · {r.roles.join(', ')} · {r.blocked?'Bloqueado':'Ativo'}</summary>
       <p>{r.unit} · {r.sector} · Acesso efetivo — {r.effective.join(', ')||'Nenhum'}</p>
       <Form op="role" extra={{subject:r.person}} title="Substituir papéis" send={send} confirm><Field name="role" label="Papel" options={roles}/></Form>
-      {[[r.blocked?'unblock':'block',r.blocked?'Desbloquear':'Bloquear'],['revoke','Revogar sessões'],['invite','Gerar convite de uso único (10 min)']].map(([op,title])=><Form key={op} {...{op,title,send}} extra={{subject:r.person}} confirm/>)}
+      {[[r.blocked?'unblock':'block',r.blocked?'Desbloquear':'Bloquear'],['revoke','Revogar sessões']].map(([op,title])=><Form key={op} {...{op,title,send}} extra={{subject:r.person}} confirm/>)}
     </details>)}
     <h3>Matriz de acesso</h3>
     <p>{Object.entries(data.parents).map(([a,b])=>a+' herda de '+b).join(' · ')}</p>
@@ -183,7 +183,7 @@ export default function Admin({post,session,initial}){
       if(area==='Portabilidade'&&op!=='list')return await request(op,args)
       if(op!=='list'){
         result=await request(op,args)
-        notify(data?.view?'Concluído.':['Interoperabilidade','Kit Jurídico','Kit de Operações','Kit de Finanças','Kit de Dados','Kit de Vendas','Central de APIs','Central MCP','Gateway de IA','Revisão de texto','Estúdio de imagem','Vídeo local','Áudio local','Documentos locais','Ferramentas técnicas','Kit de Programação','Kit de Design','Kit de Marketing','Kit de Social & Conteúdo'].includes(area)?'':result.refused?'Recusado: '+result.refused:['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search','contract','review','import','signoff','inject','authorize','purge','export','bi','ai','validate','migrate','rollback'].includes(op)||result.convite?JSON.stringify(result):'Registro salvo.')
+        notify(data?.view?'Concluído.':['Interoperabilidade','Kit Jurídico','Kit de Operações','Kit de Finanças','Kit de Dados','Kit de Vendas','Central de APIs','Central MCP','Gateway de IA','Revisão de texto','Estúdio de imagem','Vídeo local','Áudio local','Documentos locais','Ferramentas técnicas','Kit de Programação','Kit de Design','Kit de Marketing','Kit de Social & Conteúdo'].includes(area)?'':result.refused?'Recusado: '+result.refused:['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search','contract','review','import','signoff','inject','authorize','purge','export','bi','ai','validate','migrate','rollback'].includes(op)?JSON.stringify(result):'Registro salvo.')
       }
       const fresh=await request('list',data?.view||op==='list'?shown.current:{})
       // Ignora a resposta de um módulo que foi trocado durante a carga.

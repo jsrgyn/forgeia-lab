@@ -1,7 +1,5 @@
 """Local human seats. Business responsibilities remain independently mandatory."""
 import os
-import secrets
-import hashlib
 from catalog import require, connect, dict_row
 from backlog import context
 import people
@@ -74,37 +72,28 @@ def check(c,project,person,action,generation=None):
         require(action in effective(c,r,'Restrita' if action in ('Exportar','Acesso','Aprovar entrega') else 'Interna'))
 
 
-def fingerprint(code):
-    return hashlib.sha256(code.encode()).hexdigest()
-
-
-def issue(c,person):
-    code=secrets.token_urlsafe(32)
-    require(c.execute("""UPDATE principals SET ticket=%s,deadline=now()+interval '10 minutes'
-        WHERE person=%s AND NOT blocked RETURNING person""",(fingerprint(code),person)).fetchone())
-    return {'convite':person+'.'+code}
-
-
-def authenticate(wanted,code,project=None):
+def entrance(wanted,project=None):
     """Identidade da sessão: pessoa, fábrica ativa, geração, função e as fábricas em que ela pode entrar."""
     require(isinstance(wanted,str) and (project is None or isinstance(project,str)))
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
         found=people.login(c,wanted)
-        require(found and found['status']=='Ativo' and found['factories'])
+        require(found and found['status']=='Ativo')
         person,factories=found['person'],found['factories']
+        c.execute("SELECT set_config('lab.person',%s,true)",(person,))
+        own=c.execute('SELECT name,login,owner FROM people WHERE person=%s',(person,)).fetchone()
+        if not factories:
+            # Sem fábrica, só o dono entra: ele cria a primeira.
+            require(own['owner'] and project is None,403,'Seu usuário ainda não participa de nenhuma fábrica. Peça a um administrador')
+            return dict(person=person,project=None,generation=0,factories=[],name=own['name'],owner=True,factory='',job='',module='',editorial='')
         project=project or factories[0]['project']
         require(project in [f['project'] for f in factories])
         r=row(c,project,person) if ACTIVE else dict(blocked=False,generation=0)
         require(not r['blocked'])
-        if code is not None:
-            require(c.execute("""UPDATE principals SET ticket=NULL,deadline=NULL
-                WHERE person=%s AND ticket=%s AND deadline>clock_timestamp() RETURNING person""",
-                (person,fingerprint(code))).fetchone())
         if not ACTIVE:
             context(c,project,person)
         editorial=c.execute('SELECT role FROM members WHERE project=%s AND person=%s',(project,person)).fetchone()
-        return dict(person=person,project=project,generation=r['generation'],factories=factories,name=people.label(project,person),factory=people.factory(project).name,
+        return dict(person=person,project=project,generation=r['generation'],factories=factories,name=people.label(project,person),owner=own['owner'],factory=people.factory(project).name,
                     job=job(project,person),module=module(project),editorial=editorial['role'] if editorial else '')
 
 
@@ -140,38 +129,14 @@ def manage(c,org,project,actor,cmd,version,log):
             (org,p,d['action'],d['unit'],d['sector'],d['classification'],d['effect']=='Permitir'))
     else:
         require(p in everyone and set(d)==({'subject','role'} if op=='role' else {'subject'}))
-        if op=='invite':
-            result=issue(c,p)
-        else:
-            require(op in ('role','block','unblock','revoke'),422)
-            if op=='role':
-                require(d['role'] in BASE)
-                c.execute("UPDATE principals SET roles=%s WHERE person=%s",([d['role']],p))
-            if op in ('block','unblock'):
-                c.execute("UPDATE principals SET blocked=%s WHERE person=%s",(op=='block',p))
-            c.execute("UPDATE principals SET generation=generation+1,ticket=NULL,deadline=NULL WHERE person=%s",(p,))
+        require(op in ('role','block','unblock','revoke'),422)
+        require(op in ('unblock','revoke') or not people.owner(c,p),409,'O dono da instância não pode ser bloqueado nem rebaixado')
+        if op=='role':
+            require(d['role'] in BASE)
+            c.execute("UPDATE principals SET roles=%s WHERE person=%s",([d['role']],p))
+        if op in ('block','unblock'):
+            c.execute("UPDATE principals SET blocked=%s WHERE person=%s",(op=='block',p))
+        c.execute("UPDATE principals SET generation=generation+1 WHERE person=%s",(p,))
     require(any({'Acesso','Ler'}<=set(r['effective']) for r in snapshot()),409,'Último administrador')
     log(c,org,actor,AREA,op,d)
     return result
-
-
-def bootstrap(c,project):
-    found=people.system(c).get(project)
-    require(found,404,'Fábrica inexistente')
-    person=people.pick(found,'Produto')
-    account=row(c,project,person)
-    require(ADMIN in account['roles'] and not account['blocked'])
-    require(not c.execute("SELECT 1 FROM admin_log WHERE area=%s AND action='bootstrap'",(AREA,)).fetchone(),
-            409,'Administrador já inicializado')
-    c.execute('''INSERT INTO admin_log(org,actor,area,action,info)
-        SELECT org_id,%s,%s,'bootstrap','{}' FROM lab_orgs''',(person,AREA))
-    return issue(c,person)
-
-
-if __name__=='__main__':
-    import sys
-    require(os.getenv("FORGEIA_ENV")!="production")
-    require(ACTIVE and os.getenv('FORGEIA_SIMULATION')!='local' and sys.stdout.isatty())
-    with connect() as db:
-        invitation=bootstrap(db.cursor(row_factory=dict_row),sys.argv[1])
-    print(invitation['convite'])

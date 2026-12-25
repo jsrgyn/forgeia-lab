@@ -1,6 +1,6 @@
 # 03 · Subir produção
 
-> **Aviso obrigatório.** Este manual descreve o procedimento do perfil `production` **como existe no laboratório**. Documentar não autoriza implantação. A decisão da [etapa 54](../ciclo-3/etapa-54.md) é **BLOQUEADO** para produção. O perfil só foi exercitado numa pilha local de ensaio (`forgeia33-production`, banco vazio, 127.0.0.1:4234) e em instâncias descartáveis sem rede (`tests/offline37.sh`). Não existe infraestrutura de produção real, domínio, provedor de identidade oficial nem dado real. No laboratório o login de produção é **recusado por desenho**.
+> **Aviso obrigatório.** Este manual descreve o procedimento do perfil `production` **como existe no laboratório**. Documentar não autoriza implantação. A decisão da [etapa 54](../ciclo-3/etapa-54.md) é **BLOQUEADO** para produção. O perfil só foi exercitado numa pilha local de ensaio (`forgeia33-production`, banco vazio, 127.0.0.1:4234) e em instâncias descartáveis sem rede (`tests/offline37.sh`). Não existe infraestrutura de produção real, domínio, provedor de identidade oficial nem dado real. O login usa conta local com senha. Segundo fator e login corporativo ainda não existem.
 
 ## Para quem é
 
@@ -14,7 +14,7 @@ Para o operador autorizado de Operações (papel de Davi Mar em [decisões](../d
 | Infraestrutura | VM Colima `forgeia-lab`, 2 CPU, 4 GiB, 1 nó, sem alta disponibilidade | **ausente**; README sugere 4 vCPU, 8 GiB, 50 GiB SSD como ponto de partida não medido |
 | Domínio | nenhum; só `127.0.0.1` | **ausente** |
 | TLS | certificado autoassinado `CN=127.0.0.1`, 7 dias, TLS ≥ 1.2 | certificado de confiança pública **ausente** |
-| Autenticação | nenhuma; login recusado (`403 Sem provedor oficial habilitado`) | OIDC/SAML com MFA **ausente** |
+| Autenticação | conta local com senha ([Entrada](acesso.md)) | OIDC/SAML com MFA **ausente** |
 | Armazenamento | volume `forgeia33-production_pgdata` na VM | armazenamento externo e backup fora do host **ausentes** |
 | Chaves | arquivos em `.local/share/33/production/` | cofre gerenciado, rotação e custódia **ausentes** |
 | Imagens | `sh lab32 build` já executado (`.local/share/33/python.id`, `web.id`) | registro de imagens **ausente** |
@@ -22,8 +22,7 @@ Para o operador autorizado de Operações (papel de Davi Mar em [decisões](../d
 ## Perfil e permissão necessários
 
 - Host: operador com acesso ao motor exclusivo `colima-forgeia-lab`. Nenhuma ação privilegiada.
-- Portal: **nenhum perfil consegue entrar**. A tela mostra “Acesso suspenso até configurar identidade oficial e segundo fator.”
-- `access.py` (bootstrap de convite) recusa `FORGEIA_ENV=production`.
+- Portal: a base nova não tem usuário. O dono nasce do convite gerado por `FORGEIA_ENV=production sh lab32 convite` ([Entrada](acesso.md)).
 - Importação de configuração só por `sh transfer37` com chave pública de um **aprovador independente** em `.local/share/33/production/approver.pub` — **não cadastrada** neste laboratório.
 
 ## Caminho exato
@@ -106,14 +105,14 @@ curl --noproxy '*' --cacert "$d/tls_cert" https://127.0.0.1:4234/api/readiness
 
 ## Salvar e ativar
 
-Não há ativação de usuários em produção no laboratório. Configurações importadas por `transfer37` ficam em `.local/share/33/production/transfer/` com revisão, bloqueio de arquivo e troca atômica, sem concessão de acesso, agenda ou conector.
+Só o dono, criado pelo convite, existe numa base nova. Configurações importadas por `transfer37` ficam em `.local/share/33/production/transfer/` com revisão, bloqueio de arquivo e troca atômica, sem concessão de acesso, agenda ou conector.
 
 ## Como verificar o resultado
 
 - `readiness` 200 com `{"api":"ok","database":"ok","worker":"ok"}`.
 - Faixa **Produção · ensaio isolado · https://127.0.0.1:4234**.
 - Mesmo ID de imagem nos três perfis (item `mesma-imagem` de `sh tests/ensaio54.sh base`).
-- Tentativa de login recusada com 403; formulário de convite ausente; zero linhas em `principals` e `projects` ([etapa 33](../ciclo-3/etapa-33.md)).
+- Base nova abre em `/primeiro-acesso`, sem pessoas nem fábricas.
 
 ## Monitoração e onde consultar logs
 
@@ -129,13 +128,12 @@ Liveness verifica processo; readiness exige banco e batimento do worker (< 30 s)
 
 ## Critérios de interrupção
 
-Interrompa imediatamente, pare a ponte e rode `FORGEIA_ENV=production sh lab32 stop` se houver: destino divergente (`Destino divergente`), migração com saída diferente de 0, perda de isolamento de rede ou de dados, readiness diferente de 200, imagem diferente da homologada, ou qualquer pedido de login sendo aceito. Mantenha os dados congelados.
+Interrompa imediatamente, pare a ponte e rode `FORGEIA_ENV=production sh lab32 stop` se houver: destino divergente (`Destino divergente`), migração com saída diferente de 0, perda de isolamento de rede ou de dados, readiness diferente de 200, imagem diferente da homologada, ou entrada de pessoa não cadastrada. Mantenha os dados congelados.
 
 ## Erros comuns e correção
 
 | Sintoma | Causa | Correção |
 |---|---|---|
-| `403 Sem provedor oficial habilitado` | comportamento por desenho | nenhuma no laboratório |
 | `Falta chave pública do aprovador local` | `approver.pub` ausente | obter do aprovador independente; não gerar no lugar dele |
 | `Imagem inválida` ou `FileNotFoundError` | `python.id`/`web.id` alterado ou ausente | parar; refazer build só com nova aprovação de QA |
 | `Ambiente inválido` em `recovery38` | `FORGEIA_ENV` ausente ou contexto errado | `export FORGEIA_ENV=production` |

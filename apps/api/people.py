@@ -103,6 +103,11 @@ def login(c,wanted):
     return dict(person=rows[0]['person'],status=rows[0]['status'],factories=[dict(project=r['project'],name=r['name']) for r in rows if r['project']])
 
 
+def owner(c,person):
+    found=c.execute('SELECT owner FROM people WHERE person=%s',(person,)).fetchone()
+    return bool(found and found['owner'])
+
+
 # ---------- Cofre por fábrica ----------
 def vault_key(project,org):
     f=factory(project)
@@ -168,5 +173,5 @@ def unlink(c,project,person):
     """Encerra o vínculo: a sessão cai, a pessoa deixa de decidir e o histórico continua com a chave dela."""
     done=c.execute('UPDATE queue_members SET active=false,lead=false,ended=now() WHERE project=%s AND person=%s AND active',(project,person)).rowcount
     if not done:_no(404,'Vínculo ativo não encontrado')
-    c.execute('UPDATE principals SET generation=generation+1,ticket=NULL,deadline=NULL WHERE person=%s',(person,))
+    c.execute('UPDATE principals SET generation=generation+1 WHERE person=%s',(person,))
     refresh(c,project)

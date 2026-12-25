@@ -19,7 +19,7 @@ Três coisas diferentes, que não se substituem: voltar **imagem** troca softwar
 ## Pré-requisitos
 
 1. Imagens construídas e perfis no ar (`sh lab32 build`; `FORGEIA_ENV=simulation sh lab32 up`; idem `staging`). Na primeira instalação, repetir `up` depois que as três chaves públicas `.local/share/33/<perfil>/export_pub` existirem: cada API só confia nos emissores cujas chaves estavam presentes na subida.
-2. Simulação http://127.0.0.1:4232; homologação https://127.0.0.1:4233 (login por convite temporário de uso único, ver [etapa 33](../ciclo-3/etapa-33.md)). Produção não exporta nem importa pelo portal.
+2. Simulação http://127.0.0.1:4232; homologação https://127.0.0.1:4233 (login com senha, ver [Entrada](acesso.md)). Produção não exporta nem importa pelo portal.
 3. Para recuperação: terminal na raiz, `. ./engine.sh`, contexto `colima-forgeia-lab`, espaço em disco.
 
 ## Perfil e permissão

@@ -37,9 +37,9 @@ no('RaiseException',lambda c:c.execute('UPDATE people SET person=%s WHERE person
 assert tx(lambda c:c.execute('UPDATE factories SET name=%s WHERE project=%s',(NAME+' II',F)).rowcount,'Ana',F)==1
 
 # 2 · Entrada: chave, login e e-mail, com maiúsculas; fora disso, nada.
-for k in (P['a1'],'A1'+letters,f'A1.{S}@Example.invalid'):assert access.authenticate(k,None)['person']==P['a1']
-w=access.authenticate('Ana',None);K=[f['project'] for f in w['factories']];assert w['project']==K[0]=='Aurora' and K[-1]==F,K;assert access.authenticate('Ana',None,F)['factory']==NAME+' II'
-for bad in (lambda c:access.authenticate('nao-existe',None),lambda c:access.authenticate(P['a1'],None,'Aurora'),lambda c:access.authenticate(P['a1'],'convite-errado'),lambda c:access.authenticate(['Ana'],None)):no(403,bad)
+for k in (P['a1'],'A1'+letters,f'A1.{S}@Example.invalid'):assert access.entrance(k)['person']==P['a1']
+w=access.entrance('Ana');K=[f['project'] for f in w['factories']];assert w['project']==K[0]=='Aurora' and K[-1]==F,K;assert access.entrance('Ana',F)['factory']==NAME+' II'
+for bad in (lambda c:access.entrance('nao-existe'),lambda c:access.entrance(P['a1'],'Aurora'),lambda c:access.entrance(['Ana'])):no(403,bad)
 seen=tx(lambda c:people.login(c,'ana'));assert set(seen)=={'person','status','factories'}
 
 # 3 · Sem regras, a fábrica diz o que falta; com regras aprovadas, segue até o trabalho concluído.
@@ -95,15 +95,15 @@ k=tx(lambda c:library.secret(org,F,'ref-1'),'Ana',F);assert len(k)==32 and k==tx
 old=lambda c:(library.secret(o:=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],'Aurora','ref-1'),__import__('hmac').digest(open('/run/secrets/library_Aurora','rb').read(),f'{o}/ref-1'.encode(),'sha256'));a_,b_=tx(old,'Ana','Aurora');assert a_==b_!=k
 
 # 7 · Vínculo encerrado: a pessoa deixa de entrar e de decidir; o histórico continua com a chave e o nome dela.
-g=access.authenticate(P['a2'],None)['generation'];tx(lambda c:people.unlink(c,F,P['a2']),'Ana',F)
-no(403,lambda c:access.authenticate(P['a2'],None));no(403,lambda c:access.check(c,F,P['a2'],'Ler',g));no(404,lambda c:people.unlink(c,F,P['a2']),'Ana',F)
+g=access.entrance(P['a2'])['generation'];tx(lambda c:people.unlink(c,F,P['a2']),'Ana',F)
+no(403,lambda c:access.entrance(P['a2']));no(403,lambda c:access.check(c,F,P['a2'],'Ler',g));no(404,lambda c:people.unlink(c,F,P['a2']),'Ana',F)
 assert [e['actor'] for e in tx(lambda c:b.history(c)['D01'],'Ana',F)][3]==P['a2'];assert tx(lambda c:(P['a2'] in people.names(F),people.label(F,P['a2'])),'Ana',F)==(False,'Zeca Müller')
-tx(lambda c:people.link(c,F,P['a2'],'Autoria'),'Ana',F);assert access.authenticate(P['a2'],None)['generation']>g
-tx(lambda c:c.execute("UPDATE people SET status='Bloqueado' WHERE person=%s",(P['a2'],)),'Ana',F);no(403,lambda c:access.authenticate(P['a2'],None))
+tx(lambda c:people.link(c,F,P['a2'],'Autoria'),'Ana',F);assert access.entrance(P['a2'])['generation']>g
+tx(lambda c:c.execute("UPDATE people SET status='Bloqueado' WHERE person=%s",(P['a2'],)),'Ana',F);no(403,lambda c:access.entrance(P['a2']))
 tx(lambda c:people.link(c,F,P['o1'],'Operações',roles=['Administrador','Gestor','Operador','Aprovador'],lead=True),'Ana',F)
 for change in ("status='Ativo'","owner=true"):no('RaiseException',lambda c:c.execute(f'UPDATE people SET {change} WHERE person=%s',(P['a2'],)),P['o1'],F)
 no(403,lambda c:people.create_factory(c,P['o1'],'Outra '+S))
 # 8 · Sem função: participa e lê, mas não decide nem edita.
-v=tx(lambda c:(lambda n:(people.link(c,F,n),n)[1])(people.add_person(c,F,'Só Leitura')),'Ana',F);assert access.authenticate(v,None)['job']=='';tx(lambda c:access.check(c,F,v,'Ler'));no(403,lambda c:access.check(c,F,v,'Editar'))
+v=tx(lambda c:(lambda n:(people.link(c,F,n),n)[1])(people.add_person(c,F,'Só Leitura')),'Ana',F);assert access.entrance(v)['job']=='';tx(lambda c:access.check(c,F,v,'Ler'));no(403,lambda c:access.check(c,F,v,'Editar'))
 assert tx(lambda c:b.execute(c,F,v,b.Command(action='Consultar')),v,F)['options']['D01']=={}
 print('pessoas120 OK ·',F)
