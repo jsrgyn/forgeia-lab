@@ -54,6 +54,16 @@ with connect() as db, db.transaction(force_rollback=True):
             ('Lia','Programar'),('Rui','Aprovar'),('Lia','Integrar'),('Carla','Aprovar'),
             ('Lia','Documentar'),('Davi','Congelar'),('Carla','Validar'),('Carla','Aprovar'),
             ('Davi','Aprovar')],7):
+        if (user,n)==('Carla',13):
+            # Etapa 96: sem decisão na Central de qualidade a fila recusa a aprovação de QA.
+            denied(lambda:call(user,action,n),409)
+            import admin,evo,qual96
+            org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'];sha,dig='a'*40,'sha256:'+'b'*64
+            go=lambda who,op,**k:getattr(qual96,op)(evo.Ctx(c,org,'Aurora',who,qual96.AREA,k,0,admin.log))
+            go('Ana','requirement',code=code,title='Filtro',criteria='Mostra ativos\nRecusa vazio')
+            for k,t,s in (('CA1','mostra','positivo'),('CA2','recusa','negativo')):go('Carla','case',requirement=code,criterion=k,name=t,scenario=s,steps='abc',expected='abc')
+            go('Carla','report',format='junit',sha=sha,digest=dig,environment='ensaio',content='<testsuite><testcase name="mostra"/><testcase name="recusa"/></testsuite>')
+            go('Carla','decide',requirement=code,sha=sha,digest=dig,result='aprovar',note='Critérios atendidos')
         final=call(user,action,n)
     assert final['state']==Z
     report_cmd=Report(code=code,version=final['version'],key='teste-'+code,symptom='Filtro incorreto')

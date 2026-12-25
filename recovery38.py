@@ -35,8 +35,15 @@ def validate_source():
     label=docker('inspect',db,'--format','{{index .Config.Labels "com.docker.compose.project"}}').decode().strip()
     if label!=project or sql(db,'select target from forgeia_guard.destination')!=(public.parent/'target').read_text():
         raise ValueError('Destino divergente')
-    if sql(db,"select tablename from pg_tables where schemaname='public' order by 1").splitlines()!=tables:
-        raise ValueError('Revisar inventário antes do backup')
+    # Copiar antes de atualizar é o uso principal: o ambiente ainda tem o esquema anterior.
+    found=sql(db,"select tablename from pg_tables where schemaname='public' order by 1").splitlines()
+    if found not in known():raise ValueError('Revisar inventário antes do backup')
+    return found
+
+
+def known():
+    """Esquema atual e os anteriores. As tabelas são aditivas por etapa: uma cópia antiga só pode faltar as que não existiam."""
+    return [[t for t in tables if t not in gone] for gone in ((),('conteudo107',),('conteudo107','rag81'),('conteudo107','rag81','memory68'))]
 
 
 def report(state,**details):
@@ -79,7 +86,7 @@ def decrypt(raw,private=key):
 
 
 def backup():
-    validate_source()
+    names=validate_source()
     started=time.monotonic()
     at=time.time()
     ref=str(time.time_ns())
@@ -90,7 +97,7 @@ def backup():
             process.stdin.flush()
             snapshot=process.stdout.readline().strip()
             if not re.fullmatch('[0-9A-F-]+',snapshot):raise ValueError('Snapshot indisponível')
-            before=inventory(db,snapshot)
+            before=inventory(db,snapshot,names=names)
             dump=docker('exec',db,'pg_dump','-U','postgres','-Fc','--snapshot='+snapshot,'-n','public','lab')
         finally:
             process.stdin.write('ROLLBACK;\n\\q\n')
@@ -105,7 +112,7 @@ def backup():
     with (store/(ref+'.sig')).open('xb') as signature:
         signature.write(run('openssl','dgst','-sha256','-sign',key,data=encrypted))
     verified(ref)
-    report('Backup verificado',ref=ref,seconds=round(time.monotonic()-started,3),tables=len(tables))
+    report('Backup verificado',ref=ref,seconds=round(time.monotonic()-started,3),tables=len(names))
     return ref
 
 
@@ -154,9 +161,7 @@ def restore(ref,sanitize=False):
         # Older snapshots predate the dedicated memory table. Only accept the
         # previous inventory when both manifest and restored schema agree.
         restored=sql(name,"select tablename from pg_tables where schemaname='public' order by 1").splitlines()
-        # Tabelas aditivas por etapa: cada cópia antiga só pode faltar as que ainda não existiam.
-        older=[[t for t in tables if t not in gone] for gone in (('conteudo107',),('conteudo107','rag81'),('conteudo107','rag81','memory68'))]
-        if restored not in (tables,*older) or set(expected)!=set(restored)|{'policies'}:
+        if restored not in known() or set(expected)!=set(restored)|{'policies'}:
             raise ValueError('Inventário de restauração divergente')
         actual=inventory(name,names=restored)
         if sanitize:

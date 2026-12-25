@@ -61,3 +61,5 @@ Commits locais por etapa. O envio da branch foi autorizado em 25/12/2026 ([decis
 2026-12-25T09:08:12-03:00 · 115 · fluxo de QA levado de Aurora a Boreal com conexões locais; pacote inválido recusado; reversão com execuções abertas
 
 2026-12-25T09:22:02-03:00 · 116 · setor parado com trabalho em curso sem contorno por seis entradas; retomada única; fornecedor revogado não recebe pendentes
+
+2026-12-25T10:14:26-03:00 · 117 · VALIDADA. Fluxos A a D, falhas provocadas, cópia e restauração nos três perfis e regressão com 73 roteiros de tela. Simulação apta para ensaio; homologação pendente; produção bloqueada. Próxima etapa 118.

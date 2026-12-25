@@ -48,9 +48,9 @@ try{
     await page.waitForTimeout(300)
     await sweep(await nav.nth(i).textContent())
   }
-  const modules=page.locator('.queue fieldset > nav:first-child > button')
+  const modules=page.locator('nav[aria-label="Módulos"] > button')
   const count=await modules.count()
-  assert.ok(count>=14)
+  assert.ok(count>=60,count+' módulos no menu')
   for(let i=0;i<count;i++){
     await modules.nth(i).click()
     await page.getByRole('button',{name:'Atualizar módulo'}).waitFor()

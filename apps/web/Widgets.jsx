@@ -91,10 +91,11 @@ function Grafo({nodes,edges}){
  const keys=Object.keys(cols).map(Number).sort((a,b)=>a-b),pos={},max=12;let hidden=0
  keys.forEach((k,c)=>{const L=cols[k].sort((a,b)=>(deg[b.id]||0)-(deg[a.id]||0));hidden+=Math.max(0,L.length-max);L.slice(0,max).forEach((n,r)=>{pos[n.id]={x:16+c*210,y:36+r*62}})})
  const tall=Math.max(...keys.map(k=>Math.min(max,cols[k].length))),W=keys.length*210+10,H=tall*62+40;for(const k of keys){const n=Math.min(max,cols[k].length);cols[k].slice(0,max).forEach(m=>{pos[m.id].y+=(tall-n)*31})}
- const seen=E.filter(e=>pos[e.from]&&pos[e.to]),hit=text.trim().length>1?nodes.filter(n=>(n.name+' '+n.id).toLocaleLowerCase('pt-BR').includes(text.trim().toLocaleLowerCase('pt-BR'))).slice(0,8):[],kinds=[...new Set(nodes.map(n=>n.kind))].sort()
+ const seen=E.filter(e=>pos[e.from]&&pos[e.to]),found=text.trim().length>1?nodes.filter(n=>(!kind||n.kind===kind)&&(n.name+' '+n.id).toLocaleLowerCase('pt-BR').includes(text.trim().toLocaleLowerCase('pt-BR'))):[],hit=found.slice(0,8),kinds=[...new Set(nodes.map(n=>n.kind))].sort()
  return <div className="fluxo grafo"><nav><label>Procurar nó <input value={text} onChange={e=>find(e.target.value)}/></label><label>Tipo <select value={kind} onChange={e=>only(e.target.value)}><option value="">Todos</option>{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
    <label>Distância <select value={depth} onChange={e=>reach(+e.target.value)}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label><label><input type="checkbox" checked={sure} onChange={e=>strict(e.target.checked)}/> Só observadas</label></nav>
   {hit.length>0&&<nav aria-label="Nós encontrados">{hit.map(n=><button type="button" key={n.id} onClick={()=>{go(n.id);find('')}}>{n.kind} · {n.name}</button>)}</nav>}
+  {found.length>hit.length&&<p>Mais {found.length-hit.length} resultados. Escolha o tipo ou escreva mais.</p>}
   <p role="status">No centro: <b>{by[center].name}</b> ({by[center].kind}). Origem {by[center].origin}, revisão {by[center].revision}.{hidden>0&&` ${hidden} nós fora do desenho; use os filtros.`}</p>
   <div className="fluxo-scroll" role="region" tabIndex={0} aria-label="Mapa de relações"><svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}><defs><marker id="seta-g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9fb4cf"/></marker></defs>
    {keys.map((k,c)=><text key={k} x={16+c*210} y={20}>{k===0?'Centro':k<0?`Quem usa${k<-1?` · ${-k}`:''}`:`Usa${k>1?` · ${k}`:''}`}</text>)}

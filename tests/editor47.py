@@ -29,7 +29,7 @@ with connect() as db,db.transaction(force_rollback=True):
     send('approve','Carla',id=other)
     archive=send('export',id=other)['zip']
     docs=ed.unpack(archive)
-    assert len(docs)==2 and next(x for x in docs if x.slug==doc['slug']).model_dump()==doc
+    assert len(docs)==2 and next(x for x in docs if x.slug==doc['slug']).model_dump()=={**doc,'tags':[],'rag':{}}   # campos da etapa 84
     second=send('draft',document={**doc,'markdown':'# Revisão independente'})['id']
     assert send('open',id=second)['revision']==2
     assert '+# Revisão independente' in send('compare','Carla',id=second,other=first)['diff']

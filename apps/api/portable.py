@@ -43,8 +43,11 @@ def inventory(c,org,project):
     out={}
     aliases={}
     def put(kind,label,body,deps=(),version=1,source=None):
-        key='obj-'+digest([kind,label,version])[:24]
-        require(key not in out,409,'IDs lógicos ambíguos. Revise os nomes.')
+        name,n=label,1
+        # Dois itens com o mesmo nome não podem impedir a exportação de todos os outros: o segundo sai numerado, na ordem de criação.
+        while (key:='obj-'+digest([kind,label,version])[:24]) in out:
+            n+=1
+            label=f'{name} ({n})'
         out[key]=dict(id=key,type=kind,label=label,data=body,requires=sorted(set(filter(None,deps))),
                       version=version,sensitivity='Restrita' if kind in ('Perfis','Conexões','Vínculos') else 'Interna')
         if source:
@@ -100,6 +103,8 @@ def inventory(c,org,project):
         put('Agentes',r['name'],dict(**pick(r,'name function level superior shift capacity priority skills tool limits documents area'),
             responsible=role(r['human'])),[office,guide,r['superior'],r['tool']],source=r['id'])
     put('Conexões','Simulador',dict(provider='fake',enabled=False),source='fake')
+    # Conexão embutida dos modelos de vetores da etapa 81.
+    put('Conexões','Vetores locais',dict(provider='local81',enabled=False),source='local81')
     for area in (connections.AREA,local_ai.AREA):
         for r in records(area):
             data=pick(r,'provider model region quota server revision')

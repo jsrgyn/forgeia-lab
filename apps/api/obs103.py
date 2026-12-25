@@ -76,6 +76,9 @@ def ask(x,question,cfg=None,feature='ensaio',refs=None,fault='',docs=None,tool=N
             # Parada e autonomia valem para chat, A2A, avaliação e comparação: todas as perguntas passam aqui.
             import gov116
             halt=gov116.blocked(x.c,x.project,x.actor,agent=t.refs.get('agente') or '',vendor=motor.MODELS[cfg['model']]['provider'],tool=AREA)
+            m=motor.MODELS[cfg['model']]
+            # Fornecedor externo revogado, vencido ou com termo recusado não recebe pergunta, mesmo com o modelo ainda habilitado.
+            if not halt and m['external']:halt=(w:=sec97.standing(x.of(sec97.AREA),m['provider'],'modelo','Pública',False)) and f"Fornecedor {m['provider']}: {w}"
             if halt:s['status']='recusado';raise Halted(halt)
             if t.refs.get('agente'):
                 d=gov116.decide(x,'responder pergunta',max((k.get('klass','Interna') for k in docs if k.get('klass','Interna') in classes),key=CLASSES.index,default='Pública'),t.refs['agente'])

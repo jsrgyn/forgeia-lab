@@ -8,4 +8,4 @@
 .evo dl div{margin:4px 0}.evo dd{margin:0 0 6px 14px}
 .evo section{margin:14px 0;padding-top:12px}
 .sql85 .panes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--pane,420px)),1fr))}
-.evo-card h4{margin:0 0 8px}.evo-card h4 small{display:inline-block;white-space:nowrap;margin-left:8px;vertical-align:middle}
+.evo-card h4{margin:0 0 8px}.evo-card h4 small{display:inline-block;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;margin-left:8px;vertical-align:middle}

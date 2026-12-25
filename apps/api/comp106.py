@@ -1,7 +1,7 @@
 """Etapa 106 · comparação com os mesmos casos e roteamento para o menor modelo aprovado que atende a tarefa.
 Permissão e classe de dados eliminam antes de custo e qualidade. Dado que não pode sair nunca vai para fornecedor externo."""
 import time
-import evo,obs103,aval105,motor103 as motor
+import evo,obs103,aval105,sec97,motor103 as motor
 from catalog import digest,require
 
 AREA='Comparação e roteamento';TASKS=['simples','complexa'];CLASSES=obs103.CLASSES
@@ -51,6 +51,7 @@ def route(x,task,klass,quality=.9,latency=None,budget=None,need=0,caps=('texto',
         elif CLASSES.index(klass)>CLASSES.index(p['max_class']):why=f'Classe {klass} acima do permitido'
         elif not set(caps)<=set(d['caps']):why='Falta capacidade: '+', '.join(sorted(set(caps)-set(d['caps'])))
         elif need>d['context']:why=f"Contexto de {need} tokens não cabe em {d['context']}"
+        elif d['external'] and (w:=sec97.standing(x.of(sec97.AREA),d['provider'],'modelo',klass,False)):why='Fornecedor: '+w
         elif down(x,m):why='Indisponível agora'
         elif not h or h['quality'] is None:why='Sem histórico válido nesta tarefa'
         elif h['critical']:why='Falhou em caso crítico: '+', '.join(h['critical'][:3])
