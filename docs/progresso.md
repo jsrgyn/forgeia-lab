@@ -465,3 +465,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T05:55:56-03:00 · 107 · Memória com conflito decidido por pessoa, esquecimento real e resposta regulada com prova restrita. Próxima etapa 108.
 
 2026-12-25T06:00:02-03:00 · 108 · Grafo com relações observadas e inferidas, mapa navegável e leitura conferida em cada passo. Próxima etapa 109.
+
+2026-12-25T06:01:39-03:00 · 109 · Impacto por caminho com evidência, pontos sem prova e proposta de migração sem execução. Próxima etapa 110.
