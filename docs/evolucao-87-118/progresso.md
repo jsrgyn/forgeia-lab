@@ -37,3 +37,5 @@ Commits locais por etapa. O envio da branch foi autorizado em 25/12/2026 ([decis
 2026-12-24T23:28:47-03:00 · 103 · Trace por requisição, custo sem soma dupla e orçamento de erro. Próxima etapa 104.
 
 2026-12-25T05:49:58-03:00 · 105 · Casos de ouro, métricas com intervalo, reprovação por caso crítico e liberação só da revisão avaliada. Entregue antes da 104, que depende dela.
+
+2026-12-25T05:49:58-03:00 · 104 · Prompts versionados com variáveis tipadas, teste cego, promoção presa à avaliação exata e retorno. Próxima etapa 106.
