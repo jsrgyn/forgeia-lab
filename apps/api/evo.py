@@ -1,0 +1,158 @@
+"""Núcleo das etapas 85 a 118: entidades em eventos acrescentados, revisão independente e tela descrita pelo servidor.
+Cada módulo declara AREA, view(x) e OPS. Consultas não gravam; mudanças exigem a versão vista pelo cliente."""
+import csv,importlib,io,os,re,time,uuid,zipfile
+from xml.sax.saxutils import escape
+import access,backlog
+from catalog import connect,dict_row,digest,require
+
+ENV=os.getenv('FORGEIA_ENV','simulation')
+# área → módulo. Ponto único de registro usado por admin.py, API, MCP e pelo modo de emergência.
+MODULES={'Biblioteca SQL':'sql85'}
+SECRET=re.compile(r'(?i)(-----BEGIN|\b(?:sk|ghp|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}|(?:password|senha|token|secret)\s*[:=]\s*[^\s*]{6,})')
+
+
+def now():return time.strftime('%Y-%m-%dT%H:%M:%S%z')
+def new():return uuid.uuid4().hex[:12]
+
+
+class Ctx:
+    def __init__(x,c,org,project,actor,area,args,version,log):
+        x.c,x.org,x.project,x.actor,x.area,x.args,x.version,x.log=c,org,project,actor,area,args,version,log
+        x.job=backlog.ROLES[project][actor]
+        x.after=[]
+        x._cache={}
+    def of(x,area,args=None):
+        """Mesmo ator e transação em outra área (integração entre módulos)."""
+        y=Ctx(x.c,x.org,x.project,x.actor,area,args or {},x.version,x.log);y.after=x.after
+        return y
+    def items(x,kind,area=None):
+        area=area or x.area
+        if area not in x._cache:
+            data={}
+            for r in x.c.execute("SELECT info FROM admin_log WHERE area=%s AND info->>'evo'='1' AND info->>'project'=%s AND info->>'env'=%s ORDER BY seq",(area,x.project,ENV)):
+                i=r['info'];data.setdefault(i['kind'],{})[i['id']]=i
+            x._cache[area]=data
+        return x._cache[area].setdefault(kind,{})
+    def get(x,kind,ident,area=None):
+        item=x.items(kind,area).get(ident)
+        require(item,404,f'{kind} indisponível neste projeto')
+        return item
+    def save(x,kind,item,action='registrar',area=None):
+        area=area or x.area
+        item={**item,'id':item.get('id') or new(),'kind':kind,'evo':1,'project':x.project,'env':ENV,'at':now()}
+        item.setdefault('author',x.actor);item.setdefault('created',item['at'])
+        safe(item)
+        x.log(x.c,x.org,x.actor,area,action,item)
+        x.items(kind,area)[item['id']]=item
+        return item
+    def check(x,action):access.check(x.c,x.project,x.actor,action)
+    def can(x,action):
+        try:x.check(action);return True
+        except Exception:return False
+    def independent(x,item,message='A decisão exige pessoa diferente da autoria'):
+        require(x.actor!=item['author'],403,message)
+    def role(x,*jobs):require(x.job in jobs,403,'Função exigida: '+', '.join(jobs))
+    def text(x,name,limit=200,minimum=1):
+        v=x.args.get(name,'')
+        require(isinstance(v,str) and minimum<=len(v.strip()) and len(v)<=limit,422,f'Campo {name}: {minimum} a {limit} caracteres')
+        return v.strip()
+    def num(x,name,low,high,default=None,kind=int):
+        v=x.args.get(name,default)
+        require(type(v) in (int,float) and (kind is float or type(v) is int) and low<=v<=high,422,f'Campo {name}: de {low} a {high}')
+        return v
+    def pick(x,name,options,default=None):
+        v=x.args.get(name,default)
+        require(v in options,422,f'Campo {name} inválido')
+        return v
+    def many(x,name,options=None,limit=20):
+        v=x.args.get(name,[])
+        if isinstance(v,str):v=[k.strip() for k in v.split(',') if k.strip()]
+        require(isinstance(v,list) and len(v)<=limit and all(isinstance(k,str) and len(k)<=120 for k in v) and (options is None or set(v)<=set(options)),422,f'Campo {name} inválido')
+        return v
+
+
+def safe(value):
+    import json
+    require(not SECRET.search(json.dumps(value,ensure_ascii=False,default=str)),422,'Conteúdo com padrão de segredo recusado: use uma referência do cofre')
+
+
+def manage(c,org,project,actor,cmd,version,log):
+    mod=importlib.import_module(MODULES[cmd.area])
+    x=Ctx(c,org,project,actor,cmd.area,cmd.args,version,log)
+    if cmd.op=='list':
+        view=mod.view(x)
+        audit=c.execute("SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND info->>'project'=%s ORDER BY seq DESC LIMIT 30",(cmd.area,project)).fetchall()
+        return dict(view=True,version=version,audit=audit,person=actor,job=x.job,project=project,**view)
+    fn=mod.OPS.get(cmd.op)
+    require(fn,422,'Operação inválida')
+    reads=getattr(mod,'READS',())
+    require(cmd.op in reads or cmd.expected==version,409,'Dados alterados por outra pessoa. Atualize e repita.')
+    result=fn(x) or {}
+    if x.after:result=dict(result,_after=x.after)
+    return result
+
+
+def finish(result):
+    """Efeitos assíncronos só depois da confirmação da transação."""
+    if isinstance(result,dict):
+        for fn in result.pop('_after',[]):fn()
+    return result
+
+
+def call(project,actor,area,op='list',args=None):
+    """Chamada interna transacional (testes, API de serviço, MCP)."""
+    import admin
+    with connect() as db:
+        c=db.cursor(row_factory=dict_row)
+        backlog.context(c,project,actor)
+        c.execute("SELECT pg_advisory_xact_lock(hashtext(org_id::text)) FROM lab_orgs")
+        view=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+        r=admin.manage(c,project,actor,admin.Operation(area=area,op=op,args=args or {},expected=view))
+    return finish(r)
+
+
+# ---------- Tela descrita pelo servidor ----------
+def field(name,label,type='text',options=None,value='',optional=False,**k):
+    return dict(name=name,label=label,type=type,options=options,value=value,optional=optional,**k)
+def form(op,title,*fields,extra=None,confirm=False):
+    return dict(op=op,title=title,fields=list(fields),extra=extra or {},confirm=confirm)
+def action(op,title,confirm=False,**extra):return dict(op=op,title=title,extra=extra,confirm=confirm)
+def table(columns,rows,caption=''):return dict(columns=columns,rows=rows,caption=caption)
+def card(title,*lines,actions=(),forms=(),table=None,**k):
+    return dict(title=title,lines=[str(l) for l in lines if l not in (None,'')],actions=list(actions),forms=list(forms),table=table,**k)
+def section(title,text='',cards=None,forms=None,table=None,**k):
+    return dict(title=title,text=text,cards=cards or [],forms=forms or [],table=table,**k)
+
+
+# ---------- Exportação sem fórmulas ----------
+def cell(v):
+    v='' if v is None else v
+    return "'"+v if isinstance(v,str) and v[:1] in ('=','+','-','@','\t','\r') else v
+def to_csv(columns,rows):
+    s=io.StringIO();w=csv.writer(s,lineterminator='\n');w.writerow([cell(k) for k in columns]);w.writerows([[cell(v) for v in r] for r in rows])
+    return s.getvalue()
+def to_xlsx(sheets):
+    """Planilha mínima: textos como inlineStr (nunca fórmula) e números nativos."""
+    def col(n):
+        s=''
+        while n>=0:s=chr(65+n%26)+s;n=n//26-1
+        return s
+    def xml(rows):
+        out=[]
+        for i,r in enumerate(rows,1):
+            cells=[]
+            for j,v in enumerate(r):
+                ref=f'{col(j)}{i}'
+                if v is None:continue
+                if type(v) in (int,float):cells.append(f'<c r="{ref}"><v>{v}</v></c>')
+                else:cells.append(f'<c r="{ref}" t="inlineStr"><is><t xml:space="preserve">{escape(re.sub(chr(91)+"\x00-\x08\x0b\x0c\x0e-\x1f"+chr(93),"",str(v)))}</t></is></c>')
+            out.append(f'<row r="{i}">{"".join(cells)}</row>')
+        return '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+''.join(out)+'</sheetData></worksheet>'
+    b=io.BytesIO();names=list(sheets)
+    with zipfile.ZipFile(b,'w',zipfile.ZIP_DEFLATED) as z:
+        z.writestr('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+''.join(f'<Override PartName="/xl/worksheets/sheet{i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' for i in range(1,len(names)+1))+'</Types>')
+        z.writestr('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')
+        z.writestr('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+''.join(f'<sheet name="{escape(re.sub(r"[^0-9A-Za-zÀ-ÿ _-]","",n)[:31])}" sheetId="{i}" r:id="r{i}"/>' for i,n in enumerate(names,1))+'</sheets></workbook>')
+        z.writestr('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+''.join(f'<Relationship Id="r{i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i}.xml"/>' for i in range(1,len(names)+1))+'</Relationships>')
+        for i,n in enumerate(names,1):z.writestr(f'xl/worksheets/sheet{i}.xml',xml(sheets[n]))
+    return b.getvalue()

@@ -417,3 +417,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-24T05:37:39-03:00 · 83 · Personalidades, níveis, catálogo, sete DBA, avaliação medida e roteamento por permissão; biblioteca com OCR Tesseract, XML/XSD/WSDL, OpenAPI, legados e landing; conector Google com servidor simulado. Regressão 12/12. Próxima etapa 84.
 
 2026-12-24T21:04:31-03:00 · 84 · Estúdio Markdown com CodeMirror 6, prévia segura, concorrência por versão, índice RAG oficial e exportações. Auditoria de 81–83 repetida sem falha. Próxima etapa 85.
+
+2026-12-24T21:22:08-03:00 · 85 · Biblioteca SQL com prévias sem execução, leitura real em PostgreSQL 17 e SQLite, cinco dialetos por validação estática. Próxima etapa 86.

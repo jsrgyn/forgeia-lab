@@ -1,3 +1,5 @@
+import Evo,{EVO_AREAS} from './Evo.jsx'
+import SqlStudio from './SqlStudio.jsx'
 import Bindings from './Bindings.jsx'
 import Profiles from './Profiles.jsx'
 import FileLibrary from './FileLibrary.jsx'
@@ -148,7 +150,7 @@ function Recovery({data}){
    <p>Confira FORGEIA_ENV no terminal. Restaure em destino vazio e reconcilie os efeitos antes de liberar filas. Consulte docs/ciclo-3/etapa-38.md.</p>
  </section>
 }
-const modules={'Integrações · Google Workspace':Google,'Biblioteca de arquivos':FileLibrary,'Personalidades e especializações':Profiles,'Conhecimento e RAG':Bindings,'Conhecimento · RAG':Retrieval,'Interoperabilidade':Interop,'Kit de Direção':DirectionKit,'Kit Jurídico':LegalKit,'Kit de Operações':OpsKit,'Kit de Finanças':FinanceKit,'Kit de Dados':DataKit,'Kit de Vendas':SalesKit,'Kit de Social & Conteúdo':SocialKit,'Kit de Marketing':MarketingKit,'Kit de Design':DesignKit,'Kit de Programação':DevKit,'Ferramentas técnicas':Technical,'Documentos locais':Documents,'Áudio local':AudioLab,'Vídeo local':Video,'Estúdio de imagem':Studio,'Revisão de texto':TextReview,'Gateway de IA':Gateway,'Central MCP':CentralMCP,'Central de APIs':ApiCentral,'Personas e kits':Kits,'Orquestração':Orchestration,'Runtimes e formatos':Runtimes,'Analistas e BI':BI,'Suporte e logs':Support,'QA e evidências':QA,'Design e UX':Design,'Bancos de dados':Databases,'Serviços e Git':Services,'Notificações':Notify,'E-mail':Mail,'Entrada de incidentes':Inbox,'Webhooks de saída':Webhooks,'Clientes da API':Clients,'Central de integrações':Integrations,'Recuperação':Recovery,'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
+const modules={...Object.fromEntries(EVO_AREAS.map(a=>[a,Evo])),'Biblioteca SQL':SqlStudio,'Integrações · Google Workspace':Google,'Biblioteca de arquivos':FileLibrary,'Personalidades e especializações':Profiles,'Conhecimento e RAG':Bindings,'Conhecimento · RAG':Retrieval,'Interoperabilidade':Interop,'Kit de Direção':DirectionKit,'Kit Jurídico':LegalKit,'Kit de Operações':OpsKit,'Kit de Finanças':FinanceKit,'Kit de Dados':DataKit,'Kit de Vendas':SalesKit,'Kit de Social & Conteúdo':SocialKit,'Kit de Marketing':MarketingKit,'Kit de Design':DesignKit,'Kit de Programação':DevKit,'Ferramentas técnicas':Technical,'Documentos locais':Documents,'Áudio local':AudioLab,'Vídeo local':Video,'Estúdio de imagem':Studio,'Revisão de texto':TextReview,'Gateway de IA':Gateway,'Central MCP':CentralMCP,'Central de APIs':ApiCentral,'Personas e kits':Kits,'Orquestração':Orchestration,'Runtimes e formatos':Runtimes,'Analistas e BI':BI,'Suporte e logs':Support,'QA e evidências':QA,'Design e UX':Design,'Bancos de dados':Databases,'Serviços e Git':Services,'Notificações':Notify,'E-mail':Mail,'Entrada de incidentes':Inbox,'Webhooks de saída':Webhooks,'Clientes da API':Clients,'Central de integrações':Integrations,'Recuperação':Recovery,'Portabilidade':Portable,'Nova unidade':Units,'Fábrica de Software':Software,'Programação':CodeAgent,'Coordenação':Coordination,'Execução durável':Durable,'IA · Políticas de seleção':Routing,'IA · Modelos e perfis':Models,'IA · Local':LocalAI,'IA · Conexões':Connections,'Pessoas e agentes':Roster,'Biblioteca':Library,'Estrutura':Structure,'Pessoas e acesso':Access}
 export default function Admin({post,session,initial}){
   const [area,setArea]=useState(initial||'Estrutura')
   const [selectedAgent,selectAgent]=useState('')
@@ -158,6 +160,12 @@ export default function Admin({post,session,initial}){
   const [busy,wait]=useState(false)
   const opened=useRef(area)
   opened.current=area
+  const [find,setFind]=useState('')
+  // Consulta sem recarregar o módulo (prévia, resultado de execução).
+  async function ask(op,args={}){
+    fail('')
+    try{return await post('admin/'+session.project,{area,op,args,expected:data?.version||0},session.csrf)}catch(e){fail(e.message)}
+  }
   async function send(op='list',args={}){
     const request=(action,params)=>post((area==='Conhecimento · RAG'?'rag/':area==='Documentos locais'?'documents/':area==='Biblioteca editorial'?'editor/':area==='Runtimes e formatos'?'runtimes/':'admin/')+session.project,{area,op:action,args:params,expected:data?.version||0},session.csrf)
     wait(true);fail('');notify('')
@@ -167,7 +175,7 @@ export default function Admin({post,session,initial}){
       if(area==='Portabilidade'&&op!=='list')return await request(op,args)
       if(op!=='list'){
         result=await request(op,args)
-        notify(['Interoperabilidade','Kit Jurídico','Kit de Operações','Kit de Finanças','Kit de Dados','Kit de Vendas','Central de APIs','Central MCP','Gateway de IA','Revisão de texto','Estúdio de imagem','Vídeo local','Áudio local','Documentos locais','Ferramentas técnicas','Kit de Programação','Kit de Design','Kit de Marketing','Kit de Social & Conteúdo'].includes(area)?'':result.refused?'Recusado: '+result.refused:['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search','contract','review','import','signoff','inject','authorize','purge','export','bi','ai','validate','migrate','rollback'].includes(op)||result.convite?JSON.stringify(result):'Registro salvo.')
+        notify(data?.view?'Concluído.':['Interoperabilidade','Kit Jurídico','Kit de Operações','Kit de Finanças','Kit de Dados','Kit de Vendas','Central de APIs','Central MCP','Gateway de IA','Revisão de texto','Estúdio de imagem','Vídeo local','Áudio local','Documentos locais','Ferramentas técnicas','Kit de Programação','Kit de Design','Kit de Marketing','Kit de Social & Conteúdo'].includes(area)?'':result.refused?'Recusado: '+result.refused:['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search','contract','review','import','signoff','inject','authorize','purge','export','bi','ai','validate','migrate','rollback'].includes(op)||result.convite?JSON.stringify(result):'Registro salvo.')
       }
       const fresh=await request('list',{})
       // Ignora a resposta de um módulo que foi trocado durante a carga.
@@ -178,10 +186,10 @@ export default function Admin({post,session,initial}){
   }
   useEffect(()=>{setData(null);send()},[area])
   const Panel=area==='Biblioteca editorial'?Editorial:initial==='Designer'?Designer:initial==='Memórias'?Memories:area==='Skills'?Skills:modules[area]
-  return <fieldset disabled={busy}>{!initial&&<nav>{Object.keys(modules).filter(k=>k!=='E-mail'||['Ana','Bia'].includes(session.person)).filter(k=>k!=='Entrada de incidentes'||['Lia','Eva'].includes(session.person)).map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}
+  return <fieldset disabled={busy}>{!initial&&<label>Localizar módulo<input type="search" value={find} onChange={e=>setFind(e.target.value)}/></label>}{!initial&&<nav aria-label="Módulos">{Object.keys(modules).filter(k=>k===area||k.toLowerCase().includes(find.toLowerCase())).filter(k=>k!=='E-mail'||['Ana','Bia'].includes(session.person)).filter(k=>k!=='Entrada de incidentes'||['Lia','Eva'].includes(session.person)).map(k=><button key={k} aria-pressed={k===area} onClick={()=>{if(k!==area){setData(null);setArea(k)}}}>{k}</button>)}</nav>}
     <button onClick={()=>send()}>Atualizar módulo</button>
     <p role="status">{busy?'Carregando…':message}</p>{error&&<p role="alert">{error}</p>}
-    {data&&<><Panel selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send}/><details><summary>Auditoria</summary>
+    {data&&<><Panel selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send} ask={ask}/><details><summary>Auditoria</summary>
     {data.audit.length?data.audit.map(x=><p key={x.seq}>{local(x.created)} · {x.actor} · {x.action}</p>):'Sem alterações.'}</details></>}
   </fieldset>
 }

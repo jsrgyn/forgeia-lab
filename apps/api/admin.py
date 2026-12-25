@@ -45,6 +45,8 @@ def manage(c,project,person,command,session_key=None):
     people=[x for x in ROLES[project] if x!='Agente']
     editable=role=='Produto'
     version=c.execute("SELECT coalesce(max(seq),0) n FROM admin_log").fetchone()['n']
+    import evo
+    if area in evo.MODULES:return evo.manage(c,org,project,person,command,version,log)
     import google83
     if area==google83.AREA:return google83.manage(c,org,project,person,command,version,log)
     import library83
@@ -242,6 +244,8 @@ def admin(project:str,command:Operation,request:Request):
             c=db.cursor(row_factory=dict_row)
             catalog.authorize(c,request,project,person,'Ler')
             result=manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
+        import evo
+        if command.area in evo.MODULES:return evo.finish(result)
         import rag81
         if command.area in (rag81.AREA,'Biblioteca editorial') and isinstance(result,dict) and result.get("ticket"):rag81.schedule(project,result.get("runner",person),result)
         import webhooks41

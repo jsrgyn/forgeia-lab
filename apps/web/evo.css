@@ -1,0 +1,10 @@
+.evo-table{border-collapse:collapse;font:14px system-ui;width:100%}
+.evo-table th,.evo-table td{border:1px solid #415066;padding:6px 9px;text-align:left;vertical-align:top}
+.evo-table caption{text-align:left;padding:6px 0;color:#bbcee4}
+.evo-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.evo-card{align-items:flex-start;margin:0;font-weight:400}
+.evo label,.sql85 label{display:inline-block;font:15px system-ui;letter-spacing:0;margin:4px 8px 4px 0}
+.evo textarea,.sql85 textarea{width:100%;box-sizing:border-box;background:#131f31;color:#eff5fc;border:1px solid #667f9c;border-radius:7px;padding:10px;font:14px monospace}
+.evo dl div{margin:4px 0}.evo dd{margin:0 0 6px 14px}
+.evo section{margin:14px 0;padding-top:12px}
+.sql85 .panes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--pane,420px)),1fr))}

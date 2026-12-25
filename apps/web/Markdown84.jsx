@@ -2,6 +2,8 @@
 import React,{useEffect,useRef} from 'react'
 import {EditorView,basicSetup} from 'codemirror'
 import {markdown} from '@codemirror/lang-markdown'
+import {sql,StandardSQL} from '@codemirror/lang-sql'
+import {yaml} from '@codemirror/lang-yaml'
 import {EditorState,Compartment} from '@codemirror/state'
 import {keymap} from '@codemirror/view'
 import {indentWithTab,undo,redo} from '@codemirror/commands'
@@ -129,15 +131,19 @@ export function insert(view,text){
 }
 export const commands={undo:v=>v&&undo(v),redo:v=>v&&redo(v),search:v=>v&&openSearchPanel(v)}
 /** Instância única do CodeMirror: trocar de modo só a oculta, preservando cursor, histórico e rascunho. */
-export function CodeEditor({value,onChange,readOnly=false,dark=false,viewRef,onScroll,suggestions=[],label='Markdown',hidden=false}){
- const host=useRef(),view=useRef(),ro=useRef(new Compartment()),theme=useRef(new Compartment()),cb=useRef(onChange),sc=useRef(onScroll),sug=useRef(suggestions),scroll=useRef(0)
- cb.current=onChange;sc.current=onScroll;sug.current=suggestions
+export function CodeEditor({value,onChange,readOnly=false,dark=false,viewRef,onScroll,suggestions=[],label='Markdown',hidden=false,lang='markdown',words=[]}){
+ const host=useRef(),view=useRef(),ro=useRef(new Compartment()),theme=useRef(new Compartment()),cb=useRef(onChange),sc=useRef(onScroll),sug=useRef(suggestions),wd=useRef(words),scroll=useRef(0)
+ cb.current=onChange;sc.current=onScroll;sug.current=suggestions;wd.current=words
  useEffect(()=>{
-  const complete=ctx=>{const m=ctx.matchBefore(/\]\([\w./#-]*/);if(!m)return null
+  const complete=ctx=>{
+   if(lang!=='markdown'){const w=ctx.matchBefore(/\w+/);if(!w&&!ctx.explicit)return null
+    const base=lang==='sql'?'SELECT FROM WHERE GROUP BY ORDER HAVING LIMIT OFFSET JOIN LEFT INNER ON AND OR NOT NULL IS IN LIKE BETWEEN CASE WHEN THEN ELSE END AS DISTINCT count sum avg min max coalesce'.split(' '):[]
+    return {from:w?w.from:ctx.pos,options:[...wd.current.map(x=>({label:x,type:'property',boost:2})),...base.map(x=>({label:x,type:'keyword'}))]}}
+   const m=ctx.matchBefore(/\]\([\w./#-]*/);if(!m)return null
    return {from:m.from+2,options:sug.current.map(x=>({label:x,type:'text'}))}}
   const fmt=(b,a)=>v=>{wrap(v,b,a);return true}
-  view.current=new EditorView({parent:host.current,state:EditorState.create({doc:value,extensions:[basicSetup,markdown(),BASE,
-   keymap.of([indentWithTab,{key:'Mod-b',run:fmt('**','**')},{key:'Mod-i',run:fmt('*','*')},{key:'Mod-k',run:fmt('[','](arquivo.md)')}]),
+  view.current=new EditorView({parent:host.current,state:EditorState.create({doc:value,extensions:[basicSetup,lang==='sql'?sql({dialect:StandardSQL}):lang==='yaml'?yaml():markdown(),BASE,
+   keymap.of([indentWithTab,...(lang==='markdown'?[{key:'Mod-b',run:fmt('**','**')},{key:'Mod-i',run:fmt('*','*')},{key:'Mod-k',run:fmt('[','](arquivo.md)')}]:[])]),
    autocompletion({override:[complete]}),EditorView.lineWrapping,
    EditorView.contentAttributes.of({'aria-label':label}),ro.current.of(EditorState.readOnly.of(readOnly)),theme.current.of(dark?DARK:[]),
    EditorView.updateListener.of(u=>{if(u.docChanged)cb.current?.(u.state.doc.toString())}),

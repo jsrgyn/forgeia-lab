@@ -3,6 +3,7 @@ import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
 import './adaptive.css'
+import './evo.css'
 import Television from './Television.jsx'
 
 function Panel(){
