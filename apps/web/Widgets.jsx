@@ -80,4 +80,28 @@ function Cascata({spans,total}){
  return <ol className="cascata" aria-label="Cascata temporal">{spans.map(s=><li key={s.id} data-fail={s.status!=='ok'?'':undefined}>
   <span>{s.name}{s.tentativa>1?` · tentativa ${s.tentativa}`:''}</span><span className="trilho" title={`${s.name}: começa em ${n(s.start)} ms e dura ${n(s.ms)} ms`}><i style={{left:`${100*s.start/all}%`,width:`max(2px,${100*s.ms/all}%)`}}/></span><span className="valor">{n(s.ms)} ms{s.status!=='ok'?' · '+s.status:''}</span></li>)}</ol>
 }
-export const widgets={Kanban,Gantt,Fluxo,Cascata}
+// ---------- Grafo: vizinhança em colunas pela distância; clicar ou usar Enter leva o nó ao centro; a tabela repete as relações ----------
+function Grafo({nodes,edges}){
+ const deg=useMemo(()=>{const m={};for(const e of edges){m[e.from]=(m[e.from]||0)+1;m[e.to]=(m[e.to]||0)+1}return m},[edges])
+ const [at,go]=useState(''),[text,find]=useState(''),[kind,only]=useState(''),[depth,reach]=useState(1),[sure,strict]=useState(false)
+ if(!nodes.length)return <p>Nenhum nó visível. Carregue um arquivo ou leia os registros do projeto.</p>
+ const by=Object.fromEntries(nodes.map(n=>[n.id,n])),center=by[at]?at:nodes[0].id,E=edges.filter(e=>!sure||e.how==='observada'),level={[center]:0};let front=[center]
+ for(let d=1;d<=depth;d++){const next=[];for(const e of E)for(const [a,b,s] of [[e.from,e.to,1],[e.to,e.from,-1]])if(front.includes(a)&&!(b in level)){level[b]=(level[a]===0?s:Math.sign(level[a]))*d;next.push(b)}front=next}
+ const show=nodes.filter(n=>n.id in level&&(n.id===center||!kind||n.kind===kind)),cols={};for(const n of show)(cols[level[n.id]]??=[]).push(n)
+ const keys=Object.keys(cols).map(Number).sort((a,b)=>a-b),pos={},max=12;let hidden=0
+ keys.forEach((k,c)=>{const L=cols[k].sort((a,b)=>(deg[b.id]||0)-(deg[a.id]||0));hidden+=Math.max(0,L.length-max);L.slice(0,max).forEach((n,r)=>{pos[n.id]={x:16+c*210,y:36+r*62}})})
+ const tall=Math.max(...keys.map(k=>Math.min(max,cols[k].length))),W=keys.length*210+10,H=tall*62+40;for(const k of keys){const n=Math.min(max,cols[k].length);cols[k].slice(0,max).forEach(m=>{pos[m.id].y+=(tall-n)*31})}
+ const seen=E.filter(e=>pos[e.from]&&pos[e.to]),hit=text.trim().length>1?nodes.filter(n=>(n.name+' '+n.id).toLocaleLowerCase('pt-BR').includes(text.trim().toLocaleLowerCase('pt-BR'))).slice(0,8):[],kinds=[...new Set(nodes.map(n=>n.kind))].sort()
+ return <div className="fluxo grafo"><nav><label>Procurar nó <input value={text} onChange={e=>find(e.target.value)}/></label><label>Tipo <select value={kind} onChange={e=>only(e.target.value)}><option value="">Todos</option>{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
+   <label>Distância <select value={depth} onChange={e=>reach(+e.target.value)}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label><label><input type="checkbox" checked={sure} onChange={e=>strict(e.target.checked)}/> Só observadas</label></nav>
+  {hit.length>0&&<nav aria-label="Nós encontrados">{hit.map(n=><button type="button" key={n.id} onClick={()=>{go(n.id);find('')}}>{n.kind} · {n.name}</button>)}</nav>}
+  <p role="status">No centro: <b>{by[center].name}</b> ({by[center].kind}). Origem {by[center].origin}, revisão {by[center].revision}.{hidden>0&&` ${hidden} nós fora do desenho; use os filtros.`}</p>
+  <div className="fluxo-scroll" role="region" tabIndex={0} aria-label="Mapa de relações"><svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}><defs><marker id="seta-g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9fb4cf"/></marker></defs>
+   {keys.map((k,c)=><text key={k} x={16+c*210} y={20}>{k===0?'Centro':k<0?`Quem usa${k<-1?` · ${-k}`:''}`:`Usa${k>1?` · ${k}`:''}`}</text>)}
+   {seen.map(e=>{const a=pos[e.from],b=pos[e.to],r=b.x>a.x,x1=r?a.x+170:a.x,x2=r?b.x:b.x+170,m=(x1+x2)/2;return <g key={e.id} className={e.how==='inferida'?'back':''}><title>{by[e.from].name} {e.rel} {by[e.to].name}</title><path className="edge" markerEnd="url(#seta-g)" d={a.x===b.x?`M${a.x+170} ${a.y+20}h16V${b.y+28}h-14`:`M${x1} ${a.y+23}C${m} ${a.y+23} ${m} ${b.y+23} ${x2} ${b.y+23}`}/></g>})}
+   {show.filter(n=>pos[n.id]).map(n=><g key={n.id} className="node" data-on={n.id===center?'':undefined} transform={`translate(${pos[n.id].x} ${pos[n.id].y})`} tabIndex={0} role="button" aria-label={`${n.kind}: ${n.name}. Levar ao centro`} onClick={()=>go(n.id)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(n.id)}}}><title>{n.kind}: {n.name}</title><rect width={170} height={46} rx={7}/><text x={10} y={19} className="kind">{n.kind}</text><text x={10} y={36}>{n.name.length>22?n.name.slice(0,21)+'…':n.name}</text></g>)}</svg></div>
+  <p className="legend">Linha contínua: relação observada. Linha tracejada: relação inferida.</p>
+  <details><summary>Relações em lista ({seen.length})</summary><div style={{overflowX:'auto'}} tabIndex={0} role="region" aria-label="Relações em lista"><table className="evo-table"><thead><tr>{['De','Relação','Para','Tipo','Confiança','Origem'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+   <tbody>{seen.map(e=><tr key={e.id}><td><button type="button" onClick={()=>go(e.from)}>{by[e.from].name}</button></td><td>{e.rel}</td><td><button type="button" onClick={()=>go(e.to)}>{by[e.to].name}</button></td><td>{e.how}</td><td>{e.confidence}</td><td>{e.origin}</td></tr>)}</tbody></table></div></details></div>
+}
+export const widgets={Kanban,Gantt,Fluxo,Cascata,Grafo}

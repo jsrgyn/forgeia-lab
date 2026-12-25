@@ -43,3 +43,5 @@ Commits locais por etapa. O envio da branch foi autorizado em 25/12/2026 ([decis
 2026-12-25T05:49:58-03:00 · 106 · Comparação com casos iguais e roteador pelo menor modelo aprovado, sem saída de dado interno. Próxima etapa 107.
 
 2026-12-25T05:55:56-03:00 · 107 · Memória com conflito decidido por pessoa, esquecimento real e resposta regulada com prova restrita. Próxima etapa 108.
+
+2026-12-25T06:00:02-03:00 · 108 · Grafo com relações observadas e inferidas, mapa navegável e leitura conferida em cada passo. Próxima etapa 109.
