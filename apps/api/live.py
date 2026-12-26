@@ -54,7 +54,7 @@ def live(request:Request,project:str,q:Query):
     def read():
         actor=identity(request,project)
         with connect() as db:
-            c=db.cursor(row_factory=dict_row)
+            c=db.cursor(row_factory=dict_row);access.reading(True)
             authorize(c,request,project,actor,'Ler','paineis')
             return snapshot(c,q)
     first=read()

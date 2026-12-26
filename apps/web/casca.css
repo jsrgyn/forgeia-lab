@@ -1,4 +1,4 @@
-.casca{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:100dvh;overflow:hidden}
+.casca{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);height:100dvh;overflow:hidden}
 .casca>.corpo{grid-row:-2;display:flex;min-height:0}
 .icone{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .pular{position:fixed;left:var(--e3);top:-10rem;z-index:20;background:var(--superficie);color:var(--ligacao);padding:var(--e3) var(--e4);border-radius:var(--raio)}
@@ -63,7 +63,7 @@
 .trilha li+li::before{content:"›";margin-right:var(--e2)}.trilha a{color:var(--ligacao)}
 .natureza{padding:2px 10px;border:1px solid var(--borda-forte);border-radius:99px;font-size:var(--p);color:var(--suave);white-space:nowrap}
 .acoes-tela{display:flex;flex-wrap:wrap;gap:var(--e2);padding-bottom:var(--e3)}.acoes-tela:empty{display:none}
-.partes{flex-basis:100%;display:flex;gap:var(--e1);overflow-x:auto;scrollbar-width:thin}
+.partes{flex:1 1 100%;min-width:0;max-width:100%;display:flex;gap:var(--e1);overflow-x:auto;scrollbar-width:thin}@media(min-width:900px){.partes{flex-wrap:wrap}}
 .partes a{flex:none;padding:9px var(--e3);color:var(--suave);text-decoration:none;border-bottom:3px solid transparent;font-weight:600}
 .partes a:hover{color:var(--texto)}.partes [aria-current]{color:var(--ligacao);border-color:var(--destaque)}
 .rolagem-tela{flex:1;min-height:0;overflow:auto;padding:var(--e4) var(--e5) max(var(--e6),env(safe-area-inset-bottom));scroll-padding-block:var(--e5)}

@@ -30,7 +30,7 @@ Somente **Lia** (Aurora) e **Eva** (Boreal), papéis de Autoria com permissão E
 
 ### Caminho de menu
 
-**SIMULAÇÃO · PERFIL LOCAL** → Lia → **Atendimento → Entrada de incidentes**.
+**SIMULAÇÃO · PERFIL LOCAL** → Lia → **Atendimento → Chamados → aba Entrada de fora**.
 
 ### Campos
 
@@ -41,7 +41,7 @@ Somente **Lia** (Aurora) e **Eva** (Boreal), papéis de Autoria com permissão E
 
 ### Passo a passo
 
-1. Escolha Lia, abra **Atendimento → Entrada de incidentes**.
+1. Escolha Lia, abra **Atendimento → Chamados → aba Entrada de fora**.
 2. Selecione **Responsável** = `Suporte humano`, marque a caixa de abertura automática e clique em **Registrar origem**.
 3. Anote o ID público exibido (`a` + 32 hexadecimais). Ele forma a URL `POST http://127.0.0.1:4232/api/inbox/v1/<ORIGEM>/events`.
 4. Envie o evento assinado (o emissor de laboratório faz isto; veja “Teste local”).
@@ -116,7 +116,7 @@ Pessoa com **Usar conexão** (no teste, Lia). A assinatura usa organização, am
 
 ### Caminho de menu
 
-**SIMULAÇÃO · PERFIL LOCAL** → Lia → **Integrações → Webhooks de saída**.
+**SIMULAÇÃO · PERFIL LOCAL** → Lia → **Integrações → Acesso externo à plataforma → aba Webhooks**.
 
 ### Campos e filtros
 
@@ -170,12 +170,12 @@ Falhas: 408, 429, 5xx e falha de transporte voltam para `Fila` com espera expone
 Dados fictícios de Aurora. Cada passo foi ensaiado nos testes indicados; a ligação entre eles é pelo trace, pelo código da demanda e pelo SHA.
 
 1. **Origem** (Lia): **Entrada de incidentes → Registrar origem** com abertura automática.
-2. **Falha** (Lia): **Atendimento → Suporte e logs → Injetar falha sintética**. Gera um trace ID, cinco registros (um com segredo fictício, outro com instrução hostil) e um span.
+2. **Falha** (Lia): **Atendimento → Chamados → aba Registros técnicos → Injetar falha sintética**. Gera um trace ID, cinco registros (um com segredo fictício, outro com instrução hostil) e um span.
 3. **Webhook**: o emissor envia `{"component":"pagamento","category":"error","message":"ERR_PAGAMENTO_TIMEOUT"}` com `webhook-id` igual ao trace ([tests/support51.py](../../tests/support51.py)). Resposta 202 com tracking.
 4. **Suporte** (Lia): em **Suporte e logs**, **Trace ID** = trace, **Buscar registros**. Em **Chamados e fila técnica** aparece `Chamado D9xxxxx · … · Técnico · Análise`. Segredos aparecem como `[oculto]`; a instrução hostil é marcada como `instrução ignorada`. Rode uma skill de investigação e confira `Execução pelo agente · não`.
 5. **Autorização** (Davi, Operações): busca o mesmo trace, abre a proposta e usa **Motivo da autorização** + **Autorizar execução humana**. Nada é executado automaticamente.
 6. **Técnico**: a demanda segue a fila ([etapa 42](../ciclo-3/etapa-42.md), item 5): Produto (Ana) autoriza, Autoria (Lia) planeja, Engenharia (Rui) aprova o plano, Lia programa, Rui revisa, Lia integra.
-7. **QA** (Carla): **Qualidade → QA e evidências**, **Salvar caso** ligado à demanda, **Importar resultado**; falha abre defeito. Lia informa **SHA da correção** e **Marcar corrigido**; Carla **Registrar reteste** e, com evidência completa em **Liberação por SHA**, **Aprovar como QA humano** ([etapa 50](../ciclo-3/etapa-50.md)).
+7. **QA** (Carla): **Qualidade → Qualidade e evidências → aba Casos e provas**, **Salvar caso** ligado à demanda, **Importar resultado**; falha abre defeito. Lia informa **SHA da correção** e **Marcar corrigido**; Carla **Registrar reteste** e, com evidência completa em **Liberação por SHA**, **Aprovar como QA humano** ([etapa 50](../ciclo-3/etapa-50.md)).
 8. **Versão** (Davi): Operações congela a próxima versão, QA valida e Operações confirma a janela humana simulada. Nenhuma implantação em produção.
 9. **Aviso de saída** (opcional): assinatura de Lia com Evento `Publicar` gera envelope no receptor local.
 

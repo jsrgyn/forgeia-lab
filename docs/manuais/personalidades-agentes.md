@@ -1,7 +1,7 @@
 # Personalidades dos agentes
 
 - **Público:** administração
-- **Menu:** Cadastros da fábrica → Personalidades e especializações
+- **Menu:** Cadastros da fábrica → Personas e especialidades → aba Personalidades
 - **Situação:** cadastro e regras reais no laboratório; as respostas dos agentes vêm de provedor simulado
 
 ## Passos

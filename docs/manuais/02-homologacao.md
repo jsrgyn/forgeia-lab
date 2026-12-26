@@ -151,7 +151,7 @@ Os passos com Ana, Lia, Carla e Davi valem para uma homologação que já tinha 
 6. Numa base nova, crie o dono. No terminal 3: `sh lab32 convite`. Siga [Entrada, contas e dono](acesso.md#criar-o-dono-da-instância).
 7. Abra https://127.0.0.1:4233 e confira a faixa **Homologação · https://127.0.0.1:4233**.
 8. Uma homologação antiga, com as fábricas de exemplo, já tem dono e não aceita convite. As pessoas de exemplo não têm senha.
-9. Módulo fechado: como Ana, abra **Integrações → Central de integrações**. A tela deve mostrar o motivo e o que falta, sem formulário. O conector de teste só existe na simulação.
+9. Módulo fechado: como Ana, abra **Integrações → Sistemas e APIs → aba Conectores**. A tela deve mostrar o motivo e o que falta, sem formulário. O conector de teste só existe na simulação.
 10. Primeira demanda: entre com a conta de quem tem a função Autoria, **Demandas → Nova demanda**. O código já vem sugerido. Preencha o motivo e a evidência e clique em **Criar demanda**.
 11. Evidência de QA por SHA (terminal 3):
 
@@ -159,8 +159,8 @@ Os passos com Ana, Lia, Carla e Davi valem para uma homologação que já tinha 
     sh qa50 api v2     # imprime o caminho do JSON em .local/share/33/qa
     ```
 
-    Como Carla, **Qualidade → QA e evidências**: salvar caso com requisito `D05` e Evidência obrigatória, **Importar resultado** (Runner isolado JSON), conferir **Liberação por SHA** e usar **Aprovar como QA humano** só com evidência completa ([etapa 50](../ciclo-3/etapa-50.md)).
-12. Promoção de configuração vinda da simulação: **Sistema → Portabilidade → Importar e comparar ZIP**, prévia, revisão humana e aprovação ([etapa 37](../ciclo-3/etapa-37.md)). Sem login, só por `sh transfer37` com chave de aprovador (ver [Produção](03-producao.md)).
+    Como Carla, **Qualidade → Qualidade e evidências → aba Casos e provas**: salvar caso com requisito `D05` e Evidência obrigatória, **Importar resultado** (Runner isolado JSON), conferir **Liberação por SHA** e usar **Aprovar como QA humano** só com evidência completa ([etapa 50](../ciclo-3/etapa-50.md)).
+12. Promoção de configuração vinda da simulação: **Sistema → Exportar e importar → Importar e comparar ZIP**, prévia, revisão humana e aprovação ([etapa 37](../ciclo-3/etapa-37.md)). Sem login, só por `sh transfer37` com chave de aprovador (ver [Produção](03-producao.md)).
 
 ## Salvar e ativar
 

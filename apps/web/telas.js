@@ -6,11 +6,11 @@ export const telas=registro.telas
 const antigos=registro.antigos||{}
 export const sem=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 // Página que não é módulo da API e a permissão de página que a abre.
-const PAGINA={'Fábrica ao vivo':'Operação','Regras':'Conhecimento'}
+export const PAGINA={'Fábrica ao vivo':'Operação','Regras':'Conhecimento'}
 
 export function podeParte(p,rights,session){
   if(p.modulo)return !rights?.modulos||p.modulo in rights.modulos
-  if(['Usuários','Perfis'].includes(p.pagina))return !!session.admin
+  if(['Usuários','Perfis','Padrões','Telas'].includes(p.pagina))return !!session.admin
   if(p.pagina==='Regras'&&!session.editorial)return false
   if(p.pagina==='Peças da interface')return !!session.trial
   return !rights?.paginas||rights.paginas.includes(PAGINA[p.pagina]||p.pagina)
@@ -34,16 +34,18 @@ export function resolver(caminho,consulta={}){
   return null
 }
 // Busca por nome atual, nome antigo, descrição e palavras de uso comum. Quem casa melhor vem primeiro.
-const VAZIAS=new Set('a o as os um uma de da do das dos em no na nos nas para por com que e ou meu minha ver abrir'.split(' '))
+const VAZIAS=new Set('a o as os um uma de da do das dos em no na nos nas para por com que e ou meu minha ver abrir este esta'.split(' '))
+// Casa pelo começo da palavra: “ia” não pode achar “avaliação”.
+const tem=(texto,raiz)=>texto.split(/[^a-z0-9]+/).some(y=>y.startsWith(raiz))
 export function buscar(texto,rights,session){
   const q=sem(texto).trim();if(!q)return []
-  const todas=q.split(/\s+/),pede=todas.filter(x=>!VAZIAS.has(x)&&x.length>1),termos=pede.length?pede:todas,achados=[]
+  const todas=q.split(/[^a-z0-9]+/).filter(Boolean),pede=todas.filter(x=>!VAZIAS.has(x)&&x.length>1),termos=pede.length?pede:todas,achados=[]
   for(const t of visiveis(rights,session))for(const p of partes(t,rights,session)){
     const nomes=[t.nome,p.nome,p.modulo||p.pagina].map(sem),frase=sem(p.sobre||t.sobre),fracas=sem(t.palavras+' '+(p.palavras||''))+' '+sem(t.sobre)
     let n=nomes.includes(q)?1000:nomes.some(x=>x.startsWith(q))?300:0,casou=0
     for(const w of termos){
       const raiz=w.length>5?w.slice(0,-2):w
-      const v=nomes.some(x=>x.split(/[^a-z0-9]+/).some(y=>y.startsWith(raiz)))?12:sem(p.palavras||'').includes(raiz)?10:frase.includes(raiz)?7:fracas.includes(raiz)?5:0
+      const v=nomes.some(x=>x.split(/[^a-z0-9]+/).some(y=>y.startsWith(raiz)))?12:tem(sem(p.palavras||''),raiz)?10:tem(frase,raiz)?7:tem(fracas,raiz)?5:0
       if(v){casou++;n+=v}
     }
     if(n&&casou+(n>=300)>=Math.ceil(termos.length/2))achados.push({tela:t,parte:p,n:n+casou*4})

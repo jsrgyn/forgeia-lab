@@ -11,7 +11,7 @@ Você vai publicar um documento com revisão de outra pessoa e encontrá-lo pela
 
 ## Passos
 
-1. Como Ana, abra **Conhecimento → Biblioteca editorial** e clique em **Novo documento**.
+1. Como Ana, abra **Conhecimento → Documentos → aba Editorial** e clique em **Novo documento**.
 2. Use identificador `poda-01`, título `Poda de teste`, pasta `Horta` e tipo Procedimento.
 3. Escreva `# Poda` e, abaixo, `Podar a jabuticabeira em agosto.`
 4. Em **RAG e uso por agentes**, escolha a base `horta-01`. Clique em **Enviar para revisão**.

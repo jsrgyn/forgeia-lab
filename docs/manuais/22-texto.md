@@ -1,6 +1,6 @@
 # 22 · Revisão e guia de estilo
 
-Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Produção por área → Revisão de texto**. Ao trocar de perfil, volte ao mesmo módulo.
+Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Produção por área → Texto, imagem, áudio, vídeo e documentos → aba Texto**. Ao trocar de perfil, volte ao mesmo módulo.
 
 1. Ana configura o idioma, tom e glossário da organização e salva a versão. Use uma grafia fictícia de referência, como Horta Azul.
 2. Lia escolhe Texto digitado e informa “Os cliente da Horta Azul recebe noticias.” ou usa Gerar no gateway após o [guia 21](21-gateway.md).

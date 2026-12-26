@@ -1,7 +1,7 @@
 # Editor SQL
 
 - **Público:** quem escreve consultas
-- **Menu:** Engenharia → Biblioteca SQL
+- **Menu:** Engenharia → Dados e SQL → aba Consultas
 - **Situação:** real no laboratório, perfil de simulação. Executa em PostgreSQL 17 e SQLite; os demais dialetos têm validação estática
 
 ## Passos

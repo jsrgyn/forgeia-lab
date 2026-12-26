@@ -3,6 +3,7 @@ Cada módulo declara AREA, view(x) e OPS. Consultas não gravam; mudanças exige
 import csv,importlib,io,os,re,time,uuid,zipfile
 from xml.sax.saxutils import escape
 import access,backlog
+from psycopg.types.json import Jsonb
 from catalog import connect,dict_row,digest,require
 import ambiente
 
@@ -30,8 +31,9 @@ class Ctx:
     def items(x,kind,area=None):
         k=(area or x.area,kind)
         if k not in x._cache:
-            # Só o tipo pedido: o histórico da área inteira cresce sem limite e tornava cada chamada mais lenta.
-            x._cache[k]={(i:=r['info'])['id']:i for r in x.c.execute("SELECT info FROM admin_log WHERE area=%s AND info->>'kind'=%s AND info->>'evo'='1' AND info->>'project'=%s AND info->>'env'=%s ORDER BY seq",(*k,x.project,ENV))}
+            # Só a última versão de cada registro do tipo pedido, na ordem em que nasceram: o histórico cresce sem limite e não precisa sair do banco.
+            x._cache[k]={(i:=r['info'])['id']:i for r in x.c.execute("""SELECT a.info FROM (SELECT info->>'id' id,min(seq) primeiro,max(seq) ultimo FROM admin_log WHERE area=%s AND info@>%s GROUP BY 1) v
+                JOIN admin_log a ON a.seq=v.ultimo AND a.area=%s ORDER BY primeiro""",(k[0],Jsonb(dict(kind=kind,evo=1,project=x.project,env=ENV)),k[0]))}
         return x._cache[k]
     def get(x,kind,ident,area=None):
         item=x.items(kind,area).get(ident)

@@ -11,7 +11,7 @@ Você vai publicar uma consulta e liberá-la para um único agente.
 
 ## Passos
 
-1. Como Ana, abra **Engenharia → Biblioteca SQL** e escolha o alias.
+1. Como Ana, abra **Engenharia → Dados e SQL → aba Consultas** e escolha o alias.
 2. Escreva `select id, demand, state from work_items where id > :minimo order by id`.
 3. Clique em **Formatar** e em **Validar dialeto**.
 4. Defina o tipo do parâmetro como inteiro. Preencha nome `Fila 01`, alias da consulta `fila-01`, descrição, objetivo e colunas `id, demand, state`. Mascare `demand`.

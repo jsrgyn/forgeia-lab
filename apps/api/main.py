@@ -5,6 +5,12 @@ from db import connect, psycopg
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 
+@app.exception_handler(psycopg.errors.QueryCanceled)
+def busy(request,error):
+    """Banco ocupado além do limite: a transação foi desfeita, nada ficou pela metade."""
+    return JSONResponse({"detail":"A plataforma está ocupada agora. Nada foi gravado. Tente de novo em instantes"},status_code=503)
+
+
 def pulse():
     """Banco e worker, para as três leituras de saúde."""
     try:

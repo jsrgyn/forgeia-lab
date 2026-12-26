@@ -10,7 +10,7 @@ Você vai criar uma base, incluir um texto e receber um trecho com a fonte.
 
 ## Passos
 
-1. Abra **Conhecimento → Conhecimento · RAG** e expanda **Assistente de configuração**.
+1. Abra **Conhecimento → Bases de conhecimento → aba Bases e coleções** e expanda **Assistente de configuração**.
 2. Informe nome `Horta de teste`, alias `horta-01`, agente `Rui agente` e mantenha os demais valores. Clique em **Criar e testar base**.
 3. Clique em **Atualizar indexação** até a base aparecer como **Ativa**.
 4. Em **Fontes, documentos e biblioteca SQL**, use título `Canteiro`, formato MD e o texto `# Rega` seguido de `Regar lavanda nas manhãs.` em outra linha.

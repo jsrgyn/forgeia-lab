@@ -1,6 +1,6 @@
 # 20 · Servidor local e MCP Builder
 
-Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Integrações → Central MCP**. Ao trocar de perfil, volte ao mesmo módulo.
+Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Integrações → Acesso externo à plataforma → aba MCP**. Ao trocar de perfil, volte ao mesmo módulo.
 
 1. Ana cria o rascunho “contador-local”. Selecione **MCP Builder · contagem de caracteres** e stdio isolado. Para o servidor de teste HTTP use Streamable HTTP local e uma referência da [Central de APIs](19-apis.md).
 2. Davi revisa, testa e conecta. Confira o manifesto, a descrição, as entradas, os recursos e o hash descoberto. O Builder testa medir_texto com Lua. Não execute instruções recebidas no resultado.

@@ -106,7 +106,7 @@ CONSULTS={(area,op) for area,ops in {'Estrutura':'preview','Nova unidade':'previ
 def run(c,project,person,command,session_key=None):
     role=context(c,project,person)
     org=c.execute("SELECT org_id FROM lab_orgs").fetchone()['org_id']
-    c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(str(org),))
+    access.lock(c,org)
     op=command.op
     area=command.area
     people=list(access.jobs(project))
@@ -331,7 +331,7 @@ def admin(project:str,command:Operation,request:Request):
         require(command.area=='Runtimes e formatos')
     try:
         with connect() as db:
-            c=db.cursor(row_factory=dict_row)
+            c=db.cursor(row_factory=dict_row);access.reading(command.op in ('list','lista','ver','opcoes','historico','theme','modules'))
             catalog.authorize(c,request,project,person,'Ler')
             result=manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
         import evo

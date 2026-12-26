@@ -1,7 +1,7 @@
 # 32 · Biblioteca de especialistas
 
 - **Para quem:** quem administra agentes (Ana e Rui na Aurora) e quem revisa qualidade (Carla).
-- **Menus:** **Cadastros da fábrica → Biblioteca de personas**, **Segurança e operação**, **Engenharia e tecnologias**.
+- **Menus:** **Cadastros da fábrica → Personas e especialidades → aba Personas prontas**, **Segurança e operação**, **Engenharia e tecnologias**.
 - **Situação:** real na simulação. As respostas dos exercícios vêm de regras locais, sem modelo de linguagem.
 - **Campos de cada formulário:** [referência 31](31-referencia-operacoes.md#biblioteca-de-personas).
 

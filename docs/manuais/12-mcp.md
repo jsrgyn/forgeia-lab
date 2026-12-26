@@ -27,7 +27,7 @@ Manual do servidor MCP (Model Context Protocol) do ForgeIA Lab. Ele permite que 
 
 ## Caminho de menu
 
-**SIMULAÇÃO · PERFIL LOCAL** → pessoa → **Integrações → Clientes da API** → campo **Destino** = `MCP · read e opcionais propose e logs`.
+**SIMULAÇÃO · PERFIL LOCAL** → pessoa → **Integrações → Acesso externo à plataforma → aba Clientes da API** → campo **Destino** = `MCP · read e opcionais propose e logs`.
 
 ## Campos obrigatórios
 
@@ -44,7 +44,7 @@ Ana, Aurora: Destino MCP, Cliente `assistente-local`, Validade `300`, escopos `r
 
 ## Passo a passo
 
-1. Abra http://127.0.0.1:4232, escolha **Ana** e entre em **Integrações → Clientes da API**.
+1. Abra http://127.0.0.1:4232, escolha **Ana** e entre em **Integrações → Acesso externo à plataforma → aba Clientes da API**.
 2. Em **Destino**, escolha `MCP · read e opcionais propose e logs`; preencha **Cliente** e **Validade em segundos**; marque `propose`.
 3. Clique em **Emitir acesso**, abra **Exibir credencial temporária em local privado**, copie o valor somente para o cliente local (em memória) e clique em **Ocultar e descartar**.
 4. Configure o cliente MCP com a URL **com barra final** `http://127.0.0.1:4232/mcp/`, método POST, cabeçalho `Authorization: Bearer <TOKEN>`. Se o cliente enviar `Origin`, ele precisa ser exatamente `http://127.0.0.1:4232` (homologação: `https://127.0.0.1:4233`).
@@ -150,7 +150,7 @@ Outras ações: `propor_agente` e `criar_setor` exigem `target` vazio; `alterar_
 
 - `list_tools` e `list_resources` respondem conforme os escopos.
 - Proposta visível em **Propostas para revisão** (teste `tela43.mjs`).
-- `forgeia://suporte/{trace}`: compare com **Atendimento → Suporte e logs** buscando o mesmo **Trace ID**; segredos aparecem como `[oculto]`.
+- `forgeia://suporte/{trace}`: compare com **Atendimento → Chamados → aba Registros técnicos** buscando o mesmo **Trace ID**; segredos aparecem como `[oculto]`.
 
 ## Logs e auditoria
 

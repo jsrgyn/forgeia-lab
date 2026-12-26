@@ -3,6 +3,9 @@ import base64,datetime as dt,json,uuid
 import evo,sec97 as M,google83
 from catalog import connect,dict_row
 go,no=caller(M.AREA);tag=uuid.uuid4().hex[:6];D=lambda n:(dt.date.today()+dt.timedelta(n)).isoformat();within=lambda f,p='Aurora',w='Ana':evo.within(p,w,M.AREA,f)
+# A marca nasce nesta rodada: basta procurar no que foi gravado depois daqui, sem varrer todo o histórico do laboratório.
+with connect() as db:
+    import backlog;c=db.cursor(row_factory=dict_row);backlog.context(c,'Aurora','Ana');inicio=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
 mark=f'PACIENTE-FICTICIO-{tag}';health=f'Diagnóstico fictício ZETA-{tag}'
 for m in (mark,health):go('marker','Carla',value=m)
 text=f'{mark}, {health}, cpf 111.222.333-44, fale com teste.{tag}@exemplo.invalid, tel (11) 98888-7777, cartão 4111 1111 1111 1111'
@@ -17,7 +20,7 @@ within(lambda x:x.save('fornecedor',dict(x.get('fornecedor',v),valid_until=D(-1)
 w=go('vendor','Lia',**dict(base,name='Treina '+tag,training='usa'))['id'];no(409,'treina','vendor_decide','Ana',id=w,result='aprovar',note='tentativa')
 # Marcadores não aparecem em nenhum registro posterior ao cadastro deles, nem em erro, fila ou relatório.
 with connect() as db:
-    import backlog;c=db.cursor(row_factory=dict_row);backlog.context(c,'Aurora','Ana');n=c.execute("SELECT count(*) n FROM admin_log WHERE info::text LIKE %s AND coalesce(info->>'kind','')<>'marcador'",(f'%{tag}%',)).fetchone()['n'];leak=c.execute("SELECT count(*) n FROM admin_log WHERE (info::text LIKE %s OR info::text LIKE %s) AND coalesce(info->>'kind','')<>'marcador'",(f'%{mark}%',f'%{health}%')).fetchone()['n'];assert n>0 and leak==0,(n,leak)
+    import backlog;c=db.cursor(row_factory=dict_row);backlog.context(c,'Aurora','Ana');n=c.execute("SELECT count(*) n FROM admin_log WHERE seq>%s AND info::text LIKE %s AND coalesce(info->>'kind','')<>'marcador'",(inicio,f'%{tag}%')).fetchone()['n'];leak=c.execute("SELECT count(*) n FROM admin_log WHERE seq>%s AND (info::text LIKE %s OR info::text LIKE %s) AND coalesce(info->>'kind','')<>'marcador'",(inicio,f'%{mark}%',f'%{health}%')).fetchone()['n'];assert n>0 and leak==0,(n,leak)
 a,_=within(lambda x:M.minimize(x,mark,True));b,_=within(lambda x:M.minimize(x,mark,True));c_,_=within(lambda x:(M.minimize(x,'joao@exemplo.invalid',True)),'Boreal','Bia');d_,_=within(lambda x:M.minimize(x,'joao@exemplo.invalid',True));assert a==b and mark not in a and c_!=d_
 assert within(lambda x:M.clean(x,{'a':[mark,{'k':'token: abcdef123456'}]}))=={'a':['[marcador]',{'k':'[segredo]'}]}
 # Google real sem fornecedor: bloqueio antes de abrir a credencial.

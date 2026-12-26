@@ -2,7 +2,7 @@
 
 Guia de uso e configuração das funcionalidades. Explica **o que cada recurso faz, como configurá-lo bem e quando usá-lo**, com exemplos. Procedimentos operacionais passo a passo (subir, parar, restaurar) ficam no [README](../README.md) e no [manual de administração](refatoracao/manual.md).
 
-> Convenção: "Ana → Administração → Skills" significa escolher o perfil Ana no portal e abrir Administração, depois Skills. Portal da pilha completa: http://127.0.0.1:4175/.
+> Convenção: "Ana → Cadastros da fábrica → Ferramentas e habilidades → aba Habilidades" significa escolher o perfil Ana no portal e abrir Administração, depois Skills. Portal da pilha completa: http://127.0.0.1:4175/.
 
 ---
 
@@ -72,7 +72,7 @@ Ações sensíveis (Exportar, Acesso, Aprovar entrega) exigem classificação **
 - Use **Revogar sessões** após trocar perfil ou bloquear alguém.
 - Regras adicionais (Permitir/Negar por pessoa ou papel) servem para exceções temporárias. Defina data de fim.
 
-Tela: **Administração → Pessoas e acesso**.
+Tela: **Cadastros da fábrica → Perfis e permissões → aba Exceções da fábrica**.
 
 ## 3. Estrutura: unidades, setores, equipes
 
@@ -107,7 +107,7 @@ Unidade Boreal
 - Arquivar preserva o histórico; prefira arquivar a recriar.
 - Substituições de férias: use responsabilidade temporária, não troca definitiva.
 
-Tela: **Administração → Estrutura**.
+Tela: **Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura**.
 
 ## 4. Pessoas e agentes
 
@@ -126,7 +126,7 @@ Agentes são perfis lógicos com escopo, competências, capacidade e **identidad
 - Identidade Git distinta por agente, para rastrear autoria de cada diff.
 - Drene antes de inativar em horário de operação.
 
-Tela: **Administração → Pessoas e agentes**.
+Tela: **Cadastros da fábrica → Agentes**.
 
 ## 5. Demandas e aprovações
 
@@ -188,7 +188,7 @@ Sem Git, sem release, sem publicação externa. A autora (Eva) não pode dar a a
 - Coloque aprovação humana antes de qualquer etapa com efeito fora do sistema.
 - Versione em vez de editar: publique v2 e deixe as instâncias de v1 terminarem.
 
-Tela: **Processos**.
+Tela: **Processos e projetos → Modelos de processo → aba Processos**.
 
 ## 7. Biblioteca: ferramentas, regras e integrações
 
@@ -215,7 +215,7 @@ Suspender preserva vínculos e impede novas execuções (inclusive por dependên
 - Rotacione chaves periodicamente e depois de qualquer suspeita.
 - Clone para experimentar: o clone nasce sem referência de chave.
 
-Tela: **Administração → Biblioteca → Ferramentas**.
+Tela: **Cadastros da fábrica → Ferramentas e habilidades → aba Ferramentas**.
 
 ## 8. Skills
 
@@ -271,7 +271,7 @@ A importação recusa campos de script e pedidos para ignorar aprovação.
 - Experimente com D01 e compare versões antes de publicar.
 - A filtragem é lexical: não confie em paráfrases para bloquear algo; a proteção real é estrutural.
 
-Tela: **Administração → Biblioteca → Skills**.
+Tela: **Cadastros da fábrica → Ferramentas e habilidades → aba Habilidades**.
 
 ## 9. Inteligência artificial
 
@@ -392,7 +392,7 @@ Um perfil liga modelo + conexão (ou simulador) a uma **especialidade** (Anális
 - Custo desconhecido fica nulo e não deve pesar a favor do modelo.
 - A bateria não prova qualidade real; use-a como filtro de entrada, não como ranking.
 
-Tela: **Administração → IA · Modelos e perfis**.
+Tela: **Inteligência artificial → Conexões e modelos → aba Perfis de modelo**.
 
 ### 9.7 Políticas de seleção e orçamento
 
@@ -426,7 +426,7 @@ Política "Análise Aurora"
 - Defina cotas por política e reconcilie as reservas periodicamente.
 - Simule a política com D01 Restrita e confirme `rejected` para nuvem antes de ativar.
 
-Tela: **Administração → IA · Políticas de seleção**.
+Tela: **Inteligência artificial → Escolha automática → aba Regras de escolha**.
 
 ## 10. Memórias e conhecimento
 
@@ -453,7 +453,7 @@ A recuperação lê **somente fontes aprovadas** do projeto:
 - Prefira reindexar lado a lado e trocar, em vez de expurgar e reconstruir.
 - Mudança crítica de fonte pausa reservas que usam o pacote antigo; planeje a janela.
 
-Tela: **Conhecimento → Memórias**.
+Tela: **Conhecimento → Memória → aba Memória de trabalho**.
 
 ## 11. Coordenação de líderes e especialistas
 
@@ -472,7 +472,7 @@ Caixa de mensagens sobre o diário durável. Cada mensagem registra ação, dest
 - Use **Escalar** diante de dúvida; não force a entrega.
 - Pausar preserva tudo; use antes de mudanças de estrutura.
 
-Tela: **Administração → Coordenação → Caixa de mensagens**.
+Tela: **Cadastros da fábrica → Orquestradores → aba Delegações → Caixa de mensagens**.
 
 ## 12. Execução durável
 
@@ -483,11 +483,11 @@ Tela: **Administração → Coordenação → Caixa de mensagens**.
 
 **Boas práticas:** confira tentativas e efeito registrado antes de reprocessar. Diante de conflito de versão, releia a demanda e não repita aprovação antiga.
 
-Tela: **Administração → Execução durável**.
+Tela: **Processos e projetos → Execuções**.
 
 ## 13. Programação e Fábrica de Software
 
-**Programador autônomo (simulado):** gera plano, diff e relatório num contêiner temporário **sem rede, sem segredos, UID 10001, 0,5 CPU, 96 MiB, 24 processos, 10 s**. Escopo e testes protegidos são recusados. O relatório **não concede aprovação**. Tela: **Administração → Programação**.
+**Programador autônomo (simulado):** gera plano, diff e relatório num contêiner temporário **sem rede, sem segredos, UID 10001, 0,5 CPU, 96 MiB, 24 processos, 10 s**. Escopo e testes protegidos são recusados. O relatório **não concede aprovação**. Tela: **Engenharia → Código e tecnologias → aba Agente de código**.
 
 **Fábrica de Software:** pacote de domínio instalado sobre o Designer genérico, com seleção de versão (só a aprovada por QA), release por digest, retorno local ao digest anterior e suporte que propõe correção sem aplicá-la. Ensaio: `sh fixtures/lab28 ensaio`. Tela: **Fábrica de Software**.
 
@@ -504,7 +504,7 @@ Tela: **Administração → Execução durável**.
   - 12 mesas por página;
   - modo demonstração separado do histórico real.
 
-Tela: **Operação → Fábrica ao vivo**.
+Tela: **Acompanhar → Fábrica ao vivo → aba Escritório**.
 
 ## 15. Nova unidade: segundo negócio e portabilidade
 
@@ -528,7 +528,7 @@ Recursos:
 - Não reimporte na mesma base; a reimportação cria IDs novos.
 - Conclua as instâncias abertas antes de reverter.
 
-Tela: **Administração → Nova unidade**.
+Tela: **Cadastros da fábrica → Fábrica, escritórios e setores → aba Nova unidade**.
 
 ## 16. Compilar, instalar ferramentas e ativar módulos
 

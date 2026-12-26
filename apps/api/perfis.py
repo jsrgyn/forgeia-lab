@@ -17,7 +17,9 @@ def shown(grants,job=None):
     needs={a:n for a in areas if (n:=matriz.lacks(a,grants,job))};areas={a:v for a,v in areas.items() if a not in needs}
     pages=[p for p,r in PAGES.items() if r in reads and (p!='Pedidos' or 'demandas' not in reads)]
     if any(matriz.AREA[a]!='pedidos' for a in areas):pages.append('Administração')
-    return dict(paginas=pages,modulos=areas,exige=needs,recursos={r:dict(nome=matriz.label(r),acoes=[a for a in matriz.ACTIONS if a in grants.get(r,())]) for r in matriz.RESOURCES})
+    # Painel e monitor só mostram, seja qual for o perfil.
+    writes=[p for p in pages if p in ('Demandas','Minha fila','Versões','Suporte','Conhecimento','Pedidos') and set(grants[PAGES[p]])&set(matriz.WRITE)]
+    return dict(paginas=pages,gravam=writes,modulos=areas,exige=needs,recursos={r:dict(nome=matriz.label(r),acoes=[a for a in matriz.ACTIONS if a in grants.get(r,())]) for r in matriz.RESOURCES})
 
 
 def mine(c,project,person):
@@ -139,7 +141,26 @@ def archive(c,person,body):
     convite.log(c,person,'perfil arquivado',None,dict(perfil=body['id']));return dict(ok=True)
 
 
-OPS=dict(lista=catalogue,ver=seen,copiar=copy,ajustar=adjust,arquivar=archive)
+def standards(c,person,body):
+    """O que a plataforma traz pronto. Sai das mesmas constantes que as regras usam, para a tela não prometer outra coisa."""
+    import backlog,designer,roster,skills,structure
+    flow={};[flow.setdefault(s,[]).append(f'{a}: {r}, vai para {d}') for (s,a),(r,d,_) in backlog.MATRIX.items() if a not in ('Editar','Cancelar','Bloquear','Falhar')]
+    ends=[s for s in dict.fromkeys(d for _,d,_ in backlog.MATRIX.values()) if s not in flow]
+    decides={j:[s for (s,a),(r,_,_) in backlog.MATRIX.items() if r==j and a=='Aprovar'] for j in people.FUNCTIONS}
+    G=lambda nome,sobre,itens:dict(nome=nome,sobre=sobre,itens=[dict(nome=n,sobre=t) for n,t in itens])
+    return dict(grupos=[
+        G('Perfis prontos','Não mudam. Para ajustar um, copie em Perfis e permissões.',[(p.name,f'{p.summary} Alcance: {matriz.SCOPES[p.scope].lower()}.') for p in matriz.READY.values()]),
+        G('Recursos e ações',f"Cada perfil combina um recurso com ações: {', '.join(matriz.ACTIONS)}.",matriz.RESOURCES.values()),
+        G('Funções no processo','Dizem em que etapa a pessoa decide. Não abrem telas.',[(j,'Aprova em: '+', '.join(decides[j]) if decides[j] else 'Abre a demanda e conduz as etapas de preparo.' if j=='Autoria' else '') for j in people.FUNCTIONS]),
+        G('Etapas de uma demanda','A ordem é fixa. Os agentes sugerem, e uma pessoa com a função certa decide.',[*[(s,'; '.join(x)) for s,x in flow.items()],*[(s,'Fim do caminho.') for s in ends]]),
+        G('Tipos de lugar','O que cabe dentro de quê na estrutura da fábrica.',[(k,'Fica em '+' ou '.join(v) if v else 'É o escritório. Não fica dentro de outro.') for k,v in structure.TYPES.items()]),
+        G('Níveis de agente','O papel de um agente na equipe.',[('Executor','Faz o trabalho e entrega ao líder.'),('Líder','Revisa e distribui o trabalho dos executores.'),('Orquestrador','Divide o trabalho entre setores e líderes.')]),
+        G('Etapas de processo','O que pode ser usado ao desenhar um modelo de processo.',[(k,f'Quem libera: {designer.ROLES[k]}.' if k in designer.ROLES else '') for k in designer.TYPES]),
+        G('Onde uma habilidade vale','Do mais geral ao mais específico. O mais específico prevalece.',[(k,'') for k in skills.SCOPES]),
+    ])
+
+
+OPS=dict(lista=catalogue,padroes=standards,ver=seen,copiar=copy,ajustar=adjust,arquivar=archive)
 
 
 @router.post('/profiles/{op}')
@@ -149,7 +170,7 @@ def profiles(op:str,request:Request,body:dict|None=None):
     with connect() as db:
         c=db.cursor(row_factory=dict_row);person=row['person'];c.execute("SELECT set_config('lab.person',%s,true)",(person,))
         if op=='meu':
-            require(row['project'],409,'Escolha uma fábrica');return mine(c,row['project'],person)
+            require(row['project'],409,'Escolha uma fábrica');access.reading(True);return mine(c,row['project'],person)
         require(c.execute('SELECT lab_instance() ok').fetchone()['ok'],403,'Só o administrador cuida dos perfis')
-        if op!='lista' and op!='ver':c.execute("SELECT pg_advisory_xact_lock(hashtext('perfis'))")
+        if op not in ('lista','ver','padroes'):c.execute("SELECT pg_advisory_xact_lock(hashtext('perfis'))")
         return OPS[op](c,person,body)

@@ -16,7 +16,8 @@ import {Avisador} from './Dialogo.jsx'
 
 const Television=lazy(()=>import('./Television.jsx')),Account=lazy(()=>import('./Conta.jsx')),Modulo=lazy(()=>import('./Modulo.jsx'))
 const Demandas=lazy(()=>import('./Demandas.jsx')),Painel=lazy(()=>import('./Painel.jsx')),Regras=lazy(()=>import('./Regras.jsx')),Live=lazy(()=>import('./Live.jsx'))
-const PAGINAS={'Peças da interface':lazy(()=>import('./Demonstracao.jsx')),'Usuários':lazy(()=>import('./Usuarios.jsx')),'Perfis':lazy(()=>import('./Perfis.jsx')),'Regras':Regras,'Operação':Live,'Fábrica ao vivo':p=><Live {...p} office/>}
+const padroes=n=>lazy(()=>import('./Padroes.jsx').then(m=>({default:m[n]})))
+const PAGINAS={'Padrões':padroes('Padroes'),'Telas':padroes('Telas'),'Peças da interface':lazy(()=>import('./Demonstracao.jsx')),'Usuários':lazy(()=>import('./Usuarios.jsx')),'Perfis':lazy(()=>import('./Perfis.jsx')),'Regras':Regras,'Operação':Live,'Fábrica ao vivo':p=><Live {...p} office/>}
 // Módulos já no padrão de cadastro: falam com a API por página, sem carregar o módulo inteiro.
 const NOVOS={'Estrutura':lazy(()=>import('./Estrutura.jsx'))}
 const FORA=['/primeiro-acesso','/entrar','/recuperar']
@@ -71,7 +72,8 @@ function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
     // Sem ?aba= a tela abre a primeira parte que a pessoa pode ver.
     const p=rota.consulta.aba||!tenho.length?achado.parte:tenho[0]
     titulo=t.nome;selo=t.natureza;categoria=NOMES[t.categoria]
-    if(tenho.length>1)abas=<nav aria-label={'Partes de '+t.nome} className="partes">{tenho.map(x=><Elo key={x.chave} para={endereco(t,x)} aria-current={x===p?'page':undefined}>{x.nome}</Elo>)}</nav>
+    // A aba aberta fica à vista mesmo quando a faixa rola para o lado.
+    if(tenho.length>1)abas=<nav key={t.chave} ref={e=>{const x=e?.querySelector('[aria-current]');if(x&&(x.offsetLeft<e.scrollLeft||x.offsetLeft+x.offsetWidth>e.scrollLeft+e.clientWidth))e.scrollLeft=x.offsetLeft-e.offsetLeft-24}} aria-label={'Partes de '+t.nome} className="partes">{tenho.map(x=><Elo key={x.chave} para={endereco(t,x)} aria-current={x===p?'page':undefined}>{x.nome}</Elo>)}</nav>
     const Pagina=PAGINAS[p.pagina],props={session,rights,registro:achado.registro,consulta:rota.consulta}
     const Novo=NOVOS[p.modulo],sobre=<Introducao key={p.modulo||p.pagina} chave={p.modulo||p.pagina} sobre={t.partes.length>1&&p.sobre||t.sobre} natureza={t.natureza} quieta={!!achado.registro}/>
     tela=!podeParte(p,rights,session)?<SemAcesso nome={t.nome} rights={rights} exige={rights.exige?.[p.modulo]}/>:<>{sobre}<Dentro.Provider value={true}>

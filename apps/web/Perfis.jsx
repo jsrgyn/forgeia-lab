@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react'
 import {post} from './api.js'
 import {Card,Input,Failure,useSend} from './Acesso.jsx'
 import {Dialog} from './Dialogo.jsx'
+import {categorias,telas,podeParte,PAGINA} from './telas.js'
 
 const WRITE='grava'
 // Recursos nas linhas, ações nas colunas. Marca com texto: não depende de cor.
@@ -22,13 +23,12 @@ function Matrix({data,value,change}){
 function Preview({session,id,close}){
   const [data,set]=useState(null),[failed,fail]=useState('')
   useEffect(()=>{post('profiles/ver',{id},session.csrf).then(set).catch(e=>fail(e.message))},[id])
-  const areas=Object.entries(data?.modulos||{})
+  // As telas saem do mesmo registro do menu, com o que o servidor diz que o perfil abre.
+  const mostra=grava=>categorias.map(c=>[c.nome,telas.filter(t=>t.categoria===c.chave&&t.partes.some(p=>podeParte(p,data,{editorial:true})&&(p.modulo?!!data.modulos[p.modulo]?.gravar:data.gravam.includes(PAGINA[p.pagina]||p.pagina))===grava)).map(t=>t.nome)]).filter(([,l])=>l.length)
   return <section aria-live="polite"><h3>Ver como {data?.perfil.nome||'este perfil'}</h3><Failure text={failed}/>
     {!data?!failed&&<p>Carregando…</p>:<>
       <p>Só uma prévia do menu e das ações. Você continua com a sua identidade e nada é aberto.</p>
-      <dl><dt>Páginas</dt><dd>{data.paginas.join(', ')||'Nenhuma'}</dd>
-        <dt>Pode usar</dt><dd>{areas.filter(([,v])=>v.gravar).map(([k])=>k).join(', ')||'Nenhum módulo com gravação'}</dd>
-        <dt>Só consulta</dt><dd>{areas.filter(([,v])=>!v.gravar).map(([k])=>k).join(', ')||'Nenhum'}</dd></dl></>}
+      {[[true,'Pode usar','Nenhuma tela com gravação'],[false,'Só consulta','Nenhuma']].map(([g,t,n])=>{const l=mostra(g);return <React.Fragment key={t}><h4>{t}</h4>{l.length?<dl>{l.map(([c,x])=><React.Fragment key={c}><dt>{c}</dt><dd>{x.join(', ')}</dd></React.Fragment>)}</dl>:<p>{n}</p>}</React.Fragment>})}</>}
     <button type="button" onClick={close}>Fechar prévia</button></section>
 }
 function Adjust({data,profile,session,done,close}){

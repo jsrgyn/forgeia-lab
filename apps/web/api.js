@@ -11,7 +11,8 @@ export async function post(path,body={},csrf=''){
   catch{throw Error('Sem resposta do servidor. Confira se o portal está aberto e tente de novo')}
   if(res.status===413)throw Error('Conteúdo acima do limite aceito por esta tela')
   if(res.status===502)throw Error('Serviço temporariamente indisponível; tente novamente')
-  const result=await res.json()
+  // Resposta que não é da API (serviço reiniciando, erro interno) vira uma frase, nunca texto de programa.
+  const result=await res.json().catch(()=>{throw Object.assign(Error('A plataforma não conseguiu responder agora. Tente de novo em instantes'),{status:res.status,fields:{}})})
   if(res.ok)return result
   // Sessão terminada no meio do trabalho: a entrada abre por cima e a tela de trás continua como estava.
   if(res.status===401&&csrf)expired(csrf)

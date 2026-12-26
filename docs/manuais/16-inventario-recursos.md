@@ -20,7 +20,7 @@ Para as etapas 85 a 116, use a [referência 31](31-referencia-operacoes.md), ger
 |---|---|---|
 | Visão geral | Indicadores por setor e período, filtros de prioridade e responsável | [04](04-primeira-administracao.md), [15](15-operacao-continua.md) |
 | Demandas | Cadastro e consulta de demandas | [07](07-processos-aprovacoes.md) |
-| Minha fila | Itens que aguardam a pessoa selecionada | [07](07-processos-aprovacoes.md) |
+| Minhas atividades | Itens que aguardam a pessoa selecionada | [07](07-processos-aprovacoes.md) |
 | Agentes | Equipe virtual e estados | [05](05-equipe-virtual.md), [10](10-fabrica-animada.md) |
 | Conhecimento | Memórias, DNA e fontes aprovadas | [06](06-ia-conhecimento.md) |
 | Versões | Versões, pacote semanal e retorno simulado | [07](07-processos-aprovacoes.md) |
@@ -72,12 +72,12 @@ O menu mostra só o que o perfil da pessoa abre. A lista de telas, categorias e 
 Módulo sem manual próprio na lista 01–15. Fica documentado aqui.
 
 - **Pré-requisitos:** perfil com a ação **Aprovar entrega** e função Operações (em Aurora, Davi).
-- **Caminho:** Processos e projetos → Execução durável.
+- **Caminho:** Processos e projetos → Execuções.
 - **Campos:** **Motor** (`fila` ou `durável`) e **Motivo** (obrigatório, texto livre).
 - **Exemplo fictício:** Motor `durável`; Motivo `Ensaio de retomada após falha do worker`.
 
 1. Escolha Davi em **SIMULAÇÃO · PERFIL LOCAL**.
-2. Abra Processos e projetos → Execução durável. A frase "Novas tarefas usam …" mostra o motor atual.
+2. Abra Processos e projetos → Execuções. A frase "Novas tarefas usam …" mostra o motor atual.
 3. Em **Alterar para novas tarefas**, escolha o Motor e preencha o Motivo.
 4. Confirme a janela "Alterar para novas tarefas · Confirmar no laboratório?".
 5. **Verificar:** a frase passa a citar o novo motor. Em **Drenagem e falhas** aparecem as contagens por motor e estado. Tarefas anteriores terminam no motor original.

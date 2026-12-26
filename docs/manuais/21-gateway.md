@@ -1,6 +1,6 @@
 # 21 · Provedores, cotas e orçamento
 
-Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Inteligência artificial → Gateway de IA**. Ao trocar de perfil, volte ao mesmo módulo.
+Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Inteligência artificial → Conexões e modelos → aba Gateway**. Ao trocar de perfil, volte ao mesmo módulo.
 
 1. Ana cria referências no [cofre local](19-apis.md). Cadastre os simuladores “horta-a” e “horta-b”, cada qual com sua referência, orçamento de 10 créditos fictícios e cota de cinco pedidos.
 2. Lia escolhe texto, principal horta-a, alternativa horta-b e classificação Interna. Informe “Roteiro fictício de Aurora”, semente 7, e clique em Enfileirar pedido.

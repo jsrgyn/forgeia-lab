@@ -1,7 +1,7 @@
 # Google Drive e Workspace
 
 - **Público:** responsável por integrações, com apoio de quem administra o Google Cloud
-- **Menu:** Integrações → Integrações · Google Workspace
+- **Menu:** Integrações → Sistemas e APIs → aba Google Workspace
 - **Situação:** validado apenas contra servidor simulado local. Nenhuma conta Google real foi conectada, portanto consentimento, cotas e mensagens reais ainda não foram observados
 
 ## Preparar o projeto no Google Cloud

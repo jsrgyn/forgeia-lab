@@ -199,7 +199,8 @@ def backlog(project:str,cmd:Command,request:Request):
     person=identity(request,project)
     with connect() as db:
         from catalog import authorize
-        c=db.cursor(row_factory=dict_row)
+        import access
+        c=db.cursor(row_factory=dict_row);access.reading(cmd.action=='Consultar')
         authorize(c,request,project,person,'Ler' if cmd.action=='Consultar' else 'Editar','demandas')
         if cmd.action=='Aprovar' and people.job(project,person)=='Operações':
             authorize(c,request,project,person,'Aprovar entrega','demandas')

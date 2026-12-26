@@ -37,7 +37,7 @@ try{
  await page.goto(origin+'/trabalho/demandas?corte=paradas');await title('Entrar');await login('marta','Jardim calmo às sete');await title('Demandas');assert.equal(path(),'/trabalho/demandas?corte=paradas')
  await page.reload();await title('Demandas')
  // 4 · Voltar e avançar.
- await abrir(page,'Usuários');await title('Usuários');await abrir(page,'Estrutura');await title('Estrutura');await page.goBack();await title('Usuários');await page.goBack();await title('Demandas');await page.goForward();await title('Usuários')
+ await abrir(page,'Usuários');await title('Usuários');await abrir(page,'Estrutura');await title('Fábrica, escritórios e setores');await page.goBack();await title('Usuários');await page.goBack();await title('Demandas');await page.goForward();await title('Usuários')
  assert.equal(await page.evaluate(()=>document.activeElement.tagName),'H1','o foco começa no título')
  // 5 · Lista longa: menu, título e ação principal ficam à vista.
  await page.waitForFunction(()=>document.querySelectorAll('#rolagem tbody tr,#rolagem li').length>5);await page.setViewportSize({width:1280,height:420});await page.evaluate(()=>{const r=document.getElementById('rolagem');r.scrollTop=r.scrollHeight})

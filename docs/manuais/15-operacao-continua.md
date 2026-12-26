@@ -17,8 +17,8 @@ Para quem mantém o laboratório funcionando no dia a dia nos três perfis locai
 | Logs, saúde, parar/subir | Davi (Operações), no host | terminal |
 | Reprocessar falhas esgotadas | Davi ou Teo (Operações) | portal, na demanda |
 | Pausar, retomar, cancelar trabalho | Autoria (Lia, Eva) ou Operações | portal |
-| Painel de recuperação | Davi (Operações com Aprovar entrega); Ana recebe 403 | **Sistema → Recuperação** |
-| Registrar incidente | Eva Rio (Suporte) — **não corrige automaticamente** | **Suporte** |
+| Painel de recuperação | Davi (Operações com Aprovar entrega); Ana recebe 403 | **Sistema → Cópia e recuperação** |
+| Registrar incidente | Eva Rio (Suporte) — **não corrige automaticamente** | **Chamados → aba Defeitos** |
 
 ## Caminho exato
 
@@ -27,7 +27,7 @@ Para quem mantém o laboratório funcionando no dia a dia nos três perfis locai
 | Estado dos serviços | `FORGEIA_ENV=<perfil> sh lab32 health` |
 | Saúde HTTP | `curl --noproxy '*' -fsS http://127.0.0.1:4232/api/readiness` (staging/production com `--cacert`, ver [Homologação](02-homologacao.md)) |
 | Logs | `docker logs forgeia33-<perfil>-<serviço>-1` dentro de `(. ./engine.sh && …)` |
-| Painel ao vivo | **Operação → Fábrica ao vivo**; **Modo TV** no cabeçalho ou `/?tv` |
+| Painel ao vivo | **Acompanhar → Fábrica ao vivo → aba Escritório**; **Modo TV** no cabeçalho ou `/?tv` |
 | Reprocessar | **Demandas** → abrir a demanda → **Agentes simulados** → **reprocessar trabalho** |
 | Retomar trabalho sem provedor | Abra o trabalho em **aguardando** e leia o motivo. Depois de conectar o provedor, use **retomar** |
 | Backup e restauração | `sh recovery38 backup\|list\|test REF\|restore REF\|sanitize REF` |
@@ -60,7 +60,7 @@ Segunda-feira, Davi abre a simulação, vê `readiness` 503, encontra o banco pa
 |---|---|
 | Auditoria de POST (`env= trace= login= status=`, sem conteúdo) | log do serviço `api` |
 | Causa de 502 do proxy (rota, nome e código do erro) | log do serviço `web` |
-| Situação do último backup/restauração | `.local/share/33/<perfil>/recovery/status.json` e **Sistema → Recuperação** |
+| Situação do último backup/restauração | `.local/share/33/<perfil>/recovery/status.json` e **Sistema → Cópia e recuperação** |
 | Resultados do ensaio geral | `.local/share/33/ensaio54/<data>.tsv` e `last-<item>.log` |
 | Evidências do runner de QA | `.local/share/33/qa/*.json` |
 | Histórico de configuração | **Auditoria** no fim de cada tela de módulo (`admin_log`) |
@@ -69,7 +69,7 @@ O cabeçalho `X-Request-ID` de cada resposta POST corresponde ao `trace=` do log
 
 ## Métricas
 
-- Portal: **Visão geral** (indicadores) e **Operação → Fábrica ao vivo** (gargalos: agentes em falha, bloqueio ou espera humana). Modo TV mostra só totais e saúde, atualizando a cada 10 s.
+- Portal: **Painel** (indicadores) e **Acompanhar → Fábrica ao vivo → aba Escritório** (gargalos: agentes em falha, bloqueio ou espera humana). Modo TV mostra só totais e saúde, atualizando a cada 10 s.
 - Contadores Prometheus da API em `/api/internal/metrics` (texto `forgeia_calls_total{operation="…"}`). A rota **não** é repassada pelo proxy web; só é acessível de dentro da rede do perfil.
 
 ## Falhas, reprocessamento e recuperação do worker
@@ -116,7 +116,7 @@ Princípio: **voltar imagem troca software; restaurar configuração (etapa 37) 
 - [ ] `sh lab32 health` sem serviço `unhealthy` nos perfis em uso.
 - [ ] `readiness` 200 em cada portal aberto.
 - [ ] Sem `proxy 502` novo no log do web.
-- [ ] **Sistema → Recuperação** sem alerta de comprovante ausente ou antigo (mais de 70 min); `sh recovery38 list` indica o que revisar após 30 dias (sem expurgo automático).
+- [ ] **Sistema → Cópia e recuperação** sem alerta de comprovante ausente ou antigo (mais de 70 min); `sh recovery38 list` indica o que revisar após 30 dias (sem expurgo automático).
 - [ ] Fila **falhas** revisada por Operações; nada reprocessado sem análise.
 - [ ] Certificado TLS de staging/production com menos de 7 dias (`sh lab32 rotate-tls && sh lab32 up`).
 - [ ] Incidentes registrados por Suporte, sem correção automática.

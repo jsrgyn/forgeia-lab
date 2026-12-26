@@ -1,6 +1,6 @@
 # 17 · Personas, habilidades e kits
 
-Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Cadastros da fábrica → Personas e kits**. Ao trocar de perfil, volte ao mesmo módulo.
+Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Cadastros da fábrica → Personas e especialidades → aba Pacotes**. Ao trocar de perfil, volte ao mesmo módulo.
 
 1. Ana habilita o módulo no ambiente. Em **Novo item**, selecione Área e informe Horta se ainda não existir. A área organiza o catálogo.
 2. Lia cria a persona Semente em Horta. Informe papel redatora, tom direto, responsabilidade de redigir avisos, limite de nunca publicar, critério de citar a fonte, revisora Flora e responsável humana Carla. Crie Flora separadamente, com outro papel.
@@ -16,7 +16,7 @@ Uma negativa de escopo pode prevalecer sobre uma concessão. Confira o vínculo 
 
 ## Transportar para homologação
 
-1. Em Integrações → Interoperabilidade, Ana seleciona **Exportar Marketing · Rui com Rui** e baixa o ZIP assinado. Confira as dependências e a impressão digital.
+1. Em Integrações → Acesso externo à plataforma → aba Pacotes de troca, Ana seleciona **Exportar Marketing · Rui com Rui** e baixa o ZIP assinado. Confira as dependências e a impressão digital.
 2. Em homologação isolada, um operador autorizado habilita o catálogo e prepara Marketing. Importe o arquivo pelo formulário com destino staging-local. Não inclua chaves no ZIP.
 3. Confira a impressão digital e submeta os itens importados ao mesmo fluxo de aprovação. Uma assinatura recusada exige novo pacote da origem. Suspenda o kit para voltar atrás. O teste do serviço está em `tests/transfer78.sh`. O login simulado não se estende à homologação.
 

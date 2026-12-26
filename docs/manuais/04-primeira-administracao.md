@@ -17,7 +17,7 @@ Próximos manuais: [05 · Equipe virtual](05-equipe-virtual.md) · [06 · IA e c
 | Função pedida | Situação | Observação |
 |---|---|---|
 | Criar organização | **Ausente** | A simulação traz duas fábricas de exemplo. O servidor já cria outras. O dono cria a primeira na tela de boas-vindas ([Entrada](acesso.md)) |
-| Criar fábrica | **Real e testado** (alternativa) | **Cadastros da fábrica → Nova unidade** (modelo *Fábrica de Software*) ou **Fábrica de Software → Criar simulação no Designer**. Ver [07](07-processos-aprovacoes.md) |
+| Criar fábrica | **Real e testado** (alternativa) | **Cadastros da fábrica → Fábrica, escritórios e setores → aba Nova unidade** (modelo *Fábrica de Software*) ou **Fábrica de Software → Criar simulação no Designer**. Ver [07](07-processos-aprovacoes.md) |
 | Fuso horário | **Ausente como configuração** | Fixo em `America/Sao_Paulo` (`apps/web/metrics.mjs`) |
 | Criar usuários | **Ausente na tela** | Pessoas e vínculos ficam no banco. Pela tela só é possível bloquear, desbloquear, revogar sessão e trocar perfis |
 | Perfis | **Real e testado** | [Perfis e permissões](perfis.md) |
@@ -48,12 +48,12 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 - **Pré-requisitos:** simulação no ar.
 - **Perfil e permissão:** qualquer pessoa lê; editar exige **Estrutura** (Administrador: Ana em Aurora, Bia em Boreal).
-- **Caminho:** **Cadastros da fábrica → Estrutura**.
+- **Caminho:** **Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura**.
 - **Campos:** nenhum (consulta). A lista mostra nome, tipo, onde fica, responsável e demandas abertas.
 - **Exemplo:** Ana em Aurora vê o setor `QA`, que fica em `Unidade padrão`, com Ana como responsável.
 
 1. Escolha **Ana** no seletor.
-2. Abra Cadastros da fábrica → Estrutura.
+2. Abra Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura.
 3. Em **Buscar por nome**, escreva `QA`. Os filtros separam por tipo, responsável e situação.
 4. Clique no nome para abrir o registro. A aba **Vínculos** mostra quem cuida dele, o que fica abaixo e as demandas abertas.
 
@@ -66,7 +66,7 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 - **Pré-requisitos:** Função 1.
 - **Perfil e permissão:** Administrador (ação **Estrutura**).
-- **Caminho:** Cadastros da fábrica → Estrutura → **Novo lugar**.
+- **Caminho:** Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura → **Novo lugar**.
 - **Campos obrigatórios:** **Tipo** (Unidade, Setor, Área, Equipe, Projeto); **Nome**; **Fica em** (exceto Unidade); **Responsável** (pessoa da organização). O que cabe em cada lugar: Setor em Unidade ou Setor; Área em Setor ou Área; Equipe em Área ou Setor; Projeto em Equipe ou Unidade.
 - **Exemplo:** Tipo `Equipe`, Nome `Equipe Cadastro`, Fica em `Técnico`, Responsável `Rui`.
 
@@ -86,7 +86,7 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 - **Pré-requisitos:** item criado (Função 2).
 - **Perfil e permissão:** Administrador.
-- **Caminho:** Cadastros da fábrica → Estrutura → (registro) → aba **Vínculos** → **Incluir vínculo**.
+- **Caminho:** Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura → (registro) → aba **Vínculos** → **Incluir vínculo**.
 - **Campos:** **Papel** (`Membro`, `Líder`, `Orquestrador`, `Delegação`); **Pessoa** (humana, para Membro/Líder/Orquestrador); **Equipe que recebe** (só Delegação, entre duas Equipes); **Assunto de que cuida** (obrigatório); **Início** (data obrigatória); **Fim** (opcional, ≥ início).
 - **Exemplo:** Equipe Cadastro → Papel `Líder`, Pessoa `Rui`, Assunto `Revisão de código Clientes`, Início `2027-01-04`, Fim `2027-01-29` (substituição temporária).
 
@@ -100,13 +100,13 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 ## Função 4 · Perfis de acesso por pessoa
 
-Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instância, suspensão, senha e sessões. A aba **Histórico** guarda quem mudou. Em **Cadastros da fábrica → Pessoas e acesso** ficam o acesso efetivo de cada pessoa nesta fábrica e as regras adicionais.
+Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instância, suspensão, senha e sessões. A aba **Histórico** guarda quem mudou. Em **Cadastros da fábrica → Perfis e permissões → aba Exceções da fábrica** ficam o acesso efetivo de cada pessoa nesta fábrica e as regras adicionais.
 
 ## Função 5 · Regras de permissão (Permitir/Negar)
 
 - **Pré-requisitos:** Função 4.
 - **Perfil e permissão:** Administrador.
-- **Caminho:** Cadastros da fábrica → Pessoas e acesso → **Regras adicionais**.
+- **Caminho:** Cadastros da fábrica → Perfis e permissões → aba Exceções da fábrica → **Regras adicionais**.
 - **Campos (todos obrigatórios):** **Pessoa ou perfil**; **Ação** (todas exceto Acesso); **Unidade** (`*` ou `Unidade padrão`); **Setor** (`*` ou setor das pessoas); **Classificação** (`*`, `Interna`, `Restrita`); **Efeito** (`Negar`, `Permitir`).
 - **Exemplo:** Pessoa `Lia`, Ação `Usar conexão`, Unidade `*`, Setor `Técnico`, Classificação `*`, Efeito `Negar`.
 
@@ -123,7 +123,7 @@ Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instân
 - **Pessoas:** Lia (Autoria) e Davi (Operações).
 
 1. Escolha **Lia** e abra **Cadastros da fábrica**. Esperado: **Pessoas e acesso** não aparece no menu. A chamada direta é recusada (403).
-2. Ainda como Lia → **Cadastros da fábrica → Estrutura**: a lista aparece, mas sem **Novo lugar** (sem ação Estrutura).
+2. Ainda como Lia → **Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura**: a lista aparece, mas sem **Novo lugar** (sem ação Estrutura).
 3. Como Lia → **Demandas** → **Nova demanda** fica disponível (Autoria). Veja [07](07-processos-aprovacoes.md).
 4. Escolha **Davi** → abra uma demanda em `Autorização de implantação`: o botão **Aprovar** aparece para ele e não para Lia.
 5. Como Ana → Pessoas e acesso: confira que o **Acesso efetivo** de Davi contém `Aprovar entrega` e o de Ana não.

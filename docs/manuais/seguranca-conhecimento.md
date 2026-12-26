@@ -1,7 +1,7 @@
 # Segurança do conhecimento
 
 - **Público:** administração, Operações e auditoria
-- **Menu:** Conhecimento → Conhecimento · RAG e Conhecimento → Conhecimento e RAG
+- **Menu:** Conhecimento → Bases de conhecimento → aba Bases e coleções e Conhecimento → Bases de conhecimento → aba Ligar a agentes
 - **Situação:** real no laboratório, perfil de simulação
 
 ## Passos

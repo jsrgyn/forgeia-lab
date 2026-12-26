@@ -1,7 +1,7 @@
 # Editor Markdown
 
 - **Público:** autoria (Ana na Aurora, Eva na Boreal) e revisão (Carla, Bruno)
-- **Menu:** Conhecimento → Biblioteca editorial
+- **Menu:** Conhecimento → Documentos → aba Editorial
 - **Situação:** real no laboratório, perfil de simulação
 
 ## Passos

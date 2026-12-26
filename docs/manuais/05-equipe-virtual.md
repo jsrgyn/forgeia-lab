@@ -40,7 +40,7 @@ Testes acima: pilha `ciclo` (porta 4175). O mesmo código roda em 4232; o [ensai
 ## Função 1 · Conferir Maria e João
 
 - **Pré-requisitos:** simulação em http://127.0.0.1:4232.
-- **Caminho:** **Cadastros da fábrica → Pessoas e agentes**.
+- **Caminho:** **Cadastros da fábrica → Agentes**.
 
 1. Escolha **Ana** em **SIMULAÇÃO · PERFIL LOCAL**.
 2. Abra `Maria · Analista · Ativo` e `João · Programador · Ativo`.
@@ -53,7 +53,7 @@ Cadastrar outro agente com nome `Maria` ou `João` dá 409 (nome repetido, sem d
 
 - **Pré-requisitos:** Função 1; pessoa responsável não bloqueada ([04](04-primeira-administracao.md)); para usar **Ferramenta**, item publicado na Biblioteca ([06](06-ia-conhecimento.md)).
 - **Perfil e permissão:** **Gerenciar modelo** em Agentes: Ana ou Bia.
-- **Caminho:** Cadastros da fábrica → Pessoas e agentes → **Cadastrar agente**.
+- **Caminho:** Cadastros da fábrica → Agentes → **Cadastrar agente**.
 
 | Campo | Obrigatório | Significado |
 |---|---|---|
@@ -92,7 +92,7 @@ Cadastrar outro agente com nome `Maria` ou `João` dá 409 (nome repetido, sem d
 
 - **Pré-requisitos:** agente `Ativo`; ferramenta publicada.
 - **Perfil:** Ana (Produto).
-- **Caminho:** **Qualidade → QA e evidências** → **Ferramentas por agente**.
+- **Caminho:** **Qualidade → Qualidade e evidências → aba Casos e provas** → **Ferramentas por agente**.
 
 1. Em **Agente**, escolha o agente.
 2. Marque as ferramentas e clique **Autorizar ferramentas**.
@@ -113,7 +113,7 @@ Detalhes: [etapa 50](../ciclo-3/etapa-50.md). Para revogar, autorize de novo sem
 **Fila de coordenação (líder/orquestrador).**
 
 - **Pré-requisitos:** líder ou orquestrador `Ativo` com a mesma função da tarefa; política de seleção com candidato elegível ([06](06-ia-conhecimento.md#função-4--políticas-de-seleção-sessão-e-agente)).
-- **Caminho:** **Cadastros da fábrica → Coordenação**.
+- **Caminho:** **Cadastros da fábrica → Orquestradores → aba Delegações**.
 - **Campos de Enfileirar:** **Demanda**; **Competência** (`Analista` ou `Programador`); **Prioridade** (1–5); **Prazo em minutos** (1–1440); **Política**; **Dependência** (opcional); **Vaga** (`Comum` ou `Emergência`).
 - **Exemplo:** Demanda `D01`, Competência `Programador`, Prioridade `3`, Prazo `60`, Política `Rota Aurora`, Vaga `Comum`.
 
@@ -128,7 +128,7 @@ Detalhes: [etapa 50](../ciclo-3/etapa-50.md). Para revogar, autorize de novo sem
 ## Função 5 · Pausa, transferência, inativação e retomada
 
 - **Perfil:** Administrador (Ana/Bia).
-- **Caminho:** Cadastros da fábrica → Pessoas e agentes → (agente).
+- **Caminho:** Cadastros da fábrica → Agentes → (agente).
 - **Campo:** **Substituto** (agente `Ativo`, mesma função e nível). É exigido sempre que o agente tem tarefas abertas e em **Transferir**.
 - **Exemplo:** pausar `Maria Clara` com Substituto `Caio`.
 
@@ -151,7 +151,7 @@ Detalhes: [etapa 50](../ciclo-3/etapa-50.md). Para revogar, autorize de novo sem
 ## Onde acompanhar
 
 - **Agentes** (menu principal): execuções, tentativas, falhas, bytes de saída. "Consumo · indisponível (tokens reais)".
-- **Operação → Fábrica ao vivo**: mesas por agente; só aparece digitando quando há execução real ([MANUAL §14](../MANUAL.md#14-operação-e-fábrica-ao-vivo)).
+- **Acompanhar → Fábrica ao vivo → aba Escritório**: mesas por agente; só aparece digitando quando há execução real ([MANUAL §14](../MANUAL.md#14-operação-e-fábrica-ao-vivo)).
 - **Demandas → (demanda) → Contexto, evidências e tentativas**: histórico do job, com o agente designado.
 
 ## Erros comuns

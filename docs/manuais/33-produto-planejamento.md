@@ -1,7 +1,7 @@
 # 33 · Produto, quadro, sprint e cronograma
 
 - **Para quem:** Produto, Autoria e liderança.
-- **Menu:** **Processos e projetos → Produto e planejamento**.
+- **Menu:** **Processos e projetos → Projetos e planejamento**.
 - **Situação:** real. A troca com o Microsoft Project é por arquivo XML, e o arquivo não foi aberto no produto da Microsoft.
 - **Comece por:** [tutorial 7 · Primeiro projeto](../tutoriais/07-primeiro-projeto.md).
 - **Campos:** [referência 31](31-referencia-operacoes.md#produto-e-planejamento).

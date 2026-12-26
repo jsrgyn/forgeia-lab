@@ -13,9 +13,22 @@ Cada tela tem endereço próprio. Você pode recarregar, voltar pelo navegador, 
 
 No celular o menu abre como gaveta pelo botão do topo.
 
+## Categorias e abas
+
+O menu segue o trabalho: primeiro o que você faz, depois o que você configura. Quando vários recursos tratam do mesmo assunto, eles ficam em abas de uma só tela. **Bases de conhecimento**, por exemplo, tem **Bases e coleções** e **Ligar a agentes**.
+
+| Natureza | O que esperar |
+|---|---|
+| Cadastro | Você cria e altera registros |
+| Operação | Você muda o andamento de um trabalho |
+| Somente leitura | Você só consulta |
+| Padrão da plataforma | Vem pronto e não muda pela tela |
+
+O administrador vê todas as telas, com filtro por natureza, em **Sistema → Padrões da plataforma → aba Todas as telas**.
+
 ## Achar uma tela
 
-Escreva o que quer fazer em **O que você quer fazer?**, por exemplo "suspender acesso" ou "custo". Use as setas e Enter, ou clique. O atalho é Ctrl+K, ou ⌘K no Mac. A busca só mostra o que o seu perfil abre.
+Escreva o que quer fazer em **O que você quer fazer?**, por exemplo "suspender acesso" ou "custo". Use as setas e Enter, ou clique. O atalho é Ctrl+K, ou ⌘K no Mac. A busca também acha pelo nome antigo da tela e só mostra o que o seu perfil abre. Endereço antigo guardado nos favoritos leva à tela nova.
 
 ## Início
 

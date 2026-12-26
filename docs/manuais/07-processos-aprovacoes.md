@@ -34,7 +34,7 @@ Só aparecem os botões da sua função no estado atual. Ninguém aprova a próp
 ## Função 1 · Demanda de ponta a ponta
 
 - **Pré-requisitos:** simulação em http://127.0.0.1:4232; acessos conferidos ([04](04-primeira-administracao.md)).
-- **Caminho:** **Demandas** (lista e detalhe). **Minha fila** mostra só o que espera você.
+- **Caminho:** **Demandas** (lista e detalhe). **Minhas atividades** mostra só o que espera você.
 - **Campos ao cadastrar/editar:** **Código** (`D` + 2 a 6 dígitos, já sugerido), **Problema**, **Objetivo**, **Quem usa**, **Passo a passo**, **Regras** (opcional; sem regra a demanda fica `Bloqueada`), **Referências**, **Prioridade** (`Alta`, `Média`, `Baixa`), **Responsável** (descritivo, não dá permissão), **Depende de** (opcional, ex.: `D01, D02`). Em toda decisão: **Motivo** e **Evidência**.
 - **Exemplo:** Código `D105`, Problema `Busca de clientes não filtra inativos`, Objetivo `Filtrar por situação`, Quem usa `Atendimento`, Passo a passo `Clientes > Buscar`, Regras `Ativo, Inativo e Todos`, Referências `DNA módulo Clientes`, Prioridade `Média`, Responsável `Lia`.
 
@@ -60,13 +60,13 @@ Em cada passo: troque a pessoa no seletor, abra a demanda, clique o botão, pree
 Durante o fluxo, a aba **Trabalhos dos agentes → Solicitar · Analista/Programador/QA…** gera sugestões dos agentes ([05](05-equipe-virtual.md#função-4--distribuição-automática-e-fila)); elas nunca movem a demanda.
 
 - **Verificar:** título `D105 · problema`, versão e situação; abas **Andamento** e **Comparar versões**.
-- **Logs/auditoria:** aba **Andamento** (versão examinada, motivo, prova e decisões que perderam a validade); **Operação** (eventos em tempo real); **Visão geral** (Kanban por setor).
+- **Logs/auditoria:** aba **Andamento** (versão examinada, motivo, prova e decisões que perderam a validade); **Fábrica ao vivo → aba Eventos** (eventos em tempo real); **Painel** (quadro por setor).
 - **Desfazer:** **Devolver** (correção), **Rejeitar** ou **Cancelar** (encerram). Não há exclusão.
 
 ## Função 2 · Revisão de código
 
 - **Perfil:** Engenharia (Rui), diferente de quem programou.
-1. Rui abre a demanda em `Revisão de código` e lê **Commits e implementação** e **Testes**. Diffs do programador simulado ficam em **Engenharia → Programação** (somente leitura).
+1. Rui abre a demanda em `Revisão de código` e lê **Commits e implementação** e **Testes**. Diffs do programador simulado ficam em **Engenharia → Código e tecnologias → aba Agente de código** (somente leitura).
 2. Aprovado: **Aprovar** com Evidência `Revisão independente sem pendências`.
 3. Com problema: **Devolver** com Motivo `Faltou teste para Inativo`. A demanda vai a `Devolvida` e as aprovações posteriores ao ponto de retorno perdem validade.
 
@@ -76,7 +76,7 @@ Durante o fluxo, a aba **Trabalhos dos agentes → Solicitar · Analista/Program
 1. Carla, em `QA`: **Devolver** com Motivo `Filtro Todos omite C002`.
 2. Lia: **Retomar** (Evidência `Correção no SHA …`) ou **Editar** a ficha. A demanda volta a `Análise` e o fluxo recomeça do passo 2 da Função 1, com nova versão.
 
-**Com evidências por SHA** (**Qualidade → QA e evidências**, [etapa 50](../ciclo-3/etapa-50.md)):
+**Com evidências por SHA** (**Qualidade → Qualidade e evidências → aba Casos e provas**, [etapa 50](../ciclo-3/etapa-50.md)):
 1. Carla: **Nome do caso**, **Requisito (demanda)** `D105`, **Tipo** `API` → **Salvar caso**.
 2. Carla: **Arquivo** (resultado de `sh qa50 api v1`), **Formato** `Runner isolado (JSON)` → **Importar resultado**. Uma falha abre defeito `Aberto`.
 3. Lia: **SHA da correção** → **Marcar corrigido**.
@@ -86,7 +86,7 @@ Durante o fluxo, a aba **Trabalhos dos agentes → Solicitar · Analista/Program
 ## Função 4 · Pacote semanal
 
 - **Perfil:** Operações (Davi); validação por QA (Carla).
-- **Caminho:** **Versões**.
+- **Caminho:** **Demandas → aba Versões**.
 1. Davi: em **Seleção por organização**, **Motivo da alteração** → **Ativar seleção**. A lista passa a mostrar só elegíveis para congelamento.
 2. Davi: abrir cada demanda `Elegível` → **Congelar** (Evidência: identificador da versão).
 3. Carla: **Validar** e **Aprovar**; Davi: **Aprovar** a implantação (janela semanal simulada).
@@ -95,8 +95,8 @@ Durante o fluxo, a aba **Trabalhos dos agentes → Solicitar · Analista/Program
 
 ## Função 5 · Rollback simulado
 
-- **Na fila:** Davi pode **Falhar** (vai a `Falha`); Lia **Retomar** depois da correção. Não há reversão de uma demanda já `Publicada em laboratório`; registre **Registrar defeito** em **Suporte**/**Demandas** e abra nova demanda.
-- **Release com retorno ao digest anterior:** o ensaio `sh fixtures/lab28 ensaio` (comando do operador, pilha ciclo) gera evidências de janela, QA, autorização e **Retorno ao pacote** exibidas em **Processos e projetos → Fábrica de Software** → *Janela e suporte · ensaios isolados*. O Suporte propõe correção e não a aplica.
+- **Na fila:** Davi pode **Falhar** (vai a `Falha`); Lia **Retomar** depois da correção. Não há reversão de uma demanda já `Publicada em laboratório`; registre **Registrar defeito** em **Chamados → aba Defeitos** ou na própria demanda e abra nova demanda.
+- **Release com retorno ao digest anterior:** o ensaio `sh fixtures/lab28 ensaio` (comando do operador, pilha ciclo) gera evidências de janela, QA, autorização e **Retorno ao pacote** exibidas em **Processos e projetos → Modelos de processo → aba Fábrica de software** → *Janela e suporte · ensaios isolados*. O Suporte propõe correção e não a aplica.
 
 ## Função 6 · Modelar processo no Designer
 
@@ -134,7 +134,7 @@ Durante o fluxo, a aba **Trabalhos dos agentes → Solicitar · Analista/Program
 
 - **Pré-requisitos:** nenhuma unidade *Agência de Marketing* ativa na organização.
 - **Perfil e permissão:** **Estrutura** + **Gerenciar modelo** (Bia em Boreal; Ana em Aurora). Eva recebe 403.
-- **Caminho:** **Cadastros da fábrica → Nova unidade**.
+- **Caminho:** **Cadastros da fábrica → Fábrica, escritórios e setores → aba Nova unidade**.
 - **Campos:** **Modelo de unidade** (`Fábrica de Software` ou `Agência de Marketing`); **Arquivo JSON** ou **Configuração declarativa** (não altere: qualquer mudança dá `Configuração incompatível`).
 
 Modelo de 5 etapas (papel → pessoa em Boreal):

@@ -11,7 +11,7 @@ Você vai criar uma especialização e medir o agente em um exercício com gabar
 
 ## Passos
 
-1. Abra **Cadastros da fábrica → Personalidades e especializações**. Se a lista estiver vazia, clique em **Criar dados iniciais**.
+1. Abra **Cadastros da fábrica → Personas e especialidades → aba Personalidades**. Se a lista estiver vazia, clique em **Criar dados iniciais**.
 2. Clique em **Novo perfil**: nome `DBA de teste 01`, alias `dba-teste-01`, tipo Especialização, herda de DBA Multiplataforma.
 3. Em limites, escreva `Não usar CTE nem função de janela em MySQL 5.7`. Clique em **Criar rascunho** e depois em **Ativar**.
 4. Abra **Avaliação e roteamento**, escolha o exercício `mysql57-otimizacao` e o agente `André DBA`.

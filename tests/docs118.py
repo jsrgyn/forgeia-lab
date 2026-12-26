@@ -35,9 +35,12 @@ ref=(root/'docs/manuais/31-referencia-operacoes.md').read_text();modules=re.find
 guides={p:p.read_text() for p in new if p.parent.name=='manuais' and re.match(r'3[2-9]|40',p.name)};alltext='\n'.join(p.read_text() for p in (root/'docs/manuais').glob('*.md') if p.name[:2]!='31')
 LABELS={'Para quem','Menu','Menus','Comece por','Campos','Campos de cada formulário','Como confirmar','Como ler','Situação','Sombra e canário','Canário de software','Trace','Promptfoo'}
 DYNAMIC=re.compile(r'(Mover( \d+| +para)?|Mapear (entidade|usuário|categoria|fila)|Criar a partir de .+)$')
+# No menu, o módulo aparece com o nome da tela que o reúne.
+import json
+menu={p['modulo']:t['nome'] for t in json.loads((root/'apps/web/telas.json').read_text())['telas'] for p in t['partes'] if 'modulo' in p}
 for a in areas:
     if f'## {a}\n' not in ref:bad.append('referência 31 sem o módulo '+a)
-    if not re.search(r'\*\*[^*\n]*'+re.escape(a)+r'[^*\n]*\*\*',alltext):bad.append('nenhum guia cita o módulo '+a)
+    if not re.search(r'\*\*[^*\n]*'+'(?:'+re.escape(a)+'|'+re.escape(menu.get(a,a))+')'+r'[^*\n]*\*\*',alltext):bad.append('nenhum guia cita o módulo '+a)
 buttons=0
 for p in [*guides,*(q for q in new if q.parent.name=='tutoriais' and re.match(r'0[7-9]|1\d',q.name))]:
     for b in re.findall(r'\*\*([^*\n]+)\*\*',body(p)):

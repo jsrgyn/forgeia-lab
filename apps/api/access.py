@@ -1,5 +1,6 @@
 """Local human seats. Business responsibilities remain independently mandatory."""
 import os
+from contextvars import ContextVar
 from catalog import require, connect, dict_row
 from fastapi import HTTPException
 from backlog import context
@@ -33,10 +34,16 @@ def seed(c,org,project):
                      ON CONFLICT DO NOTHING""",(org,person,[] if boss else [matriz.old_id(r) for r in old] if trial else roles_for(function)))
 
 
+# Leitura divide a trava da organização com outras leituras; gravação continua sozinha. Quem recebe o pedido decide, antes de abrir a transação.
+_reads=ContextVar('forgeia_leitura',default=False)
+def reading(on):_reads.set(bool(on))
+def lock(c,org):c.execute(f"SELECT pg_advisory_xact_lock{'_shared' if _reads.get() else ''}(hashtext(%s))",(str(org),))
+
+
 def row(c,project,person):
     function=context(c,project,person)
     org=c.execute("SELECT org_id FROM lab_orgs").fetchone()['org_id']
-    c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(str(org),))
+    lock(c,org)
     r=c.execute("""SELECT a.person,a.roles,a.scopes,a.blocked,a.generation,(u.owner OR u.admin) AND u.status='Ativo' admin
         FROM principals a JOIN people u ON u.person=a.person WHERE a.person=%s""",(person,)).fetchone()
     require(r)
@@ -165,7 +172,10 @@ def entrance(wanted,project=None):
             return dict(person=person,project=None,generation=0,factories=[],name=own['name'],owner=own['owner'],admin=True,factory='',job='',module='',editorial='')
         project=project or factories[0]['project']
         require(project in [f['project'] for f in factories])
-        r=row(c,project,person) if ACTIVE else dict(blocked=False,generation=0)
+        # Só confere a pessoa: não espera uma tela pesada de outra terminar de carregar.
+        mark=_reads.set(True)
+        try:r=row(c,project,person) if ACTIVE else dict(blocked=False,generation=0)
+        finally:_reads.reset(mark)
         require(not r['blocked'])
         if not ACTIVE:
             context(c,project,person)

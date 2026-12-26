@@ -509,3 +509,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-26T04:56:48-03:00 · 127 · VALIDADA. Endereço por tela, menu por categoria, busca, status e carga sob demanda. JavaScript inicial de 1.310.705 para 273.490 bytes; 103 telas em sete tamanhos sem rolagem lateral; 1.819 aberturas de menu aceitas pelo servidor. Registro em docs/ciclo-7/etapa-127.md.
 
 2026-12-26T06:12:00-03:00 · 128 · VALIDADA. Lista, ficha e formulário comuns, com página, busca, filtro e ordem no servidor. Provados em Usuários, Estrutura e Demandas com 5.000 registros: pior página em 0,091 s e pior corte em 0,803 s; conflito entre duas pessoas sem perder texto; 59 roteiros antigos de tela aprovados. Registro em docs/ciclo-7/etapa-128.md.
+
+2026-12-26T07:10:00-03:00 · 129 · VALIDADA. Menu por categoria, um destino por módulo e busca por tarefa: 105 partes em 48 telas, nenhuma repetida; 24 de 24 tarefas achadas. A regressão achou um defeito de carga (lista pesada bloqueava as outras telas), corrigido: listas dividem a trava. Roteiros de tela e 35 suítes de serviço aprovados. Registro em docs/ciclo-7/etapa-129.md.

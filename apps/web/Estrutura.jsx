@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react'
 import {chama} from './chamada.js'
 import {ir,comRegistro} from './rotas.js'
+import {rotaDe} from './telas.js'
 import {allowed} from './permissao.js'
 import {Acoes} from './Acoes.jsx'
 import {Dados,Estado} from './Pecas.jsx'
@@ -39,7 +40,7 @@ export default function Estrutura({session,registro,consulta}){
         {titulo:'Onde fica e quem responde',campos:[{nome:'superior',rotulo:'Fica em',obrigatorio:true,se:v=>v.tipo!=='Unidade',opcoes:v=>superiores(v.tipo),ajuda:'O lugar que está acima deste.',semOpcao:'Falta criar o lugar que fica acima deste.'},campos[1]]}]}
       salvar={(v,_,chave)=>manda('create',{kind:v.tipo,name:v.nome,owner:v.responsavel,parent:v.superior||'',chave})} depois={x=>{feito('Lugar criado.');return ir(comRegistro(x.id),{forcar:true})}}/>}</article>
   else if(registro)painel=<Ficha {...r} titulo={d?.nome} resumo={d&&d.tipo+(d.superior_nome?' em '+d.superior_nome:'')} situacao={d?.situacao}
-      acoes={grava&&d?[{nome:'Duplicar',fazer:()=>ir(comRegistro('novo','/cadastros/estrutura?de='+registro))},{nome:'Mudar de lugar',some:d.situacao!=='Ativo'||!d.superior,fazer:()=>abre('mover')},{nome:'Inativar',some:d.situacao!=='Ativo',fazer:()=>abre('inativar')},{nome:'Reativar',principal:true,some:d.situacao==='Ativo',fazer:()=>abre('reativar')}]:[]}
+      acoes={grava&&d?[{nome:'Duplicar',fazer:()=>ir(comRegistro('novo',rotaDe('Estrutura')+'?de='+registro))},{nome:'Mudar de lugar',some:d.situacao!=='Ativo'||!d.superior,fazer:()=>abre('mover')},{nome:'Inativar',some:d.situacao!=='Ativo',fazer:()=>abre('inativar')},{nome:'Reativar',principal:true,some:d.situacao==='Ativo',fazer:()=>abre('reativar')}]:[]}
       abas={d?{dados:{nome:'Dados',mostra:()=>grava&&d.situacao==='Ativo'&&opcoes?<Formulario key={d.versao} inicial={{nome:d.nome,responsavel:d.responsavel}} versao={d.versao} grupos={[{campos}]} botao="Salvar alterações" reler={async()=>{const x=await api('ver',{id:registro});return {valores:{nome:x.nome,responsavel:x.responsavel},versao:x.versao}}}
             salvar={(v,versao)=>manda('edit',{id:registro,name:v.nome,owner:v.responsavel,versao})} depois={()=>{feito('Alterações salvas.');return r.reler()}}/>:<Dados itens={[['Nome',d.nome],['Tipo',d.tipo],['Fica em',d.superior_nome],['Responsável',d.responsavel_nome]]}/>},
         vinculos:{nome:'Vínculos',mostra:()=><Vinculos {...{d,grava:grava&&d.situacao==='Ativo',abre}}/>},historico:{nome:'Histórico',mostra:()=><Historico key={d.versao} ler={p=>api('historico',{...p,registro})} frase={x=>FATO[x.action]}/>}}:{}}/>
@@ -59,7 +60,7 @@ const Escolha=({nome,rotulo,opcoes,vazio})=><div className="campo"><label htmlFo
 const Impacto=({d})=><p>{d.abaixo.length||d.pendencias.length?`Hoje há ${d.abaixo.length} lugar(es) logo abaixo e ${d.pendencias.length} demanda(s) aberta(s) aqui.`:'Nada depende deste lugar agora.'}{d.abaixo.length>0&&' Lugares abaixo precisam mudar de lugar antes de inativar.'}</p>
 function Vinculos({d,grava,abre}){return <>
   <h3>Lugares logo abaixo</h3>{d.abaixo.length?<ul className="ligados">{d.abaixo.map(x=><li key={x.id}><Elo para={comRegistro(x.id)}>{x.nome}</Elo><small>{x.tipo} · {x.responsavel}</small></li>)}</ul>:<p>Nenhum.</p>}
-  <h3>Demandas abertas</h3><p>{d.pendencias.length?d.pendencias.map((c,i)=><React.Fragment key={c}>{i>0&&', '}<Elo para={'/trabalho/demandas/'+c}>{c}</Elo></React.Fragment>):'Nenhuma.'}</p>
+  <h3>Demandas abertas</h3><p>{d.pendencias.length?d.pendencias.map((c,i)=><React.Fragment key={c}>{i>0&&', '}<Elo para={rotaDe('Demandas',c)}>{c}</Elo></React.Fragment>):'Nenhuma.'}</p>
   <h3>Pessoas e equipes ligadas</h3>{d.vinculos.length?<ul className="ligados">{d.vinculos.map(x=><li key={x.id}><span>{x.funcao} · {x.pessoa||x.equipe}</span><small>{x.escopo} · de {dia(x.inicio)} {x.fim?'até '+dia(x.fim):'sem data de fim'}</small></li>)}</ul>:<p>Nenhuma.</p>}
   {grava&&<button type="button" onClick={()=>abre('vincular')}>Incluir vínculo</button>}</>}
 function Vincular({d,opcoes,pessoas,close,run}){

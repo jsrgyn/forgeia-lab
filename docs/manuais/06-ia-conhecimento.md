@@ -42,7 +42,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 
 ## Função 1 · Conexão de IA por API (simulada) e teste
 
-- **Caminho:** **Inteligência artificial → IA · Conexões** → (provedor).
+- **Caminho:** **Inteligência artificial → Conexões e modelos → aba Conexões** → (provedor).
 - **Campos:** **Apelido** (1–24, `A-Z a-z 0-9 -`); **Modelo simulado** (1–48, `A-Z a-z 0-9 . -`); **Região** (minúsculas, números, hífen); **Cota de testes** (1–1000); **Expiração** (data).
 - **Exemplo:** provedor `Anthropic`, Apelido `aurora-lab`, Modelo `modelo-lab`, Região `local`, Cota `10`, Expiração `2027-06-30`.
 
@@ -60,7 +60,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 ## Função 2 · Modelo local
 
 - **Pré-requisitos:** autorização, imagem e pesos no volume (fora da tela; [MANUAL §9.5](../MANUAL.md#95-ia-local-ollama-llamacpp-vllm)).
-- **Caminho:** **Inteligência artificial → IA · Local**. O topo mostra CPU, RAM, disco e GPU.
+- **Caminho:** **Inteligência artificial → Conexões e modelos → aba Modelos locais**. O topo mostra CPU, RAM, disco e GPU.
 - **Campos:** **Servidor interno autorizado** (`Ollama`, `llama.cpp`, `vLLM`); **Modelo**; **Origem**; **Revisão hexadecimal** (40–64 hex); **Licença**; **Quantização**; **Contexto** (128–131072); **Memória MiB**; **Download MiB**; **Concorrência** (1–8); **Tempo limite em segundos** (1–4).
 - **Exemplo:** `Ollama`, `qwen2.5-coder:0.5b`, Origem `registro local autorizado`, Licença `Apache-2.0`, Quantização `Q4_K_M`, Contexto `4096`, Memória `1024`, Download `398`, Concorrência `1`, Tempo `4`.
 
@@ -73,7 +73,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 
 ## Função 3 · Perfil de modelo (modelo × especialidade, custo)
 
-- **Caminho:** **Inteligência artificial → IA · Modelos e perfis** → **Novo perfil**.
+- **Caminho:** **Inteligência artificial → Conexões e modelos → aba Perfis de modelo** → **Novo perfil**.
 - **Campos:** **Perfil** (Análise, Raciocínio complexo, Programação, Revisão, QA, Embeddings, Simulação); **Conexão** (`Simulador`, conexões ou modelos locais); **ID do modelo**; **Revisão**; **Parâmetros**; **Contexto**; **Saída** (≤ contexto); **Ferramentas**, **Resposta estruturada**, **Embeddings** (Sim/Não); **Unidade com moeda**; **Preço se conhecido** (opcional); **Data do preço**; **Política** (`Somente local`, `Sintéticos`); **Variante sintética** (A/B).
 - **Exemplo (programação):** Perfil `Programação`, Conexão `Simulador`, ID `sim-prog`, Revisão `r1`, Parâmetros `temperatura 0`, Contexto `8192`, Saída `1024`, Ferramentas `Não`, Estruturada `Sim`, Embeddings `Não`, Unidade `BRL por 1000 tokens`, Preço vazio, Data `2026-12-22`, Política `Sintéticos`.
 - **Exemplo (embeddings):** Perfil `Embeddings`, Conexão `Simulador`, Embeddings `Sim`.
@@ -86,7 +86,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 
 ## Função 4 · Políticas de seleção (sessão e agente)
 
-- **Caminho:** **Inteligência artificial → IA · Políticas de seleção** → **Nova política**.
+- **Caminho:** **Inteligência artificial → Escolha automática → aba Regras de escolha** → **Nova política**.
 - **Campos:** **Nome**; **Modo** (`Fixo`, `Preferência ordenada`, `Automático limitado`); **Primeiro modelo**; **Alternativa**; **Escopo preferencial** e **Preferência** (opcionais); **Orçamento** (1–100000 créditos); **Cota** (1–500 chamadas); **Peso qualidade**, **Peso custo**, **Peso latência** (0–100); **Tempo limite (s)**. Precedência: Sessão → Atividade → Evento → Etapa → Agente → Processo → Setor → Fábrica → Padrão.
 - **Exemplo:** Nome `Rota Aurora`, Modo `Preferência ordenada`, Primeiro `Programação · sim-prog`, Orçamento `100`, Cota `50`, Pesos `5/0/5`, Tempo `5`.
 
@@ -100,7 +100,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 
 ## Função 5 · Memória e embeddings
 
-- **Caminho:** **Conhecimento → Memórias** (Ana em Aurora).
+- **Caminho:** **Conhecimento → Memória → aba Memória de trabalho** (Ana em Aurora).
 - **Campos:** **Pergunta** e **Pesquisa** (`Textual`, `Híbrida`); **Escopo** (Organização, Projeto, Setor, Evento, Processo, Tarefa, Agente) e **Modo** (`Desativada`, `Textual`, `Híbrida`); **Perfil de embeddings**; **Fonte técnica**.
 
 1. Pergunta `C001`, Pesquisa `Textual` → **Buscar fontes**: Aurora retorna **Lua Azul**; Boreal, Sol Verde.
@@ -122,14 +122,14 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 2. Carla (revisora): **Motivo da aprovação** → **Aprovar vN**.
 3. Conferir em **Busca** ("Buscar nas fontes aprovadas") e **Histórico**. Atualização crítica gera alerta para o autor.
 
-**Regras e ferramentas** — **Cadastros da fábrica → Biblioteca** → abas **Ferramentas, Integrações, Regras, Documentos, Capacidades**.
+**Regras e ferramentas** — **Cadastros da fábrica → Ferramentas e habilidades → aba Ferramentas** → abas **Ferramentas, Integrações, Regras, Documentos, Capacidades**.
 1. Ana: **Nome do item**, **Adaptador**, em Regras também **Comparação** e **Prioridade de 0 a 10**; **Dependência** opcional → **Criar rascunho**.
 2. Ana: **Validar**. Rui (Engenharia, outra pessoa): **Revisar**. Ana: **Publicar**.
 3. Desfazer: **Suspender novos usos**, **Depreciar**, **Revogar imediatamente**; consulte **Dependentes** antes.
 
 ## Função 7 · Skills e versões
 
-- **Caminho:** Cadastros da fábrica → Biblioteca → **Skills** → **Nova skill**.
+- **Caminho:** Cadastros da fábrica → Ferramentas e habilidades → aba Ferramentas → **Skills** → **Nova skill**.
 - **Campos (até 500 caracteres):** **Nome**, **Finalidade**, **Exemplos**, **Instruções**, **Variáveis separadas por vírgula** (só `demanda`, `projeto`), **Fontes**, **Contratos**, **Testes**, **Destino**, **Escopo** (Organização, Fábrica, Setor, Processo, Etapa, Evento, Perfil, Agente), **Ferramenta solicitada**, **Dependência de skill**. Escopo `Organização` exige Destino = nome da organização.
 - **Exemplo:** Nome `entrevista-requisitos`, Finalidade `Entrevistar requisitos`, Instruções `Pergunte a finalidade de {demanda} e peça um exemplo de aceite`, Escopo `Setor`, Destino `Requisitos`, Testes `Sem regra deve gerar pergunta`.
 
@@ -142,7 +142,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 
 ## Função 8 · Biblioteca editorial (documentos Markdown)
 
-- **Caminho:** **Conhecimento → Biblioteca editorial** ([etapa 47](../ciclo-3/etapa-47.md)).
+- **Caminho:** **Conhecimento → Documentos → aba Editorial** ([etapa 47](../ciclo-3/etapa-47.md)).
 - **Perfis:** autores Ana/Eva escrevem; revisores Carla/Bruno publicam.
 - **Campos:** **Identificador** (minúsculas, números, hífen, 2–40), **Título editorial** (2–80), **Pasta editorial**, **Prioridade editorial** (1–5), **Tipo documental** (Contexto Mestre, DNA técnico, DNA funcional, Skill, Instruções, Padrão, Manifesto, Regra, Manual, Contrato, Procedimento), **Markdown** (até 16000 caracteres).
 - **Exemplo:** `guia-clientes`, `Guia do cadastro de clientes`, `Manuais`, `3`, `Manual`; texto com `[Anexo](anexos/info.txt)`.

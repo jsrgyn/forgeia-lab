@@ -37,7 +37,7 @@ No teste da etapa 40, Ana (Produto, Aurora) emitiu `read sectors agents skills` 
 
 ## Caminho de menu
 
-Seletor **SIMULAÇÃO · PERFIL LOCAL** → escolher a pessoa → **Integrações → Clientes da API**.
+Seletor **SIMULAÇÃO · PERFIL LOCAL** → escolher a pessoa → **Integrações → Acesso externo à plataforma → aba Clientes da API**.
 
 ## Campos do formulário
 
@@ -57,7 +57,7 @@ Ana, projeto Aurora: Destino `REST e GraphQL`, Cliente `painel-local`, Validade 
 ## Passo a passo: emitir e testar
 
 1. Abra http://127.0.0.1:4232 e escolha **Ana** em **SIMULAÇÃO · PERFIL LOCAL**.
-2. Abra **Integrações → Clientes da API**.
+2. Abra **Integrações → Acesso externo à plataforma → aba Clientes da API**.
 3. Preencha o formulário como no exemplo e clique em **Emitir acesso**.
 4. Abra **Exibir credencial temporária em local privado**. O campo **Credencial temporária** mostra o valor uma única vez. Copie-o apenas para o programa local; não cole em chat, arquivo versionado ou bilhete.
 5. Clique em **Ocultar e descartar** para limpar a tela. O cliente aparece na lista como `painel-local · forgeia-v1 · read, agents · <hora de expiração>`.
@@ -162,9 +162,9 @@ Resultados por tipo: `sectors` → `Criado`; `agents` → `Inativo`; `skills` �
 
 Não existe rota de status por ID. Acompanhe consultando:
 
-- `GET resources/tasks?q=<trecho do nome>` para a demanda criada, ou a tela **Minha fila**;
+- `GET resources/tasks?q=<trecho do nome>` para a demanda criada, ou a tela **Minhas atividades**;
 - `GET resources/proposals` para as suas propostas (`state` = `Pendente`);
-- **Integrações → Clientes da API → Propostas para revisão** no portal.
+- **Integrações → Acesso externo à plataforma → aba Clientes da API → Propostas para revisão** no portal.
 
 ## Idempotência
 
@@ -185,12 +185,12 @@ A resposta é `Pendente`. A proposta aparece em **Propostas para revisão**; o r
 
 ## Verificar resultado
 
-- Setor em **Cadastros da fábrica → Estrutura**; agente em **Pessoas e agentes**; skill em **Skills**; tarefa em **Minha fila** (o teste compara os três canais: portal, REST, GraphQL).
+- Setor em **Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura**; agente em **Pessoas e agentes**; skill em **Skills**; tarefa em **Minhas atividades** (o teste compara os três canais: portal, REST, GraphQL).
 - Toda resposta de `/api/v1/` traz `X-Request-ID`. Guarde-o para diagnóstico.
 
 ## Logs e auditoria
 
-- **Integrações → Clientes da API → Auditoria** (expandir): emissões (`issue`), revogações (`revoke`), criações (`create`) e propostas (`propose`) da própria pessoa, com data.
+- **Integrações → Acesso externo à plataforma → aba Clientes da API → Auditoria** (expandir): emissões (`issue`), revogações (`revoke`), criações (`create`) e propostas (`propose`) da própria pessoa, com data.
 - O diário (`admin_log`, área `Clientes da API`) guarda hash da requisição e cliente, nunca o valor do acesso.
 
 ## Erros comuns

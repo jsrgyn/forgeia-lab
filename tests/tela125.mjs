@@ -47,9 +47,9 @@ try{
  // 2 · Pessoa sem perfil: diz o que falta e quem concede.
  {const {page,sizes}=await session('nada','Vento leve na varanda');await page.getByRole('heading',{name:'Seu acesso ainda não abre nenhuma página'}).waitFor();await page.getByText(/Quem pode conceder: Marta Reis/).waitFor();await sizes('sem-acesso');await page.context().close()}
  // 3 · Administrador: matriz, prévia, cópia ajustada.
- const mine='Plantonista '+Date.now().toString(36).slice(-4),{page,press,sizes}=await session('marta','Jardim calmo às sete');await abrir(page,'Perfis');await page.getByRole('heading',{level:1,name:'Perfis'}).waitFor()
+ const mine='Plantonista '+Date.now().toString(36).slice(-4),{page,press,sizes}=await session('marta','Jardim calmo às sete');await abrir(page,'Perfis');await page.getByRole('heading',{level:1,name:'Perfis e permissões'}).waitFor()
  const list=page.getByRole('navigation',{name:'Perfis'});await list.getByRole('button',{name:/^Monitor da fábrica/}).click();await page.getByText('Pronto · só leitura').waitFor();assert.equal(await page.getByRole('button',{name:'Ajustar',exact:true}).count(),0);await sizes('pronto')
- await press('Ver como este perfil');await page.getByText('Só uma prévia do menu',{exact:false}).waitFor();await page.getByText('Nenhum módulo com gravação').waitFor();await sizes('previa')
+ await press('Ver como este perfil');await page.getByText('Só uma prévia do menu',{exact:false}).waitFor();await page.getByText('Nenhuma tela com gravação').waitFor();await sizes('previa')
  await press('Copiar e ajustar');const d=page.getByRole('dialog');await d.getByLabel('Nome do novo perfil').fill(mine);await press('Criar cópia',d);await page.getByRole('heading',{level:2,name:mine}).waitFor()
  await page.getByLabel('Atendimento · Editar',{exact:true}).check();assert.ok(await page.getByLabel('Atendimento · Ler',{exact:true}).isChecked());await sizes('ajustar');await press('Salvar perfil');await page.getByText(`Perfil ${mine} salvo.`,{exact:false}).waitFor()
  // 4 · Atribuição com alcance: sem escolher o setor, recusa; escolhendo, vale na próxima ação da pessoa conectada.

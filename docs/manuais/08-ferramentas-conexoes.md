@@ -49,7 +49,7 @@ Decisão de prontidão da [etapa 54](../ciclo-3/etapa-54.md): simulação **apta
 Fonte: [etapa 39](../ciclo-3/etapa-39.md), `apps/api/connectors.py`, `apps/web/Integrations.jsx`.
 
 - **Perfil e permissão:** instalar, testar, publicar, rotacionar e revogar exigem **Autorizar ferramenta**. **Consultar por alias** exige **Usar conexão** e que o perfil pertença ao setor autorizado da instância. Exemplo testado: Ana (Aurora).
-- **Caminho:** Integrações → Central de integrações.
+- **Caminho:** Integrações → Sistemas e APIs → aba Conectores.
 - **Campos:**
 
 | Campo | Significado | Regra |
@@ -108,7 +108,7 @@ Fonte: [etapa 48](../ciclo-3/etapa-48.md), `apps/api/databases48.py`, `apps/web/
 
 - **Pré-requisito:** o `lab32 up` cria as fontes fictícias (SQLite somente leitura e PostgreSQL descartável `data48` sem porta publicada). Não insira dados de trabalho.
 - **Perfil e permissão:** ver e testar exigem **Usar conexão**; **Registrar perfil** exige também **Autorizar ferramenta**. O setor é o do perfil logado (mostrado em “Setor …”).
-- **Caminho:** Engenharia → Bancos de dados.
+- **Caminho:** Engenharia → Dados e SQL → aba Conexões de leitura.
 - **Campos:**
 
 | Campo | Significado |
@@ -171,7 +171,7 @@ Para ativar qualquer contrato: aprovar distribuição, licença, versão do serv
 Fonte: [etapa 46](../ciclo-3/etapa-46.md), `apps/api/adapters46.py`, `git46.py`, `apps/web/Services.jsx`.
 
 - **Perfil e permissão:** consultar exige **Usar conexão**. **Sincronizar**, **Buscar revisão 2**, **Registrar retorno** e **Manter local/externo** só para o papel Autoria (Lia, Eva) com **Editar**. **Propor PR local** exige **Editar**. Artigo privado da Wiki exige **Acesso** em classificação Restrita (Ana vê; Lia não).
-- **Caminho:** Integrações → Serviços e Git.
+- **Caminho:** Integrações → Sistemas e APIs → aba Serviços e Git.
 - **Campos:** **Serviço** (Trello, GLPI, Google Ads, Meta Ads, Wiki, GitHub, Forgejo); **Fonte** (Wiki: `manual` ou `operacao`); **Busca** (até 60 caracteres); para GitHub/Forgejo: **Demanda** e **SHA do ensaio** (40 hexadecimais).
 
 **Passo a passo — chamados e cartões (Lia)**
@@ -230,7 +230,7 @@ Fonte: [etapa 46](../ciclo-3/etapa-46.md), `apps/api/adapters46.py`, `git46.py`,
 Fonte: [etapa 49](../ciclo-3/etapa-49.md), `apps/api/design49.py`, `apps/web/Design.jsx`.
 
 - **Perfis:** Autoria (Lia/Eva) cria briefing e edita etapas; QA (Carla/Ivo) registra teste com pessoas; Produto (Ana/Bia) aprova (diferente da autoria); Engenharia (Rui/Bruno) recebe a entrega. Ver exige **Ler**; alterar exige **Editar**.
-- **Caminho:** Produção por área → Design e UX → **Ferramentas e limites** (fichas) e **Novo briefing**.
+- **Caminho:** Produção por área → Texto, imagem, áudio, vídeo e documentos → aba Protótipos → **Ferramentas e limites** (fichas) e **Novo briefing**.
 - **Campos do ativo:** **Ativo SVG ou PNG**, **Ferramenta de origem** (Figma, Canva, Sketch, Framer, Lunacy, Mockups), **Origem ou link**, **Licença** (Própria, Licenciada, Domínio público), **Texto alternativo**.
 - **Exemplo:** briefing “Cadastro Aurora”, ativo `logo.svg` de origem Sketch, origem “exportação local”, licença Própria, texto alternativo “Logotipo Aurora”.
 
@@ -267,7 +267,7 @@ Fonte: [etapa 49](../ciclo-3/etapa-49.md), `apps/api/design49.py`, `apps/web/Des
 Fonte: [etapa 50](../ciclo-3/etapa-50.md), `apps/api/qa50.py`, `apps/web/QA.jsx`.
 
 - **Perfis:** casos, importações, retestes e **Aprovar como QA humano** só QA (Carla/Ivo); **Marcar corrigido** por Autoria ou Engenharia; **Ferramentas por agente** por Produto (Autorizar ferramenta).
-- **Caminho:** Qualidade → QA e evidências → **Ferramentas, edições e limites**.
+- **Caminho:** Qualidade → Qualidade e evidências → aba Casos e provas → **Ferramentas, edições e limites**.
 - **Campos de importação:** **Arquivo**, **Formato** (Runner isolado (JSON), JUnit XML, k6 resumo JSON, JMeter JTL CSV, Jenkins testReport JSON, Coleção Postman ou Insomnia), **Ferramenta**, **SHA**, **Artefato**, **Ambiente**, **Versão dos testes**, **Pipeline** (Externo, qa50-api, qa50-perf, tela50, runtimes53), **Resultado sintético**.
 - **Passo a passo:** terminal `sh qa50 api v1` → Carla **Salvar caso** → **Importar resultado** (abre defeito) → Lia **Marcar corrigido** com SHA → Carla **Registrar reteste** → **Liberação por SHA** → **Aprovar como QA humano**. Para ferramentas externas, marque **Resultado sintético**. Para ver o contrato, **Montar requisição *edição***.
 - **Desfazer:** execuções não são removidas; desativar o caso salvando-o de novo pela Qualidade.
@@ -308,7 +308,7 @@ Fonte: [etapa 50](../ciclo-3/etapa-50.md), `apps/api/qa50.py`, `apps/web/QA.jsx`
 Fonte: [etapa 51](../ciclo-3/etapa-51.md), `apps/api/support51.py`, `apps/web/Support.jsx`.
 
 - **Perfis:** exige **Usar conexão**. Operações (Davi) vê todos os setores; os demais, o próprio setor e Suporte. **Injetar falha sintética** para Autoria e Operações. **Autorizar execução humana** só Operações.
-- **Caminho:** Atendimento → Suporte e logs → **Integrações** (fichas) e **Consultas equivalentes Loki e OpenSearch**.
+- **Caminho:** Atendimento → Chamados → aba Registros técnicos → **Integrações** (fichas) e **Consultas equivalentes Loki e OpenSearch**.
 - **Campos de busca:** Últimas horas (1–24), Setor, Nível (INFO, WARN, ERROR), Erro, Demanda, Trace ID, Versão, Agente, Texto → **Buscar registros**.
 - **Logs:** cada consulta grava hash dos filtros no diário (sem conteúdo). Segredos são mascarados antes de indexar.
 - **Desfazer:** o expurgo é por Operações; **não há botão de expurgo na tela** (operação `purge` da API). Reiniciar a API limpa o buffer.
@@ -335,7 +335,7 @@ Fonte: [etapa 52](../ciclo-3/etapa-52.md), `apps/api/bi52.py`, `apps/web/BI.jsx`
 
 - **Pré-requisito:** alias PostgreSQL registrado em Bancos de dados (seção 2) pelo mesmo setor.
 - **Perfis:** ler exige **Usar conexão**; atualizar **Executar** + consentimento; publicar **Autorizar ferramenta** + consentimento + revisão aprovada. Relatório por Produto, Operações, Autoria ou Engenharia; revisão por QA (nunca o autor); consentimento só Produto.
-- **Caminho:** Acompanhar → Analistas e BI.
+- **Caminho:** Acompanhar → Relatórios → aba Análise de base.
 - **Campos:** **Alias PostgreSQL do setor**, **Início**, **Fim (exclusivo)** (até 92 dias), **Setores** → **Calcular**.
 - **Exemplo:** alias `amostra`, 2026-11-01 a 2026-12-01, Técnico e QA. Esperado: Técnico 0,6667 e 12 h; QA 0,5 e 15 h.
 - **Passo a passo:** **Calcular** → **Gerar relatório reprodutível** → **Baixar relatório Markdown** → Carla **Aprovar relatório** → Ana **Consentir publicação no Power BI** → **Montar publicação Power BI** (nada é enviado). **Enviar somente agregados ao modelo**: modelo externo desativado.
@@ -360,7 +360,7 @@ Fonte: [etapa 52](../ciclo-3/etapa-52.md), `apps/api/bi52.py`, `apps/web/BI.jsx`
 Fonte: [etapa 53](../ciclo-3/etapa-53.md), `apps/api/registry53.py`, `apps/web/Runtimes.jsx`.
 
 - **Perfis:** ver exige **Ler**; **Declarar runtime** só Engenharia (Rui/Bruno); **Importar relatório** Engenharia ou QA.
-- **Caminho:** Engenharia → Runtimes e formatos.
+- **Caminho:** Engenharia → Código e tecnologias → aba Formatos.
 - **Passo a passo:** terminal `sh lab53 check` (12 condições) e `sh lab53 run` → no portal **Importar relatório** (`.local/share/53/report-*.json`) → **Encaminhar relatório** ao agente → **Declaração do projeto** (Runtime, Versão, SHA-256 do lock, comandos build/lint/test/run) → **Declarar runtime**. **Validar formato** aceita arquivo até 64 KiB (XML, TXT, CSV, JSON, YAML; utf-8, latin-1, utf-16).
 - **Erros:** relatório sem isolamento confirmado recusado; comando fora de build/lint/test/run recusado; lock alterado bloqueia.
 - **Desfazer:** editar a declaração pela Engenharia; relatórios permanecem no diário.

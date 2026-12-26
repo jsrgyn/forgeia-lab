@@ -1,6 +1,6 @@
 # 26 · Análise e execução técnica isolada
 
-Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Engenharia → Ferramentas técnicas**. Ao trocar de perfil, volte ao mesmo módulo.
+Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Engenharia → Código e tecnologias → aba Verificações**. Ao trocar de perfil, volte ao mesmo módulo.
 
 1. Selecione uma ferramenta e mantenha o exemplo da tela na primeira execução. Lia pode testar JSON com o objeto abaixo. Clique em Analisar entrada e confira nível, linha e mensagem de cada apontamento.
 2. Para HTML5, CSS, SVG, Markdown e YAML compare o original com os diagnósticos. Dockerfile e Compose recebem análise estática. Nenhum deles abre um motor Docker.

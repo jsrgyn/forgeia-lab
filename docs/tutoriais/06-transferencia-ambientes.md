@@ -11,7 +11,7 @@ Você vai levar um documento da Aurora para a Boreal com pacote assinado.
 
 ## Passos
 
-1. Como Ana, abra **Conhecimento → Transferência de conhecimento** e expanda **Gerar pacote**.
+1. Como Ana, abra **Conhecimento → Transferir conhecimento** e expanda **Gerar pacote**.
 2. Marque `poda-01` e clique em **Gerar pacote**. O navegador baixa `conhecimento-86.json`.
 3. Troque para Bia, abra o mesmo menu e envie o arquivo em **Prévia do pacote**.
 4. Confira o efeito previsto. Troque para Eva, que é a autora da Boreal.

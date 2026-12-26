@@ -32,7 +32,7 @@ Três coisas diferentes, que não se substituem: voltar **imagem** troca softwar
 
 ## Caminho de menu
 
-**SIMULAÇÃO · PERFIL LOCAL** → Ana → **Sistema → Portabilidade**. A exportação fica em **Portabilidade · Exportar**; a importação no painel recolhível **Importar e comparar ZIP**. Recuperação: Davi → **Sistema → Recuperação**.
+**SIMULAÇÃO · PERFIL LOCAL** → Ana → **Sistema → Exportar e importar**. A exportação fica em **Portabilidade · Exportar**; a importação no painel recolhível **Importar e comparar ZIP**. Recuperação: Davi → **Sistema → Cópia e recuperação**.
 
 ---
 
@@ -49,7 +49,7 @@ Três coisas diferentes, que não se substituem: voltar **imagem** troca softwar
 
 ### Passo a passo
 
-1. Ana → **Sistema → Portabilidade**.
+1. Ana → **Sistema → Exportar e importar**.
 2. **Parcial**: **Tipo de configuração** = `Fluxos`, marque `Fluxos · Modelo · Fábrica de Software`. **Total**: **Selecionar tudo**.
 3. Clique em **Conferir dependências**. Leia `N configurações · M omitidas`, as contagens por tipo e **Dependências e omissões** (Selecionado / Dependência / Omitido).
 4. Clique em **Exportar ZIP assinado**. O navegador salva `forgeia-config.zip`.
@@ -86,7 +86,7 @@ Confere hashes, assinatura com `.local/share/33/simulation/export_pub` (`Verifie
 ### Exemplo: simulação → homologação → simulação
 
 1. Exporte em simulação como no item 1.
-2. Entre em homologação (https://127.0.0.1:4233) como Ana → **Sistema → Portabilidade → Importar e comparar ZIP**.
+2. Entre em homologação (https://127.0.0.1:4233) como Ana → **Sistema → Exportar e importar → Importar e comparar ZIP**.
 3. Em **Pacote assinado** escolha o ZIP e clique em **Prévia sem aplicação**. Confira `simulation / Aurora → Aurora · revisão N` e o hash SHA-256 exibido.
 4. Abra cada item (`tipo · rótulo · Novo/Igual/Diferente · ação`). Ajuste a **Ação**. Nos sensíveis, preencha **Referência local**, por exemplo `equipeQA`. Isto é o **remapeamento de segredos**: o pacote nunca leva segredo; o destino recebe apenas um nome local a validar depois.
 5. Após qualquer ajuste a tela mostra `Refaça a prévia`. Repita **Prévia sem aplicação** até `0 mapeamentos pendentes`.
@@ -152,7 +152,7 @@ sh recovery38 sanitize <REF> # só simulação: omite principals
 
 Arquivos `<REF>.cms` (CMS AES-256-GCM) e `<REF>.sig` em `.local/recovery/<ambiente>`. `sh recovery38 schedule` roda em primeiro plano a cada hora; **Ctrl+C** cancela. Sem expurgo automático.
 
-**Verificar**: o JSON final traz `Restauração verificada`, `volume`, `comparisons` (24), `outbox`, `effects` e `"dispatch": false`. Davi vê o mesmo estado em **Sistema → Recuperação** (alerta se ausente ou com mais de 70 min). O banco restaurado fica parado e preservado; nada é trocado automaticamente.
+**Verificar**: o JSON final traz `Restauração verificada`, `volume`, `comparisons` (24), `outbox`, `effects` e `"dispatch": false`. Davi vê o mesmo estado em **Sistema → Cópia e recuperação** (alerta se ausente ou com mais de 70 min). O banco restaurado fica parado e preservado; nada é trocado automaticamente.
 
 **Duplicidade de efeitos**: antes de liberar qualquer fila, concilie IDs de `effects`, `event_outbox` e `jobs` com os recibos do consumidor; isole os incertos para revisão humana. O ensaio manteve os mesmos 43 registros de outbox, sem reenvio.
 
