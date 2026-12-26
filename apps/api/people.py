@@ -2,6 +2,7 @@
 A chave da pessoa e a da fábrica são imutáveis e ficam nos eventos; nomes são só exibição."""
 import hmac,secrets,string
 from contextvars import ContextVar
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from fastapi import HTTPException
 
@@ -9,26 +10,38 @@ FUNCTIONS=['Produto','Autoria','Engenharia','QA','Operações']
 # Papel no catálogo editorial derivado da função.
 EDITORIAL={'Produto':'autor','Autoria':'autor','Engenharia':'revisor','QA':'revisor'}
 _seen=ContextVar('forgeia_people',default=None)
+# Fusos oferecidos no cadastro da fábrica. O primeiro vale enquanto não houver fábrica no contexto.
+ZONES={'America/Sao_Paulo':'Brasília, São Paulo e Rio de Janeiro','America/Noronha':'Fernando de Noronha','America/Bahia':'Bahia','America/Fortaleza':'Ceará e Nordeste','America/Belem':'Pará (Belém) e Amapá','America/Cuiaba':'Mato Grosso',
+    'America/Campo_Grande':'Mato Grosso do Sul','America/Manaus':'Amazonas (Manaus)','America/Porto_Velho':'Rondônia','America/Boa_Vista':'Roraima','America/Rio_Branco':'Acre','Europe/Lisbon':'Lisboa','UTC':'Tempo universal (UTC)'}
+ZONE=next(iter(ZONES))
+_zone=ContextVar('forgeia_zone',default=ZONE)
+
+
+def zone():
+    """Fuso da fábrica em que a transação está. Prazos, telas e relatórios leem daqui."""
+    return _zone.get()
+def tz():return ZoneInfo(zone())
 
 
 def _no(status,text):raise HTTPException(status,text)
 
 
 class Factory:
-    def __init__(f,project,name,module,vault,rows):
+    def __init__(f,project,name,module,vault,rows,zone=ZONE,active=True,manager=None):
+        f.zone,f.active,f.manager=zone,active,manager
         f.project,f.name,f.module,f.vault,f.rows=project,name,module,vault,rows
         f.jobs={r['person']:r['responsibility'] or '' for r in rows if r['active']}
 
 
 def _load(c,where='',args=()):
     out={}
-    for r in c.execute("""SELECT f.project,f.name factory,f.module,f.vault,q.person,q.responsibility,q.active,q.lead,
+    for r in c.execute("""SELECT f.project,f.name factory,f.module,f.vault,f.zone,f.active factory_active,f.manager,q.person,q.responsibility,q.active,q.lead,
         u.name,u.status,coalesce(a.blocked,false) blocked
         FROM factories f JOIN queue_members q ON q.project=f.project JOIN people u ON u.person=q.person
         LEFT JOIN lab_orgs o ON o.project=f.project LEFT JOIN principals a ON a.org=o.org_id AND a.person=q.person
         """+where+' ORDER BY f.created,f.project,q.seq',args):
         out.setdefault(r['project'],[]).append(dict(r,active=r['active'] and r['status']=='Ativo'))
-    return {p:Factory(p,rows[0]['factory'],rows[0]['module'],rows[0]['vault'],rows) for p,rows in out.items()}
+    return {p:Factory(p,rows[0]['factory'],rows[0]['module'],rows[0]['vault'],rows,rows[0]['zone'],rows[0]['factory_active'],rows[0]['manager']) for p,rows in out.items()}
 
 
 def enter(c,project,person):
@@ -42,7 +55,14 @@ def enter(c,project,person):
         _seen.set({**seen,project:found})
     jobs=factory(project).jobs
     if person not in jobs:_no(403,'Acesso negado')
+    zoned(c,factory(project).zone,not same)
     return jobs[person]
+
+
+def zoned(c,value,tell=True):
+    """Leva o fuso para as contas em Python e para as consultas do banco."""
+    if tell or zone()!=value:c.execute("SELECT set_config('lab.zone',%s,true)",(value,))
+    _zone.set(value)
 
 
 def refresh(c,project):
@@ -122,9 +142,10 @@ def vault_key(project,org):
 def new_key(prefix):return prefix+''.join(secrets.choice(string.ascii_lowercase) for _ in range(11))
 
 
-def create_factory(c,creator,name,module='Geral',function=None):
+def create_factory(c,creator,name,module='Geral',function=None,about='',line='',zone=ZONE):
     """Projeto, organização, módulo inicial, vínculo e acesso de quem criou. Exige administrador ativo; a transação é de quem chama."""
     name=name.strip();module=module.strip()
+    if zone not in ZONES:_no(422,'Escolha um fuso da lista')
     if not 2<=len(name)<=80 or not 2<=len(module)<=60 or function not in (None,*FUNCTIONS):_no(422,'Informe nome, módulo e função válidos')
     project=new_key('F')
     c.execute("SELECT set_config('lab.project',%s,true),set_config('lab.person',%s,true)",(project,creator))
@@ -132,7 +153,7 @@ def create_factory(c,creator,name,module='Geral',function=None):
     c.execute('INSERT INTO projects VALUES(%s)',(project,))
     c.execute('INSERT INTO modules VALUES(%s,%s)',(project,module))
     from psycopg import errors
-    try:c.execute('INSERT INTO factories(project,name,module,creator) VALUES(%s,%s,%s,%s)',(project,name,module,creator))
+    try:c.execute('INSERT INTO factories(project,name,module,creator,manager,about,line,zone) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',(project,name,module,creator,creator,about,line,zone))
     except errors.UniqueViolation:_no(409,'Já existe fábrica com este nome')
     c.execute('INSERT INTO lab_orgs(project) VALUES(%s)',(project,))
     c.execute('INSERT INTO queue_members(project,person,responsibility,lead) VALUES(%s,%s,%s,%s)',(project,creator,function,bool(function)))

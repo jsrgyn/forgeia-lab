@@ -7,7 +7,8 @@
 | Documentos editoriais, consultas, perfis, conexões | eventos em `admin_log` | número por item, sem apagar o anterior |
 | Bases, fontes, índice e vínculos | tabela `rag81` | versão por fonte e geração atual e anterior |
 | Pessoas da instância | tabela `people` | chave imutável; nome, login e e-mail podem mudar |
-| Fábricas | tabela `factories` | chave imutável, nome livre e módulo padrão |
+| Fábricas | tabela `factories` | chave imutável, nome livre, módulo padrão, ramo, fuso, responsável e situação |
+| Afastamentos | tabela `absences` | período, substituto e a lista do que passou e voltou |
 | Vínculo com a fábrica | tabela `queue_members` | função, situação e quem responde por ela |
 | Senhas | tabela `credentials` | só o resumo scrypt com sal e parâmetros; cada linha abre apenas para a conferência daquela pessoa |
 | Convite do dono | tabela `invites` | só o resumo; índices garantem um vigente por vez e um usado por base |
@@ -76,6 +77,7 @@ A tela envia a versão que leu. Se outra pessoa gravou antes, a API devolve 409 
 | 0019 | cria `sessions`, `login_tries`, `recovery_codes` e `instance_settings` | manter: a imagem anterior exige a cópia feita antes |
 | 0020 | cria `profiles` e `agent_nodes`, converte os papéis e aplica o alcance nas políticas | manter: a imagem anterior exige a cópia feita antes |
 | 0021 | cria `last_use`, `login_failures` e `stewards`, com a situação Inativo | manter: a imagem anterior exige a cópia feita antes |
+| 0022 | cria `absences`, amplia `factories` e `nodes` e troca o nome do responsável pela chave da pessoa | manter: a imagem anterior exige a cópia feita antes |
 
 `alembic downgrade` é recusado de propósito. As etapas 82 a 106, 108, 109, 111 e 113 a 118 não acrescentam migração. Para voltar o código, reverta o commit da etapa: os eventos novos permanecem e são ignorados.
 

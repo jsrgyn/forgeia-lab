@@ -4,7 +4,7 @@ import time
 from contextlib import suppress
 from uuid import uuid4
 from fastapi import HTTPException,Request
-import access,ambiente,backlog,catalog,designer,library,matriz,people,providers,roster,skills,structure
+import access,ambiente,ausencias,backlog,catalog,designer,library,matriz,people,providers,roster,skills,structure
 from catalog import connect,dict_row,require,router
 
 # item → como se diz, botão que cria, módulo onde se cria, recurso e ação que permitem criar.
@@ -46,7 +46,7 @@ class Retrato:
     def __init__(r,c,org,project):
         r.c,r.project=c,project;f=people.factory(project)
         r.gente=[dict(id=x['person'],nome=x['name'],funcao=x['responsibility'] or '',ativa=bool(x['active'] and not x['blocked'])) for x in f.rows]
-        r.lugares=[dict(n,id=str(n['id'])) for n in c.execute('SELECT id,name,kind,parent,owner_name,archived FROM nodes ORDER BY name,id')]
+        r.lugares=[dict(n,id=str(n['id'])) for n in c.execute('SELECT id,name,kind,parent,owner_name,archived,orchestrator,substitute FROM nodes ORDER BY name,id')]
         r.agentes=list(roster.roster(c,org,project).values());mine={a['id'] for a in r.agentes};r.gerais=[a for k,a in roster.chiefs(c,org,project).items() if k not in mine];r.onde={x['agent']:str(x['node']) for x in c.execute('SELECT agent,node FROM agent_nodes')}
         r.processos=[x for x in designer.rows(c,project).values() if 'done' not in x and x['status']!='Arquivado']
     def ativas(r):return [p for p in r.gente if p['ativa']]
@@ -207,6 +207,9 @@ def chefia(r,a):
         x=by.get(x.get('superior') or '')
         if not x:break
         if x['level']==ORQ:return x['status']=='Ativo'
+    # O setor pode dizer quem é o orquestrador dele; vale para quem trabalha ali.
+    place=next((n for n in r.lugares if n['id']==r.onde.get(a['id'])),None)
+    if place and place['orchestrator'] in by and by[place['orchestrator']]['status']=='Ativo':return True
     return any(o['level']==ORQ and (r.onde.get(o['id']) in (None,r.onde.get(a['id']))) for o in r.ligados()+r.gerais)
 
 
@@ -220,7 +223,12 @@ def prontidao(c,project,person):
             out.append(dict(chave=chave,titulo=titulo,porque=porque,tela=tela,quantos=len(itens),itens=itens[:50] if see else []))
     who=lambda p:people.label(project,p)
     it=lambda nome,registro='',sobre='':dict(nome=nome,registro=registro,sobre=sobre)
-    add('setor-sem-responsavel','Setor sem responsável ativo','Ninguém recebe as pendências do lugar.','Estrutura',[it(n['kind']+' '+n['name'],n['id'],'Responsável: '+who(n['owner_name'])) for n in r.lugares if not n['archived'] and n['kind']!='Projeto' and n['owner_name'] not in on],'estrutura')
+    f=people.factory(project)
+    if not f.active:add('fabrica-inativa','A fábrica está inativa','Trabalho novo não começa e a fila espera.','Estrutura',[it(f.name,sobre='Um administrador reativa em Fábricas')],'estrutura')
+    if f.manager not in on:add('fabrica-sem-responsavel','Fábrica sem responsável ativo','Ninguém responde pela fábrica inteira.','Estrutura',[it(f.name,sobre='Responsável: '+(who(f.manager) if f.manager else 'ninguém'))],'estrutura')
+    add('setor-sem-responsavel','Setor sem responsável ativo','Ninguém recebe as pendências do lugar.','Estrutura',[it(structure.shown(n['kind'])+' '+n['name'],n['id'],'Responsável: '+who(n['owner_name'])) for n in r.lugares if not n['archived'] and n['kind']!='Projeto' and n['owner_name'] not in on],'estrutura')
+    late=c.execute("SELECT person,substitute,since,until,state FROM absences WHERE state IN ('Programado','Em curso') AND since<=%s ORDER BY since",(ausencias.today(project),)).fetchall()
+    add('afastamento-parado','Afastamento que não pode andar','As responsabilidades esperam alguém com acesso.','Estrutura',[it(who(x['person']),sobre='O substituto está sem acesso: '+who(x['substitute']) if x['until']>=ausencias.today(project) else 'O período acabou e a pessoa segue sem acesso') for x in late if (x['substitute'] if x['until']>=ausencias.today(project) else x['person']) not in on],'estrutura')
     if not conta(r,'setor')[0]:add('sem-setor','Nenhum setor ativo','Agentes e demandas precisam de um setor.','Estrutura',[it('Crie ou reative um setor')],'estrutura')
     live=[a for a in r.ligados() if a['level']!=ORQ]
     if not live:add('sem-agente','Nenhum agente ativo','Sem agente, ninguém prepara o trabalho das etapas.','Pessoas e agentes',[it('Cadastre ou ative um agente')],'agentes')
@@ -246,11 +254,11 @@ def afetados(c,project,person,tipo,ident):
     before={s['chave'] for s in passos(r,org) if s['situacao']=='feito'}
     if tipo=='lugar':
         n=next((x for x in r.lugares if x['id']==ident),None);require(n,404,'Item indisponível nesta organização')
-        add('Lugares logo abaixo',[x['kind']+' '+x['name'] for x in r.lugares if str(x['parent'])==ident and not x['archived']],'Mude-os de lugar antes de inativar.')
+        add('Lugares logo abaixo',[structure.shown(x['kind'])+' '+x['name'] for x in r.lugares if str(x['parent'])==ident and not x['archived']],'Vão para o destino escolhido.')
         add('Demandas abertas',[x['code'] for x in c.execute(f'SELECT code FROM ({structure.OPEN}) x WHERE node::text=%s ORDER BY code',(ident,))],'Escolha o lugar que passa a cuidar delas.')
-        add('Vínculos em vigor',[f"{x['duty']} · {people.label(project,x['person']) if x['person'] else 'equipe'}" for x in c.execute('SELECT duty,person FROM affiliations WHERE (node::text=%s OR target::text=%s) AND (until_day IS NULL OR until_day>=current_date) ORDER BY since',(ident,ident))],'Encerre os vínculos antes de inativar.')
-        add('Agentes que trabalham aqui',[a['name'] for a in r.agentes if r.onde.get(a['id'])==ident])
-        add('Pessoas com acesso limitado a este lugar',[people.label(project,x['person']) for x in c.execute("SELECT person FROM principals WHERE jsonb_path_exists(scopes,'$.*[*] ? (@==$v)',jsonb_build_object('v',%s::text)) ORDER BY person",(ident,))])
+        add('Vínculos em vigor',[f"{x['duty']} · {people.label(project,x['person']) if x['person'] else 'equipe'}" for x in c.execute('SELECT duty,person FROM affiliations WHERE (node::text=%s OR target::text=%s) AND (until_day IS NULL OR until_day>=current_date) ORDER BY since',(ident,ident))],'Vão para o destino escolhido.')
+        add('Agentes que trabalham aqui',[a['name'] for a in r.agentes if r.onde.get(a['id'])==ident],'Passam a trabalhar no destino escolhido.')
+        add('Pessoas com acesso limitado a este lugar',[people.label(project,x['person']) for x in c.execute("SELECT person FROM principals WHERE jsonb_path_exists(scopes,'$.*[*] ? (@==$v)',jsonb_build_object('v',%s::text)) ORDER BY person",(ident,))],'O alcance não muda sozinho. Ajuste em Usuários.')
         n['archived']=True
     elif tipo=='agente':
         a=next((x for x in r.agentes if x['id']==ident),None);require(a,404,'Agente indisponível')

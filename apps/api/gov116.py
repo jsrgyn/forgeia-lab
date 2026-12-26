@@ -14,6 +14,9 @@ ACTIONS={'responder pergunta':('','','Baixo'),'abrir chamado':('Central de atend
     'gerar arquivo de relatório':('Relatórios e painéis','export','Médio'),'publicar relatório':('Relatórios e painéis','publish','Alto'),'promover prompt':('Engenharia de prompts','promote','Alto'),'ativar recurso do catálogo':('Catálogo de recursos','activate','Alto')}
 BASE=[dict(id='base',name='Resposta com fonte aprovada',action='responder pergunta',risk='Baixo',where='*',klass='*',agent='*',sector='*',level=LEVELS[3],daily=None)]
 # Conter ou desfazer continua permitido durante a parada.
+# Fábrica inativa: nada novo começa. Cadastro da estrutura, das pessoas e consulta continuam, para reabrir ou encerrar em ordem.
+CLOSED='Esta fábrica está inativa: o histórico continua disponível, mas trabalho novo não começa. Um administrador pode reativá-la em Fábrica, escritórios e setores'
+KEEP=('Estrutura','Pessoas e acesso')
 SAFE={('Agentes externos (A2A)','cancel'),('Agentes externos (A2A)','revoke_in'),('Integração e entrega contínuas','cancel'),('Custos e orçamento','release'),('Custos e orçamento','lose'),('Segurança e privacidade','vendor_decide'),('Segurança e privacidade','term')}
 
 
@@ -22,16 +25,18 @@ def stops(c,project):
     return [r['info'] for r in c.execute("SELECT DISTINCT ON (info->>'id') info FROM admin_log WHERE area=%s AND info->>'kind'='parada' AND info->>'project'=%s AND info->>'env'=%s ORDER BY info->>'id',seq DESC",(AREA,project,evo.ENV)) if r['info']['state']=='Ativa']
 def hits(s,person_job='',team='',agent='',vendor='',tool=''):
     k=s['key'];return s['scope']=='Global' or s['scope']=='Setor' and k in (person_job,TEAM.get(team,team)) or s['scope']=='Agente' and agent and k==agent or s['scope']=='Fornecedor' and vendor and k.casefold()==vendor.casefold() or s['scope']=='Ferramenta' and tool and k==tool
-def blocked(c,project,person='',**k):
+def blocked(c,project,person='',reopen=False,**k):
     """Motivo da suspensão ou vazio. Quem chama já está no contexto do projeto."""
     job=evo.access.jobs(project).get(person,'')
+    if not reopen and not evo.access.people.factory(project).active:return CLOSED
     s=next((s for s in stops(c,project) if hits(s,job,**k)),None);return f"Suspenso por emergência ({s['scope']}{': '+s['key'] if s['key'] else ''}): {s['reason']}" if s else ''
 def stop(c,project,person='',**k):w=blocked(c,project,person,**k);require(not w,423,w)
 def gate(c,project,person,area,op):
-    if op=='list' or area==AREA or (area,op) in SAFE:return
+    import admin
+    if op=='list' or area==AREA or (area,op) in SAFE or admin.reading(area,op):return
     mod=evo.MODULES.get(area)
     if mod and op in getattr(__import__(mod),'READS',()):return
-    stop(c,project,person,tool=area)
+    stop(c,project,person,reopen=area in KEEP,tool=area)
 def admit(c,j):
     """Chamada pelo worker logo depois de reservar. Trabalho que voltou à fila durante a drenagem para aqui, sem gastar tentativa."""
     import scheduler

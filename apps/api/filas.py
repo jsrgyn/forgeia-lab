@@ -5,7 +5,8 @@ import access,backlog,listas,people,selection
 from backlog import MATRIX,Z,E,F,L,U
 from catalog import authorize,connect,dict_row,identity,require,router
 
-ZONE='America/Sao_Paulo'
+# Fuso da fábrica em vigor na transação, posto por `people.enter`.
+ZONE="coalesce(nullif(current_setting('lab.zone',true),''),'America/Sao_Paulo')"
 READY=(E,F,L,U,Z)
 STOPPED=('Falha','Devolvida','Bloqueada')
 # Ações de contenção existem em quase toda etapa e não significam que a demanda espera pela pessoa.
@@ -18,12 +19,14 @@ LAST="SELECT DISTINCT ON(code) code,version,event FROM demand_events ORDER BY co
 BASE=f"""SELECT code,version,event,event->>'state' estado,event->>'utc' movimento,event->'content'->>'problema' problema,event->'content'->>'prioridade' prioridade,event->'content'->>'responsavel' responsavel,
     CASE event->'content'->>'prioridade' WHEN 'Alta' THEN 1 WHEN 'Média' THEN 2 ELSE 3 END peso,{' '.join(f"coalesce(event->'content'->>'{k}','')||' '||" for k in FIELDS)} code||' '||(event->>'state') texto FROM ({LAST}) ultimo"""
 ORDERS=dict(codigo='length(code),code',problema=listas.PLAIN.format('problema'),estado='estado',prioridade='peso',responsavel=listas.PLAIN.format('responsavel'),movimento='movimento')
-DAY=f"((d.event->>'utc')::timestamptz AT TIME ZONE '{ZONE}')::date"
-DEFECT=f"(x.utc AT TIME ZONE '{ZONE}')::date"
+DAY=f"((d.event->>'utc')::timestamptz AT TIME ZONE {ZONE})::date"
+DEFECT=f"(x.utc AT TIME ZONE {ZONE})::date"
 WAITING="EXISTS(SELECT 1 FROM jsonb_array_elements_text(event->'content'->'dependencias') k WHERE k<>ALL(%s))"
 FAILED="(code,version) IN (SELECT code,version FROM jobs WHERE state='falhas')"
 DEFECTIVE='code IN (SELECT code FROM defects)'
-def decided(more=''):return f"EXISTS(SELECT 1 FROM demand_events d WHERE d.code=base.code AND d.event->>'action' IN ('Aprovar','Devolver','Rejeitar'){more})"
+# Lista lida uma vez e consultada por linha: sem "IS TRUE" o banco pode cruzar cada demanda com o histórico inteiro.
+def happened(more):return f"(base.code IN (SELECT d.code FROM demand_events d WHERE {more})) IS TRUE"
+def decided(more=''):return happened("d.event->>'action' IN ('Aprovar','Devolver','Rejeitar')"+more)
 
 
 def mine(role,view):
@@ -41,10 +44,10 @@ def cut(c,name,role,view,can,span=None):
     if name=='com-alertas':
         done=[r['code'] for r in c.execute(f"SELECT code FROM ({LAST}) u WHERE event->>'state'=%s",(Z,))]
         return f"estado=ANY(%s) OR event->'content'->>'regras'='' OR {WAITING} OR {FAILED} OR {DEFECTIVE}",[list(STOPPED),done]
-    if name=='publicadas':return "EXISTS(SELECT 1 FROM demand_events d WHERE d.code=base.code AND d.event->>'state'=%s"+when+')',[Z,*span]
+    if name=='publicadas':return happened("d.event->>'state'=%s"+when),[Z,*span]
     if name=='com-decisao':return decided(when),span
     if name=='avaliadas':return decided(" AND d.event->>'role'='QA'"+when),span
-    if name=='devolvidas':return "EXISTS(SELECT 1 FROM demand_events d WHERE d.code=base.code AND d.event->>'action'='Devolver' AND d.event->>'role'='QA'"+when+')',span
+    if name=='devolvidas':return happened("d.event->>'action'='Devolver' AND d.event->>'role'='QA'"+when),span
     return DEFECTIVE,[]
 
 

@@ -3,6 +3,7 @@ import React,{useEffect,useState} from 'react'
 import {post} from './api.js'
 import {Dados,Detalhes,Estado,Valor} from './Pecas.jsx'
 import {avisar} from './Dialogo.jsx'
+import {zone} from './metrics.mjs'
 
 const CONTROLES={fila:['pausar','cancelar'],executando:['pausar','cancelar'],pausado:['retomar','cancelar'],falhas:['reprocessar','cancelar'],aguardando:['cancelar']}
 const NOME={fila:'Na fila',executando:'Em execução',pausado:'Pausado',falhas:'Falhou',aguardando:'Aguardando',concluido:'Concluído','concluído':'Concluído',cancelado:'Cancelado'}
@@ -27,7 +28,7 @@ export default function Jobs({session,item,edit}){
     {!d.jobs.length&&<Estado titulo="Nenhum trabalho ainda" texto="Quando um agente trabalhar nesta demanda, o resultado aparece aqui."/>}
     {d.jobs.map(j=>{
       const pergunta=j.audit.find(a=>a.saida?.pergunta)?.saida.pergunta,s=j.result?.saida,{fontes,proposta_DNA,...resto}=s||{},atual=j.version===item.version
-      return <section key={j.id} className="execucao" aria-label={`Trabalho ${j.id}`}><h3>{j.specialty} · {NOME[j.state]||j.state}</h3><p className="ajuda">Trabalho {j.id} · versão {j.version} · tentativa {j.attempts} de 3{j.emergency?' · emergência':''}{j.lease?' · em uso até '+new Date(j.lease).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'}):''}</p>
+      return <section key={j.id} className="execucao" aria-label={`Trabalho ${j.id}`}><h3>{j.specialty} · {NOME[j.state]||j.state}</h3><p className="ajuda">Trabalho {j.id} · versão {j.version} · tentativa {j.attempts} de 3{j.emergency?' · emergência':''}{j.lease?' · em uso até '+new Date(j.lease).toLocaleTimeString('pt-BR',{timeZone:zone}):''}</p>
         {pergunta&&<p><strong>O agente pergunta:</strong> {pergunta}</p>}{j.waits&&<p role="status">Aguardando provedor. {j.waits}</p>}
         {j.state==='aguardando'&&!j.waits&&autor&&edit&&<button type="button" onClick={edit}>Responder em Regras e salvar nova versão</button>}
         {j.result&&<><Dados itens={[['Setor',j.result.setor],['Líder',j.result.lider],['Responsável',j.result.responsavel],['Tempo',j.result.duracao_ms+' ms']]}/><h3>Resultado</h3><Valor v={resto}/>

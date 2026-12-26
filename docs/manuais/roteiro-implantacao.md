@@ -54,7 +54,9 @@ Ao inativar um lugar, um agente ou um processo, a janela lista o que depende del
 
 A aba **Prontidão** responde "por que o trabalho não anda?". Cada problema tem o motivo e o caminho para resolver:
 
+- fábrica inativa ou sem responsável;
 - setor sem responsável ativo, ou nenhum setor ativo;
+- afastamento que não pôde passar as responsabilidades;
 - agente sem orquestrador ou sem responsável, ou nenhum agente ativo;
 - função sem pessoa;
 - regras por escrever ou por aprovar;

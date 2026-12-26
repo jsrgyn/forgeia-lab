@@ -7,7 +7,7 @@ const analise=execFileSync('docker',['exec','forgeia33-simulation-db-1','psql','
 const {browser,page,open,done,assert}=await start(),filtro=new RegExp(process.argv[2]||''),t=Date.now().toString(36).slice(-6),hex=Array.from({length:40},(_,i)=>((Date.now()>>i%20)+i&15).toString(16)).join('')
 // pessoa, módulo, formulário (ou botão), campos. Campo sem valor aqui fica com o que a tela já traz; lista vazia recebe a primeira opção.
 const CASOS=[
- ['Ana','Nova unidade','=Conferir prévia'],['Ana','Nova unidade','=Importar unidade'],['Ana','Nova unidade','=Reverter'],
+ ['Ana','Nova unidade','=Conferir prévia'],['Ana','Nova unidade','=Importar escritório'],['Ana','Nova unidade','=Reverter'],
  ['Ana','Biblioteca','Criar rascunho',{'Nome do item':'Item '+t}],
  ['Ana','Skills','Criar habilidade',{Nome:'Resumir '+t,Finalidade:'Resumir um pedido','Instruções':'Leia e resuma em três frases.',Exemplos:'Pedido curto',Fontes:'Manual interno',Contratos:'Texto entra, resumo sai',Testes:'Resumo tem três frases',Destino:'Aurora'}],
  ['Lia','Kit de Direção','Planejar trimestre',{'Orçamento em reais':'25000'}],['Lia','Kit Jurídico','Revisar contrato fictício'],['Lia','Kit de Operações','=Simular incidente na fila'],

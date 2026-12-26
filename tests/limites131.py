@@ -70,6 +70,7 @@ MEDIDAS={
  '/api/promotion/{project}':lambda:(lambda r:r[0]==200 and curta(r[1]))(ana.post('promotion/Aurora',dict(op='history'))),
  '/api/profiles/{op}':lambda:curta(ana.le('profiles/meu',{}),200),
  '/api/users/{op}':lambda:grande('users/lista',dict(tamanho=5000)),
+ '/api/fabricas/{op}':lambda:grande('fabricas/lista',dict(tamanho=5000)),
  '/api/status/ver':lambda:curta(ana.le('status/ver',{})),
  '/api/defects/{project}':FORA+'registra um defeito','/api/session/{person}':FORA+'abre a sessão','/api/account/{op}':FORA+'conta da própria pessoa',
  '/api/inbox/v1/{source_id}/{op}':FORA+'recebe um chamado','/internal/metrics':FORA+'contadores','/api/internal/metrics':FORA+'contadores',

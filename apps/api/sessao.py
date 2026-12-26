@@ -56,10 +56,12 @@ def forget(c):
 
 
 def usage(c,person):
-    """Uso da pessoa, contado direto das tabelas. O mesmo resultado vai para Minha conta e para a ficha."""
+    """Uso da pessoa, contado direto das tabelas, no fuso da fábrica aberta. O mesmo resultado vai para Minha conta e para a ficha."""
+    import people
+    z=people.zone()
     _own(c,'',person);last=c.execute('SELECT entered,seen FROM last_use WHERE person=%s',(person,)).fetchone() or {}
-    days=c.execute("""SELECT to_char(d,'YYYY-MM-DD') dia,(SELECT count(*) FROM sessions WHERE person=%s AND entry AND (opened AT TIME ZONE 'America/Sao_Paulo')::date=d::date) acessos
-        FROM generate_series((now() AT TIME ZONE 'America/Sao_Paulo')::date-29,(now() AT TIME ZONE 'America/Sao_Paulo')::date,interval '1 day') d ORDER BY d""",(person,)).fetchall()
+    days=c.execute("""SELECT to_char(d,'YYYY-MM-DD') dia,(SELECT count(*) FROM sessions WHERE person=%s AND entry AND (opened AT TIME ZONE %s)::date=d::date) acessos
+        FROM generate_series((now() AT TIME ZONE %s)::date-29,(now() AT TIME ZONE %s)::date,interval '1 day') d ORDER BY d""",(person,z,z,z)).fetchall()
     more=c.execute("""SELECT (SELECT count(*) FROM login_failures WHERE person=%s AND at>now()-interval '30 days') falhas,
         (SELECT count(*) FROM sessions WHERE person=%s AND reason='Saída' AND ended>now()-interval '30 days') saidas""",(person,person)).fetchone()
     _own(c,'');return dict(ultimo_login=last.get('entered'),ultima_atividade=last.get('seen'),por_dia=days,retencao=RETENTION,**more)

@@ -3,10 +3,10 @@ import csv,io
 from decimal import Decimal,ROUND_HALF_UP
 from datetime import date,timedelta
 from catalog import require,digest
-import area_kit,devkit68,documents66,skills68
+import area_kit,devkit68,documents66,people,skills68
 
 AREA='Kit de Finanças'
-LABEL='Apoio à decisão · não substitui contador · simulação em BRL · America/Sao_Paulo'
+def label():return 'Apoio à decisão · não substitui contador · simulação em BRL · '+people.zone()
 STATEMENT='id,centavos\nREC,800000\nCUSTO,-399000\nTARIFA,-5000\n'
 DEFAULT=dict(revenue=1000000,cost=400000,expense=200000,budget=1100000,unit=7000,income=300000,outflow=250000)
 TONES={'Cordial':'Olá, podemos ajudar com o pagamento?','Direto':'Confira o vencimento e informe a previsão de pagamento.'}
@@ -61,7 +61,7 @@ kit=area_kit.Kit('Finanças','Otávio','analista financeiro',[
 
 def workflow(rows,actor,op,a,me):
     if op=='list':
-        return dict(defaults=DEFAULT,label=LABEL,statement=STATEMENT,reports=[{k:v for k,v in r.items() if k!='files'} for r in list(rows.values())[::-1][:500]])
+        return dict(defaults=DEFAULT,label=label(),statement=STATEMENT,reports=[{k:v for k,v in r.items() if k!='files'} for r in list(rows.values())[::-1][:500]])
     if op=='files':return rows[a['id']]['files']
     require(me.job in ('Autoria','Produto') and op=='close',403,'Fechamento pela autoria ou produto')
     r=calculate(a)
@@ -71,7 +71,7 @@ def workflow(rows,actor,op,a,me):
     doc=documents66.generate(dict(format='FINANCE',values=vals))
     expected=[s[k] for k in ('lucro','caixa','ativo','patrimonio')]+[v['desvio'],s['fluxo']]+list(r['cash-flow-snapshot'].values())+[p['price'] for p in r['pricing']['plans']]
     require(s['ativo']==s['patrimonio']+s['passivo'] and expected==doc['checks']['cents'],409,'Divergência entre Calc e fechamento')
-    return dict(id=digest([vals,r]),report=r,label=LABEL,files=doc,checked=len(expected))
+    return dict(id=digest([vals,r]),report=r,label=label(),files=doc,checked=len(expected))
 
 
 def manage(*args):return kit.manage(*args,workflow)

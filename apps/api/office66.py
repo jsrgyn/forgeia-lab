@@ -284,7 +284,7 @@ def finance(folder,a,desk):
     ws.title='Finanças'
     ws.column_dimensions['A'].width=62
     ws.column_dimensions['B'].width=22
-    ws.append(['BRL · America/Sao_Paulo · Apoio, não substitui contador','Valor'])
+    ws.append([f'BRL · {access.people.zone()} · Apoio, não substitui contador','Valor'])
     fields=['Capital inicial','Receita','Custos pagos','Despesas pagas','A receber','Orçamento de receita','Entradas mensais','Saídas mensais','Custo unitário']
     if len(a['values'])!=len(fields) or any(type(x)!=int or not 0<=x<=100000000 for x in a['values']):raise ValueError()
     for label,amount in zip(fields,a['values']):ws.append([label,amount/100])

@@ -131,3 +131,8 @@ progress{width:min(100%,480px);height:12px;accent-color:var(--destaque)}
 .partes.menores{margin-bottom:var(--e3);border-bottom:1px solid var(--borda)}
 .afetados section{margin:var(--e2) 0}.afetados h3{margin:0}
 .inicio .implantar{padding:var(--e4);background:var(--superficie);border:2px solid var(--destaque);border-radius:var(--raio-g)}.inicio .acoes{display:inline-flex;flex-wrap:wrap;gap:var(--e2)}
+/* Estrutura em árvore: cada nível recua pouco, para caber no celular. */
+.arvore ul{list-style:none;margin:0;padding:0}.arvore li ul{margin-left:var(--e4);border-left:1px solid var(--borda)}
+.arvore li>div{display:flex;gap:var(--e2);align-items:center;padding:var(--e2);border-radius:var(--raio-g)}.arvore li>div[data-aberto]{background:var(--superficie-2,var(--superficie));outline:1px solid var(--borda)}
+.arvore li>div>i{flex:0 0 32px}.arvore li span{min-width:0;overflow-wrap:anywhere}.arvore small{display:block}.abre-ramo{flex:0 0 32px;min-height:32px;padding:0}
+[role=group]>button[aria-pressed=true]{font-weight:700;outline:2px solid currentColor;outline-offset:-3px}

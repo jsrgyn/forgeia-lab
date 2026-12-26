@@ -10,6 +10,7 @@ import {sem} from './telas.js'
 import {nomeado} from './nomes.js'
 import {chama} from './chamada.js'
 import {Acoes} from './Acoes.jsx'
+import {zone} from './metrics.mjs'
 
 export const Tela=createContext(null),SEM={data:{}}
 const textos=(v,n=0)=>v===null||v===undefined||typeof v==='boolean'?'':typeof v!=='object'?String(v):n>2?'':Object.entries(v).filter(([k])=>k!=='forms'&&k!=='actions').map(([,x])=>textos(x,n+1)).join(' ')
@@ -137,4 +138,4 @@ export function MarcasDe({label,name,de,ajuda,filtro=()=>true,marcadas=[]}){
     <Marcas {...{label,name}} ajuda={l.length?ajuda:'Nenhuma escolhida ainda.'} options={l} value={l.map(x=>x.id)}/></>
 }
 export const baixar=(conteudo,nome,binario=true,tipo)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([binario?Uint8Array.from(atob(conteudo),x=>x.charCodeAt(0)):conteudo],tipo?{type:tipo}:{}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-export const dataHora=v=>{if(!v)return '';const d=typeof v==='number'?new Date(v<1e11?v*1000:v):new Date(String(v).replace(/([+-]\d\d)(\d\d)$/,'$1:$2'));return isNaN(d)?String(v):d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}
+export const dataHora=v=>{if(!v)return '';const d=typeof v==='number'?new Date(v<1e11?v*1000:v):new Date(String(v).replace(/([+-]\d\d)(\d\d)$/,'$1:$2'));return isNaN(d)?String(v):d.toLocaleString('pt-BR',{timeZone:zone,dateStyle:'short',timeStyle:'short'})}

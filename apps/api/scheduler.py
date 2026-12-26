@@ -24,6 +24,7 @@ def claim(c):
     return c.execute("""WITH candidate AS (
         SELECT j.id,s.n FROM jobs j CROSS JOIN generate_series(1,3) AS s(n)
         WHERE j.state='fila' AND j.available<=clock_timestamp() AND j.attempts<3
+          AND NOT EXISTS(SELECT 1 FROM factories f WHERE f.project=j.project AND NOT f.active)
           AND (SELECT count(*) FROM jobs busy WHERE busy.state='executando'
                AND busy.payload->>'setor'=j.payload->>'setor')<2
           AND j.emergency=(s.n=3) AND NOT EXISTS(

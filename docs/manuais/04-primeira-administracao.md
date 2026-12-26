@@ -1,6 +1,6 @@
 # 04 · Primeira administração
 
-Primeira configuração de uma organização no ForgeIA Lab: estrutura (unidade e setores), pessoas, perfis de acesso, responsáveis e regras de permissão. No fim você testa o acesso com um operador e um aprovador diferentes. Conceitos de base: [MANUAL §2 Perfis](../MANUAL.md#2-perfis-papéis-e-permissões) e [MANUAL §3 Estrutura](../MANUAL.md#3-estrutura-unidades-setores-equipes).
+Primeira configuração de uma organização no ForgeIA Lab: estrutura (escritórios e setores), pessoas, perfis de acesso, responsáveis e regras de permissão. No fim você testa o acesso com um operador e um aprovador diferentes. Conceitos de base: [MANUAL §2 Perfis](../MANUAL.md#2-perfis-papéis-e-permissões) e [MANUAL §3 Estrutura](../MANUAL.md#3-estrutura-escritórios-setores-equipes).
 
 Próximos manuais: [05 · Equipe virtual](05-equipe-virtual.md) · [06 · IA e conhecimento](06-ia-conhecimento.md) · [07 · Processos e aprovações](07-processos-aprovacoes.md).
 
@@ -17,14 +17,14 @@ Próximos manuais: [05 · Equipe virtual](05-equipe-virtual.md) · [06 · IA e c
 | Função pedida | Situação | Observação |
 |---|---|---|
 | Criar organização | **Ausente** | A simulação traz duas fábricas de exemplo. O servidor já cria outras. O dono cria a primeira na tela de boas-vindas ([Entrada](acesso.md)) |
-| Criar fábrica | **Real e testado** (alternativa) | **Cadastros da fábrica → Fábrica, escritórios e setores → aba Nova unidade** (modelo *Fábrica de Software*) ou **Fábrica de Software → Criar simulação no Designer**. Ver [07](07-processos-aprovacoes.md) |
-| Fuso horário | **Ausente como configuração** | Fixo em `America/Sao_Paulo` (`apps/web/metrics.mjs`) |
+| Criar fábrica | **Real e testado** | **Cadastros da fábrica → Fábrica, escritórios e setores → aba Fábricas → Nova fábrica**. Ver [Fábrica, escritórios e setores](estrutura.md) |
+| Fuso horário | **Real e testado** | Campo **Fuso horário** da fábrica. Vale para prazos, telas e relatórios |
 | Criar usuários | **Ausente na tela** | Pessoas e vínculos ficam no banco. Pela tela só é possível bloquear, desbloquear, revogar sessão e trocar perfis |
 | Perfis | **Real e testado** | [Perfis e permissões](perfis.md) |
 | Grupos | **Ausente** | Mais próximo: um perfil próprio, dado a várias pessoas, e **Equipe** na Estrutura |
 | Responsáveis | **Real e testado** | Campo **Responsável** em cada item da Estrutura e vínculos com vigência (`tests/tela-ciclo.mjs 13`) |
 | Permissões (regras Permitir/Negar) | **Real e testado** | Regras adicionais em Pessoas e acesso |
-| Setores Requisitos, Técnico, QA, Implantação, Suporte | **Real** (já semeados) | Criados automaticamente sob *Unidade padrão* (`apps/api/structure.py`) |
+| Setores Requisitos, Técnico, QA, Implantação, Suporte | **Real** (já semeados) | Criados automaticamente em *Escritório principal* (`apps/api/structure.py`) |
 | Teste com operador e aprovador distintos | **Real e testado** | Lia e Davi em Aurora |
 
 Os testes 13–30 rodaram na pilha `ciclo` (porta 4175, `sh tests/regressao30.sh`, 46/46 em 17/12/2026). O mesmo código roda em 4232 com `FORGEIA_ENSAIO=ciclo`, mas o [ensaio geral 54](../ciclo-3/etapa-54.md) não reexecutou especificamente estas telas.
@@ -44,18 +44,18 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 ---
 
-## Função 1 · Conferir organização e unidade
+## Função 1 · Conferir a fábrica e os escritórios
 
 - **Pré-requisitos:** simulação no ar.
 - **Perfil e permissão:** qualquer pessoa lê; editar exige **Estrutura** (Administrador: Ana em Aurora, Bia em Boreal).
 - **Caminho:** **Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura**.
 - **Campos:** nenhum (consulta). A lista mostra nome, tipo, onde fica, responsável e demandas abertas.
-- **Exemplo:** Ana em Aurora vê o setor `QA`, que fica em `Unidade padrão`, com Ana como responsável.
+- **Exemplo:** Ana em Aurora vê o setor `QA`, que fica em `Escritório principal`, com Ana como responsável.
 
 1. Escolha **Ana** no seletor.
 2. Abra Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura.
 3. Em **Buscar por nome**, escreva `QA`. Os filtros separam por tipo, responsável e situação.
-4. Clique no nome para abrir o registro. A aba **Vínculos** mostra quem cuida dele, o que fica abaixo e as demandas abertas.
+4. Clique no nome para abrir o registro. A aba **Vínculos e trabalho** mostra quem cuida dele, o que fica abaixo e as demandas abertas.
 
 - **Salvar/ativar:** não se aplica.
 - **Verificar:** troque para Bia (Boreal) e confirme que a lista é outra (isolamento por RLS).
@@ -67,7 +67,7 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 - **Pré-requisitos:** Função 1.
 - **Perfil e permissão:** Administrador (ação **Estrutura**).
 - **Caminho:** Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura → **Novo lugar**.
-- **Campos obrigatórios:** **Tipo** (Unidade, Setor, Área, Equipe, Projeto); **Nome**; **Fica em** (exceto Unidade); **Responsável** (pessoa da organização). O que cabe em cada lugar: Setor em Unidade ou Setor; Área em Setor ou Área; Equipe em Área ou Setor; Projeto em Equipe ou Unidade.
+- **Campos obrigatórios:** **Tipo** (Escritório, Setor, Área, Equipe, Projeto); **Nome**; **Fica em** (exceto Escritório); **Responsável** (pessoa com acesso ativo). O que cabe em cada lugar, finalidade, substituto e horário estão em [Fábrica, escritórios e setores](estrutura.md).
 - **Exemplo:** Tipo `Equipe`, Nome `Equipe Cadastro`, Fica em `Técnico`, Responsável `Rui`.
 
 1. Como Ana, clique em **Novo lugar**.
@@ -80,17 +80,17 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 - **Salvar/ativar:** **Criar** grava na hora; não há etapa de ativação.
 - **Verificar:** o registro abre com a situação `Ativo` e aparece na lista.
 - **Logs/auditoria:** aba **Histórico** do registro.
-- **Desfazer:** **Inativar**. Mude antes o que está abaixo dele. Se houver demandas abertas, escolha para onde elas vão, em um lugar do mesmo tipo. **Reativar** devolve o lugar às listas de escolha; as demandas que saíram não voltam.
+- **Desfazer:** **Inativar**. Escolha para onde vai o que está dentro: lugares, demandas abertas e agentes. **Reativar** devolve o lugar às listas de escolha; as demandas que saíram não voltam.
 
 ## Função 3 · Vincular responsáveis, líderes e delegação
 
 - **Pré-requisitos:** item criado (Função 2).
 - **Perfil e permissão:** Administrador.
-- **Caminho:** Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura → (registro) → aba **Vínculos** → **Incluir vínculo**.
+- **Caminho:** Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura → (registro) → aba **Vínculos e trabalho** → **Incluir vínculo**.
 - **Campos:** **Papel** (`Membro`, `Líder`, `Orquestrador`, `Delegação`); **Pessoa** (humana, para Membro/Líder/Orquestrador); **Equipe que recebe** (só Delegação, entre duas Equipes); **Assunto de que cuida** (obrigatório); **Início** (data obrigatória); **Fim** (opcional, ≥ início).
 - **Exemplo:** Equipe Cadastro → Papel `Líder`, Pessoa `Rui`, Assunto `Revisão de código Clientes`, Início `2027-01-04`, Fim `2027-01-29` (substituição temporária).
 
-1. Abra o registro e a aba **Vínculos**.
+1. Abra o registro e a aba **Vínculos e trabalho**.
 2. Clique em **Incluir vínculo** e preencha os campos.
 3. Clique em **Incluir**.
 
@@ -107,8 +107,8 @@ Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instân
 - **Pré-requisitos:** Função 4.
 - **Perfil e permissão:** Administrador.
 - **Caminho:** Cadastros da fábrica → Perfis e permissões → aba Exceções da fábrica → **Regras adicionais**.
-- **Campos (todos obrigatórios):** **Pessoa ou perfil**; **Ação** (todas exceto Acesso); **Unidade** (`*` ou `Unidade padrão`); **Setor** (`*` ou setor das pessoas); **Classificação** (`*`, `Interna`, `Restrita`); **Efeito** (`Negar`, `Permitir`).
-- **Exemplo:** Pessoa `Lia`, Ação `Usar conexão`, Unidade `*`, Setor `Técnico`, Classificação `*`, Efeito `Negar`.
+- **Campos (todos obrigatórios):** **Pessoa ou perfil**; **Ação** (todas exceto Acesso); **Setor** (`*` ou setor das pessoas); **Classificação** (`*`, `Interna`, `Restrita`); **Efeito** (`Negar`, `Permitir`).
+- **Exemplo:** Pessoa `Lia`, Ação `Usar conexão`, Setor `Técnico`, Classificação `*`, Efeito `Negar`.
 
 1. Preencha os seis campos.
 2. Clique **Salvar regra** (confirmação).

@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel,Field
 import hmac,json,os,time
 from catalog import require,digest
-import access,backlog,library,webhooks41
+import access,backlog,library,people as folk,webhooks41
 import ambiente
 
 AREA='Notificações'
@@ -14,7 +14,7 @@ ENV=os.getenv('FORGEIA_ENV')
 CHANNELS=['Interna','E-mail','SMS','WhatsApp','Web Push','Equipe'] if ambiente.trial() else ['Interna']
 SCENARIOS=('normal','falha','incerto','revogada','modelo ausente') if ambiente.trial() else ('normal',)
 EVENTS=['Aprovação','Devolução','Incidente']
-ZONES=['America/Sao_Paulo','UTC','Europe/Lisbon']
+ZONES=list(folk.ZONES)
 STATES=['Enviado','Aceito','Entregue','Lido']
 TEXT={'pt-BR':'Há uma atualização. Consulte o portal.','en':'An update is available. Open the portal.'}
 

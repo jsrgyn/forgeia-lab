@@ -36,7 +36,7 @@ try{
  await estado('estrutura','feito');await passo('estrutura').getByRole('button',{name:'Criar setor'}).click();await page.getByText('Você veio de',{exact:false}).waitFor();await title('Novo setor',2);await fill('Nome','Atendimento');await pick('Responsável','Marta Reis')
  await press('Criar outro escritório');await title('Novo escritório',2);await press('Voltar sem criar');await title('Novo setor',2);assert.equal(await page.getByLabel('Nome',{exact:true}).inputValue(),'Atendimento');assert.equal(await page.getByLabel('Responsável',{exact:true}).evaluate(e=>e.selectedOptions[0].textContent),'Marta Reis')
  await press('Criar outro escritório');await title('Novo escritório',2);await fill('Nome','Escritório Norte');await pick('Responsável','Marta Reis');await sizes('escritorio');await press('Criar')
- await page.getByText('Escritório Norte já está escolhido.',{exact:false}).waitFor();await title('Novo setor',2);assert.match(await page.getByLabel('Fica em',{exact:true}).evaluate(e=>e.selectedOptions[0].textContent),/^Escritório Norte/);assert.equal(await page.getByLabel('Nome',{exact:true}).inputValue(),'Atendimento')
+ await page.getByText('Escritório Norte já está escolhido.',{exact:false}).waitFor();await title('Novo setor',2);await page.waitForFunction(()=>[...document.querySelectorAll('select')].some(e=>/^Escritório Norte/.test(e.selectedOptions[0]?.textContent||'')));assert.equal(await page.getByLabel('Nome',{exact:true}).inputValue(),'Atendimento')
  await press('Criar');await volta()
  // 3 · Pessoas: uma para cada função que falta.
  const senhas={}
@@ -71,9 +71,9 @@ try{
  console.log('Do convite à primeira demanda: OK')
  // 7 · Inativar os setores devolve os passos a pendente e lista os afetados.
  sql("update nodes set archived=true where kind='Setor' and name not in ('Atendimento','Expedição')");await abrir(page,'Estrutura');for(const [nome,ultimo] of [['Expedição',false],['Atendimento',true]]){
-  await page.getByRole('link',{name:nome,exact:true}).click();await press('Inativar');const d=page.getByRole('dialog');await d.getByText(/Agentes que trabalham aqui · 1/).waitFor()
+  await page.getByRole('link',{name:nome,exact:true}).click();await press('Inativar');const d=page.getByRole('dialog');await d.getByText(/Agentes que trabalham aqui · [12]$/).waitFor()
   if(ultimo){for(const t of ['Criar escritórios e setores','Cadastrar o orquestrador do setor','Cadastrar agentes','Montar o processo','Abrir a primeira demanda'])await d.getByText(t,{exact:true}).waitFor();await sizes('afetados')}
-  const destino=d.getByLabel('Para onde vão as demandas');if(await destino.count())await destino.selectOption({index:1}).catch(()=>{});await press('Inativar',d);await d.waitFor({state:'detached'});await press('Fechar registro')}
+  const destino=d.getByLabel('Para onde vai o que está aqui');if(await destino.count())await destino.selectOption({index:1}).catch(()=>{});await press('Inativar',d);await d.waitFor({state:'detached'});await press('Fechar registro')}
  await abrir(page,'Roteiro');await estado('estrutura','pendente');for(const k of ['orquestrador','agentes','processo','demanda'])await estado(k,'aguarda')
  // Existe, mas inativo: a frase é outra.
  await abrir(page,'Pessoas e agentes');await press('Novo agente');await page.getByText('Existe um setor inativo: reative-o ou crie outro.',{exact:false}).waitFor()

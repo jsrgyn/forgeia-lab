@@ -3,6 +3,7 @@ import React,{Suspense,lazy,useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import './tema.js'
 import {post,onExpired} from './api.js'
+import {usarFuso} from './metrics.mjs'
 import {useRota,ir} from './rotas.js'
 import {categorias,resolver,partes,podeParte,endereco,rotaDe} from './telas.js'
 import {loadPortalTheme} from './theme69.js'
@@ -18,7 +19,7 @@ const Television=lazy(()=>import('./Television.jsx')),Account=lazy(()=>import('.
 const Demandas=lazy(()=>import('./Demandas.jsx')),Painel=lazy(()=>import('./Painel.jsx')),Regras=lazy(()=>import('./Regras.jsx')),Live=lazy(()=>import('./Live.jsx'))
 const padroes=n=>lazy(()=>import('./Padroes.jsx').then(m=>({default:m[n]})))
 const guia=n=>lazy(()=>import('./Roteiro.jsx').then(m=>({default:m[n]})))
-const PAGINAS={'Padrões':padroes('Padroes'),'Telas':padroes('Telas'),'Peças da interface':lazy(()=>import('./Demonstracao.jsx')),'Usuários':lazy(()=>import('./Usuarios.jsx')),'Perfis':lazy(()=>import('./Perfis.jsx')),'Regras':Regras,'Roteiro':guia('default'),'Prontidão':guia('Prontidao'),'Modelos prontos':guia('Modelos'),'Operação':Live,'Fábrica ao vivo':p=><Live {...p} office/>}
+const PAGINAS={'Padrões':padroes('Padroes'),'Telas':padroes('Telas'),'Peças da interface':lazy(()=>import('./Demonstracao.jsx')),'Usuários':lazy(()=>import('./Usuarios.jsx')),'Perfis':lazy(()=>import('./Perfis.jsx')),'Fábricas':lazy(()=>import('./Fabricas.jsx')),'Afastamentos':lazy(()=>import('./Afastamentos.jsx')),'Regras':Regras,'Roteiro':guia('default'),'Prontidão':guia('Prontidao'),'Modelos prontos':guia('Modelos'),'Operação':Live,'Fábrica ao vivo':p=><Live {...p} office/>}
 // Módulos já no padrão de cadastro: falam com a API por página, sem carregar o módulo inteiro.
 const NOVOS={'Estrutura':lazy(()=>import('./Estrutura.jsx')),'Pessoas e agentes':lazy(()=>import('./Agentes.jsx')),'Designer':lazy(()=>import('./Processos.jsx'))}
 const FORA=['/primeiro-acesso','/entrar','/recuperar']
@@ -75,7 +76,7 @@ function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
     titulo=t.nome;selo=t.natureza;categoria=NOMES[t.categoria]
     // A aba aberta fica à vista mesmo quando a faixa rola para o lado.
     if(tenho.length>1)abas=<nav key={t.chave} ref={e=>{const x=e?.querySelector('[aria-current]');if(x&&(x.offsetLeft<e.scrollLeft||x.offsetLeft+x.offsetWidth>e.scrollLeft+e.clientWidth))e.scrollLeft=x.offsetLeft-e.offsetLeft-24}} aria-label={'Partes de '+t.nome} className="partes">{tenho.map(x=><Elo key={x.chave} para={endereco(t,x)} aria-current={x===p?'page':undefined}>{x.nome}</Elo>)}</nav>
-    const Pagina=PAGINAS[p.pagina],props={session,rights,registro:achado.registro,consulta:rota.consulta}
+    const Pagina=PAGINAS[p.pagina],props={session,rights,enter,registro:achado.registro,consulta:rota.consulta}
     const Novo=NOVOS[p.modulo],sobre=<Introducao key={p.modulo||p.pagina} chave={p.modulo||p.pagina} sobre={t.partes.length>1&&p.sobre||t.sobre} natureza={t.natureza} quieta={!!achado.registro}/>
     tela=!podeParte(p,rights,session)?<SemAcesso nome={t.nome} rights={rights} exige={rights.exige?.[p.modulo]}/>:<>{sobre}<Dentro.Provider value={true}>
       {Novo?<Novo key={p.modulo+quem} {...props}/>:p.modulo?<Modulo key={p.modulo+quem} area={p.modulo} {...props}/>:Pagina?<Pagina key={p.pagina+quem} {...props}/>:['Visão geral','Agentes'].includes(p.pagina)?<Painel key={p.pagina+quem} page={p.pagina} {...props}/>:<Demandas key={p.pagina+quem} page={p.pagina} {...props}/>}</Dentro.Provider></>
@@ -83,7 +84,7 @@ function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
   else{titulo='Tela não encontrada';tela=<section className="recado-tela"><p>Este endereço não existe na plataforma. Procure pelo menu ou pela busca.</p></section>}
   if(rights.paginas&&!rights.paginas.length&&rota.caminho!=='/minha-conta')tela=<section className="recado-tela"><h2>Seu acesso ainda não abre nenhuma página</h2><p>Falta um perfil nesta fábrica. Quem pode conceder: {rights.quem}.</p><button type="button" onClick={ler}>Conferir de novo</button></section>
   return <Casca {...{session,rights,fechados,trocar,sair,erro,titulo,categoria,selo,abas}} rota={{caminho:rota.caminho,tela:achado?.tela}} exemplo={simulacao&&<Exemplo {...{perfis,session,enter}}/>}>
-    {falha&&<p role="alert">{falha}</p>}<Queda key={rota.caminho.split('/').slice(0,3).join('/')+(rota.consulta.aba||'')+quem}><Suspense fallback={<p role="status">Carregando…</p>}>{tela}</Suspense></Queda></Casca>
+    {session.open===false&&<p role="note" className="aviso-volta">Esta fábrica está inativa. O histórico continua aqui, mas trabalho novo não começa até um administrador reativá-la.</p>}{falha&&<p role="alert">{falha}</p>}<Queda key={rota.caminho.split('/').slice(0,3).join('/')+(rota.consulta.aba||'')+quem}><Suspense fallback={<p role="status">Carregando…</p>}>{tela}</Suspense></Queda></Casca>
 }
 const NOMES=Object.fromEntries(categorias.map(c=>[c.chave,c.nome]))
 
@@ -97,7 +98,7 @@ function Porta(){
   const rota=useRota(),path=rota.caminho
   const current=useRef(null);current.current=session
   // Retoma a sessão do cookie antes de desenhar: recarregar a página não derruba ninguém.
-  function load(){fail('');Promise.all([post('session/mode'),post('account/eu')]).then(([m,s])=>{setSession(s.session);setMode(m)}).catch(e=>fail(e.message))}
+  function load(){fail('');Promise.all([post('session/mode'),post('account/eu')]).then(([m,s])=>{usarFuso(s.session?.zone);setSession(s.session);setMode(m)}).catch(e=>fail(e.message))}
   const tv=rota.texto==='/?tv',status=path==='/status'
   useEffect(()=>{if(!tv&&!status&&!mode)load()},[status])
   useEffect(()=>onExpired(csrf=>{if(current.current?.csrf===csrf)setGone(true)}),[])
@@ -116,6 +117,7 @@ function Porta(){
   function enter(s){
     setGone(false);setError('')
     if(s&&mode.first)setMode({...mode,first:false})
+    usarFuso(s?.zone)
     setSession(s)
   }
   async function change(project){try{enter(await post('account/trocar',{fabrica:project},session.csrf))}catch(e){setError(e.message)}}

@@ -1,8 +1,8 @@
 """Etapa 89 · atendimento N1–N3: filas com turno e substituto, transferência com motivo, histórico único e correção só por pessoa autorizada.
 A 101 liga este módulo ao GLPI; a 102 acrescenta prazos e CMDB; a 114 o portal do solicitante."""
 import re,time
-from datetime import datetime,timedelta,timezone
-import evo,personas88
+from datetime import datetime
+import evo,people as folk,personas88
 from catalog import require
 import ambiente
 
@@ -11,7 +11,6 @@ LEVELS=['N1','N2','N3'];STATES=['Aberto','Em atendimento','Pendente','Resolvido'
 CATEGORY={'ERP':'nota|fatur|estoque|pedido|cadastro','Banco de Dados':'banco|consulta|travad|sql','Infraestrutura':'servidor|rede|disco|certificado|fora do ar','Integrações':'integra|webhook|arquivo não chegou|api','Aplicações':'tela|erro|lento|portal'}
 PERSONA={'N1':'suporte-n1','N2':'suporte-n2','N3':'suporte-n3'}
 SPECIAL={'ERP':'suporte-erp','Banco de Dados':'suporte-banco','Infraestrutura':'suporte-infra','Integrações':'suporte-integracoes','Aplicações':'suporte-aplicacoes'}
-TZ=timezone(timedelta(hours=-3))
 SCALE=['Baixa','Média','Alta']
 
 
@@ -20,9 +19,9 @@ def clock(x):
     v=x.args.get('clock')
     if v:
         ambiente.only_trial('Relógio controlado só existe na simulação')
-        try:return datetime.fromisoformat(v).astimezone(TZ)
+        try:return datetime.fromisoformat(v).astimezone(folk.tz())
         except (ValueError,TypeError):require(False,422,'Data inválida')
-    return datetime.now(TZ)
+    return datetime.now(folk.tz())
 def priority(impact,urgency):return ['Baixa','Baixa','Média','Alta','Crítica'][SCALE.index(impact)+SCALE.index(urgency)]
 def classify(text):
     scores={k:len(re.findall(v,text,re.I)) for k,v in CATEGORY.items()};best=max(scores,key=scores.get)

@@ -2,15 +2,14 @@
 Observado vem dos registros do projeto. Simulado vem do modelo de filas e nunca se mistura com o observado."""
 import heapq,math,random,statistics as st,time
 from datetime import datetime,timedelta
-from zoneinfo import ZoneInfo
-import evo,obs103
+import evo,obs103,people
 from catalog import require
 
-AREA='Métricas e capacidade';ZONE='America/Sao_Paulo';TZ=ZoneInfo(ZONE);HIDDEN='restrito';WHO=('Operações','Produto')
+AREA='Métricas e capacidade';HIDDEN='restrito';WHO=('Operações','Produto')
 C=lambda name,label,type='texto',person=False:dict(name=name,label=label,type=type,person=person)
 def when(v):
     if v in (None,''):return None
-    return (datetime.fromtimestamp(v,TZ) if type(v) in (int,float) else datetime.fromisoformat(v)).astimezone(TZ)
+    return (datetime.fromtimestamp(v,people.tz()) if type(v) in (int,float) else datetime.fromisoformat(v)).astimezone(people.tz())
 def hours(a,b):return None if not a or not b or b<a else round((b-a).total_seconds()/3600,6)
 def quantile(v,q):v=sorted(v);return v[max(0,math.ceil(q*len(v))-1)] if v else None
 
@@ -81,7 +80,7 @@ def load(x,alias,public=False):
 def spread(v):return None if not v else round(st.median(v),4)
 def metric_values(x,days,now=None):
     """Valor, amostra e detalhe de cada métrica na janela. Denominador zero devolve ausência, não zero."""
-    now=now or datetime.now(TZ);a=now-timedelta(days=days);inside=lambda d:bool(d and a<=d<=now);D=load(x,'demandas');P=[p for p in load(x,'publicacoes') if p['ambiente']=='produção'] or load(x,'publicacoes');H=load(x,'chamados');done=[d for d in D if inside(d['concluido'])];active=[p for p in P if inside(p['ativada'])];ended=[p for p in P if inside(p['ativada']) or inside(p['falha_em'])];bad=[p for p in ended if p['falhou']=='sim'];solved=[h for h in H if inside(h['resolvido']) and h['horas'] is not None]
+    now=now or datetime.now(people.tz());a=now-timedelta(days=days);inside=lambda d:bool(d and a<=d<=now);D=load(x,'demandas');P=[p for p in load(x,'publicacoes') if p['ambiente']=='produção'] or load(x,'publicacoes');H=load(x,'chamados');done=[d for d in D if inside(d['concluido'])];active=[p for p in P if inside(p['ativada'])];ended=[p for p in P if inside(p['ativada']) or inside(p['falha_em'])];bad=[p for p in ended if p['falhou']=='sim'];solved=[h for h in H if inside(h['resolvido']) and h['horas'] is not None]
     lead=[d['lead_h'] for d in done if d['lead_h'] is not None];cyc=[d['ciclo_h'] for d in done if d['ciclo_h'] is not None];wip=[d for d in D if d['estado'] in ('Em andamento','Em revisão')];rec=[h['horas'] for h in solved if h['prioridade'] in ('Crítica','Alta')]
     T={a['artefato']:a['commit'] for a in load(x,'artefatos')};live={}
     for p in active:live.setdefault(T.get(p['artefato']),p['ativada'])
@@ -102,7 +101,7 @@ def stages(x,a,b):
     return [(s,sum(v)/len(v),len(v)) for s,v in G.items()]
 CATALOG={'lead':('Lead time','Mediana de conclusão menos criação','horas','Demandas','Produto'),'cycle':('Cycle time','Mediana de conclusão menos primeira entrada em andamento','horas','Demandas','Produto'),'throughput':('Throughput','Demandas concluídas na janela','demandas','Demandas','Produto'),'wip':('WIP','Demandas em andamento ou em revisão agora','demandas','Demandas','Produto'),'atendimento':('Tempo de atendimento','Mediana de resolução menos abertura','horas','Chamados','Operações'),'recuperacao':('Tempo de recuperação','Mediana de resolução menos abertura nas prioridades Crítica e Alta','horas','Chamados','Operações'),'implantacao':('Frequência de implantação','Publicações ativadas por semana','por semana','Publicações','Operações'),'falha':('Taxa de falha de mudanças','Interrompidas ou revertidas sobre concluídas ou falhas','%','Publicações','Operações'),'defeitos':('Defeitos após implantação','Defeitos abertos depois de ativar a versão do mesmo commit','defeitos','Defeitos, Artefatos e Publicações','QA'),'capacidade':('Capacidade de atendimento','Horas de turno por semana nas filas com pessoa presente','horas por semana','Filas de atendimento','Operações'),'gargalo':('Gargalo','Coluna com maior tempo médio parado','horas','Demandas','Produto')}
 def catalog(x,days=30):
-    V=metric_values(x,days);return [dict(id=k,metrica=c[0],formula=c[1],unidade=c[2],fonte=c[3],responsavel=evo.access.responsible(x.project,c[4],'—'),valor=V[k][0] if V[k][0] is not None else 'sem dado',amostra=V[k][1],periodo=f'{days} dias' if k not in ('wip','capacidade') else 'agora',atualizacao='a cada consulta',fuso=ZONE) for k,c in CATALOG.items()]
+    V=metric_values(x,days);return [dict(id=k,metrica=c[0],formula=c[1],unidade=c[2],fonte=c[3],responsavel=evo.access.responsible(x.project,c[4],'—'),valor=V[k][0] if V[k][0] is not None else 'sem dado',amostra=V[k][1],periodo=f'{days} dias' if k not in ('wip','capacidade') else 'agora',atualizacao='a cada consulta',fuso=people.zone()) for k,c in CATALOG.items()]
 
 
 # ---------- Cenários ----------
@@ -170,7 +169,7 @@ def releases(x):
     import dep100
     return [dict(mudanca=r['scope'],situacao=r['state'],sombra=f"{r['shadow']['agree']}/{r['shadow']['n']} iguais" if r.get('shadow') and r['shadow']['n'] else 'sem amostra',canario='; '.join(f"{k}: {m['errors']}/{m['n']} erros" for k,m in (r.get('metrics') or {}).items() if m['n']) or 'sem amostra') for r in x.items('ia',dep100.AREA).values()]
 def quality(x):
-    d=x.num('days',1,365,30);b=x.pick('by',['modelo','prompt','tarefa','ambiente'],'modelo');return dict(janela=f'{d} dias, {ZONE}',grupos=ai_quality(x,d,b) or 'Sem requisições na janela',tendencia=trend(x,d) or 'sem dado',sombra_e_canario=releases(x) or 'nenhuma mudança')
+    d=x.num('days',1,365,30);b=x.pick('by',['modelo','prompt','tarefa','ambiente'],'modelo');return dict(janela=f'{d} dias, {people.zone()}',grupos=ai_quality(x,d,b) or 'Sem requisições na janela',tendencia=trend(x,d) or 'sem dado',sombra_e_canario=releases(x) or 'nenhuma mudança')
 def trace(x):
     """Abre o rastro com a regra de acesso da 103 e, quando veio de avaliação, o caso de ouro."""
     import aval105
@@ -182,7 +181,7 @@ def trace(x):
 def view(x):
     F=evo.field;d=x.args.get('days');d=d if type(d) is int and 1<=d<=365 else 30;K=catalog(x,d);last=[r for r in x.items('requisicao',obs103.AREA).values() if x.job!='Autoria' or r['actor_ref']==obs103.ref(x.actor)][-500:][::-1]
     return dict(title=AREA,intro='Observado e simulado ficam separados. Sem amostra, a métrica mostra "sem dado".',sections=[
-        evo.section('Observado',f'Janela de {d} dias em {ZONE}.',table=evo.table(['Métrica','Valor','Unidade','Amostra','Período'],[[k['metrica'],k['valor'],k['unidade'],k['amostra'],k['periodo']] for k in K]),forms=[evo.form('list','Mudar janela',F('days','Dias','number',value=d))]),
+        evo.section('Observado',f'Janela de {d} dias em {people.zone()}.',table=evo.table(['Métrica','Valor','Unidade','Amostra','Período'],[[k['metrica'],k['valor'],k['unidade'],k['amostra'],k['periodo']] for k in K]),forms=[evo.form('list','Mudar janela',F('days','Dias','number',value=d))]),
         evo.section('Definições',open=False,table=evo.table(['Métrica','Fórmula','Fonte','Responsável','Atualização'],[[k['metrica'],k['formula'],k['fonte'],k['responsavel'],k['atualizacao']] for k in K])),
         evo.section('Simular cenários','Compara equipes sem mudar a operação.',forms=[evo.form('quick','Comparar equipes',F('arrivals','Demandas por dia','number',value=4),F('dev_people','Pessoas no desenvolvimento','number',value=3),F('dev','Horas por demanda no desenvolvimento','number',value=5),F('review_people','Pessoas na revisão','number',value=1),F('review','Horas por demanda na revisão','number',value=2),F('hours','Horas de turno','number',value=8),F('limit','Limite por etapa, 0 sem limite','number',value=0),F('days','Dias','number',value=30)),evo.form('compare','Cenários detalhados',F('scenarios','Cenários em JSON','json',value='[{"name":"Atual","arrivals":4,"days":30,"stages":[{"name":"Banco de dados","people":2,"mean":3,"start":8,"hours":8,"limit":5}]}]'))]),
         evo.section('Qualidade da IA','Toda taxa mostra a contagem. Recusadas e inconclusivas ficam fora da nota.',table=evo.table(['Modelo','Requisições','Avaliadas','Casos aprovados','Inconclusivas','p95 (ms)','Custo por requisição'],[[g['grupo'],g['requisicoes'],g['cobertura'],g['casos_aprovados'],g['inconclusivas'],g['p95_ms'],g['custo_por_requisicao']] for g in ai_quality(x,d)]),forms=[evo.form('quality','Ver por outra visão',F('by','Agrupar por','text',['modelo','prompt','tarefa','ambiente'],'modelo'),F('days','Dias','number',value=d))],cards=[evo.card(r['id'],f"{r['feature']} · {r['model'] or 'sem modelo'}",badge=r['status'],key=r['id'],actions=[evo.action('trace','Abrir rastro',id=r['id'])]) for r in last])])

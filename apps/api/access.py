@@ -176,7 +176,7 @@ def entrance(wanted,project=None):
         if not factories:
             # Sem fábrica, só o dono entra: ele cria a primeira.
             require(own['admin'] and project is None,403,'Seu usuário ainda não participa de nenhuma fábrica. Peça a um administrador')
-            return dict(person=person,project=None,generation=0,factories=[],name=own['name'],owner=own['owner'],admin=True,factory='',job='',module='',editorial='')
+            return dict(person=person,project=None,generation=0,factories=[],name=own['name'],owner=own['owner'],admin=True,factory='',job='',module='',editorial='',zone=people.ZONE,open=True)
         project=project or factories[0]['project']
         require(project in [f['project'] for f in factories])
         # Só confere a pessoa: não espera uma tela pesada de outra terminar de carregar.
@@ -187,7 +187,7 @@ def entrance(wanted,project=None):
         if not ACTIVE:
             context(c,project,person)
         editorial=c.execute('SELECT role FROM members WHERE project=%s AND person=%s',(project,person)).fetchone()
-        return dict(person=person,project=project,generation=r['generation'],factories=factories,name=people.label(project,person),owner=own['owner'],admin=own['admin'],factory=people.factory(project).name,
+        return dict(person=person,project=project,generation=r['generation'],factories=factories,name=people.label(project,person),owner=own['owner'],admin=own['admin'],factory=people.factory(project).name,zone=people.factory(project).zone,open=people.factory(project).active,
                     job=job(project,person),module=module(project),editorial=editorial['role'] if editorial else '')
 
 

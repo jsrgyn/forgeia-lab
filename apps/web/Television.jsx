@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {post} from './api.js'
 import './tv.css'
+import {zone} from './metrics.mjs'
 
 export default function Television(){
   const [ok,setOk]=useState(false)
@@ -55,7 +56,7 @@ export default function Television(){
       <button onClick={()=>location.replace('/')}>Sair da TV</button>
     </nav>
     {masked?<p>Exibição pausada</p>:<div className="tv-grid"><article>Plataforma<em className={ok?'ok':''}>{ok?'Operacional':'Sem confirmação'}</em></article></div>}
-    {!masked&&<><time>{clock.toLocaleTimeString('pt-BR')}</time>
+    {!masked&&<><time>{clock.toLocaleTimeString('pt-BR',{timeZone:zone})}</time>
       {summary?<section><h2>{summary.demo?'Demonstração':'Ao vivo'} · totais</h2>
         <div className="tv-grid"><article>Agentes {summary.agents}</article><article>Fila {summary.queue}</article><article>Gargalos {summary.blocked}</article></div>
       </section>:<p>Totais indisponíveis</p>}</>}

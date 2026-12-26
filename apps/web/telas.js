@@ -10,10 +10,10 @@ export const PAGINA={'Fábrica ao vivo':'Operação','Regras':'Conhecimento'}
 
 export function podeParte(p,rights,session){
   if(p.modulo)return !rights?.modulos||p.modulo in rights.modulos
-  if(['Usuários','Perfis','Padrões','Telas'].includes(p.pagina))return !!session.admin
+  if(['Usuários','Perfis','Padrões','Telas','Fábricas'].includes(p.pagina))return !!session.admin
   if(p.pagina==='Regras'&&!session.editorial)return false
   // O roteiro fala da fábrica inteira: aparece para quem lê a estrutura.
-  if(['Roteiro','Prontidão','Modelos prontos'].includes(p.pagina))return session.extras!==false&&(!rights?.modulos||'Estrutura' in rights.modulos)
+  if(['Roteiro','Prontidão','Modelos prontos','Afastamentos'].includes(p.pagina))return session.extras!==false&&(!rights?.modulos||'Estrutura' in rights.modulos)
   if(p.pagina==='Peças da interface')return !!session.trial
   return !rights?.paginas||rights.paginas.includes(PAGINA[p.pagina]||p.pagina)
 }

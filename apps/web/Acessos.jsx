@@ -14,9 +14,9 @@ export default function Acessos({data,send}){
     <p>Negar vale mais do que o que os perfis permitem. O acesso do administrador não é limitado por regra.</p>
     <Operacao titulo="Nova regra" op="rule" principal><Form op="rule" title="Salvar regra" send={send} confirm="A regra vale agora para todas as telas desta fábrica.">
       <Field label="Pessoa ou perfil" name="subject" options={[...people,...profiles]}/><Field label="Ação" name="action" options={actions.filter(x=>x!=='Acesso')}/>
-      <Field label="Unidade" name="unit" options={[TODAS('Todas'),'Unidade padrão']} value="*"/><Field label="Setor" name="sector" options={[TODAS('Todos'),...new Set(accounts.map(x=>x.sector))]} value="*"/>
+      <input type="hidden" name="unit" value="*"/><Field label="Setor" name="sector" options={[TODAS('Todos'),...new Set(accounts.map(x=>x.sector))]} value="*"/>
       <Field label="Classificação" name="classification" options={[TODAS('Todas'),'Interna','Restrita']} value="*"/><Field label="Efeito" name="effect" options={['Negar','Permitir']}/></Form></Operacao>
     <Colecao de="rules" nome={['regra','regras']} ordem="recentes" vazio={['Sem regras adicionais','Vale só o que os perfis permitem.']}>{(r)=>
-      <Item key={[r.subject,r.action,r.unit,r.sector,r.classification].join()} titulo={name(r.subject)+' · '+r.action} selo={r.allowed?'Permitir':'Negar'} linhas={[`Unidade: ${r.unit==='*'?'todas':r.unit} · setor: ${r.sector==='*'?'todos':r.sector} · classificação: ${r.classification==='*'?'todas':r.classification}`]}/>}</Colecao>
+      <Item key={[r.subject,r.action,r.unit,r.sector,r.classification].join()} titulo={name(r.subject)+' · '+r.action} selo={r.allowed?'Permitir':'Negar'} linhas={[`Setor: ${r.sector==='*'?'todos':r.sector} · classificação: ${r.classification==='*'?'todas':r.classification}`]}/>}</Colecao>
   </section>
 }

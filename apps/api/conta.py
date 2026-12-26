@@ -1,5 +1,6 @@
 """Conta de quem usa a instância: primeiro acesso, entrada por senha, sessões, senha, recuperação do dono e propriedade."""
 import hashlib,re,secrets
+from contextlib import suppress
 from fastapi import HTTPException,Request,Response
 from psycopg import errors
 from psycopg.types.json import Jsonb
@@ -177,21 +178,29 @@ def switch(request,response,body):
 
 
 def factory(request,response,body):
-    person=ready(request)['person'];f=fields(body,nome=80,modulo=60,funcao=20)
+    person=ready(request)['person'];f=fields(body,nome=80,modulo=60,funcao=20,sobre=500,ramo=80,fuso=60)
     if not 2<=len(f['nome'].strip()):wrong(nome='Escreva o nome da fábrica')
     if f['funcao'] not in ('',*people.FUNCTIONS):wrong(funcao='Escolha uma função da lista')
+    if (f['fuso'] or people.ZONE) not in people.ZONES:wrong(fuso='Escolha um fuso da lista')
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
-        project=people.create_factory(c,person,f['nome'],f['modulo'].strip() or 'Geral',f['funcao'] or None)
+        project=people.create_factory(c,person,f['nome'],f['modulo'].strip() or 'Geral',f['funcao'] or None,f['sobre'].strip(),f['ramo'].strip(),f['fuso'] or people.ZONE)
         convite.log(c,person,'fábrica',person,dict(fabrica=project,nome=f['nome'].strip()))
     return switch(request,response,dict(fabrica=project))
 
 
 # ---------- Minha conta ----------
+def fuso(c,row):
+    """Datas da conta saem no fuso da fábrica aberta. O contexto da fábrica não fica na transação."""
+    if row['project']:
+        with suppress(HTTPException):people.enter(c,row['project'],row['person'])
+        c.execute("SELECT set_config('lab.project','',true)")
+
+
 def account_page(request,response,body):
     row=ready(request);person=row['person']
     with connect() as db:
-        c=db.cursor(row_factory=dict_row);c.execute("SELECT set_config('lab.person',%s,true)",(person,))
+        c=db.cursor(row_factory=dict_row);fuso(c,row);c.execute("SELECT set_config('lab.person',%s,true)",(person,))
         own=c.execute('SELECT name nome,login,email,owner dono,created criado FROM people WHERE person=%s',(person,)).fetchone()
         key=credential(c,person);limits=sessao.rules(c)
         return dict(own,senha=bool(key),sessoes=sessao.listing(c,person,row['id']),uso=sessao.usage(c,person),regras=limits,limites={k:dict(minimo=a,maximo=b) for k,(a,b,_) in sessao.LIMITS.items()},

@@ -153,7 +153,7 @@ def standards(c,person,body):
         G('Recursos e ações',f"Cada perfil combina um recurso com ações: {', '.join(matriz.ACTIONS)}.",matriz.RESOURCES.values()),
         G('Funções no processo','Dizem em que etapa a pessoa decide. Não abrem telas.',[(j,'Aprova em: '+', '.join(decides[j]) if decides[j] else 'Abre a demanda e conduz as etapas de preparo.' if j=='Autoria' else '') for j in people.FUNCTIONS]),
         G('Etapas de uma demanda','A ordem é fixa. Os agentes sugerem, e uma pessoa com a função certa decide.',[*[(s,'; '.join(x)) for s,x in flow.items()],*[(s,'Fim do caminho.') for s in ends]]),
-        G('Tipos de lugar','O que cabe dentro de quê na estrutura da fábrica.',[(k,'Fica em '+' ou '.join(v) if v else 'É o escritório. Não fica dentro de outro.') for k,v in structure.TYPES.items()]),
+        G('Tipos de lugar','O que cabe dentro de quê na estrutura da fábrica.',[(structure.shown(k),'Fica em '+' ou '.join(map(structure.shown,v)) if v else 'É o escritório. Não fica dentro de outro.') for k,v in structure.TYPES.items()]),
         G('Níveis de agente','O papel de um agente na equipe.',[('Executor','Faz o trabalho e entrega ao líder.'),('Líder','Revisa e distribui o trabalho dos executores.'),('Orquestrador','Divide o trabalho entre setores e líderes.')]),
         G('Etapas de processo','O que pode ser usado ao desenhar um modelo de processo.',[(k,f'Quem libera: {designer.ROLES[k]}.' if k in designer.ROLES else '') for k in designer.TYPES]),
         G('Onde uma habilidade vale','Do mais geral ao mais específico. O mais específico prevalece.',[(k,'') for k in skills.SCOPES]),

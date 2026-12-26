@@ -3,7 +3,6 @@ Cada módulo declara AREA, view(x) e OPS. Consultas não gravam; mudanças exige
 import csv,importlib,io,os,re,time,uuid,zipfile
 from datetime import datetime,timezone
 from xml.sax.saxutils import escape
-from zoneinfo import ZoneInfo
 import access,backlog
 from psycopg.types.json import Jsonb
 from catalog import connect,dict_row,digest,require
@@ -25,7 +24,7 @@ def hora(v):
     """Marca de hora do sistema em texto de tela, no fuso da fábrica. Texto sem hora volta como veio."""
     try:d=datetime.fromisoformat(re.sub(r'([+-]\d\d)(\d\d)$',r'\1:\2',str(v)))
     except ValueError:return str(v)[:16]
-    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(ZoneInfo('America/Sao_Paulo')).strftime('%d/%m/%Y %H:%M') if len(str(v))>10 else str(v)
+    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(access.people.tz()).strftime('%d/%m/%Y %H:%M') if len(str(v))>10 else str(v)
 
 
 class Ctx:

@@ -17,7 +17,7 @@ def raw(x):
     return lead
 L=W(raw);V=W(lambda x:M.metric_values(x,30));assert V['lead']==(round(st.median(L),4) if L else None,len(L)) and V['throughput'][0]==len(L),(V['lead'],len(L))
 # Projeto sem movimento devolve ausência, não zero.
-B=evo.within('Boreal','Eva',M.AREA,lambda x:M.metric_values(x,1,datetime.now(M.TZ)-timedelta(days=4000)));assert all(B[k][0] is None for k in ('lead','cycle','atendimento','recuperacao','falha')),B;assert {'formula','unidade','fonte','responsavel','atualizacao','fuso','amostra','periodo'}<=set(W(lambda x:M.catalog(x))[0])
+B=evo.within('Boreal','Eva',M.AREA,lambda x:M.metric_values(x,1,datetime.now(M.people.tz())-timedelta(days=4000)));assert all(B[k][0] is None for k in ('lead','cycle','atendimento','recuperacao','falha')),B;assert {'formula','unidade','fonte','responsavel','atualizacao','fuso','amostra','periodo'}<=set(W(lambda x:M.catalog(x))[0])
 # Fila de uma pessoa, 24 h: ocupação 50% e espera teórica igual à duração média (M/M/1).
 S=lambda **k:dict(name='x',arrivals=12,days=365,stages=[dict(dict(name='A',people=1,mean=1.0,start=0,hours=24,limit=0),**k)]);R=[M.queue(M.scenario(S()),i) for i in range(1,9)];w=st.mean(r['etapas'][0]['espera_media_h'] for r in R);u=st.mean(r['etapas'][0]['ocupacao_pct'] for r in R);assert .85<w<1.15 and 47<u<53,(w,u);assert M.queue(M.scenario(S()),3)==M.queue(M.scenario(S()),3)
 assert M.shift(17,2,8,10)==33 and M.shift(3,1,8,8)==9   # atravessa a noite; começa só no turno

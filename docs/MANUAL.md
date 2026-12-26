@@ -10,7 +10,7 @@ Guia de uso e configuração das funcionalidades. Explica **o que cada recurso f
 
 1. [Conceitos fundamentais](#1-conceitos-fundamentais)
 2. [Perfis, papéis e permissões](#2-perfis-papéis-e-permissões)
-3. [Estrutura: unidades, setores, equipes](#3-estrutura-unidades-setores-equipes)
+3. [Estrutura: escritórios, setores, equipes](#3-estrutura-escritórios-setores-equipes)
 4. [Pessoas e agentes](#4-pessoas-e-agentes)
 5. [Demandas e aprovações](#5-demandas-e-aprovações)
 6. [Processos (Designer)](#6-processos-designer)
@@ -22,7 +22,7 @@ Guia de uso e configuração das funcionalidades. Explica **o que cada recurso f
 12. [Execução durável](#12-execução-durável)
 13. [Programação e Fábrica de Software](#13-programação-e-fábrica-de-software)
 14. [Operação e Fábrica ao vivo](#14-operação-e-fábrica-ao-vivo)
-15. [Nova unidade: segundo negócio e portabilidade](#15-nova-unidade-segundo-negócio-e-portabilidade)
+15. [Novo escritório por modelo: segundo negócio e portabilidade](#15-novo-escritório-por-modelo-segundo-negócio-e-portabilidade)
 16. [Compilar, instalar ferramentas e ativar módulos](#16-compilar-instalar-ferramentas-e-ativar-módulos)
 17. [Boas práticas gerais](#17-boas-práticas-gerais)
 18. [Solução de problemas](#18-solução-de-problemas)
@@ -74,27 +74,27 @@ Ações sensíveis (Exportar, Acesso, Aprovar entrega) exigem classificação **
 
 Tela: **Cadastros da fábrica → Perfis e permissões → aba Exceções da fábrica**.
 
-## 3. Estrutura: unidades, setores, equipes
+## 3. Estrutura: escritórios, setores, equipes
 
 Hierarquia permitida (sem ciclos):
 
 ```text
-Unidade → Setor → (Setor | Área) → Equipe → Projeto
+Escritório → Setor → (Setor | Área) → Equipe → Projeto
 ```
 
 | Tipo | Pode ficar abaixo de |
 |---|---|
-| Setor | Unidade ou Setor |
+| Setor | Escritório ou Setor |
 | Área | Setor ou Área |
 | Equipe | Área ou Setor |
-| Projeto | Equipe ou Unidade |
+| Projeto | Equipe ou Escritório |
 
-Recursos: criar, editar, mover (com prévia), vincular pessoas como **Líder**, **Orquestrador** ou **Membro**, responsabilidades temporárias com início e fim, e arquivar.
+Recursos: criar, editar, mover (com prévia), vincular pessoas como **Líder**, **Orquestrador** ou **Membro**, responsabilidades temporárias com início e fim, e inativar.
 
 **Exemplo de configuração (marketing):**
 
 ```text
-Unidade Boreal
+Escritório Boreal
 └── Setor Criação
     ├── Equipe Conteúdo   (líderes: Íris, Nexo · orquestradores: 2)
     └── Equipe Design
@@ -102,10 +102,10 @@ Unidade Boreal
 
 **Boas práticas**
 
-- Cada setor com **dois líderes e dois orquestradores**: evita ponto único e permite testar concorrência (o assistente de Nova unidade já cria assim).
+- Cada setor com **dois líderes e dois orquestradores**: evita ponto único e permite testar concorrência (o assistente de Novo escritório por modelo já cria assim).
 - Use **Prévia** antes de mover: ela mostra descendentes e atribuições afetadas.
-- Arquivar preserva o histórico; prefira arquivar a recriar.
-- Substituições de férias: use responsabilidade temporária, não troca definitiva.
+- Inativar preserva o histórico; prefira inativar a recriar.
+- Férias: registre na aba **Afastamentos**. A responsabilidade passa e volta sozinha. Ver [Fábrica, escritórios e setores](manuais/estrutura.md).
 
 Tela: **Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura**.
 
@@ -506,7 +506,7 @@ Tela: **Processos e projetos → Execuções**.
 
 Tela: **Acompanhar → Fábrica ao vivo → aba Escritório**.
 
-## 15. Nova unidade: segundo negócio e portabilidade
+## 15. Novo escritório por modelo: segundo negócio e portabilidade
 
 Assistente que cadastra um negócio inteiro **sem alterar código**:
 
@@ -519,7 +519,7 @@ Recursos:
 
 - **Exportar** configuração declarativa versionada (`v1`), sem dados pessoais, credenciais ou IDs.
 - **Importar** com mapeamento de papéis simbólicos para pessoas do destino, **prévia** e validação de compatibilidade (versão incompatível, segredo e token obsoleto são recusados).
-- **Reverter**: arquiva a unidade se não houver instâncias abertas; o histórico permanece.
+- **Reverter**: arquiva o escritório se não houver instâncias abertas; o histórico permanece.
 - **Desativar novidades** por organização: `FORGEIA_DISABLED_PROJECTS=Boreal`. O fluxo antigo continua funcionando.
 
 **Boas práticas**
@@ -528,7 +528,7 @@ Recursos:
 - Não reimporte na mesma base; a reimportação cria IDs novos.
 - Conclua as instâncias abertas antes de reverter.
 
-Tela: **Cadastros da fábrica → Fábrica, escritórios e setores → aba Nova unidade**.
+Tela: **Cadastros da fábrica → Fábrica, escritórios e setores → aba Novo escritório por modelo**.
 
 ## 16. Compilar, instalar ferramentas e ativar módulos
 

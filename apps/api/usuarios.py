@@ -325,7 +325,8 @@ WRITES=dict(criar=create,salvar=save,acesso=reach,suspender=suspend,inativar=ret
 def users(op:str,request:Request,body:dict|None=None):
     row=conta.ready(request);body=body or {};require(op=='escolher' or op in READS or op in WRITES,404,'Operação inexistente');person=row['person']
     with connect() as db:
-        c=db.cursor(row_factory=dict_row);c.execute("SELECT set_config('lab.person',%s,true)",(person,))
+        c=db.cursor(row_factory=dict_row)
+        conta.fuso(c,row);c.execute("SELECT set_config('lab.person',%s,true)",(person,))
         if op=='escolher':require(row['project'],409,'Escolha uma fábrica');return choose(c,row['project'],person,body)
         require(c.execute('SELECT lab_instance() ok').fetchone()['ok'],403,'Só o administrador cuida dos usuários')
         # Mudanças de cadastro entram uma de cada vez.

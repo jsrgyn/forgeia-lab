@@ -14,7 +14,6 @@ from email.message import EmailMessage
 from html import escape
 from pathlib import Path
 from types import SimpleNamespace
-from zoneinfo import ZoneInfo
 from catalog import require
 import access,design69,devkit68,documents66,gateway61,image63,kits57,library,marketing70,notify45,skills68,tech67,text62,video64
 from mail_transport44 import exchange,SINK
@@ -35,14 +34,14 @@ EBOOK=json.loads((FIX/'ebook.json').read_text())
 EMAILS=json.loads((FIX/'emails.json').read_text())
 CONTACTS=list(csv.DictReader(io.StringIO((FIX/'contatos.csv').read_text())))
 LABEL=BRAND['rotulo_ia']
-TZ=ZoneInfo('America/Sao_Paulo')
 STAGES=['Pauta','Rascunho','Revisado (62)','Produzida','Revisada','Aprovada','Agendada','Devolvida']
 PAUTA=dict(titulo='Horta de varanda em 15 minutos por semana',objetivo='Atrair iniciantes e entregar o e-book com checklist de cuidados',
            publico='Moradores de apartamento que nunca plantaram',inicio='2027-01-04',
            mensagem='Com 15 minutos por semana voce cuida da horta e tambem colhe temperos frescos.')
 SENDER='conteudo@example.invalid'
 UNSUB='https://descadastro.example.invalid/u/'
-QUIET=dict(zone='America/Sao_Paulo',start=21,end=8)
+# Horário de silêncio dos envios, no fuso da fábrica.
+def quiet():return dict(zone=access.people.zone(),start=21,end=8)
 SOCIAL=dict(adapter='Instagram Graph API, LinkedIn Posts API, X API v2 e YouTube Data API v3',level='Contrato local',enabled=False,
             status='Integrações externas não verificadas e desativadas: exigem contas das redes, aplicativo aprovado, credencial e autorização registrada')
 SLIDES=[('{titulo}','{mensagem}'),('1. Observe o sol','Quatro horas de sol direto sustentam a maioria dos temperos de folha.'),
@@ -335,7 +334,7 @@ def sequencia_emails(inp,p):
     if inp.get('adulterar')=='descadastro':emails[2]['rodape']=f"{BRAND['assinatura']}\n{LABEL}"
     s=dict(remetente=EMAILS['remetente'],segmento=seg,gatilho=trig,emails=emails,inscritos=inscritos,omitidos=omitidos,
            regras=dict(consentimento_obrigatorio=True,descadastro='link no rodapé e cabeçalhos List-Unsubscribe e List-Unsubscribe-Post',parada=EMAILS['parada'],
-                       silencio=f"{QUIET['start']}h às {QUIET['end']}h ({QUIET['zone']})",envio='transporte local da 44 para caixa@example.invalid; nada sai do laboratório'))
+                       silencio=f"{quiet()['start']}h às {quiet()['end']}h ({quiet()['zone']})",envio='transporte local da 44 para caixa@example.invalid; nada sai do laboratório'))
     probs=validate_emails(s)
     return dict(s,valido=not probs,problemas=probs)
 
@@ -622,8 +621,8 @@ def token_for(org,project,seq,contact):
 
 
 def due_at(base,day):
-    t=datetime.combine(date.fromisoformat(base)+timedelta(days=day),datetime.min.time(),TZ).replace(hour=9)
-    require(not notify45.quiet(QUIET,t.timestamp()),409,'Envio simulado cairia no horário de silêncio')
+    t=datetime.combine(date.fromisoformat(base)+timedelta(days=day),datetime.min.time(),access.people.tz()).replace(hour=9)
+    require(not notify45.quiet(quiet(),t.timestamp()),409,'Envio simulado cairia no horário de silêncio')
     return t.isoformat()
 
 
@@ -880,8 +879,8 @@ def manage(c,org,project,actor,cmd,version,log):
         items=[]
         for i in d['draft']['calendario']['itens']:
             hh,mm=map(int,STRATEGY['horarios'][i['rede']].split(':'))
-            t=datetime.combine(date.fromisoformat(i['data']),datetime.min.time(),TZ).replace(hour=hh,minute=mm)
-            require(not notify45.quiet(QUIET,t.timestamp()),409,'Horário de silêncio no agendamento')
+            t=datetime.combine(date.fromisoformat(i['data']),datetime.min.time(),access.people.tz()).replace(hour=hh,minute=mm)
+            require(not notify45.quiet(quiet(),t.timestamp()),409,'Horário de silêncio no agendamento')
             items.append(dict(dia=i['dia'],rede=i['rede'],formato=i['formato'],quando=t.isoformat(),estado='Agendado (simulação)',publicado=False,peca=i['peca']))
         d['schedule']=dict(actor=actor,itens=items,total=len(items),publicados=0,primeiro=items[0]['quando'],ultimo=items[-1]['quando'],contratos=contracts(d),
                            video64='Aprovado na fila de vídeo por '+actor)

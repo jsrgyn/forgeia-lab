@@ -62,6 +62,7 @@ Em todos os módulos: escreva o nome na busca do topo e escolha a tela. Veja [Na
 | — | [Entrada, contas e dono](acesso.md) | Convite único, entrada, senha, sessões, recuperação e propriedade da instância |
 | 03 | [Subir produção](03-producao.md) | Guia para operador autorizado; comandos de leitura separados dos que alteram estado; critérios de interrupção |
 | 04 | [Primeira administração](04-primeira-administracao.md) | Organização, estrutura, setores, perfis, regras, teste com operador e aprovador distintos |
+| — | [Fábrica, escritórios e setores](estrutura.md) | Fuso, responsáveis, substituto, férias, mudar de lugar e inativar |
 | — | [Roteiro de implantação](roteiro-implantacao.md) | Próximo passo, criar e voltar, prontidão da fábrica e modelos prontos |
 | 05 | [Equipe virtual](05-equipe-virtual.md) | Maria, João, líder, orquestrador, ferramentas, fila, pausa, transferência, inativação |
 | 06 | [IA e conhecimento](06-ia-conhecimento.md) | Conexões simuladas, modelo local, perfis, políticas, memória, regras, skills, biblioteca editorial |

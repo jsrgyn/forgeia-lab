@@ -1,13 +1,13 @@
 from datetime import date
 from fastapi import Request, HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from psycopg import IntegrityError
 from psycopg.errors import ReadOnlySqlTransaction
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from catalog import router, identity, require, connect
 from backlog import context
-import listas, vistas, structure, access, catalog, matriz, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
+import ambiente, ausencias, listas, vistas, structure, access, catalog, matriz, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
 
 
 class Operation(BaseModel,extra="forbid"):
@@ -31,6 +31,12 @@ class StructureInput(BaseModel):
     until:date|None=None
     versao:str=""
     chave:str=""
+    # Ficha do lugar. Sem valor quer dizer que a tela não mandou o campo, e ele fica como está.
+    about:str|None=Field(None,max_length=500)
+    place:str|None=None
+    substitute:str|None=None
+    hours:dict|None=None
+    orchestrator:str|None=None
 
 
 def log(c,org,actor,area,action,info):
@@ -47,7 +53,7 @@ def manage(c,project,person,command,session_key=None):
     with matriz.using(resource):
         mine=access.gate(c,project,person,resource,not reading(command.area,command.op),command.op.startswith(('export','download')))
         result=run(c,project,person,command,session_key)
-        if command.op in ('list','lista','ver') and isinstance(result,dict):
+        if command.op in ('list','lista','ver','arvore','ausencias') and isinstance(result,dict):
             writes=sorted(mine&set(matriz.WRITES.get(command.area,matriz.WRITE)))
             if result.get('view') and not writes:result=bare(result,command.area)
             # Botões da tela saem daqui: a mesma conta que recusaria a chamada direta.
@@ -97,7 +103,7 @@ def reading(area,op):
 
 
 # Consultas dos módulos que não têm lista própria de leituras.
-CONSULTS={(area,op) for area,ops in {'Estrutura':'preview','Nova unidade':'preview','Biblioteca':'preview','Biblioteca editorial':'comments compare find fragments open','Biblioteca de arquivos':'inspect openapi',
+CONSULTS={(area,op) for area,ops in {'Estrutura':'preview arvore ausencias alcance','Nova unidade':'preview','Biblioteca':'preview','Biblioteca editorial':'comments compare find fragments open','Biblioteca de arquivos':'inspect openapi',
     'Conhecimento · RAG':'search','Memórias':'search','Skills':'preview','Documentos locais':'inspect template','Personas e kits':'compare simulate','Personalidades e especializações':'card','Portabilidade':'preview',
     'Suporte e logs':'query','Analistas e BI':'report','Áudio local':'contracts','Estúdio de imagem':'contracts preview','E-mail':'preview','Vídeo local':'preview','Revisão de texto':'guide','Kit de Design':'files guide tokens',
     'Kit de Marketing':'files','Kit de Social & Conteúdo':'files','Kit de Vendas':'files','Kit de Finanças':'files','Kit Jurídico':'files','Kit de Operações':'report'}.items() for op in ops.split()}
@@ -302,16 +308,35 @@ def run(c,project,person,command,session_key=None):
     if op=='list':
         return dict(**structure.snapshot(c),editable=editable,people=people,version=version,
                     audit=c.execute("SELECT * FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30",(area,)).fetchall())
+    if op=='arvore':return structure.tree(c,project,command.args)
+    if op=='ausencias':return ausencias.listing(c,project,command.args)
+    if op=='alcance':
+        require(set(command.args)=={'id'},422,'Escolha um item');return structure.grant(c,org,project,person,str(command.args['id']))
     require(editable)
     values=StructureInput.model_validate(command.args)
     # Quem informa a versão do registro, ou a chave de um envio novo, não depende do que mudou no resto da fábrica.
     before=listas.repetido(c,area,person,values.chave)
     if before:return before
-    require(command.expected==version or (values.versao and values.id) or (values.chave and op=='create'),409,"Dados alterados. Atualize a tela.")
+    require(command.expected==version or (values.versao and values.id) or (values.chave and (op=='create' or op=='afastar')) or op in ('retornar','conceder'),409,"Dados alterados. Atualize a tela.")
+    if op in ('afastar','retornar','relogio','conceder'):
+        result=special(c,org,project,person,op,values)
+        log(c,org,person,area,op,dict(values=values.model_dump(mode='json'),result=result));return result
     result=structure.change(c,org,person,dict(op=op,**values.model_dump()),people)
     if op!='preview':
         log(c,org,person,area,op,dict(values=values.model_dump(mode="json"),result=result))
     return result
+
+
+def special(c,org,project,person,op,v):
+    """Afastamento e alcance do responsável. Mexem no que é da fábrica inteira: alcance limitado não basta."""
+    require(not access.confined(c),403,'Só quem cuida da fábrica inteira faz isso')
+    if op=='conceder':return structure.grant(c,org,project,person,v.id,give=True)
+    if op=='afastar':return ausencias.register(c,org,project,person,v.model_dump())
+    if op=='retornar':return ausencias.finish(c,org,project,person,v.id)
+    # Relógio do teste: adianta o dia sem esperar. Fora da simulação não existe.
+    ambiente.only_trial('Relógio controlado só existe na simulação');require(v.since,422,'Informe o dia')
+    from datetime import datetime,time
+    return ausencias.turn(c,org,project,datetime.combine(v.since,time(12),access.people.tz()))
 
 
 @router.post('/documents/{project}')

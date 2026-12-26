@@ -2,7 +2,7 @@
 O acesso é o de quem lê, no momento da leitura. Relatório compartilhado não leva junto a permissão de quem criou."""
 import ast,base64,copy,statistics as st,time
 from datetime import datetime,timedelta
-import evo,metr113 as M,pdf113,sla102
+import evo,metr113 as M,pdf113,people,sla102
 from catalog import digest,require
 import ambiente
 
@@ -88,7 +88,7 @@ def rows_of(x,b,public=False,extra=()):
         k=M.JOINS[b['source'],b['join']];J={};blank={c['name']:None for c in M.SOURCES[b['join']]['cols']}
         for r in M.load(x,b['join'],public):require(r[k] not in J,409,'A relação repetiria linhas: chave duplicada em '+b['join']);J[r[k]]=r
         R=[{**blank,**J.get(r[k],{}),**r} for r in R];require(len(R)==n,409,'A junção mudou a quantidade de linhas')
-    now=datetime.now(M.TZ);return [r for r in R if all(keep(r,f,now) for f in [*b['filters'],*extra])]
+    now=datetime.now(people.tz());return [r for r in R if all(keep(r,f,now) for f in [*b['filters'],*extra])]
 def rnd(v):return round(v,2) if type(v) is float else v
 def run(x,b,public=False,extra=()):
     """Total calculado sobre todas as linhas, nunca pela soma de médias ou de arredondados."""
@@ -100,7 +100,7 @@ def run(x,b,public=False,extra=()):
         P=sorted({str(r[b['pivot']]) if r[b['pivot']] is not None else 'sem dado' for r in R});require(len(P)<=12,422,'A tabela dinâmica passa de 12 colunas');name,f=F[0];pv=lambda S,p:[r for r in S if (str(r[b['pivot']]) if r[b['pivot']] is not None else 'sem dado')==p];cols+=P+[name+' (total)'];rows=[[*k,*(rnd(f(pv(G[k],p))) if pv(G[k],p) else 0 if b['measures'][0]['expr']=='contagem()' else None for p in P),rnd(f(G[k]))] for k in order];total=['Total']+['']*(len(b['dims'])-1)+[rnd(f(pv(R,p))) for p in P]+[rnd(f(R))]
     else:cols+=[n for n,_ in F];rows=[[*k,*(rnd(f(G[k])) for _,f in F)] for k in order];total=(['Total']+['']*(len(b['dims'])-1) if b['dims'] else [])+[rnd(f(R)) for _,f in F]
     nd=len(b['dims']);cut=len(rows)>b['limit'];used=[g['col'] for g in b['dims']]+[c['name'] for c in C if any(c['name'] in m['expr'] for m in b['measures'])]
-    return dict(title=b['title'],columns=cols,rows=rows[:b['limit']],total=total if b['total'] and b['dims'] else None,dims=nd,chart=b['chart'],groups=len(rows),cut=cut,sample=len(R),missing={label[k]:n for k in dict.fromkeys(used) if (n:=sum(r[k] is None for r in R))},masked=any(v==M.HIDDEN for r in rows for v in r[:nd]),updated=datetime.now(M.TZ).strftime('%d/%m/%Y %H:%M'))
+    return dict(title=b['title'],columns=cols,rows=rows[:b['limit']],total=total if b['total'] and b['dims'] else None,dims=nd,chart=b['chart'],groups=len(rows),cut=cut,sample=len(R),missing={label[k]:n for k in dict.fromkeys(used) if (n:=sum(r[k] is None for r in R))},masked=any(v==M.HIDDEN for r in rows for v in r[:nd]),updated=datetime.now(people.tz()).strftime('%d/%m/%Y %H:%M'))
 def cached(x,b,public=False,extra=()):
     """Chave com organização, função, pessoa e versão dos dados: ninguém recebe resultado feito com outra permissão."""
     k=(str(x.org),x.project,evo.ENV,x.job,x.actor,x.version,public,digest([b,list(extra)]));h=CACHE.get(k)
@@ -126,7 +126,7 @@ def checks(x,d):
         except Exception as e:add(n+' · definição',False,str(getattr(e,'detail',e))[:160]);continue
         add(n+' · definição e fonte',True,f"{S['label']}, responsável {S['owner']}, {len(b['measures'])} cálculo(s)");base=len([1 for r_ in M.load(x,b['source'])]);R=rows_of(x,dict(b,filters=[]));add(n+' · junção',len(R)==base,f'{base} linhas antes e {len(R)} depois')
         one=run(x,dict(b,dims=[],pivot='',measures=[dict(name='n',expr='contagem()')]));parts=sum(q[-1] for q in run(x,dict(b,pivot='',limit=MAXROWS,measures=[dict(name='n',expr='contagem()')]))['rows']);full=r['groups']<=MAXROWS;add(n+' · totais',not full or one['rows'][0][0]==parts==r['sample'],f"{r['sample']} linhas; soma dos grupos {parts}")
-        add(n+' · nulos',True,'; '.join(f'{k}: {v} vazios' for k,v in r['missing'].items()) or 'nenhum vazio');add(n+' · fuso e arredondamento',True,f'{M.ZONE}; duas casas só na exibição do resultado');add(n+' · atualização',True,'lida na consulta em '+r['updated']);add(n+' · legibilidade',len(r['columns'])<=10 and not r['cut'],f"{len(r['columns'])} colunas e {r['groups']} linhas"+(', com corte' if r['cut'] else ''))
+        add(n+' · nulos',True,'; '.join(f'{k}: {v} vazios' for k,v in r['missing'].items()) or 'nenhum vazio');add(n+' · fuso e arredondamento',True,f'{people.zone()}; duas casas só na exibição do resultado');add(n+' · atualização',True,'lida na consulta em '+r['updated']);add(n+' · legibilidade',len(r['columns'])<=10 and not r['cut'],f"{len(r['columns'])} colunas e {r['groups']} linhas"+(', com corte' if r['cut'] else ''))
         t=run(x,b,True);person={c['label'] for c in columns(b) if c['person']};leak=[c for i,c in enumerate(t['columns'][:t['dims']]) if c in person and any(q[i] not in (M.HIDDEN,'sem dado') for q in t['rows'])];add(n+' · acesso por linha e coluna',not leak,'pessoas mascaradas para quem não pode ver' if not leak else 'expõe '+', '.join(leak))
     return out
 def submit(x):x.check('Editar');r=x.get('relatorio',x.text('id',20));v=version(x,r['id'],r['last']);require(v['state'] in ('Rascunho','Devolvida'),409,'Versão já enviada');x.save('versao',dict(v,state='Em revisão'),'enviar para revisão');return dict(conferencia=checks(x,v['definition']))
@@ -146,7 +146,7 @@ def show(x):r,v=visible(x,x.text('id',20),x.args.get('draft') is True);return di
 
 # ---------- Exportação e distribuição ----------
 def render(x,d,fmt,name):
-    B=[run(x,b) for b in d['blocks']];foot=lambda b:f"{b['sample']} registros · {b['updated']} · {M.ZONE}"+(' · '+'; '.join(f'{k}: {n} vazios' for k,n in b['missing'].items()) if b['missing'] else '')+(f" · mostrando {len(b['rows'])} de {b['groups']} grupos" if b['cut'] else '')
+    B=[run(x,b) for b in d['blocks']];foot=lambda b:f"{b['sample']} registros · {b['updated']} · {people.zone()}"+(' · '+'; '.join(f'{k}: {n} vazios' for k,n in b['missing'].items()) if b['missing'] else '')+(f" · mostrando {len(b['rows'])} de {b['groups']} grupos" if b['cut'] else '')
     if fmt=='CSV':
         out=[]
         for b in B:out+=[[b['title']],b['columns'],*b['rows'],*([b['total']] if b['total'] else []),[foot(b)],[]]

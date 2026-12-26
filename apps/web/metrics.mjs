@@ -1,6 +1,9 @@
-export const zone='America/Sao_Paulo'
+// Fuso da fábrica aberta. Vem com a sessão; antes de entrar vale o de Brasília.
+export let zone='America/Sao_Paulo'
 export const published='Publicada em laboratório'
-const date=new Intl.DateTimeFormat('sv-SE',{timeZone:zone})
+let date=new Intl.DateTimeFormat('sv-SE',{timeZone:zone})
+export function usarFuso(z){if(!z||z===zone)return;zone=z;date=new Intl.DateTimeFormat('sv-SE',{timeZone:z})}
+export const hoje=()=>day(Date.now())
 export const day=utc=>date.format(new Date(utc))
 export const local=utc=>new Date(utc).toLocaleString('pt-BR',{timeZone:zone})
 export function duration(ms){

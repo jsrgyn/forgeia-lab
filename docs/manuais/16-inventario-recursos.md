@@ -49,7 +49,7 @@ O menu mostra só o que o perfil da pessoa abre. A lista de telas, categorias e 
 | Coordenação | [05](05-equipe-virtual.md), [07](07-processos-aprovacoes.md) | Real |
 | Programação | [07](07-processos-aprovacoes.md) | Real em contêiner sem rede |
 | Fábrica de Software | [07](07-processos-aprovacoes.md) | Real (somente Aurora) |
-| Nova unidade (inclui Agência de Marketing) | [07](07-processos-aprovacoes.md#função-7--agência-de-marketing-segundo-negócio) | Real; revalidado na etapa 54 |
+| Novo escritório por modelo (inclui Agência de Marketing) | [07](07-processos-aprovacoes.md#função-7--agência-de-marketing-segundo-negócio) | Real; revalidado na etapa 54 |
 | Portabilidade | [14](14-portabilidade-recuperacao.md) | Real |
 | Recuperação | [14](14-portabilidade-recuperacao.md) | Real em volume local |
 | Central de integrações | [08](08-ferramentas-conexoes.md) | Contrato local |
@@ -146,7 +146,7 @@ A lista completa, com a classificação de cada produto (Figma, Canva, Jira, Xra
 | Lacuna | Tratamento |
 |---|---|
 | Execução durável sem manual na lista 01–15 | Documentada nesta página |
-| Criação de organização, grupos e fuso configurável | Ausentes; ver [04](04-primeira-administracao.md) |
+| Grupos | Ausentes; ver [04](04-primeira-administracao.md) |
 | Renovação de token da API | Ausente; emitir novo e revogar o antigo ([11](11-api-rest-graphql.md)) |
 | Web Push no navegador | Ausente ([09](09-comunicacao.md)) |
 | Login em produção | Recusado por desenho, sem provedor oficial ([03](03-producao.md)) |

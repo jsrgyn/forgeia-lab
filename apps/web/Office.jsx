@@ -3,6 +3,7 @@ import Modulo from './Modulo.jsx'
 import {confirmar} from './Dialogo.jsx'
 import {Dados} from './Pecas.jsx'
 import {Colecao,Item,Tela} from './Colecao.jsx'
+import {zone as fuso} from './metrics.mjs'
 
 const states=['Livre','Lendo','Planejando','Programando','Testando','Conversando','Bloqueado','Esperando humano','Pausado','Falha','Desconectado','Esperando fila']
 const colors=['#99dcc5','#b0cdfd','#eac78a','#98ecd8','#b9d4ff','#d8b6fc','#ffac9e','#ffc989','#e7d4ae','#ff988d','#c5cedc','#bdd1e5']
@@ -42,7 +43,7 @@ function Clock({time,zone}){
 export default function Office({post,session,rows,online}){
  const [data,set]=useState(null),[query,search]=useState(''),[sector,focus]=useState(''),[state,filter]=useState('')
  const [list,view]=useState(false),[zoom,scale]=useState(1),[page,go]=useState(0),[selected,open]=useState('')
- const [mode,choose]=useState('Ao vivo'),[at,seek]=useState(0),[zone,timezone]=useState('America/Sao_Paulo')
+ const [mode,choose]=useState('Ao vivo'),[at,seek]=useState(0),[zone,timezone]=useState(fuso)
  const [time,tick]=useState(Date.now()),[error,fail]=useState(''),[tool,configure]=useState('')
  const map=useRef(null),gesture=useRef(null)
  const [mobile,rotate]=useState(()=>matchMedia('(max-width:650px) and (orientation:portrait)').matches)
@@ -128,7 +129,7 @@ export default function Office({post,session,rows,online}){
  }
  return <div className={'office '+(frozen||motion?'freeze':'')}>
   <header><div><h2>Fábrica ao vivo</h2><p>{mode==='Ao vivo'?'Quem está trabalhando agora e no quê.':mode==='Demonstração'?'Agentes de exemplo. Nada aqui é real.':'Volte no tempo, um evento por vez.'}</p></div><Clock time={time} zone={zone}/></header>
-  <p role="status">{frozen?'Desconectado · quadro congelado':'Sincronizado'} · Última atualização {new Date(data.clock*1000).toLocaleTimeString('pt-BR')} {error}</p>
+  <p role="status">{frozen?'Desconectado · quadro congelado':'Sincronizado'} · Última atualização {new Date(data.clock*1000).toLocaleTimeString('pt-BR',{timeZone:zone})} {error}</p>
   <nav><label>Exibição<select value={mode} onChange={e=>{choose(e.target.value);reset();focus('');configure('')}}>{['Ao vivo','Demonstração','Reprodução histórica'].map(x=><option key={x}>{x}</option>)}</select></label>
    <label>Fuso horário<select value={zone} onChange={e=>timezone(e.target.value)}>{['UTC',...Intl.supportedValuesOf('timeZone')].map(x=><option key={x}>{x}</option>)}</select></label>
   </nav>

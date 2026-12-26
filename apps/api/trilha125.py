@@ -1,7 +1,7 @@
 """Trilha de registros da fábrica: quem fez o quê, em que módulo e quando. Lê e exporta; não grava nem mostra o conteúdo do registro."""
 import base64,re
 from datetime import date,timedelta
-import evo,people
+import evo,filas,people
 from catalog import require
 
 AREA='Trilha de registros';READS=('export',);STAGE=125;MOST=20000
@@ -21,9 +21,9 @@ def period(x):
 
 def rows(x,limit):
     since,until,who,area=period(x)
-    where="created>=%s::date AND created<%s::date+1 AND (%s='' OR actor=%s) AND (%s='' OR area=%s)";args=(since,until,who,who,area,area)
+    where=f"created>=%s::date::timestamp AT TIME ZONE {filas.ZONE} AND created<(%s::date+1)::timestamp AT TIME ZONE {filas.ZONE} AND (%s='' OR actor=%s) AND (%s='' OR area=%s)";args=(since,until,who,who,area,area)
     total=x.c.execute('SELECT count(*) n FROM admin_log WHERE '+where,args).fetchone()['n']
-    found=x.c.execute("SELECT seq,to_char(created AT TIME ZONE 'America/Sao_Paulo','YYYY-MM-DD HH24:MI:SS') at,actor,area,action FROM admin_log WHERE "+where+' ORDER BY seq DESC LIMIT %s',(*args,limit)).fetchall()
+    found=x.c.execute("SELECT seq,to_char(created AT TIME ZONE "+filas.ZONE+",'YYYY-MM-DD HH24:MI:SS') at,actor,area,action FROM admin_log WHERE "+where+' ORDER BY seq DESC LIMIT %s',(*args,limit)).fetchall()
     return total,[[r['seq'],r['at'],r['actor'],people.label(x.project,r['actor']),r['area'],r['action']] for r in found],(since,until,who,area)
 
 

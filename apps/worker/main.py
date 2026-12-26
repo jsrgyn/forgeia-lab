@@ -8,6 +8,7 @@ from scheduler import scheduler, claim, finish, renew, release_error, verify_pac
 import os
 from providers import run,cite,admit as apt
 import ambiente
+import ausencias
 
 stopping=False
 
@@ -60,7 +61,7 @@ def process(job):
 def main():
     signal.signal(signal.SIGTERM,stop)
     signal.signal(signal.SIGINT,stop)
-    futures={}
+    futures={};shift=-60
     with ThreadPoolExecutor(max_workers=3) as pool:
         while not stopping:
             try:
@@ -100,6 +101,10 @@ def main():
                     if not job:
                         break
                     futures[pool.submit(process,job)]=job
+                # Férias e afastamentos: começo e fim conferidos uma vez por minuto.
+                if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-shift>=60:
+                    shift=time.monotonic()
+                    ausencias.tick(connect)
             except psycopg.Error as exc:
                 print('PostgreSQL:',type(exc).__name__)
             time.sleep(1)

@@ -1,6 +1,6 @@
 # 07 · Processos e aprovações
 
-Como modelar um processo (eventos, fluxo, fila, prioridade, delegação e devolução) e como uma demanda percorre a fábrica de ponta a ponta: revisão de código, reprovação no QA, correção, aprovação, pacote semanal e retorno (rollback) simulado. No fim, a **Agência de Marketing** como segundo negócio configurável. Base: [MANUAL §5](../MANUAL.md#5-demandas-e-aprovações), [§6](../MANUAL.md#6-processos-designer), [§15](../MANUAL.md#15-nova-unidade-segundo-negócio-e-portabilidade), [transicoes.md](../transicoes.md) e [decisoes.md](../decisoes.md).
+Como modelar um processo (eventos, fluxo, fila, prioridade, delegação e devolução) e como uma demanda percorre a fábrica de ponta a ponta: revisão de código, reprovação no QA, correção, aprovação, pacote semanal e retorno (rollback) simulado. No fim, a **Agência de Marketing** como segundo negócio configurável. Base: [MANUAL §5](../MANUAL.md#5-demandas-e-aprovações), [§6](../MANUAL.md#6-processos-designer), [§15](../MANUAL.md#15-novo-escritório-por-modelo-segundo-negócio-e-portabilidade), [transicoes.md](../transicoes.md) e [decisoes.md](../decisoes.md).
 
 Antes: [04](04-primeira-administracao.md) · [05](05-equipe-virtual.md) · [06](06-ia-conhecimento.md).
 
@@ -141,9 +141,9 @@ Em **Prazo, substituto e vínculos**:
 
 ## Função 7 · Agência de Marketing (segundo negócio)
 
-- **Pré-requisitos:** nenhuma unidade *Agência de Marketing* ativa na organização.
+- **Pré-requisitos:** nenhum escritório *Agência de Marketing* ativo na organização.
 - **Perfil e permissão:** **Estrutura** + **Gerenciar modelo** (Bia em Boreal; Ana em Aurora). Eva recebe 403.
-- **Caminho:** **Cadastros da fábrica → Fábrica, escritórios e setores → aba Nova unidade**.
+- **Caminho:** **Cadastros da fábrica → Fábrica, escritórios e setores → aba Novo escritório por modelo**.
 - **Campos:** **Modelo de unidade** (`Fábrica de Software` ou `Agência de Marketing`); **Arquivo JSON** ou **Conteúdo do modelo** (não altere: qualquer mudança dá `Configuração incompatível`).
 
 Modelo de 5 etapas (papel → pessoa em Boreal):
@@ -159,13 +159,13 @@ Modelo de 5 etapas (papel → pessoa em Boreal):
 1. Bia: **Modelo de unidade** `Agência de Marketing`; opcional **Exportar modelo** (sem pessoas, IDs ou segredos).
 2. **Conferir prévia**: mostra `Agência de Marketing · 5 etapas` e o mapeamento `Produto → Bia`, `Autoria → Eva`…
 3. **Importar unidade** e confirme "Criar unidade e simulação local?".
-4. Verifique em **Unidades cadastradas** `Agência de Marketing · Ativa`; em **Estrutura**, a unidade com o setor `Briefing` (Produto e Engenharia como Líder; QA e Autoria como Orquestrador).
+4. Verifique em **Unidades cadastradas** `Agência de Marketing · Ativa`; em **Estrutura**, o escritório com o setor `Briefing` (Produto e Engenharia como Líder; QA e Autoria como Orquestrador).
 5. Em **Processos**, abra `Agência de Marketing` → **Publicar** → **Ativar**.
 6. Eva: **Iniciar trabalho** com `Post de lançamento do plano anual`. Depois, cada responsável age na sua etapa: Bia **Distribuir** (Briefing), Eva **Aprovar** (Conteúdo), Bruno **Distribuir** (Design), Ivo **Aprovar** (Revisão), Bia **Aprovar** (Aprovação final).
 
 - **Sem Git, release ou publicação externa.** Nas etapas `Decisão` a separação vem do responsável da etapa; o bloqueio "autor ≠ aprovador" do servidor vale nas portas do software e em Documentação. Por isso, inicie a instância por quem não aprova (Eva).
-- **Desfazer:** **Reverter** (confirmação "Arquivar unidade e processo?"). Exige nenhuma instância aberta e vínculos inalterados. O histórico permanece. Desligar novidades por organização: `FORGEIA_DISABLED_PROJECTS=Boreal`.
-- **Histórico:** Nova unidade, Estrutura e Processos.
+- **Desfazer:** **Reverter**, com confirmação. Exige nenhuma instância aberta e vínculos inalterados. O histórico permanece. Desligar novidades por organização: `FORGEIA_DISABLED_PROJECTS=Boreal`.
+- **Histórico:** Novo escritório por modelo, Estrutura e Processos.
 
 ## Erros comuns
 

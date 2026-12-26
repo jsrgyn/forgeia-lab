@@ -164,7 +164,7 @@ Todos os dados, pessoas e empresas são **fictícios**.
 | Área | Funcionalidades |
 |---|---|
 | **Demandas e aprovações** | Fila por projeto, ficha versionada, autorização de Produto, viabilidade, plano, revisão de código por pessoa diferente, QA independente, fila semanal, implantação manual, suporte. Devolução invalida aprovações posteriores. |
-| **Estrutura organizacional** | Unidades, setores, áreas, equipes e projetos em hierarquia sem ciclos; responsabilidades temporárias; vários líderes e orquestradores por setor. |
+| **Estrutura organizacional** | Fábricas com fuso próprio; escritórios, setores, áreas, equipes e projetos em hierarquia sem ciclos; férias com substituto e devolução automática; vários líderes e orquestradores por setor. |
 | **Pessoas e acesso** | Perfis Leitor, Auditor, Operador, Gestor, Aprovador e Administrador; convites, bloqueio, regras por classificação (Interna/Restrita), revogação de sessões. |
 | **Pessoas e agentes** | Cadastro de agentes lógicos com identidade Git, ativação, drenagem, inativação com transferência de trabalho. |
 | **Biblioteca** | Catálogo de ferramentas, regras tipadas e integrações internas; rascunho → revisão → publicação; suspensão, revogação, rotação de chaves por organização. |
@@ -181,7 +181,7 @@ Todos os dados, pessoas e empresas são **fictícios**.
 | **Programação** | Programador autônomo em contêiner sem rede (UID sem privilégio, CPU/memória/tempo limitados), diff e relatório de QA. |
 | **Fábrica de Software** | Pacote de domínio com seleção de versão, QA, release por digest, retorno local e suporte sem correção automática. |
 | **Fábrica ao vivo** | Escritório virtual animado: mesas, agentes digitando apenas quando há job real, relógios por fuso, modo lista acessível, movimento reduzido, paginação. |
-| **Nova unidade** | Assistente com modelos **Fábrica de Software** (11 etapas) e **Agência de Marketing** (5 etapas); exportar/importar configuração versionada, prévia, validação, reversão. |
+| **Novo escritório por modelo** | Assistente com modelos **Fábrica de Software** (11 etapas) e **Agência de Marketing** (5 etapas); exportar/importar configuração versionada, prévia, validação, reversão. |
 
 ## Ciclo 3: três perfis e integrações (31–55)
 

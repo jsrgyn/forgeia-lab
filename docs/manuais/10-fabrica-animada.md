@@ -151,7 +151,7 @@ Controles da TV: **Ocultar indicadores** / **Mostrar indicadores**, **Tela cheia
 
 - Sair do escritório: clique em **Ao vivo** ou em outra página.
 - Sair da TV: **Sair da TV**.
-- Desativar o recurso para um projeto: `FORGEIA_DISABLED_PROJECTS` (ver [MANUAL §15](../MANUAL.md#15-nova-unidade-segundo-negócio-e-portabilidade)).
+- Desativar o recurso para um projeto: `FORGEIA_DISABLED_PROJECTS` (ver [MANUAL §15](../MANUAL.md#15-novo-escritório-por-modelo-segundo-negócio-e-portabilidade)).
 - Reverter software: voltar às imagens da etapa 34 (conforme [etapa 35](../ciclo-3/etapa-35.md)); sem migração.
 
 ## Pontos não confirmados
