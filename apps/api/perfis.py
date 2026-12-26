@@ -12,8 +12,8 @@ PAGES={'Visão geral':'demandas','Demandas':'demandas','Minha fila':'demandas','
 
 def shown(grants,job=None):
     """Menus e botões que resultam de um conjunto de ações por recurso. A tela e a prévia usam a mesma conta."""
-    reads={r for r,a in grants.items() if 'Ler' in a};writes={r for r,a in grants.items() if set(a)&set(matriz.WRITE)}
-    areas={a:dict(gravar=r in writes,recurso=matriz.label(r)) for a,r in matriz.AREA.items() if r in reads and a in ambiente.MODULES}
+    reads={r for r,a in grants.items() if 'Ler' in a}
+    areas={a:dict(gravar=bool(set(grants[r])&set(matriz.WRITES.get(a,matriz.WRITE))),recurso=matriz.label(r)) for a,r in matriz.AREA.items() if r in reads and a in ambiente.MODULES}
     needs={a:n for a in areas if (n:=matriz.lacks(a,grants,job))};areas={a:v for a,v in areas.items() if a not in needs}
     pages=[p for p,r in PAGES.items() if r in reads and (p!='Pedidos' or 'demandas' not in reads)]
     if any(matriz.AREA[a]!='pedidos' for a in areas):pages.append('Administração')

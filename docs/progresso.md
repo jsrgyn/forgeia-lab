@@ -507,3 +507,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T22:06:58-03:00 · 126 · VALIDADA. Cadastro, ficha, suspensão com substituto, senha provisória e uso por pessoa. 509 usuários em 21 páginas, consulta em 0,021 s; regressão da fase 2 com 77 suítes, 62 telas, instâncias descartáveis e cópia de 40 tabelas restaurada. Registro em docs/ciclo-7/etapa-126.md.
 
 2026-12-26T04:56:48-03:00 · 127 · VALIDADA. Endereço por tela, menu por categoria, busca, status e carga sob demanda. JavaScript inicial de 1.310.705 para 273.490 bytes; 103 telas em sete tamanhos sem rolagem lateral; 1.819 aberturas de menu aceitas pelo servidor. Registro em docs/ciclo-7/etapa-127.md.
+
+2026-12-26T06:12:00-03:00 · 128 · VALIDADA. Lista, ficha e formulário comuns, com página, busca, filtro e ordem no servidor. Provados em Usuários, Estrutura e Demandas com 5.000 registros: pior página em 0,091 s e pior corte em 0,803 s; conflito entre duas pessoas sem perder texto; 59 roteiros antigos de tela aprovados. Registro em docs/ciclo-7/etapa-128.md.

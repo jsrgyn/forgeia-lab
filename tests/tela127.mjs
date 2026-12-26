@@ -9,6 +9,13 @@ const name=process.argv[2],box='forgeia121-'+name,origin='https://127.0.0.1:'+re
 const docker=(...a)=>execFileSync('docker',a,{encoding:'utf8',timeout:60000}).trim(),sql=q=>docker('exec',box+'-db-1','psql','-XAtq','-U','postgres','-d','lab','-c',q)
 assert.equal(docker('inspect',box+'-api-1','--format','{{index .Config.Labels "forgeia.instancia"}}'),name,'não é instância descartável')
 sql('delete from login_tries')
+// A pessoa que só monitora sai de usuarios126 com senha provisória vencida.
+docker('exec','-e','O='+sql('select person from people where owner'),'-e','P='+sql("select person from people where login='monmonmon'"),box+'-api-1','python','-B','-c',`
+import os,conta,senha
+from catalog import connect,dict_row
+with connect() as db:
+    c=db.cursor(row_factory=dict_row);c.execute("SELECT set_config('lab.person',%s,true)",(os.environ['O'],));conta.store(c,os.environ['P'],senha.make('Vento leve na varanda'))
+`)
 const bridge=spawn('sh',['instancia','portal',name],{stdio:'ignore',detached:true}),browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'}),errors=[]
 async function nova(largura=1280){
  const page=await (await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:largura,height:850}})).newPage();page.setDefaultTimeout(12000)

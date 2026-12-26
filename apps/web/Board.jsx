@@ -1,5 +1,5 @@
 import React from 'react'
-import {teams,duration,zone,published,local} from './metrics.mjs'
+import {teams,duration,zone} from './metrics.mjs'
 
 function Agents({rows,open}){
   const jobs=rows.flatMap(r=>r.jobs)
@@ -16,26 +16,18 @@ function Agents({rows,open}){
   </>
 }
 
-export default function Board({page,data,model,filters,change,cut,drill,open,selected}){
+export default function Board({page,data,model,filters,change,drill,open}){
   const {rows,cards}=model
-  const card=cards.find(c=>c.label===cut)||(cut?{label:cut,list:[]}:null)
-  const selection=data.selection
-  const visible=page==='Minha fila'?rows.filter(r=>r.mine):
-    page==='Versões'&&selection?.enabled?rows.filter(r=>selection.codes.includes(r.code)):
-    page==='Versões'?rows.filter(r=>['Elegível','Versão congelada','Validação final','Autorização de implantação',published].includes(r.item.state)):
-    page==='Suporte'?rows.filter(r=>r.item.content.perfis==='Suporte'||r.item.state===published||r.jobs.some(j=>j.specialty==='Suporte')):
-    card?.list||rows
   function field(key,label,type,values){
     const props={value:filters[key]||'',onChange:e=>change({...filters,[key]:e.target.value})}
     return <label>{label}{values?<select {...props}><option value="">Todos</option>{values.map(v=><option key={v}>{v}</option>)}</select>:<input type={type} {...props}/>}</label>
   }
-  function ticket({item,code,since,alerts,defects}){
-    return <button key={code} data-code={code} className="ticket" aria-pressed={selected===code} onClick={()=>open(code)}>
+  function ticket({item,code,since,alerts}){
+    return <button key={code} data-code={code} className="ticket" onClick={()=>open(code)}>
       <strong>{code}</strong> · v{item.version} · {item.content.prioridade}
       <span>{item.content.problema}</span><b>{item.state}</b>
       <span>{item.content.responsavel} · {duration(Math.max(0,Date.now()-Date.parse(since)))} na etapa</span>
       {alerts.map((msg,i)=><span className="notice" key={i}>⚠ {msg}</span>)}
-      {page==='Suporte'&&defects.map((d,i)=><span key={i}>{local(d.utc)} · {d.actor} · {d.symptom}</span>)}
     </button>
   }
   return <>
@@ -46,7 +38,7 @@ export default function Board({page,data,model,filters,change,cut,drill,open,sel
       {field('owner','Responsável',null,[...new Set(Object.values(data.items).map(es=>es.at(-1).content.responsavel))])}
       <button onClick={()=>change({})}>Limpar filtros</button>
     </div>
-    <p>{zone} · Período de atividade da demanda · {rows.length} no recorte{page==='Versões'&&selection?.enabled&&' · Elegíveis para congelamento: '+visible.length}</p>
+    <p>{zone} · Período de atividade da demanda · {rows.length} no recorte</p>
     {filters.from>filters.to&&filters.to&&<p role="alert">A data inicial deve anteceder ou coincidir com a final.</p>}
     {page==='Visão geral'&&<>
       <div className="flow-strip" aria-label="Resumo do fluxo">
@@ -59,16 +51,11 @@ export default function Board({page,data,model,filters,change,cut,drill,open,sel
       <p>Selecione um indicador para ver as demandas. Retrabalho abre as devolvidas. As médias incluem intervalos encerrados no período. Semanas começam na segunda e contam publicações simuladas.</p>
     </>}
     {page==='Agentes'?<Agents rows={rows} open={open}/>:<>
-      {page==='Suporte'&&<p>Selecione uma versão publicada para registrar um defeito. O suporte não aplica correções.</p>}
-      {card&&<h3>{card.label} · {visible.length} <button onClick={()=>drill('')}>Ver todas</button></h3>}
-      {!visible.length&&<p role="status">Nenhuma demanda neste recorte.</p>}
-      {page==='Visão geral'?<>
-        <h3>Kanban por setor</h3>
-        <div className="board">{teams.map(team=>{
-          const group=rows.filter(r=>r.team===team)
-          return <div key={team}><h4>{team} · {group.length}</h4>{group.length?group.map(ticket):<span>Sem demandas</span>}</div>
-        })}</div>
-      </>:visible.map(ticket)}
-    </>}
+      {!rows.length&&<p role="status">Nenhuma demanda neste recorte.</p>}
+      <h3>Demandas por setor</h3>
+      <div className="board">{teams.map(team=>{
+        const group=rows.filter(r=>r.team===team)
+        return <div key={team}><h4>{team} · {group.length}</h4>{group.length?group.map(ticket):<span>Sem demandas</span>}</div>
+      })}</div></>}
   </>
 }

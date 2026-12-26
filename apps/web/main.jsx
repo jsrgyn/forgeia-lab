@@ -11,10 +11,14 @@ import Casca from './Casca.jsx'
 import Elo from './Elo.jsx'
 import Status from './Status.jsx'
 import Inicio from './Inicio.jsx'
+import {Introducao} from './Pecas.jsx'
+import {Avisador} from './Dialogo.jsx'
 
 const Television=lazy(()=>import('./Television.jsx')),Account=lazy(()=>import('./Conta.jsx')),Modulo=lazy(()=>import('./Modulo.jsx'))
-const Demandas=lazy(()=>import('./Demandas.jsx')),Regras=lazy(()=>import('./Regras.jsx')),Live=lazy(()=>import('./Live.jsx'))
-const PAGINAS={'Usuários':lazy(()=>import('./Usuarios.jsx')),'Perfis':lazy(()=>import('./Perfis.jsx')),'Regras':Regras,'Operação':Live,'Fábrica ao vivo':p=><Live {...p} office/>}
+const Demandas=lazy(()=>import('./Demandas.jsx')),Painel=lazy(()=>import('./Painel.jsx')),Regras=lazy(()=>import('./Regras.jsx')),Live=lazy(()=>import('./Live.jsx'))
+const PAGINAS={'Peças da interface':lazy(()=>import('./Demonstracao.jsx')),'Usuários':lazy(()=>import('./Usuarios.jsx')),'Perfis':lazy(()=>import('./Perfis.jsx')),'Regras':Regras,'Operação':Live,'Fábrica ao vivo':p=><Live {...p} office/>}
+// Módulos já no padrão de cadastro: falam com a API por página, sem carregar o módulo inteiro.
+const NOVOS={'Estrutura':lazy(()=>import('./Estrutura.jsx'))}
 const FORA=['/primeiro-acesso','/entrar','/recuperar']
 const ANTES={'/usuarios':()=>rotaDe('Usuários'),'/perfis':()=>rotaDe('Perfis')}
 const conhecida=v=>{try{const u=new URL(v,location.origin);return u.origin===location.origin&&v.startsWith('/')&&(['/','/minha-conta'].includes(u.pathname)||u.pathname in ANTES||!!resolver(u.pathname))}catch{return false}}
@@ -69,9 +73,9 @@ function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
     titulo=t.nome;selo=t.natureza;categoria=NOMES[t.categoria]
     if(tenho.length>1)abas=<nav aria-label={'Partes de '+t.nome} className="partes">{tenho.map(x=><Elo key={x.chave} para={endereco(t,x)} aria-current={x===p?'page':undefined}>{x.nome}</Elo>)}</nav>
     const Pagina=PAGINAS[p.pagina],props={session,rights,registro:achado.registro,consulta:rota.consulta}
-    const sobre=<p className="sobre">{t.partes.length>1&&p.sobre||t.sobre}</p>
+    const Novo=NOVOS[p.modulo],sobre=<Introducao key={p.modulo||p.pagina} chave={p.modulo||p.pagina} sobre={t.partes.length>1&&p.sobre||t.sobre} natureza={t.natureza} quieta={!!achado.registro}/>
     tela=!podeParte(p,rights,session)?<SemAcesso nome={t.nome} rights={rights} exige={rights.exige?.[p.modulo]}/>:<>{sobre}<Dentro.Provider value={true}>
-      {p.modulo?<Modulo key={p.modulo+quem+achado.registro} area={p.modulo} {...props}/>:Pagina?<Pagina key={p.pagina+quem} {...props}/>:<Demandas key={p.pagina+quem} page={p.pagina} corte={rota.consulta.corte} {...props}/>}</Dentro.Provider></>
+      {Novo?<Novo key={p.modulo+quem} {...props}/>:p.modulo?<Modulo key={p.modulo+quem+achado.registro} area={p.modulo} {...props}/>:Pagina?<Pagina key={p.pagina+quem} {...props}/>:['Visão geral','Agentes'].includes(p.pagina)?<Painel key={p.pagina+quem} page={p.pagina} {...props}/>:<Demandas key={p.pagina+quem} page={p.pagina} {...props}/>}</Dentro.Provider></>
   }else if(rota.caminho==='/')tela=<Inicio key={quem} {...{session,rights}}/>
   else{titulo='Tela não encontrada';tela=<section className="recado-tela"><p>Este endereço não existe na plataforma. Procure pelo menu ou pela busca.</p></section>}
   if(rights.paginas&&!rights.paginas.length&&rota.caminho!=='/minha-conta')tela=<section className="recado-tela"><h2>Seu acesso ainda não abre nenhuma página</h2><p>Falta um perfil nesta fábrica. Quem pode conceder: {rights.quem}.</p><button type="button" onClick={ler}>Conferir de novo</button></section>
@@ -119,6 +123,6 @@ function Porta(){
   if(!session&&wanted==='/recuperar')return <Recover {...{enter,go}}/>
   if(!session&&mode.simulation)return <Card title="Entrar" tag="Simulação"><p>Esta é a simulação: escolha uma pessoa de exemplo. Não há senha e todos os dados são inventados.</p><Exemplo perfis={mode.profiles} enter={enter}/></Card>
   if(!session)return <Login {...{enter,go}}/>
-  return <>{again}<Plataforma key={session.person+session.project} {...{session,rota,enter}} simulacao={mode.simulation} perfis={mode.profiles} sair={leave} trocar={change} erro={error}/></>
+  return <>{again}<Avisador/><Plataforma key={session.person+session.project} {...{session,rota,enter}} simulacao={mode.simulation} perfis={mode.profiles} sair={leave} trocar={change} erro={error}/></>
 }
 createRoot(document.getElementById('root')).render(<Porta/>)

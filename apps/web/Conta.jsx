@@ -2,18 +2,9 @@ import React,{useState,useEffect} from 'react'
 import {post} from './api.js'
 import {local} from './metrics.mjs'
 import {Usage} from './Usuarios.jsx'
+import {Dialog} from './Dialogo.jsx'
 import {Card,Input,NewPassword,Failure,useSend} from './Acesso.jsx'
 
-export function Dialog({title,children,confirm,run,close,danger=false}){
-  const box=React.useRef(null),s=useSend(async v=>{await run(v);close()})
-  useEffect(()=>{box.current?.showModal()},[])
-  return <dialog ref={box} className="acesso janela" aria-labelledby="janela-titulo" onClose={close}>
-    <h2 id="janela-titulo">{title}</h2>
-    <form className="ficha" onSubmit={s.submit} noValidate><Failure text={s.message}/>
-      {typeof children==='function'?children(s.errors):children}
-      <div className="acoes"><button className={danger?'principal perigo':'principal'} disabled={s.busy}>{s.busy?'Aguarde…':confirm}</button><button type="button" onClick={close}>Cancelar</button></div></form>
-  </dialog>
-}
 function Password({session,enter,done}){
   const s=useSend(async v=>{enter(await post('account/senha',v,session.csrf));done('Senha trocada. As outras sessões foram encerradas.')})
   return <form className="ficha" onSubmit={s.submit} noValidate><Failure text={s.message}/>

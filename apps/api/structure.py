@@ -1,4 +1,6 @@
 """Hierarchy, temporary responsibilities and explicit work allocation."""
+import hashlib,json
+import listas,people as folk
 from catalog import require
 from datetime import date
 
@@ -28,8 +30,58 @@ def snapshot(c):
     return dict(nodes=nodes,links=links,pending=pending,types=TYPES)
 
 
+ORDERS=dict(nome=listas.PLAIN.format('nome'),tipo='tipo',superior=listas.PLAIN.format("coalesce(superior,'')"),situacao='situacao',pendencias='pendencias')
+STATES=('Ativo','Inativo')
+OPEN="""SELECT a.node,a.code FROM assignments a JOIN (SELECT DISTINCT ON(code) code,event FROM demand_events ORDER BY code,version DESC) d USING(code)
+    WHERE d.event->>'state' NOT IN ('Cancelada','Rejeitada','Publicada em laboratório')"""
+
+
+def mark(node):
+    """Impressão do registro que a pessoa viu. Só muda quando este registro muda."""
+    return hashlib.sha256(json.dumps([str(node[k]) for k in ('kind','name','parent','owner_name','archived')],ensure_ascii=False).encode()).hexdigest()[:20]
+
+
+def listing(c,project,args):
+    p=listas.Pedido(args,ORDERS,dict(tipo=tuple(TYPES),situacao=STATES,responsavel=None),'nome')
+    where=[(k+'=%s',[v]) for k,v in p.filters.items()]
+    out=listas.consulta(c,p,f"""SELECT n.id::text id,n.name nome,n.kind tipo,u.name superior,n.owner_name responsavel,CASE WHEN n.archived THEN 'Inativo' ELSE 'Ativo' END situacao,
+        coalesce(q.n,0) pendencias FROM nodes n LEFT JOIN nodes u ON u.org=n.org AND u.id=n.parent LEFT JOIN (SELECT node,count(*)::int n FROM ({OPEN}) x GROUP BY node) q ON q.node=n.id""",[],'id',ORDERS,('nome',),where)
+    for r in out['itens']:r['responsavel_nome']=folk.label(project,r['responsavel'])
+    return out
+
+
+def options(c,project):
+    """O que os campos de escolha oferecem: tipos com os superiores aceitos, lugares ativos e pessoas da fábrica."""
+    return dict(tipos=[dict(id=k,superiores=list(v)) for k,v in TYPES.items()],
+        lugares=[dict(id=str(r['id']),nome=r['name'],tipo=r['kind']) for r in c.execute('SELECT id,name,kind FROM nodes WHERE NOT archived ORDER BY name,id')],
+        pessoas=[dict(id=p,nome=folk.label(project,p)) for p in folk.jobs(project)])
+
+
+def record(c,project,key):
+    n=c.execute('SELECT n.*,u.name superior FROM nodes n LEFT JOIN nodes u ON u.org=n.org AND u.id=n.parent WHERE n.id::text=%s',(key,)).fetchone()
+    require(n,404,'Item indisponível nesta organização');who=lambda p:folk.label(project,p) if p else None
+    return dict(id=key,versao=mark(n),nome=n['name'],tipo=n['kind'],superior=str(n['parent']) if n['parent'] else '',superior_nome=n['superior'],responsavel=n['owner_name'],responsavel_nome=who(n['owner_name']),
+        situacao='Inativo' if n['archived'] else 'Ativo',padrao=n['seed']=='legacy',
+        abaixo=[dict(id=str(r['id']),nome=r['name'],tipo=r['kind'],responsavel=who(r['owner_name'])) for r in c.execute('SELECT * FROM nodes WHERE parent::text=%s AND NOT archived ORDER BY name,id LIMIT 100',(key,))],
+        pendencias=[r['code'] for r in c.execute(f'SELECT code FROM ({OPEN}) x WHERE node::text=%s ORDER BY code LIMIT 100',(key,))],
+        vinculos=[dict(id=str(r['id']),funcao=r['duty'],pessoa=who(r['person']),equipe=r['name'],escopo=r['scope'],inicio=r['since'],fim=r['until_day']) for r in
+            c.execute('SELECT a.*,t.name FROM affiliations a LEFT JOIN nodes t ON t.org=a.org AND t.id=a.target WHERE a.node::text=%s ORDER BY a.since DESC,a.id LIMIT 100',(key,))])
+
+
+def filled(cmd,people):
+    bad={}
+    if not cmd['name'].strip():bad['name']='Escreva o nome'
+    if cmd['owner'] not in people:bad['owner']='Escolha uma pessoa ativa da fábrica'
+    if bad:listas.wrong(**bad)
+
+
 def change(c,org,actor,cmd,people):
+    seen=cmd.pop('versao','');cmd.pop('chave','')
     s=snapshot(c)
+    if seen:
+        # A tela diz qual registro viu: mudança em outro item não atrapalha, e mudança neste não se perde.
+        now=c.execute('SELECT * FROM nodes WHERE id::text=%s FOR UPDATE',(cmd['id'],)).fetchone()
+        require(now and mark(now)==seen,409,'Outra pessoa mudou este item enquanto você editava')
     nodes={str(x['id']):x for x in s['nodes'] if not x['archived']}
     def get(key):
         require(key in nodes,404,'Item indisponível nesta organização')
@@ -44,13 +96,19 @@ def change(c,org,actor,cmd,people):
     if op=='create':
         import access
         require(cmd['kind']!='Unidade' or not access.confined(c),403,'Só quem cuida da fábrica inteira cria escritório')
-        require(cmd['owner'] in people and cmd['kind'] in TYPES and cmd['name'].strip(),422,'Dados inválidos')
+        require(cmd['kind'] in TYPES,422,'Escolha um tipo da lista');filled(cmd,people)
         parents=TYPES[cmd['kind']]
         require((get(cmd['parent'])['kind'] in parents) if parents else not cmd['parent'],409,'Chefia incompatível')
         row=c.execute("""INSERT INTO nodes(org,name,kind,parent,owner_name) VALUES(%s,%s,%s,%s,%s)
             RETURNING id""",(org,cmd['name'],cmd['kind'],cmd['parent'] or None,cmd['owner'])).fetchone()
         return dict(id=str(row['id']))
     key=cmd['id']
+    if op=='restore':
+        old=next((x for x in s['nodes'] if str(x['id'])==key),None)
+        require(old,404,'Item indisponível nesta organização');require(old['archived'],409,'Este item já está ativo')
+        require(not old['parent'] or str(old['parent']) in nodes,409,'O lugar acima deste está inativo. Reative-o antes')
+        c.execute('UPDATE nodes SET archived=false WHERE id=%s',(key,))
+        return dict(id=key)
     item=get(key)
     sub={key}
     for _ in nodes:
@@ -62,7 +120,7 @@ def change(c,org,actor,cmd,people):
     if op=='preview':
         return impact
     if op=='edit':
-        require(cmd['owner'] in people and cmd['name'].strip(),422,'Nome ou responsável inválido')
+        filled(cmd,people)
         c.execute("UPDATE nodes SET name=%s,owner_name=%s WHERE id=%s",(cmd['name'],cmd['owner'],key))
     elif op=='move':
         require(cmd['parent'] not in sub,409,'Ciclo de chefia')

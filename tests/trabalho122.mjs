@@ -4,7 +4,7 @@ import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {sobra} from './ui.mjs'
+import {abrir,sobra} from './ui.mjs'
 const name=process.argv[2],box='forgeia121-'+name,origin='https://127.0.0.1:'+readFileSync(`.local/share/33/instancias/${name}/porta`,'utf8').trim()
 const docker=(...a)=>execFileSync('docker',a,{encoding:'utf8',timeout:60000}).trim()
 assert.equal(docker('inspect',box+'-api-1','--format','{{index .Config.Labels "forgeia.instancia"}}'),name,'não é instância descartável')
@@ -21,11 +21,11 @@ try{
  page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message))
  for(let i=0;;i++)try{await page.goto(origin);break}catch(e){if(i>30)throw e;await page.waitForTimeout(400)}
  await page.getByLabel('Login ou e-mail').fill(token);await page.getByLabel('Senha',{exact:true}).fill('Vento leve na varanda');await page.getByRole('button',{name:'Entrar',exact:true}).click()
- await page.getByRole('button',{name:'Demandas',exact:true}).click();await page.getByRole('button',{name:/D01/}).first().click()
- const jobs=page.locator('fieldset.jobs');await jobs.getByRole('heading',{name:'Agentes',exact:true}).waitFor()
+ const jobs=page.getByRole('tabpanel'),abre=async n=>{await page.locator(`tr[data-id="${n}"]`).getByRole('link').click();await page.getByRole('heading',{level:2,name:new RegExp(n)}).waitFor();await page.getByRole('tab',{name:'Trabalhos dos agentes'}).click()}
+ await abrir(page,'Demandas');await abre('D01')
  await jobs.getByText(/^Analista · quem responde: Motor local por regras/).waitFor()
  await jobs.getByRole('heading',{name:'Fontes usadas'}).waitFor();await jobs.getByText('Prazo de pedidos · v1').waitFor()
- await page.getByRole('button',{name:/D02/}).first().click()
+ await abre('D02')
  await jobs.getByText(/^Suporte · quem responde: Motor local por regras\. Se você solicitar, o trabalho fica aguardando/).waitFor()
  await jobs.getByText(/Aguardando provedor\. Nenhum provedor apto para Suporte/).waitFor()
  for(const [width,height] of [[390,850],[850,390],[800,850],[1280,850],[1920,1080]]){

@@ -24,7 +24,7 @@ def health():
     return {"status": "ok" if worker else "falha"}
 
 from catalog import router
-import backlog
+import backlog,filas
 import jobs
 import admin,live,telemetry
 

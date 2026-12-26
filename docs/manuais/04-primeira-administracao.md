@@ -10,7 +10,7 @@ Próximos manuais: [05 · Equipe virtual](05-equipe-virtual.md) · [06 · IA e c
 2. Abra http://127.0.0.1:4232.
 3. No seletor **SIMULAÇÃO · PERFIL LOCAL**, escolha a pessoa (ex.: `Ana · Aurora · Produto`). Não há senha: as identidades são fictícias.
 4. O menu lateral mostra as categorias que o perfil abre. Clique em uma para ver as telas dela, ou escreva o que procura em **O que você quer fazer?**, no topo.
-5. Toda tela de módulo tem **Atualizar módulo** e, no rodapé, **Auditoria** (últimas 30 alterações do módulo).
+5. As telas de cadastro têm lista, registro e aba **Histórico**; veja [Navegação](navegacao.md#listas-e-registros). As outras têm **Atualizar módulo** e, no fim, **Auditoria** com as últimas 30 alterações.
 
 ## Situação
 
@@ -49,52 +49,53 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 - **Pré-requisitos:** simulação no ar.
 - **Perfil e permissão:** qualquer pessoa lê; editar exige **Estrutura** (Administrador: Ana em Aurora, Bia em Boreal).
 - **Caminho:** **Cadastros da fábrica → Estrutura**.
-- **Campos:** nenhum (consulta). A árvore mostra `Unidade · Unidade padrão` com os setores `Requisitos`, `Técnico`, `QA`, `Implantação`, `Suporte` e o `Projeto · Aurora`.
-- **Exemplo:** Ana em Aurora vê `Setor · QA  Ana`.
+- **Campos:** nenhum (consulta). A lista mostra nome, tipo, onde fica, responsável e demandas abertas.
+- **Exemplo:** Ana em Aurora vê o setor `QA`, que fica em `Unidade padrão`, com Ana como responsável.
 
 1. Escolha **Ana** no seletor.
 2. Abra Cadastros da fábrica → Estrutura.
-3. Use **Buscar estrutura** com `QA` para localizar o setor.
-4. Clique no item para ver **Pendências diretas** e os vínculos.
+3. Em **Buscar por nome**, escreva `QA`. Os filtros separam por tipo, responsável e situação.
+4. Clique no nome para abrir o registro. A aba **Vínculos** mostra quem cuida dele, o que fica abaixo e as demandas abertas.
 
 - **Salvar/ativar:** não se aplica.
-- **Verificar:** troque para Bia (Boreal) e confirme que a árvore é outra (isolamento por RLS).
-- **Logs/auditoria:** rodapé **Auditoria** do módulo.
+- **Verificar:** troque para Bia (Boreal) e confirme que a lista é outra (isolamento por RLS).
+- **Logs/auditoria:** aba **Histórico** de cada registro.
 - **Desfazer:** não se aplica.
 
 ## Função 2 · Criar setor, área ou equipe e definir responsável
 
 - **Pré-requisitos:** Função 1.
 - **Perfil e permissão:** Administrador (ação **Estrutura**).
-- **Caminho:** Cadastros da fábrica → Estrutura → **Novo item**.
-- **Campos obrigatórios:** **Tipo** (Unidade, Setor, Área, Equipe, Projeto); **Nome**; **Responsável** (pessoa da organização); **Superior** (exceto Unidade). Hierarquia aceita: Setor abaixo de Unidade/Setor; Área abaixo de Setor/Área; Equipe abaixo de Área/Setor; Projeto abaixo de Equipe/Unidade.
-- **Exemplo:** Tipo `Equipe`, Nome `Equipe Cadastro`, Responsável `Rui`, Superior `Setor · Técnico`.
+- **Caminho:** Cadastros da fábrica → Estrutura → **Novo lugar**.
+- **Campos obrigatórios:** **Tipo** (Unidade, Setor, Área, Equipe, Projeto); **Nome**; **Fica em** (exceto Unidade); **Responsável** (pessoa da organização). O que cabe em cada lugar: Setor em Unidade ou Setor; Área em Setor ou Área; Equipe em Área ou Setor; Projeto em Equipe ou Unidade.
+- **Exemplo:** Tipo `Equipe`, Nome `Equipe Cadastro`, Fica em `Técnico`, Responsável `Rui`.
 
-1. Como Ana, abra **Novo item**.
-2. Escolha o **Tipo**, preencha **Nome**, **Responsável** e **Superior**.
-3. Clique **Criar**.
-4. Para mudar nome ou responsável depois: selecione o item, ajuste **Nome atual** / **Responsável atual** e clique **Salvar alterações**.
-5. Para mudar de lugar: **Prévia de impacto** (mostra descendentes, pendências e vínculos) e depois **Mover** com **Novo superior**.
+1. Como Ana, clique em **Novo lugar**.
+2. Escolha o **Tipo** e preencha os outros campos. **Fica em** só oferece os lugares que aceitam aquele tipo.
+3. Clique em **Criar**.
+4. Para mudar nome ou responsável, abra o registro, ajuste os campos e clique em **Salvar alterações**.
+5. Para mudar de lugar, clique em **Mudar de lugar**. A janela mostra o que vai junto antes de confirmar.
+6. Para criar outro parecido, clique em **Duplicar**.
 
-- **Salvar/ativar:** **Criar** grava imediatamente; não há etapa de ativação.
-- **Verificar:** o item aparece na árvore com o responsável ao lado.
-- **Logs/auditoria:** **Auditoria** do módulo Estrutura (`create`, `edit`, `move`).
-- **Desfazer:** **Arquivar** (confirmação). Exige que não haja descendentes nem vínculos vigentes; com pendências, informe **Destino da transferência** do mesmo tipo.
+- **Salvar/ativar:** **Criar** grava na hora; não há etapa de ativação.
+- **Verificar:** o registro abre com a situação `Ativo` e aparece na lista.
+- **Logs/auditoria:** aba **Histórico** do registro.
+- **Desfazer:** **Inativar**. Mude antes o que está abaixo dele. Se houver demandas abertas, escolha para onde elas vão, em um lugar do mesmo tipo. **Reativar** devolve o lugar às listas de escolha; as demandas que saíram não voltam.
 
 ## Função 3 · Vincular responsáveis, líderes e delegação
 
 - **Pré-requisitos:** item criado (Função 2).
 - **Perfil e permissão:** Administrador.
-- **Caminho:** Cadastros da fábrica → Estrutura → (item) → **Associação ou delegação**.
-- **Campos:** **Função** (`Membro`, `Líder`, `Orquestrador`, `Delegação`); **Pessoa** (humana, para Membro/Líder/Orquestrador); **Equipe para delegação** (só Delegação, entre duas Equipes); **Escopo** (texto obrigatório); **Início** (data obrigatória); **Fim** (opcional, ≥ início).
-- **Exemplo:** Equipe Cadastro → Função `Líder`, Pessoa `Rui`, Escopo `Revisão de código Clientes`, Início `2027-01-04`, Fim `2027-01-29` (substituição temporária).
+- **Caminho:** Cadastros da fábrica → Estrutura → (registro) → aba **Vínculos** → **Incluir vínculo**.
+- **Campos:** **Papel** (`Membro`, `Líder`, `Orquestrador`, `Delegação`); **Pessoa** (humana, para Membro/Líder/Orquestrador); **Equipe que recebe** (só Delegação, entre duas Equipes); **Assunto de que cuida** (obrigatório); **Início** (data obrigatória); **Fim** (opcional, ≥ início).
+- **Exemplo:** Equipe Cadastro → Papel `Líder`, Pessoa `Rui`, Assunto `Revisão de código Clientes`, Início `2027-01-04`, Fim `2027-01-29` (substituição temporária).
 
-1. Selecione o item na árvore.
-2. Abra **Associação ou delegação** e preencha os campos.
-3. Clique **Vincular**.
+1. Abra o registro e a aba **Vínculos**.
+2. Clique em **Incluir vínculo** e preencha os campos.
+3. Clique em **Incluir**.
 
-- **Verificar:** a linha `Líder · Rui · Revisão de código Clientes · 2027-01-04 até 2027-01-29` aparece no item.
-- **Logs/auditoria:** Auditoria do módulo (`link`).
+- **Verificar:** o vínculo aparece na aba, com a pessoa, o assunto e o período.
+- **Logs/auditoria:** aba **Histórico**.
 - **Desfazer:** não há botão de remoção de vínculo; use **Fim** para vigência temporária. Agentes virtuais não entram aqui: líder e orquestrador virtuais ficam em [05 · Equipe virtual](05-equipe-virtual.md).
 
 ## Função 4 · Perfis de acesso por pessoa
@@ -122,7 +123,7 @@ Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instân
 - **Pessoas:** Lia (Autoria) e Davi (Operações).
 
 1. Escolha **Lia** e abra **Cadastros da fábrica**. Esperado: **Pessoas e acesso** não aparece no menu. A chamada direta é recusada (403).
-2. Ainda como Lia → **Cadastros da fábrica → Estrutura**: a árvore aparece, mas sem **Novo item** (sem ação Estrutura).
+2. Ainda como Lia → **Cadastros da fábrica → Estrutura**: a lista aparece, mas sem **Novo lugar** (sem ação Estrutura).
 3. Como Lia → **Demandas** → **Nova demanda** fica disponível (Autoria). Veja [07](07-processos-aprovacoes.md).
 4. Escolha **Davi** → abra uma demanda em `Autorização de implantação`: o botão **Aprovar** aparece para ele e não para Lia.
 5. Como Ana → Pessoas e acesso: confira que o **Acesso efetivo** de Davi contém `Aprovar entrega` e o de Ana não.
@@ -147,7 +148,7 @@ Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instân
 
 ## Como desativar ou desfazer (resumo)
 
-- Estrutura: **Arquivar** (histórico preservado). Não há exclusão.
+- Estrutura: **Inativar** (o histórico continua) e **Reativar**. Não há exclusão.
 - Pessoa: **Bloquear** (o acesso efetivo fica vazio) e **Desbloquear** depois.
 - Regra: regravar com o efeito oposto.
 - Toda alteração fica no diário administrativo (`admin_log`); nada é apagado.

@@ -21,6 +21,18 @@ Escreva o que quer fazer em **O que você quer fazer?**, por exemplo "suspender 
 
 O **Início** reúne o que espera por você, o que está parado e atalhos do seu trabalho. Quem só acompanha vê os números da fábrica.
 
+## Listas e registros
+
+As telas de cadastro funcionam do mesmo jeito. **Usuários**, **Estrutura** e **Demandas** já seguem este padrão.
+
+- **Buscar:** escreva parte do nome, com ou sem acento. O filtro e a página ficam no endereço, e você pode mandar a lista filtrada a um colega.
+- **Filtrar e ordenar:** use **Filtros** e clique no título da coluna. **Limpar** volta ao começo.
+- **Abrir:** clique no nome. O registro abre ao lado da lista, com abas. Na janela estreita, ocupa a tela toda.
+- **Salvar:** o erro aparece junto do campo. Se você sair com texto por salvar, a tela pergunta antes.
+- **Duas pessoas no mesmo registro:** quem salva depois vê o que mudou. **Reaplicar o que escrevi** junta o seu texto ao registro atual; **Recarregar e descartar o meu** fica com o que está salvo.
+- **Inativar:** tira o registro das listas de escolha e mantém o histórico. **Reativar** desfaz.
+- **O que é e como usar:** explica a tela, com um exemplo preenchido. Depois de recolhida, a explicação fica recolhida neste navegador.
+
 ## Conta e aparência
 
 Abra o seu nome no topo para ver **Minha conta**, escolher a aparência (como no sistema, clara ou escura), abrir o **Modo TV** ou sair.

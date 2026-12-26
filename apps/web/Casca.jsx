@@ -4,6 +4,7 @@ import {ir} from './rotas.js'
 import Elo from './Elo.jsx'
 import {categorias,visiveis,partes,endereco,buscar} from './telas.js'
 import {tema,mudarTema,TEMAS} from './tema.js'
+import {Selo} from './Pecas.jsx'
 import './casca.css'
 
 const ICONES={visao:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',inicio:'M3 11 12 4l9 7v9h-6v-6H9v6H3z',trabalho:'M4 7h16v13H4zM9 7V4h6v3M4 12h16',acompanhar:'M3 20h18M6 16v-5M11 16V6M16 16v-8M20 16v-3',cadastros:'M4 5h16M4 12h16M4 19h16M8 3v4M15 10v4M10 17v4',conhecimento:'M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14',processos:'M4 4h6v5H4zM14 15h6v5h-6zM7 9v8h7',producao:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',engenharia:'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',qualidade:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8 12l3 3 5-6',atendimento:'M4 13a8 8 0 0 1 16 0M4 13v5h3v-5zM17 13v5h3v-5zM20 18c0 2-3 3-6 3',inteligencia:'M8 8h8v8H8zM5 5h14v14H5zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3',integracoes:'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4',governanca:'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 21h8',sistema:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2',menu:'M4 6h16M4 12h16M4 18h16',busca:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',aviso:'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',conta:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-7 8-7s8 2 8 7',fechar:'M5 5l14 14M19 5L5 19'}
@@ -117,7 +118,7 @@ export default function Casca({session,rights,rota,fechados,trocar,sair,erro,exe
     {erro&&<p role="alert" className="recado">{erro}</p>}
     <div className="corpo">{largo?<aside className="lateral">{menu}</aside>:gaveta&&<Gaveta fechar={()=>abrir(false)}>{menu}</Gaveta>}
       <main id="conteudo"><div className="cabeca"><div className="nome">{lugar!=='/'&&<nav aria-label="Você está em" className="trilha"><ol><li><Elo para="/">Início</Elo></li>{categoria&&categoria!=='Início'&&<li>{categoria}</li>}</ol></nav>}
-          <h1 ref={h1} tabIndex={-1}>{titulo}</h1>{selo&&<span className="natureza" data-natureza={selo}>{selo}</span>}</div>
+          <h1 ref={h1} tabIndex={-1}>{titulo}</h1>{selo&&<Selo natureza={selo}/>}</div>
           <div id="acoes-tela" className="acoes-tela"/>{abas}</div>
         <div className="rolagem-tela" ref={conteudo} id="rolagem" tabIndex={-1}>{children}</div></main></div></div>
 }

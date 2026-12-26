@@ -1,21 +1,19 @@
 """Usuários da instância: cadastro, acesso por fábrica, situação, uso e responsabilidades. Só o administrador; a escolha de pessoa é de quem está na fábrica."""
-import hashlib,json,re,secrets,unicodedata
+import hashlib,json,re,secrets
 from datetime import date
 from fastapi import Request
 from psycopg import errors
-import access,ambiente,conta,convite,matriz,people,perfis,responsaveis,sessao
+import access,ambiente,conta,convite,listas,matriz,people,perfis,responsaveis,sessao
 from catalog import router,require,connect,dict_row
+from listas import folded
 
-PAGE=25
 HOURS=72
 STATUS={'Ativo':'Ativo','Bloqueado':'Suspenso','Inativo':'Inativo','Pendente':'Pendente'}
 CODES={v:k for k,v in STATUS.items()}
-PLAIN="translate(lower({}),'áàâãäéèêëíìîïóòôõöúùûüçñ','aaaaaeeeeiiiiooooouuuucn')"
 # Letras e números que não se confundem ao ditar.
 SAFE='abcdefghjkmnpqrstuvwxyz23456789'
 
 
-def folded(text):return ''.join(ch for ch in unicodedata.normalize('NFKD',text.casefold()) if not unicodedata.combining(ch)).strip()
 def everywhere(c,only=''):c.execute("SELECT set_config('lab.all','1',true),set_config('lab.only',%s,true),set_config('lab.project',%s,true)",(only,only))
 def back_home(c):c.execute("SELECT set_config('lab.all','',true),set_config('lab.only','',true),set_config('lab.project','',true)")
 
@@ -67,30 +65,25 @@ def text(body,name,limit,least=0):
 
 
 # ---------- Lista ----------
+ORDERS=dict(nome=listas.PLAIN.format('nome'),login='lower(login)',situacao='situacao',ultimo_acesso='ultimo_acesso',ultima_atividade='ultima_atividade',criado='criado')
 def listing(c,actor,body):
-    only(body,'busca','situacao','perfil','fabrica','pagina');q=folded(text(body,'busca',80));page=body.get('pagina',1);require(type(page) is int and 1<=page<=100000,422,'Página inválida')
-    state,profile,factory=(str(body.get(k) or '') for k in ('situacao','perfil','fabrica'));require(state in ('',*CODES),422,'Situação inválida')
-    like='%'+re.sub(r'([%_\\])',r'\\\1',q)+'%';where=['true'];args=[]
-    if q:where.append(f"({PLAIN.format('u.name')} LIKE %s OR lower(u.login) LIKE %s OR lower(u.email) LIKE %s)");args+=[like]*3
-    if state:where.append('u.status=%s');args.append(CODES[state])
-    everywhere(c)
-    if profile==matriz.ADMIN:where.append('(u.owner OR u.admin)')
-    elif profile:where.append('u.person=ANY(%s)');args.append([r['person'] for r in c.execute('SELECT DISTINCT a.person FROM principals a JOIN lab_orgs o ON o.org_id=a.org JOIN queue_members q ON q.project=o.project AND q.person=a.person AND q.active WHERE %s=ANY(a.roles)',(profile,))])
-    if factory:where.append('u.person=ANY(%s)');args.append([r['person'] for r in c.execute('SELECT person FROM queue_members WHERE project=%s AND active',(factory,))])
-    rows=c.execute(f"""SELECT u.person id,u.name nome,u.login,u.email,u.status,u.owner dono,u.admin,u.back volta,u.unattended soltas,count(*) OVER() total
-        FROM people u WHERE {' AND '.join(where)} ORDER BY lower(u.name),u.person LIMIT %s OFFSET %s""",(*args,PAGE,(page-1)*PAGE)).fetchall()
-    total=rows[0]['total'] if rows else c.execute(f"SELECT count(*) n FROM people u WHERE {' AND '.join(where)}",args).fetchone()['n']
-    ids=[r['id'] for r in rows];names={p.id:p.name for p in perfis.available(c)}
-    used={r['person']:r for r in c.execute('SELECT * FROM last_use WHERE person=ANY(%s)',(ids,))};held={}
+    p=listas.Pedido(body,ORDERS,dict(situacao=tuple(CODES),perfil=None,fabrica=None),'nome');where=[];everywhere(c)
+    if p.filters.get('situacao'):where.append(('situacao=%s',[p.filters['situacao']]))
+    if (profile:=p.filters.get('perfil'))==matriz.ADMIN:where.append(('dono OR admin',[]))
+    elif profile:where.append(('id=ANY(%s)',[[r['person'] for r in c.execute('SELECT DISTINCT a.person FROM principals a JOIN lab_orgs o ON o.org_id=a.org JOIN queue_members q ON q.project=o.project AND q.person=a.person AND q.active WHERE %s=ANY(a.roles)',(profile,))]]))
+    if p.filters.get('fabrica'):where.append(('id=ANY(%s)',[[r['person'] for r in c.execute('SELECT person FROM queue_members WHERE project=%s AND active',(p.filters['fabrica'],))]]))
+    cases=' '.join(f"WHEN '{k}' THEN '{v}'" for k,v in STATUS.items())
+    out=listas.consulta(c,p,f"""SELECT u.person id,u.name nome,u.login,u.email,CASE u.status {cases} END situacao,u.owner dono,u.admin,u.back volta,u.unattended soltas,u.created criado,l.entered ultimo_acesso,l.seen ultima_atividade
+        FROM people u LEFT JOIN last_use l ON l.person=u.person""",[],'id',ORDERS,('nome',"coalesce(login,'')","coalesce(email,'')"),where)
+    rows=out['itens'];ids=[r['id'] for r in rows];names={x.id:x.name for x in perfis.available(c)};held={}
     for r in c.execute("""SELECT q.person,f.name,a.roles FROM queue_members q JOIN factories f ON f.project=q.project JOIN lab_orgs o ON o.project=q.project
         LEFT JOIN principals a ON a.org=o.org_id AND a.person=q.person WHERE q.active AND q.person=ANY(%s) ORDER BY f.created""",(ids,)):held.setdefault(r['person'],[]).append(r)
     alert=c.execute("SELECT person id,name nome,status,back volta,unattended soltas FROM people WHERE status<>'Ativo' AND (unattended>0 OR back<=current_date) ORDER BY lower(name) LIMIT 20").fetchall()
     back_home(c)
     for r in rows:
-        mine=held.get(r['id'],[]);r.pop('total');r['situacao']=STATUS[r.pop('status')];use=used.get(r['id'],{})
-        r.update(fabricas=[x['name'] for x in mine],perfis=[*(['Administrador'] if r['dono'] or r['admin'] else []),*sorted({names[i] for x in mine for i in x['roles'] or [] if i in names})],ultimo_acesso=use.get('entered'),ultima_atividade=use.get('seen'))
-    return dict(usuarios=rows,total=total,pagina=page,por_pagina=PAGE,avisos=[dict(a,situacao=STATUS[a.pop('status')]) for a in alert],
-        fabricas=factories(c),perfis=[dict(id=i,nome=n) for i,n in names.items()],situacoes=list(CODES))
+        mine=held.get(r['id'],[]);r.update(eu=r['id']==actor,fabricas=[x['name'] for x in mine],perfis=[*(['Administrador'] if r['dono'] or r['admin'] else []),*sorted({names[i] for x in mine for i in x['roles'] or [] if i in names})])
+    return dict(out,avisos=[dict(a,situacao=STATUS[a.pop('status')]) for a in alert],
+        opcoes=dict(fabrica=factories(c),perfil=[dict(id=i,nome=n) for i,n in names.items()],situacao=list(CODES)))
 
 
 def options(c,actor,body):

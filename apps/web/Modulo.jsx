@@ -1,15 +1,14 @@
 import './legado.css'
 import React,{Suspense,lazy,useEffect,useRef,useState} from 'react'
 import {post} from './api.js'
+import {chama} from './chamada.js'
 import {ir} from './rotas.js'
 import {rotaDe} from './telas.js'
-import {carga,EVO} from './carga.js'
+import {carga} from './carga.js'
 import {Permission} from './permissao.js'
 import {Acoes} from './Acoes.jsx'
 import {local} from './metrics.mjs'
 
-const PROPRIAS={'Conhecimento · RAG':'rag/','Documentos locais':'documents/','Biblioteca editorial':'editor/','Runtimes e formatos':'runtimes/'}
-const LARGAS=['Biblioteca SQL','Personalidades e especializações','Biblioteca de arquivos',...EVO]
 // Estes módulos mostram o próprio resultado; o aviso genérico repetiria a informação.
 const CALADOS=['Interoperabilidade','Kit Jurídico','Kit de Operações','Kit de Finanças','Kit de Dados','Kit de Vendas','Central de APIs','Central MCP','Gateway de IA','Revisão de texto','Estúdio de imagem','Vídeo local','Áudio local','Documentos locais','Ferramentas técnicas','Kit de Programação','Kit de Design','Kit de Marketing','Kit de Social & Conteúdo']
 const COM_RESULTADO=['preview','run','experiment','compose','start','resume','compare','simulate','reserve','settle','search','contract','review','import','signoff','inject','authorize','purge','export','bi','ai','validate','migrate','rollback']
@@ -24,9 +23,7 @@ export default function Modulo({area,session,registro='',embutido=false}){
   const alive=useRef(true)
   // Filtros da vista (ex.: plano aberto) sobrevivem às gravações.
   const shown=useRef({})
-  // Áreas com arquivos ou textos longos têm rota e limite próprios; as demais seguem limitadas a 8 KB.
-  const route=PROPRIAS[area]||(LARGAS.includes(area)?'evo/':'admin/')
-  const request=(op,args)=>post(route+session.project,{area,op,args,expected:data?.version||0},session.csrf)
+  const request=(op,args)=>chama(session,area,op,args,data?.version||0)
   // Consulta sem recarregar o módulo (prévia, resultado de execução).
   async function ask(op,args={}){
     fail('')

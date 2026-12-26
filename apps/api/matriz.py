@@ -48,6 +48,8 @@ OPENS={
     'Execução durável':(('Aprovar entrega',),('Operações',)),'Recuperação':(('Aprovar entrega',),('Operações',)),
     'Biblioteca editorial':((),('Autoria','Produto','Engenharia','QA')),
 }
+# Módulos em que gravar pede uma ação certa, e não qualquer uma de gravação. A porta e os botões usam a mesma tabela.
+WRITES={'Estrutura':('Estrutura',)}
 def lacks(area,grants,job=None):
     """O que falta para abrir o módulo, em palavras. Sem `job`, a função não entra na conta."""
     actions,jobs=OPENS.get(area,((),()))

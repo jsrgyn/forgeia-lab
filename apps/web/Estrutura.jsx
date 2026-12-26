@@ -1,47 +1,70 @@
-import React,{useState} from 'react'
-import {Field,Form} from './campos.jsx'
+import React,{useEffect,useState} from 'react'
+import {chama} from './chamada.js'
+import {ir,comRegistro} from './rotas.js'
+import {allowed} from './permissao.js'
+import {Acoes} from './Acoes.jsx'
+import {Dados,Estado} from './Pecas.jsx'
+import {avisar,Dialog} from './Dialogo.jsx'
+import Lista,{Quadro} from './Lista.jsx'
+import Formulario from './Formulario.jsx'
+import Ficha,{Historico,useRegistro} from './Ficha.jsx'
+import Elo from './Elo.jsx'
 
-export default function Estrutura({data,send}){
-  const [q,search]=useState('')
-  const [id,pick]=useState('')
-  const [kind,setKind]=useState('Setor')
-  const nodes=data.nodes.filter(x=>!x.archived)
-  const selected=nodes.find(x=>x.id===id)
-  const choices=k=>nodes.filter(x=>data.types[k].includes(x.kind))
-  function tree(parent){
-    return nodes.filter(x=>parent===null?!nodes.some(n=>n.id===x.parent):x.parent===parent).map(x=><li key={x.id}>
-      <button aria-pressed={id===x.id} onClick={()=>pick(x.id)}>{x.kind} · {x.name}</button> {x.owner_name}
-      <ul>{tree(x.id)}</ul></li>)
-  }
-  const matches=nodes.filter(n=>n.name.toLowerCase().includes(q.toLowerCase()))
-  return <>
-    <label>Buscar estrutura <input type="search" value={q} onChange={e=>search(e.target.value)}/></label>
-    {!matches.length?<p>Nenhum item encontrado.</p>:q?<nav>{matches.map(n=><button key={n.id} onClick={()=>pick(n.id)}>{n.kind} · {n.name}</button>)}</nav>:<ul>{tree(null)}</ul>}
-    {data.editable&&<details><summary>Novo item</summary>
-      <label>Tipo<select value={kind} onChange={e=>setKind(e.target.value)}>{Object.keys(data.types).map(k=><option key={k}>{k}</option>)}</select></label>
-      <Form send={send} op="create" extra={{kind}} title="Criar">
-        <Field name="name" label="Nome"/><Field name="owner" label="Responsável" options={data.people}/>
-        {kind!=='Unidade'&&<Field name="parent" label="Superior" options={choices(kind)}/>}
-      </Form></details>}
-    {data.editable&&<details><summary>Alocar demanda</summary><p>Leva a demanda ao lugar que cuida dela. Quem tem alcance limitado só vê as demandas do seu lugar.</p>
-      <Form send={send} op="allocate" title="Alocar"><Field name="name" label="Código da demanda"/><Field name="target" label="Lugar" options={nodes.map(n=>({id:n.id,name:n.kind+' · '+n.name}))}/></Form></details>}
-    {selected&&<div key={id} className="job"><h3>{selected.name}</h3>
-      <p>Pendências diretas · {data.pending.filter(x=>x.node===id).map(x=>x.code).join(', ')||'Nenhuma'}</p>
-      {data.links.filter(x=>x.node===id).map(x=><p key={x.id}>{x.duty} · {x.person||nodes.find(n=>n.id===x.target)?.name} · {x.scope} · {x.since} até {x.until_day||'sem término'}</p>)}
-      {data.editable&&<>
-        <button onClick={()=>send('preview',{id})}>Prévia de impacto</button>
-        <Form send={send} op="edit" extra={{id}} title="Salvar alterações"><Field name="name" label="Nome atual" value={selected.name}/><Field name="owner" label="Responsável atual" value={selected.owner_name} options={data.people}/></Form>
-        {selected.parent&&<Form send={send} op="move" extra={{id}} title="Mover" confirm><Field name="parent" label="Novo superior" options={choices(selected.kind).filter(x=>x.id!==id)}/></Form>}
-        <details><summary>Associação ou delegação</summary>
-          <Form send={send} op="link" extra={{id}} title="Vincular">
-            <Field name="duty" label="Função" options={['Membro','Líder','Orquestrador','Delegação']}/>
-            <Field name="owner" label="Pessoa" options={data.people} optional/>
-            <Field name="target" label="Equipe para delegação" options={nodes.filter(x=>x.kind==='Equipe'&&x.id!==id)} optional/>
-            <Field name="scope" label="Escopo"/><Field name="since" label="Início" type="date"/><Field name="until" label="Fim" type="date" optional/>
-          </Form>
-        </details>
-        <Form send={send} op="archive" extra={{id}} title="Arquivar" confirm><Field name="target" label="Destino da transferência" options={nodes.filter(x=>x.kind===selected.kind&&x.id!==id)} optional/></Form>
-      </>}
-    </div>}
-  </>
+const SITUACAO=['Ativo','Inativo']
+const FATO={create:'Criado',edit:'Dados alterados',move:'Mudou de lugar',link:'Vínculo incluído',archive:'Inativado',restore:'Reativado',allocate:'Demanda alocada'}
+const dia=v=>v?v.split('-').reverse().join('/'):''
+
+export default function Estrutura({session,registro,consulta}){
+  const api=(op,args)=>chama(session,'Estrutura',op,args)
+  const [opcoes,setOpcoes]=useState(null),[pode,setPode]=useState(null),[vez,recarrega]=useState(0),[janela,abre]=useState('')
+  const novo=registro==='novo',r=useRegistro(id=>api('ver',{id}),novo?'':registro),d=r.dado
+  const buscaOpcoes=()=>api('opcoes').then(setOpcoes).catch(()=>{})
+  useEffect(()=>{buscaOpcoes()},[vez])
+  const grava=pode?allowed(pode,'create'):false,feito=t=>{avisar(t);recarrega(n=>n+1)}
+  const superiores=t=>{const ok=opcoes?.tipos.find(x=>x.id===t)?.superiores||[];return (opcoes?.lugares||[]).filter(l=>ok.includes(l.tipo)&&l.id!==registro).map(l=>({...l,sobre:l.tipo}))}
+  const pessoas=(opcoes?.pessoas||[]).map(p=>({id:p.id,nome:p.nome}))
+  const deles={nome:'name',responsavel:'owner'}
+  // A API antiga usa nomes em inglês: a troca fica aqui, e o erro volta no campo certo.
+  const manda=(op,args)=>api(op,args).catch(e=>{e.fields=Object.fromEntries(Object.entries(e.fields||{}).map(([k,v])=>[Object.keys(deles).find(x=>deles[x]===k)||k,v]));throw e})
+  const campos=[{nome:'nome',rotulo:'Nome',obrigatorio:true,max:150,ajuda:'Como as pessoas chamam este lugar.'},{nome:'responsavel',rotulo:'Responsável',obrigatorio:true,opcoes:pessoas,ajuda:'Quem responde por ele. Só aparecem pessoas ativas da fábrica.',semOpcao:'Nenhuma pessoa ativa nesta fábrica.'}]
+  const base=consulta.de&&novo?opcoes?.lugares.find(l=>l.id===consulta.de):null
+  const lista=<Lista nome={['lugar','lugares']} ler={p=>api('lista',p).then(x=>{setPode(x.permissao);return x})} aberto={registro} vez={vez} busca="Buscar por nome" padrao={{situacao:'Ativo',ordem:'nome'}}
+    colunas={[{chave:'nome',nome:'Nome',ordem:true},{chave:'tipo',nome:'Tipo',ordem:true},{chave:'superior',nome:'Fica em',ordem:true},{chave:'responsavel_nome',nome:'Responsável'},{chave:'pendencias',nome:'Demandas abertas',ordem:true},{chave:'situacao',nome:'Situação',ordem:true}]}
+    filtros={[{chave:'tipo',nome:'Tipo',opcoes:(opcoes?.tipos||[]).map(t=>t.id)},{chave:'responsavel',nome:'Responsável',opcoes:pessoas},{chave:'situacao',nome:'Situação',opcoes:SITUACAO,todos:'Todas'}]}
+    vazio={{titulo:'Nenhum lugar cadastrado',texto:'Comece pelo escritório. Depois crie os setores dentro dele.'}}/>
+  const fecha=()=>ir(comRegistro())
+  let painel=null
+  if(novo)painel=<article className="registro" aria-label="Novo lugar">{!opcoes?<Estado tipo="carregando"/>:<Formulario titulo={base?'Duplicar '+base.nome:'Novo lugar'} botao="Criar" fechar={fecha}
+      inicial={{tipo:base?.tipo||'Setor',superior:'',nome:base?base.nome+' (cópia)':'',responsavel:''}} grupos={[{titulo:'Identificação',campos:[{nome:'tipo',rotulo:'Tipo',obrigatorio:true,opcoes:opcoes.tipos.map(t=>t.id),puxa:()=>({superior:''}),ajuda:'Unidade é o escritório. Setores ficam em unidades; áreas, em setores; equipes, em áreas ou setores.'},campos[0]]},
+        {titulo:'Onde fica e quem responde',campos:[{nome:'superior',rotulo:'Fica em',obrigatorio:true,se:v=>v.tipo!=='Unidade',opcoes:v=>superiores(v.tipo),ajuda:'O lugar que está acima deste.',semOpcao:'Falta criar o lugar que fica acima deste.'},campos[1]]}]}
+      salvar={(v,_,chave)=>manda('create',{kind:v.tipo,name:v.nome,owner:v.responsavel,parent:v.superior||'',chave})} depois={x=>{feito('Lugar criado.');return ir(comRegistro(x.id),{forcar:true})}}/>}</article>
+  else if(registro)painel=<Ficha {...r} titulo={d?.nome} resumo={d&&d.tipo+(d.superior_nome?' em '+d.superior_nome:'')} situacao={d?.situacao}
+      acoes={grava&&d?[{nome:'Duplicar',fazer:()=>ir(comRegistro('novo','/cadastros/estrutura?de='+registro))},{nome:'Mudar de lugar',some:d.situacao!=='Ativo'||!d.superior,fazer:()=>abre('mover')},{nome:'Inativar',some:d.situacao!=='Ativo',fazer:()=>abre('inativar')},{nome:'Reativar',principal:true,some:d.situacao==='Ativo',fazer:()=>abre('reativar')}]:[]}
+      abas={d?{dados:{nome:'Dados',mostra:()=>grava&&d.situacao==='Ativo'&&opcoes?<Formulario key={d.versao} inicial={{nome:d.nome,responsavel:d.responsavel}} versao={d.versao} grupos={[{campos}]} botao="Salvar alterações" reler={async()=>{const x=await api('ver',{id:registro});return {valores:{nome:x.nome,responsavel:x.responsavel},versao:x.versao}}}
+            salvar={(v,versao)=>manda('edit',{id:registro,name:v.nome,owner:v.responsavel,versao})} depois={()=>{feito('Alterações salvas.');return r.reler()}}/>:<Dados itens={[['Nome',d.nome],['Tipo',d.tipo],['Fica em',d.superior_nome],['Responsável',d.responsavel_nome]]}/>},
+        vinculos:{nome:'Vínculos',mostra:()=><Vinculos {...{d,grava:grava&&d.situacao==='Ativo',abre}}/>},historico:{nome:'Histórico',mostra:()=><Historico key={d.versao} ler={p=>api('historico',{...p,registro})} frase={x=>FATO[x.action]}/>}}:{}}/>
+  const depois=async t=>{feito(t);await r.reler();}
+  return <><Acoes>{grava&&<><button type="button" onClick={()=>abre('alocar')}>Alocar demanda</button><button type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Novo lugar</button></>}</Acoes>
+    <Quadro lista={lista} registro={painel}/>
+    {janela==='alocar'&&<Dialog title="Alocar demanda" confirm="Alocar" close={()=>abre('')} run={async v=>{await api('allocate',{name:v.codigo,target:v.lugar});feito('Demanda alocada.')}}><p>Leva a demanda ao lugar que cuida dela. Quem tem alcance limitado só vê as demandas do seu lugar.</p>
+      <Escolha nome="codigo" rotulo="Código da demanda"/><Escolha nome="lugar" rotulo="Lugar" opcoes={(opcoes?.lugares||[]).map(l=>({id:l.id,nome:l.tipo+' · '+l.nome}))}/></Dialog>}
+    {janela==='mover'&&<Dialog title={`Mudar ${d.nome} de lugar?`} confirm="Mudar de lugar" close={()=>abre('')} run={async v=>{await api('move',{id:registro,parent:v.superior,versao:d.versao});await depois('Lugar mudado.')}}><Impacto d={d}/><p>Quem tem alcance no lugar atual pode deixar de ver este item. Tudo o que está abaixo vai junto.</p>
+      <Escolha nome="superior" rotulo="Novo lugar" opcoes={superiores(d.tipo).filter(l=>l.id!==d.superior)}/></Dialog>}
+    {janela==='vincular'&&<Vincular {...{d,opcoes,pessoas}} close={()=>abre('')} run={async v=>{await api('link',{id:registro,versao:d.versao,duty:v.funcao,owner:v.pessoa||'',target:v.equipe||'',scope:v.escopo,since:v.inicio,...(v.fim?{until:v.fim}:{})});await depois('Vínculo incluído.')}}/>}
+    {janela==='inativar'&&<Dialog title={`Inativar ${d.nome}?`} confirm="Inativar" danger close={()=>abre('')} run={async v=>{await api('archive',{id:registro,target:v.destino||'',versao:d.versao});await depois('Lugar inativado.')}}><p>Ele sai das listas de escolha. O histórico continua, e você pode reativar.</p><Impacto d={d}/>
+      {d.abaixo.length===0&&(d.pendencias.length>0||d.padrao)&&<Escolha nome="destino" rotulo="Para onde vão as demandas" opcoes={(opcoes?.lugares||[]).filter(l=>l.tipo===d.tipo&&l.id!==registro)} vazio={`Não há outro lugar do tipo ${d.tipo}. Crie um antes de inativar.`}/>}</Dialog>}
+    {janela==='reativar'&&<Dialog title={`Reativar ${d.nome}?`} confirm="Reativar" close={()=>abre('')} run={async()=>{await api('restore',{id:registro,versao:d.versao});await depois('Lugar reativado.')}}><p>Ele volta às listas de escolha, com o mesmo responsável. As demandas que passaram para outro lugar continuam lá.</p></Dialog>}</>
+}
+const Escolha=({nome,rotulo,opcoes,vazio})=><div className="campo"><label htmlFor={'jan-'+nome}>{rotulo}</label>{opcoes?opcoes.length?<select id={'jan-'+nome} name={nome} required defaultValue=""><option value="">Selecione</option>{opcoes.map(o=><option key={o.id} value={o.id}>{o.nome}{o.sobre?' · '+o.sobre:''}</option>)}</select>:<p className="sem-opcao">{vazio||'Não há opções cadastradas.'}</p>:<input id={'jan-'+nome} name={nome} required/>}</div>
+const Impacto=({d})=><p>{d.abaixo.length||d.pendencias.length?`Hoje há ${d.abaixo.length} lugar(es) logo abaixo e ${d.pendencias.length} demanda(s) aberta(s) aqui.`:'Nada depende deste lugar agora.'}{d.abaixo.length>0&&' Lugares abaixo precisam mudar de lugar antes de inativar.'}</p>
+function Vinculos({d,grava,abre}){return <>
+  <h3>Lugares logo abaixo</h3>{d.abaixo.length?<ul className="ligados">{d.abaixo.map(x=><li key={x.id}><Elo para={comRegistro(x.id)}>{x.nome}</Elo><small>{x.tipo} · {x.responsavel}</small></li>)}</ul>:<p>Nenhum.</p>}
+  <h3>Demandas abertas</h3><p>{d.pendencias.length?d.pendencias.map((c,i)=><React.Fragment key={c}>{i>0&&', '}<Elo para={'/trabalho/demandas/'+c}>{c}</Elo></React.Fragment>):'Nenhuma.'}</p>
+  <h3>Pessoas e equipes ligadas</h3>{d.vinculos.length?<ul className="ligados">{d.vinculos.map(x=><li key={x.id}><span>{x.funcao} · {x.pessoa||x.equipe}</span><small>{x.escopo} · de {dia(x.inicio)} {x.fim?'até '+dia(x.fim):'sem data de fim'}</small></li>)}</ul>:<p>Nenhuma.</p>}
+  {grava&&<button type="button" onClick={()=>abre('vincular')}>Incluir vínculo</button>}</>}
+function Vincular({d,opcoes,pessoas,close,run}){
+  const [f,muda]=useState('Membro'),equipes=(opcoes?.lugares||[]).filter(l=>l.tipo==='Equipe'&&l.id!==d.id)
+  return <Dialog title={`Incluir vínculo em ${d.nome}`} confirm="Incluir" close={close} run={run}><div className="campo"><label htmlFor="jan-funcao">Papel</label><select id="jan-funcao" name="funcao" value={f} onChange={e=>muda(e.target.value)}>{['Membro','Líder','Orquestrador',...(d.tipo==='Equipe'?['Delegação']:[])].map(x=><option key={x}>{x}</option>)}</select></div>
+    {f==='Delegação'?<Escolha nome="equipe" rotulo="Equipe que recebe" opcoes={equipes} vazio="Não há outra equipe."/>:<Escolha nome="pessoa" rotulo="Pessoa" opcoes={pessoas}/>}
+    <Escolha nome="escopo" rotulo="Assunto de que cuida"/><div className="campo"><label htmlFor="jan-inicio">Início</label><input id="jan-inicio" name="inicio" type="date" required defaultValue={new Date().toLocaleDateString('sv-SE')}/></div><div className="campo"><label htmlFor="jan-fim">Fim (opcional)</label><input id="jan-fim" name="fim" type="date"/></div></Dialog>
 }

@@ -86,17 +86,17 @@ inside=t.python(r"""
 import os,time,usuarios
 from catalog import connect,dict_row
 out=[]
-for d in ({},{'pagina':20},{'busca':'teste 4'},{'perfil':'usuario'},{'fabrica':os.environ['F'],'situacao':'Ativo'}):
+for d in ({},{'pagina':20},{'busca':'teste 4'},{'filtros':{'perfil':'usuario'}},{'filtros':{'fabrica':os.environ['F'],'situacao':'Ativo'}}):
     with connect() as db:
         c=db.cursor(row_factory=dict_row);c.execute("SELECT set_config('lab.person',%s,true)",(os.environ['O'],));a=time.monotonic();usuarios.listing(c,os.environ['O'],d);out.append(round(time.monotonic()-a,3))
 print(max(out))
 """,O=O,F=F[0]);assert float(inside)<=1,inside
 total=int(t.sql('select count(*) from people'));ids=[];page=1
 while True:
-    b,_=timed(pagina=page);ids+=[x['id'] for x in b['usuarios']]
-    if page*b['por_pagina']>=b['total']:break
+    b,_=timed(pagina=page);ids+=[x['id'] for x in b['itens']]
+    if page*b['tamanho']>=b['total']:break
     page+=1
-assert b['total']==total==len(ids)==len(set(ids));f,_=timed(busca='PESSOA teste 49');assert f['total']==10;f,_=timed(situacao='Inativo');assert [x['id'] for x in f['usuarios']]==[P['aud']];f,_=timed(fabrica=F[1]);assert f['total']==3,f['total'];f,_=timed(busca='%');assert f['total']==0
+assert b['total']==total==len(ids)==len(set(ids));f,_=timed(busca='PESSOA teste 49');assert f['total']==10;f,_=timed(filtros={'situacao':'Inativo'});assert [x['id'] for x in f['itens']]==[P['aud']];f,_=timed(filtros={'fabrica':F[1]});assert f['total']==3,f['total'];f,_=timed(busca='%');assert f['total']==0
 ok(f'{total} usuários em {page} páginas, sem repetir; consulta mais lenta {inside} s')
 # 9 · Nada sigiloso em log, resposta de lista ou histórico.
 raw=json.dumps(U('lista')[1])+json.dumps(seen('usu'));assert 'scrypt' not in raw and NEW not in raw and 'digest' not in raw;logs=t.docker('logs','--since','20m',t.project+'-api-1');assert NEW not in logs and ana['senha'] not in logs and ana['senha'] not in t.sql("select coalesce(string_agg(info::text,''),'') from instance_log");print('usuarios126 OK')

@@ -7,7 +7,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from catalog import router, identity, require, connect
 from backlog import context
-import structure, access, catalog, matriz, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
+import listas, structure, access, catalog, matriz, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
 
 
 class Operation(BaseModel,extra="forbid"):
@@ -29,6 +29,8 @@ class StructureInput(BaseModel):
     duty:str=""
     since:date|None=None
     until:date|None=None
+    versao:str=""
+    chave:str=""
 
 
 def log(c,org,actor,area,action,info):
@@ -45,8 +47,8 @@ def manage(c,project,person,command,session_key=None):
     with matriz.using(resource):
         mine=access.gate(c,project,person,resource,not reading(command.area,command.op),command.op.startswith(('export','download')))
         result=run(c,project,person,command,session_key)
-        if command.op=='list' and isinstance(result,dict):
-            writes=sorted(mine&set(matriz.WRITE))
+        if command.op in ('list','lista','ver') and isinstance(result,dict):
+            writes=sorted(mine&set(matriz.WRITES.get(command.area,matriz.WRITE)))
             if result.get('view') and not writes:result=bare(result,command.area)
             # Botões da tela saem daqui: a mesma conta que recusaria a chamada direta.
             if not outer:result['permissao']=dict(gravar=bool(writes),acoes=sorted(mine),leituras=reads(command.area))
@@ -64,6 +66,24 @@ def bare(view,area):
     return walk(view)
 
 
+# Áreas em que cada pessoa vê só o que ela mesma fez.
+OWN=('Notificações','Suporte e logs')
+def history(c,project,person,role,area,args):
+    """Histórico de qualquer módulo, por cursor. Só quem fez, o quê e quando; o conteúdo fica na ficha."""
+    require(set(args)<={'antes','tamanho','registro'},422,'Verifique os campos da consulta')
+    if access.ACTIVE:
+        need={r:access.effective(c,access.row(c,project,person),resource=r) for r in {matriz.AREA.get(area,'estrutura'),'acesso'}}
+        gone=matriz.lacks(area,need,role);require(not gone,403,f'{area} pede {gone}')
+    where,values='area=%s',[area]
+    if area in OWN:where+=' AND actor=%s';values.append(person)
+    if args.get('registro'):
+        where+=" AND %s IN (info->>'id',info->'item'->>'id',info->'entry'->>'id',info->'result'->>'id',info->'values'->>'id')";values.append(str(args['registro'])[:120])
+    import people
+    out=listas.diario(c,{k:v for k,v in args.items() if k!='registro'},where,values)
+    for r in out['itens']:r['quem']=people.label(project,r['actor'])
+    return out
+
+
 def reads(area):
     import evo
     return [*[o for a,o in CONSULTS if a==area],*(getattr(__import__(evo.MODULES[area]),'READS',()) if area in evo.MODULES else ())]
@@ -72,7 +92,7 @@ def reads(area):
 def reading(area,op):
     """Só o que não grava nada. Consulta declarada pelo módulo conta como leitura."""
     import evo
-    if op in ('list','theme') or (area,op) in CONSULTS:return True
+    if op in ('list','theme','lista','ver','opcoes','historico') or (area,op) in CONSULTS:return True
     return area in evo.MODULES and op in getattr(__import__(evo.MODULES[area]),'READS',())
 
 
@@ -104,6 +124,7 @@ def run(c,project,person,command,session_key=None):
         require(op in ('list','theme'),409,ambiente.closed(area))
         if op=='list':return dict(version=version,audit=[],unavailable=dict(reason=state['reason'],needs=state['needs']))
     ambiente.screen(area,op,command.args)
+    if op=='historico':return history(c,project,person,role,area,command.args)
     if area in evo.MODULES:return evo.manage(c,org,project,person,command,version,log)
     import google83
     if area==google83.AREA:return google83.manage(c,org,project,person,command,version,log)
@@ -268,14 +289,21 @@ def run(c,project,person,command,session_key=None):
     if area==access.AREA and access.ACTIVE:
         return access.manage(c,org,project,person,command,version,log)
     if access.ACTIVE:
-        editable='Estrutura' in access.effective(c,access.row(c,project,person),resource='estrutura')
+        editable=bool(set(access.effective(c,access.row(c,project,person),resource='estrutura'))&set(matriz.WRITES['Estrutura']))
     require(area=="Estrutura",404,"Módulo inexistente")
+    if op=='lista':return structure.listing(c,project,command.args)
+    if op=='opcoes':return structure.options(c,project)
+    if op=='ver':
+        require(set(command.args)=={'id'},422,'Escolha um item');return structure.record(c,project,str(command.args['id']))
     if op=='list':
         return dict(**structure.snapshot(c),editable=editable,people=people,version=version,
                     audit=c.execute("SELECT * FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30",(area,)).fetchall())
     require(editable)
-    require(command.expected==version,409,"Dados alterados. Atualize a tela.")
     values=StructureInput.model_validate(command.args)
+    # Quem informa a versão do registro, ou a chave de um envio novo, não depende do que mudou no resto da fábrica.
+    before=listas.repetido(c,area,person,values.chave)
+    if before:return before
+    require(command.expected==version or (values.versao and values.id) or (values.chave and op=='create'),409,"Dados alterados. Atualize a tela.")
     result=structure.change(c,org,person,dict(op=op,**values.model_dump()),people)
     if op!='preview':
         log(c,org,person,area,op,dict(values=values.model_dump(mode="json"),result=result))

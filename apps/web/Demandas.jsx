@@ -1,169 +1,92 @@
-import './legado.css'
-import Board from './Board.jsx'
+import React,{useEffect,useRef,useState} from 'react'
 import {post} from './api.js'
-import {ir} from './rotas.js'
+import {ir,comRegistro} from './rotas.js'
 import {rotaDe} from './telas.js'
+import {local,duration} from './metrics.mjs'
 import {Acoes} from './Acoes.jsx'
-import {dashboard,local,published} from './metrics.mjs'
+import {Dados,Detalhes,Estado} from './Pecas.jsx'
+import {avisar,confirmar,Dialog} from './Dialogo.jsx'
+import Lista,{Quadro} from './Lista.jsx'
+import Formulario from './Formulario.jsx'
+import Ficha,{useRegistro} from './Ficha.jsx'
+import Elo from './Elo.jsx'
 import Jobs from './Jobs.jsx'
-import React,{useEffect,useState} from 'react'
 
-const fields={problema:'Problema',objetivo:'Objetivo',perfis:'Perfis',fluxo:'Fluxo',regras:'Regras',referencias:'Referências',prioridade:'Prioridade',responsavel:'Responsável',dependencias:'Dependências'}
-const print=v=>Array.isArray(v)?v.join(', '):v
-function Compare({events}){
-  const [left,setLeft]=useState(Math.max(0,events.length-2))
-  const [right,setRight]=useState(events.length-1)
-  const columns=[events[left],events[right]]
-  return <details><summary>Comparar versões</summary>
-    <div className="compare">{columns.map((item,i)=><div key={i}>
-      <select aria-label={'Versão '+(i+1)} value={i?right:left} onChange={e=>(i?setRight:setLeft)(+e.target.value)}>
-        {events.map((e,n)=><option key={n} value={n}>v{e.version} · {e.action}</option>)}
-      </select>
-      <p>{item.state} · {item.actor}</p>
-      {Object.entries(fields).map(([k,label])=><p key={k}><b>{label}</b> {JSON.stringify(columns[0].content[k])!==JSON.stringify(columns[1].content[k])&&"Alterado · "}{print(item.content[k])||'—'}</p>)}
-      <p>{item.evidence}</p><span>SHA-256 {item.hash}</span>
-    </div>)}</div>
-  </details>
-}
-// Telas de consulta mostram a demanda; as ações ficam só em telas de operação.
-const CONSULTA=['Visão geral','Agentes']
-export default function Demandas({session,rights,page,registro,corte=''}){
-  const [data,setData]=useState(null)
-  const [filters,setFilters]=useState({})
-  const cut=corte
-  const [error,setError]=useState('')
-  const selected=registro
-  const [action,setAction]=useState('')
-  const [busy,setBusy]=useState(false)
-  const [message,setMessage]=useState('')
-  const [token,setToken]=useState('')
-  const request=body=>post('backlog/'+session.project,body,session.csrf)
-  async function load(cmd){
-    setBusy(true);setMessage('');setError('')
-    try{
-      if(cmd){
-        const result=await (cmd.symptom!==undefined?post('defects/'+session.project,cmd,session.csrf):request(cmd))
-        setAction('')
-        setMessage(result.code+' · v'+result.version+' · '+result.state)
-        ir(rotaDe(page,result.code),{forcar:true})
-      }
-      setData(await request({action:'Consultar'}))
-      setAction('')
-    }catch(e){setError(e.message)}
-    finally{setBusy(false)}
-  }
-  // Mudou o perfil ou o alcance: o que estava na tela some antes da nova leitura.
-  useEffect(()=>{setData(null);load()},[JSON.stringify([rights.paginas,rights.limitado])])
-  useEffect(()=>{
-    if(!busy&&!action&&!error&&data){
-      const timer=setTimeout(()=>load(),page==='Agentes'?3500:30000)
-      return ()=>clearTimeout(timer)
-    }
-  },[data,busy,action,error,page])
-  useEffect(()=>{
-    const el=document.getElementById(action?'decision':'detail')
-    if(el&&el.focus)el.focus()
-  },[selected,action])
-  function choose(name){
-    setToken(crypto.randomUUID())
-    setAction(name);setMessage('')
-  }
-  const events=data?.items[selected]||[]
-  const last=events.at(-1)
-  const editing=['Cadastrar','Editar'].includes(action)
-  function submit(e){
-    e.preventDefault()
-    const f=Object.fromEntries(new FormData(e.currentTarget))
-    const cmd={code:f.code||selected,expected:action==='Cadastrar'?0:last.version,key:token,action,reason:f.reason,evidence:f.evidence}
-    if(editing){
-      cmd.content=Object.fromEntries(Object.keys(fields).map(k=>[k,f[k]]))
-      cmd.content.dependencias=f.dependencias.split(',').map(x=>x.trim()).filter(Boolean)
-    }
-    const question=session.factory+' / '+session.module+' · '+cmd.code+' · v'+cmd.expected+' → v'+(cmd.expected+1)+' · '+place
-    if(window.confirm(question+'\n'+impact+'\nConfirmar '+action+'?'))load(cmd)
-  }
-  const place=session.trial?'Laboratório local simulado':'Laboratório local'
-  const target=data?.targets[last?.state||'Início']?.[action]
-  const impact=action==='Registrar defeito'?'Registrar relato sem alterar a versão ou aplicar correção.':
-    action+' → '+target+(editing?' ou Bloqueada se faltarem regras ou dependências.':'')+
-    (['Editar','Rejeitar','Devolver','Cancelar','Bloquear','Falhar','Retomar'].includes(action)?' Invalida aprovações vigentes.':'')+
-    (['Rejeitar','Cancelar'].includes(action)?' Encerra a demanda.':'')+
-    (action==='Devolver'?' Retorna à autoria para correção.':'')+
-    (target===published?' Registra publicação simulada na janela semanal, sem implantação real.':'')
-  function open(code){choose('');ir(rotaDe(CONSULTA.includes(page)?'Demandas':page,code))}
-  function drill(label){choose('');const para=rotaDe('Demandas');ir(label?para+(para.includes('?')?'&':'?')+'corte='+encodeURIComponent(label):para)}
-  return <div className="legado"><fieldset disabled={busy} className="queue">
-    <Acoes>{!CONSULTA.includes(page)&&(data?.can?data.can.criar:data?.role==='Autoria')&&<button className="principal" onClick={()=>{ir(rotaDe(page));choose('Cadastrar')}}>Nova demanda</button>}<button onClick={()=>load()}>Atualizar</button></Acoes>
+const CAMPOS={problema:'Problema',objetivo:'Objetivo',perfis:'Quem usa',fluxo:'Passo a passo',regras:'Regras',referencias:'Referências',prioridade:'Prioridade',responsavel:'Responsável',dependencias:'Depende de'}
+const VISAO={'Minha fila':'minhas','Versões':'versoes','Suporte':'suporte'}
+const LADO=['Editar','Bloquear','Falhar','Cancelar'],DESFAZ=['Editar','Rejeitar','Devolver','Cancelar','Bloquear','Falhar','Retomar']
+const EFEITO={Rejeitar:'Encerra a demanda.',Cancelar:'Encerra a demanda. Não dá para reabrir; se precisar, duplique.',Devolver:'Volta para quem escreveu corrigir.',Bloquear:'Pausa a demanda até alguém retomar.',Retomar:'Volta para a análise.',Falhar:'Registra a falha e para o andamento.'}
+const diz=v=>Array.isArray(v)?v.join(', '):v
+const vazia={codigo:'',problema:'',objetivo:'',perfis:'',fluxo:'',regras:'',referencias:'',prioridade:'Média',responsavel:'',dependencias:'',motivo:'',evidencia:''}
+const daFicha=c=>({...c,dependencias:c.dependencias.join(', ')})
+
+export default function Demandas({session,rights,page,registro,consulta}){
+  const filas=(op,args={})=>post('filas/'+session.project,{op,...args},session.csrf),visao=VISAO[page]||''
+  const [vez,recarrega]=useState(0),[cria,podeCriar]=useState(false),mudou=()=>recarrega(n=>n+1),novo=registro==='novo'
+  const lista=<Lista nome={['demanda','demandas']} busca="Buscar por código ou texto" ler={p=>filas('lista',{...p,...(visao?{visao}:{})}).then(x=>{podeCriar(x.pode.criar);return x})} aberto={registro} vez={vez} atualiza={30000} padrao={{ordem:'-movimento'}}
+    colunas={[{chave:'id',nome:'Demanda',ordem:'codigo',abaixo:x=>x.problema},{chave:'estado',nome:'Situação',ordem:true,mostra:x=><>{x.estado}{x.avisos.map(a=><span key={a} className="alerta">Atenção: {a}</span>)}</>},{chave:'desde',nome:'Nesta etapa há',mostra:x=>duration(Math.max(0,Date.now()-Date.parse(x.desde)))},{chave:'prioridade',nome:'Prioridade',ordem:true},{chave:'responsavel',nome:'Responsável',ordem:true},{chave:'movimento',nome:'Última mudança',ordem:true,mostra:x=>local(x.movimento)}]}
+    filtros={[{chave:'estado',nome:'Situação',todos:'Todas'},{chave:'prioridade',nome:'Prioridade',todos:'Todas'},{chave:'responsavel',nome:'Responsável'},{chave:'corte',nome:'Mostrar só',todos:'Tudo'},{chave:'de',nome:'Com atividade de',tipo:'data'},{chave:'ate',nome:'Até',tipo:'data'}]}
+    topo={d=>visao==='versoes'&&d?.selecao&&<Selecao {...{s:d.selecao,session,mudou}} opera={d.funcao==='Operações'}/>}
+    vazio={visao==='minhas'?{titulo:'Nada espera por você agora',texto:session.job?'Quando uma demanda chegar à sua etapa, ela aparece aqui.':'Você não tem função no processo, por isso nenhuma etapa espera por você.'}:visao==='versoes'?{titulo:'Nenhuma versão pronta',texto:'Aparecem aqui as demandas já documentadas, prontas para congelar.'}:visao==='suporte'?{titulo:'Nada para acompanhar',texto:'Aparecem aqui as versões publicadas e as demandas de suporte.'}:{titulo:'Nenhuma demanda ainda',texto:cria?'Crie a primeira com o botão Nova demanda.':'Quem tem a função Autoria cria as demandas.'}}/>
+  return <>{cria&&!['Suporte'].includes(page)&&<Acoes><button type="button" className="principal" onClick={()=>ir(rotaDe('Demandas','novo'))}>Nova demanda</button></Acoes>}
     {rights.limitado?.length>0&&<p>Você vê só o que está no seu alcance em {rights.limitado.join(', ')}.</p>}
-    {busy&&<p role="status">Carregando…</p>}
-    {error&&<p role="alert">{error}</p>}
-    {page==='Versões'&&data?.selection&&<Selection data={data} session={session} load={load}/>}
-    {data&&<Board {...{data,page,selected,filters,cut,open}} model={dashboard(data,filters)}
-      change={setFilters} drill={drill}/>}
-    <p role="status">{message}</p>
-    {last&&<>
-      <h3 id="detail" tabIndex="-1">{selected} · v{last.version} · {last.state}</h3>
-      <nav>{Object.keys(data.options[selected]).map(a=><button key={a} onClick={()=>choose(a)} aria-pressed={a===action}>{a}</button>)}
-      {last.state===published&&data.can?.defeito!==false&&<button onClick={()=>choose('Registrar defeito')}>Registrar defeito</button>}</nav>
-      {data.missing?.[selected]&&<p className="notice">Falta uma pessoa com a função {data.missing[selected]} para a próxima etapa. {session.admin?'Cadastre ou ajuste a função de alguém em Usuários.':'Peça a '+rights.quem+'.'} A decisão continua exigindo outra pessoa.</p>}
-      <h4>Linha do tempo e decisões</h4>
-      <ol>{events.map(e=><li key={e.version}>{local(e.utc)} · v{e.version} · {e.actor} · {e.action} → {e.state}<p>Motivo · {e.reason}</p></li>)}</ol>
-      {data.defects.filter(d=>d.code===selected).map((d,i)=><p key={i}>Defeito · {local(d.utc)} · {d.actor} · {d.symptom}</p>)}
-      {Object.entries({'Critérios':['Especificar'],'Commits e implementação':['Programar'],'Testes':['Programar','Integrar','Validar'],'Manual':['Documentar']}).map(([label,actions])=>{
-        const proofs=events.filter(e=>actions.includes(e.action)||(label==='Testes'&&e.role==='QA'))
-        return <p key={label}><b>{label}</b>{proofs.map(e=>'v'+e.version+' · '+e.evidence).join(' / ')||'Sem dados'}</p>
-      })}
-      {Object.entries(fields).map(([k,label])=><p key={k}><b>{label}</b> {print(last.content[k])|| (k==='regras'?'Regra ausente':'—')}</p>)}
-      <Compare events={events} key={selected+last.version}/>
-      <Jobs key={selected+":"+last.version} session={session} post={post} item={last} edit={()=>choose("Editar")}/>
-      <details><summary>Evidências e decisões · {events.length}</summary>
-        {[...events].reverse().map(e=><details key={e.version}><summary>v{e.version} · {e.action} · {e.actor} / {e.role}</summary>
-          <p>{e.utc} · {e.source} → {e.state}</p><p>Motivo · {e.reason}</p><p>Evidência · {e.evidence}</p>
-          <span>Versão examinada {e.reviewedVersion} · {e.reviewedHash}</span>
-          {Object.keys(e.invalidated).length>0&&<p>Decisões invalidadas · {Object.keys(e.invalidated).join(', ')}</p>}
-        </details>)}
-      </details>
-
-    </>}
-    {action==='Registrar defeito'?<form className="decision" id="decision" tabIndex="-1" onSubmit={e=>{
-      e.preventDefault()
-      if(window.confirm(session.factory+' · '+selected+' v'+last.version+' · '+place+' · '+impact))
-        load({code:selected,version:last.version,key:token,symptom:new FormData(e.currentTarget).get('symptom')})
-    }}><label>Defeito observado<input name="symptom" required maxLength={500}/></label><button>Confirmar registro</button></form>:
-    action&&<form className="decision" id="decision" tabIndex="-1"  key={action+selected} onSubmit={submit}>
-      <h3>{action} · {selected||'Clientes'} · v{last?.version||0} · {place}</h3>
-      <p>{impact}</p>
-      {action==='Cadastrar'&&<label>Código<input name="code" placeholder="D05" required pattern="D[0-9]{2,6}"/></label>}
-      {editing&&Object.entries(fields).map(([k,label])=><label key={k}>{label}
-        {k==='prioridade'?<select name={k} defaultValue={last?.content[k]||'Média'}><option>Alta</option><option>Média</option><option>Baixa</option></select>:
-          <input name={k} maxLength={350} defaultValue={print(last?.content[k])} required={!['regras','dependencias'].includes(k)} placeholder={k==='dependencias'?'D01, D02':''}/>}</label>)}
-      <label>Motivo<input name="reason" required maxLength={350}/></label>
-      <label>Evidência · {last?data.options[selected][action]:'Ficha da demanda'}<input name="evidence" required maxLength={500}/></label>
-      <button>Confirmar · {action}</button>
-    </form>}
-  </fieldset></div>
+    <Quadro lista={lista} registro={novo?<Nova key={consulta.de||''} {...{session,filas,mudou}} de={consulta.de}/>:registro?<Registro key={registro} {...{session,filas,mudou}} codigo={registro}/>:null}/></>
 }
-
-
-function Selection({data,session,load}){
-  const s=data.selection
-  const action=s.enabled?'Desativar seleção':'Ativar seleção'
-  function submit(e){
-    e.preventDefault()
-    const reason=new FormData(e.currentTarget).get('reason')
-    const effect=s.enabled?'Voltar à lista anterior':'Exibir somente elegíveis para congelamento'
-    if(window.confirm(action+' · '+session.factory+' · revisão '+s.revision+' · Laboratório local. '+effect+'?'))
-      load({action,expected:s.revision,reason,key:crypto.randomUUID()})
-  }
-  return <div className="job">
-    <h3>Seleção por organização · {s.enabled?'Ativa':'Desligada'}</h3>
-    <span>{session.factory} · {s.org} · revisão {s.revision}</span>
-    {s.actor&&<p>Última alteração · {s.actor} · {local(s.created)} · {s.reason}</p>}
-    {!s.ready&&<p role="alert">Preenchimento incompleto ou histórico inválido. Verifique a projeção.</p>}
-    {s.enabled&&<p>Somente elegíveis. Abra a demanda para congelar a versão. Nenhuma publicação automática.</p>}
-    {data.role==='Operações'&&<form key={s.revision} onSubmit={submit}>
-      <label>Motivo da alteração <input required name="reason" maxLength={350}/></label>
-      <button disabled={!s.ready&&!s.enabled}>{action}</button>
-    </form>}
-  </div>
+// A ficha inteira, em grupos. A mesma para criar, duplicar e editar.
+function campos(session,criando){
+  const pessoas=q=>post('users/escolher',{busca:q},session.csrf).then(r=>r.pessoas.map(p=>({id:p.nome,nome:p.nome,sobre:p.funcao})))
+  return [{titulo:'O pedido',campos:[...(criando?[{nome:'codigo',rotulo:'Código',obrigatorio:true,max:7,ajuda:'Sugerimos o próximo livre. Use D e de 2 a 6 números.',confere:v=>/^D\d{2,6}$/.test(v)?'':'Use D seguido de 2 a 6 números'}]:[]),{nome:'prioridade',rotulo:'Prioridade',obrigatorio:true,opcoes:['Alta','Média','Baixa']},
+      {nome:'problema',rotulo:'Problema',obrigatorio:true,max:350,largo:true,ajuda:'O que acontece hoje e incomoda.'},{nome:'objetivo',rotulo:'Objetivo',obrigatorio:true,max:350,largo:true,ajuda:'Como deve ficar.'}]},
+    {titulo:'Como é o trabalho',campos:[{nome:'perfis',rotulo:'Quem usa',obrigatorio:true,max:350,ajuda:'Os perfis de quem usa a parte que muda.'},{nome:'responsavel',rotulo:'Responsável',obrigatorio:true,procurar:pessoas,ajuda:'Quem acompanha a demanda.'},{nome:'fluxo',rotulo:'Passo a passo',tipo:'longo',obrigatorio:true,max:350,ajuda:'O caminho que a pessoa faz na tela.'},
+      {nome:'regras',rotulo:'Regras',tipo:'longo',max:350,ajuda:'O que precisa ser respeitado. Sem regra, a demanda fica bloqueada.'},{nome:'referencias',rotulo:'Referências',obrigatorio:true,max:350,ajuda:'Telas, documentos ou registros que ajudam a entender.'},
+      {nome:'dependencias',rotulo:'Depende de',max:160,ajuda:'Códigos separados por vírgula. A demanda espera a publicação deles.',confere:v=>/^\s*D\d{2,6}(\s*,\s*D\d{2,6})*\s*$/.test(v)?'':'Use códigos como D01, D02'}]},
+    {titulo:'Registro da mudança',campos:[{nome:'motivo',rotulo:'Motivo',obrigatorio:true,max:350,ajuda:criando?'Por que abrir agora.':'Por que mudar.'},{nome:'evidencia',rotulo:'Evidência',obrigatorio:true,max:500,ajuda:'Onde isso foi pedido ou combinado.'}]}]
+}
+const conteudo=v=>({...Object.fromEntries(Object.keys(CAMPOS).map(k=>[k,v[k]||''])),dependencias:(v.dependencias||'').split(',').map(x=>x.trim()).filter(Boolean)})
+function Nova({session,filas,mudou,de}){
+  const [ini,set]=useState(null),[erro,fail]=useState('')
+  useEffect(()=>{Promise.all([filas('novo'),de?filas('ver',{codigo:de}):null]).then(([n,o])=>set({...vazia,...(o?daFicha(o.conteudo):{}),codigo:n.codigo})).catch(e=>fail(e.message))},[de])
+  return <article className="registro" aria-label="Nova demanda">{!ini?<Estado tipo={erro?'erro':'carregando'} texto={erro}/>:<Formulario titulo={de?'Nova demanda a partir de '+de:'Nova demanda'} grupos={campos(session,true)} inicial={ini} botao="Criar demanda" fechar={()=>ir(comRegistro('','/trabalho/demandas'))}
+    salvar={(v,_,key)=>post('backlog/'+session.project,{action:'Cadastrar',code:v.codigo,expected:0,key,reason:v.motivo,evidence:v.evidencia,content:conteudo(v)},session.csrf)} depois={r=>{avisar(`Demanda ${r.code} criada. Situação: ${r.state}.`);mudou();return ir(rotaDe('Demandas',r.code),{forcar:true})}}/>}</article>
+}
+function Registro({session,filas,mudou,codigo}){
+  const r=useRegistro(id=>filas('ver',{codigo:id}),codigo),d=r.dado,[acao,faz]=useState(''),caixa=useRef(null)
+  useEffect(()=>{faz('')},[d?.versao])
+  useEffect(()=>{if(acao)caixa.current?.querySelector('input,textarea,select')?.focus()},[acao])
+  const feito=async x=>{avisar(x.state==='Defeito registrado'?'Defeito registrado. A versão publicada não mudou.':`${x.code} agora está em ${x.state}.`);faz('');mudou();await r.reler()}
+  const acoes=d?Object.keys(d.acoes):[],frente=acoes.filter(a=>!LADO.includes(a)),bt=a=>({nome:a,principal:frente.indexOf(a)===0,fazer:()=>faz(a)})
+  const aplica=(v,versao,key)=>post('backlog/'+session.project,{action:acao,code:codigo,expected:versao,key,reason:v.motivo,evidence:v.evidencia,...(acao==='Editar'?{content:conteudo(v)}:{})},session.csrf)
+  // Depois da mudança de outra pessoa, a ação pode já não existir nesta etapa.
+  const reler=async()=>{const x=await filas('ver',{codigo});if(!(acao in x.acoes)){r.reler();throw Error()}return {valores:acao==='Editar'?daFicha(x.conteudo):{},versao:x.versao}}
+  const efeito=acao&&d&&[`${acao} leva de ${d.estado} para ${d.destinos[acao]}${acao==='Editar'?', ou Bloqueada se faltarem regras ou dependências':''}.`,EFEITO[acao],DESFAZ.includes(acao)&&'As aprovações desta versão deixam de valer.',d.destinos[acao]==='Publicada em laboratório'&&'Registra a publicação na janela semanal, sem implantação real.'].filter(Boolean).join(' ')
+  const doPasso=[{campos:[{nome:'motivo',rotulo:'Motivo',obrigatorio:true,max:350,largo:true},{nome:'evidencia',rotulo:'Evidência',obrigatorio:true,max:500,largo:true,ajuda:'O que comprova: '+(d?.acoes[acao]||'').toLowerCase()+'.'}]}]
+  const abas=d&&!acao?{dados:{nome:'Dados',mostra:()=><Dados itens={[...Object.entries(CAMPOS).map(([k,n])=>[n,diz(d.conteudo[k])||(k==='regras'?'Regra ausente':'')]),['Escrita por',d.autor]]}/>},
+    andamento:{nome:'Andamento',mostra:()=><Andamento d={d}/>},trabalhos:{nome:'Trabalhos dos agentes',mostra:()=><Jobs key={d.versao} {...{session}} item={{code:codigo,version:d.versao}} edit={'Editar' in d.acoes?()=>faz('Editar'):null}/>},
+    vinculos:{nome:'Vínculos',mostra:()=><Vinculos d={d}/>},versoes:{nome:'Comparar versões',mostra:()=><Comparar d={d}/>}}:{}
+  return <Ficha {...r} titulo={codigo+(d?' · '+d.conteudo.problema:'')} resumo={d&&`Versão ${d.versao} · nesta etapa há ${duration(Math.max(0,Date.now()-Date.parse(d.desde)))}`} situacao={d?.estado} abas={abas}
+      acoes={d&&!acao?[...frente.map(bt),...acoes.filter(a=>LADO.includes(a)).map(bt),{nome:'Registrar defeito',some:!d.pode.defeito,fazer:()=>faz('Registrar defeito')},{nome:'Duplicar',some:session.job!=='Autoria',fazer:()=>ir(comRegistro('novo','/trabalho/demandas?de='+codigo))}]:[]}>
+    {d&&<>{d.avisos.map(a=><p key={a} className="atencao" role="note">Atenção: {a}</p>)}
+      {d.falta&&<p className="atencao" role="note">Falta uma pessoa com a função {d.falta} para a próxima etapa. {session.admin?'Cadastre ou ajuste a função de alguém em Usuários.':'Peça a um administrador.'} A decisão continua exigindo outra pessoa.</p>}
+      {acao&&<div ref={caixa}>{acao==='Registrar defeito'?<Formulario titulo={`Registrar defeito em ${codigo}`} grupos={[{ajuda:'O relato fica ligado à versão publicada. Nada é corrigido automaticamente.',campos:[{nome:'sintoma',rotulo:'O que deu errado',tipo:'longo',obrigatorio:true,max:500}]}]} botao="Registrar defeito" fechar={()=>faz('')} salvar={(v,_,key)=>post('defects/'+session.project,{code:codigo,version:d.versao,key,symptom:v.sintoma},session.csrf)} depois={feito}/>:
+        <Formulario titulo={`${acao} ${codigo}`} versao={d.versao} inicial={acao==='Editar'?{...daFicha(d.conteudo),motivo:'',evidencia:''}:{motivo:'',evidencia:''}} grupos={acao==='Editar'?campos(session,false):doPasso} botao={'Confirmar · '+acao} fechar={()=>faz('')} salvar={aplica} depois={feito} reler={reler}><p className="ajuda">{efeito}</p></Formulario>}</div>}</>}</Ficha>
+}
+const quem=(d,e)=>d.nomes[e.actor]||e.actor
+function Andamento({d}){return <ol className="historico">{[...d.eventos].reverse().map(e=><li key={e.version}><strong>{e.action} → {e.state}</strong><small>{local(e.utc)} · versão {e.version} · {quem(d,e)}{e.role?', '+e.role:''}</small><span>Motivo: {e.reason}</span><span>Evidência: {e.evidence}</span>
+  {Object.keys(e.invalidated).length>0&&<span>Deixaram de valer as aprovações de: {Object.keys(e.invalidated).join(', ')}</span>}<Detalhes itens={{'Impressão desta versão (SHA-256)':e.hash,'Versão examinada':e.reviewedVersion?`${e.reviewedVersion} · ${e.reviewedHash}`:''}}/></li>)}</ol>}
+const codigos=x=>x.length?x.map((c,i)=><React.Fragment key={c}>{i>0&&', '}<Elo para={rotaDe('Demandas',c)}>{c}</Elo></React.Fragment>):null
+function Vinculos({d}){return <><Dados itens={[['Depende de',codigos(d.conteudo.dependencias)],['Dependem desta',codigos(d.dependentes)]]}/>
+  <h3>Defeitos relatados</h3>{d.defeitos.length?<ul className="ligados">{d.defeitos.map((x,i)=><li key={i}><span>{x.symptom}</span><small>{local(x.utc)} · versão {x.version} · {x.quem}</small></li>)}</ul>:<p>Nenhum.</p>}</>}
+function Comparar({d}){
+  const n=d.eventos.length,[a,mudaA]=useState(Math.max(0,n-2)),[b,mudaB]=useState(n-1),v=[d.eventos[a],d.eventos[b]]
+  if(n<2)return <p>Há uma versão só. A comparação aparece depois da primeira mudança.</p>
+  return <div className="versoes">{v.map((e,i)=><div key={i}><div className="campo"><label htmlFor={'versao-'+i}>{i?'Com a versão':'Versão'}</label><select id={'versao-'+i} value={i?b:a} onChange={x=>(i?mudaB:mudaA)(+x.target.value)}>{d.eventos.map((x,k)=><option key={k} value={k}>{x.version} · {x.action} · {x.state}</option>)}</select></div>
+    <dl className="dados">{Object.entries(CAMPOS).map(([k,r])=>{const m=JSON.stringify(v[0].content[k])!==JSON.stringify(v[1].content[k]);return <div key={k} data-mudou={m||undefined}><dt>{r}{m?' · mudou':''}</dt><dd>{diz(e.content[k])||'—'}</dd></div>})}</dl></div>)}</div>
+}
+// Seleção por organização: quando ligada, só o que tem todas as provas aparece para congelar.
+function Selecao({s,session,opera,mudou}){
+  const [on,abre]=useState(false),acao=s.enabled?'Desativar seleção':'Ativar seleção',chave=useRef(crypto.randomUUID())
+  return <section className="execucao"><h3>Mostrar só o que está pronto para congelar: {s.enabled?'ligado':'desligado'}</h3><p>{s.enabled?'Aparecem só as demandas com todas as aprovações em dia. Abra uma para congelar.':'Aparecem todas as demandas da reta final.'}{s.actor?` Última mudança: ${s.quem}, ${local(s.created)}. ${s.reason}`:''}</p>
+    {!s.ready&&<p role="alert">Ainda não dá para ligar: há versões sem conferência no índice. Quem opera precisa concluir o preenchimento.</p>}
+    {opera&&<button type="button" disabled={!s.ready&&!s.enabled} onClick={()=>abre(true)}>{acao}</button>}
+    {on&&<Dialog title={acao+'?'} confirm={acao} close={()=>abre(false)} run={async v=>{await post('backlog/'+session.project,{action:acao,expected:s.revision,reason:v.motivo,key:chave.current},session.csrf);chave.current=crypto.randomUUID();avisar(s.enabled?'Seleção desligada.':'Seleção ligada.');mudou()}}><p>{s.enabled?'A lista volta a mostrar todas as demandas da reta final.':'A lista passa a mostrar só o que pode ser congelado.'} Nada é publicado automaticamente.</p><div className="campo"><label htmlFor="jan-motivo">Motivo</label><input id="jan-motivo" name="motivo" required maxLength={350}/></div></Dialog>}</section>
 }

@@ -1,5 +1,7 @@
 // Etapas 85+ · tela descrita pelo servidor: seções, cartões, tabelas e formulários acessíveis, sem HTML bruto.
-import React,{useState} from 'react'
+import React,{useRef,useState} from 'react'
+import {Controle,Entregue,conferir} from './campos.jsx'
+import {confirmar} from './Dialogo.jsx'
 import {widgets} from './Widgets.jsx'
 // Chave de dados vira rótulo legível: sem_mudanca → Sem mudanca.
 const nice=k=>{const t=String(k).replaceAll('_',' ');return t.charAt(0).toUpperCase()+t.slice(1)}
@@ -25,23 +27,25 @@ async function collect(form,fields){
  return out
 }
 function Input({x}){
- const label=x.options&&x.type!=='multi'?<select name={x.name} defaultValue={x.value} required={!x.optional}><option value="">Selecione</option>
+ if(x.type==='checkbox')return <div className="campo marcar"><label><input type="checkbox" name={x.name} defaultChecked={!!x.value}/> {x.label}</label></div>
+ if(x.type==='multi')return <fieldset><legend>{x.label}</legend><div className="marcas">{x.options.length?x.options.map(o=>{const id=o.id??o,name=o.name??o;return <label key={id}><input type="checkbox" name={x.name} value={id} defaultChecked={(x.value||[]).includes(id)}/> {name}</label>}):'Ainda não há opções cadastradas.'}</div></fieldset>
+ return <Controle label={x.label} name={x.name} ajuda={x.help} obrigatorio={!x.optional}>{liga=>x.options?<select {...liga} name={x.name} defaultValue={x.value} required={!x.optional}><option value="">{x.options.length?'Selecione':'Ainda não há opções'}</option>
    {x.options.map(o=>typeof o==='string'?<option key={o}>{o}</option>:<option key={o.id} value={o.id}>{o.name}</option>)}</select>
-  :['textarea','json'].includes(x.type)?<textarea name={x.name} rows={x.rows||4} defaultValue={x.value} required={!x.optional}/>
-  :<input name={x.name} type={x.type==='textfile'?'file':x.type||'text'} defaultValue={x.value} required={!x.optional} min={x.min} max={x.max} step={x.step||(x.type==='number'?'any':undefined)}/>
- if(x.type==='checkbox')return <label><input type="checkbox" name={x.name} defaultChecked={!!x.value}/> {x.label}</label>
- if(x.type==='multi')return <fieldset><legend>{x.label}</legend>{x.options.map(o=>{const id=o.id??o,name=o.name??o;return <label key={id} style={{marginRight:12}}><input type="checkbox" name={x.name} value={id} defaultChecked={(x.value||[]).includes(id)}/> {name}</label>})}</fieldset>
- return <label>{x.label}{label}</label>
+  :['textarea','json'].includes(x.type)?<textarea {...liga} name={x.name} rows={x.rows||4} defaultValue={x.value} required={!x.optional}/>
+  :<input {...liga} name={x.name} type={x.type==='textfile'?'file':x.type||'text'} defaultValue={x.value} required={!x.optional} min={x.min} max={x.max} step={x.step||(x.type==='number'?'any':undefined)}/>}</Controle>
 }
 export function EvoForm({f,run}){
- const [error,fail]=useState('')
- return <form className="decision" aria-label={f.title} onSubmit={async e=>{
-  e.preventDefault();fail('')
-  if(f.confirm&&!confirm(f.title+' · confirmar no laboratório?'))return
-  let args;try{args=await collect(e.currentTarget,f.fields)}catch(x){return fail(x instanceof SyntaxError?'JSON inválido':x.message)}
-  await run(f.op,{...f.extra,...args})
- }}>{f.fields.map(x=><Input key={x.name} x={x}/>)}{error&&<p role="alert">{error}</p>}<button>{f.title}</button></form>
+ const [error,fail]=useState(''),[erros,setErros]=useState({}),trava=useRef(false)
+ return <form className="decision" aria-label={f.title} noValidate onSubmit={async e=>{
+  e.preventDefault();fail('');const form=e.currentTarget
+  if(trava.current)return
+  const ruins=conferir(form);setErros(ruins);if(Object.keys(ruins).length)return
+  let args;try{args=await collect(form,f.fields)}catch(x){return fail(x instanceof SyntaxError?'O texto não está no formato JSON':x.message)}
+  trava.current=true
+  try{if(f.confirm&&!await pergunta(f))return;await run(f.op,{...f.extra,...args})}finally{trava.current=false}
+ }}><Entregue erros={erros}>{f.fields.map(x=><Input key={x.name} x={x}/>)}</Entregue>{error&&<p role="alert">{error}</p>}<button>{f.title}</button></form>
 }
+const pergunta=a=>confirmar({titulo:a.title+'?',texto:typeof a.confirm==='string'?a.confirm:'A mudança vale assim que você confirmar e fica registrada no histórico.',botao:a.title})
 export function EvoTable({t}){
  return <div style={{overflowX:'auto'}} tabIndex={0} role="region" aria-label={t.caption||'Tabela'}><table className="evo-table">{t.caption&&<caption>{t.caption}</caption>}
   <thead><tr>{t.columns.map(c=><th key={c} scope="col">{nice(c)}</th>)}</tr></thead>
@@ -65,7 +69,7 @@ function Card({c,run}){
  return <article className="evo-card" aria-label={c.title}><div style={{width:'100%',minWidth:0}}><h4>{c.title}{c.badge&&<small> {c.badge}</small>}</h4>
   {c.lines.map((l,i)=><p key={i}>{l}</p>)}{c.table&&<EvoTable t={c.table}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
   {c.code&&<pre aria-label={'Conteúdo · '+c.title}>{c.code}</pre>}
-  {c.actions.length>0&&<nav>{c.actions.map((a,i)=><button type="button" key={i} aria-label={a.title+' · '+c.title} onClick={()=>{if(!a.confirm||confirm(a.title+' · confirmar no laboratório?'))run(a.op,a.extra)}}>{a.title}</button>)}</nav>}
+  {c.actions.length>0&&<nav>{c.actions.map((a,i)=><button type="button" key={i} aria-label={a.title+' · '+c.title} onClick={async()=>{if(!a.confirm||await pergunta(a))run(a.op,a.extra)}}>{a.title}</button>)}</nav>}
   {c.forms.map((f,i)=><details key={i}><summary>{f.title}</summary><EvoForm f={f} run={run}/></details>)}</div></article>
 }
 function Widget({w,run}){const W=widgets[w.name];return W?<W {...w} run={run}/>:<p>Componente {w.name} indisponível.</p>}

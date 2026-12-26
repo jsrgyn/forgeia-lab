@@ -56,8 +56,8 @@ try{
       // O servidor aceita 600 pedidos por minuto; ao bater no limite, espera a janela.
       for(let i=0;;i++){
         await vai(tab,'/'+t[0])
-        if(t[1])await tab.locator(`[data-modulo="${t[1]}"],.recado-tela`).first().waitFor()
-        await tab.locator(t[1]?'[data-pronto=true],.recado-tela':'#rolagem > *').first().waitFor().catch(e=>{if(i>5)throw e})
+        if(t[1])await tab.locator(`[data-modulo="${t[1]}"],.recado-tela,.quadro`).first().waitFor()
+        await tab.locator(t[1]?'[data-pronto=true],.recado-tela,.quadro .paginas,.quadro .estado:not([data-tipo=carregando])':'#rolagem > *').first().waitFor().catch(e=>{if(i>5)throw e})
         if(!await tab.getByText('Limite temporário').count())break
         await tab.waitForTimeout(8000)
       }
@@ -76,7 +76,7 @@ try{
   await field.scrollIntoViewIfNeeded()
   await check('teclado reduzido')
   await field.fill('')
-  await page.goto(base+'cadastros/estrutura')
+  await page.goto(base+'cadastros/biblioteca')
   await page.locator('[data-pronto=true]').waitFor()
   await page.route('**/api/admin/**',r=>r.fulfill({status:403,json:{detail:'Acesso negado'}}),{times:1})
   await page.getByRole('button',{name:'Atualizar módulo'}).click()

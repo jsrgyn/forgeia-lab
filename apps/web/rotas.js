@@ -39,3 +39,10 @@ export function comConsulta(mudar,texto=atual){
   for(const [k,v] of Object.entries(mudar))v===''||v===null||v===undefined?q.delete(k):q.set(k,v)
   const s=q.toString();return caminho+(s?'?'+s:'')
 }
+// Registro aberto a partir da lista: mesma tela, com a busca, os filtros e a página de quem estava olhando.
+export function comRegistro(id='',texto=atual){
+  const [caminho,busca='']=texto.split('?'),q=new URLSearchParams(busca);q.delete('ver')
+  const s=q.toString();return caminho.split('/').slice(0,3).join('/')+(id?'/'+encodeURIComponent(id):'')+(s?'?'+s:'')
+}
+// Pergunta às guardas se dá para sair do que está aberto sem trocar de endereço.
+export const podeSair=livre

@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react'
 import {post} from './api.js'
 import {Card,Input,Failure,useSend} from './Acesso.jsx'
-import {Dialog} from './Conta.jsx'
+import {Dialog} from './Dialogo.jsx'
 
 const WRITE='grava'
 // Recursos nas linhas, ações nas colunas. Marca com texto: não depende de cor.

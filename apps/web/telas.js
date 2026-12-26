@@ -12,7 +12,7 @@ export function podeParte(p,rights,session){
   if(p.modulo)return !rights?.modulos||p.modulo in rights.modulos
   if(['Usuários','Perfis'].includes(p.pagina))return !!session.admin
   if(p.pagina==='Regras'&&!session.editorial)return false
-  if(p.pagina==='Trabalho')return true
+  if(p.pagina==='Peças da interface')return !!session.trial
   return !rights?.paginas||rights.paginas.includes(PAGINA[p.pagina]||p.pagina)
 }
 export const partes=(t,rights,session)=>t.partes.filter(p=>podeParte(p,rights,session))

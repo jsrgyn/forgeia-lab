@@ -35,12 +35,12 @@ Só aparecem os botões da sua função no estado atual. Ninguém aprova a próp
 
 - **Pré-requisitos:** simulação em http://127.0.0.1:4232; acessos conferidos ([04](04-primeira-administracao.md)).
 - **Caminho:** **Demandas** (lista e detalhe). **Minha fila** mostra só o que espera você.
-- **Campos ao cadastrar/editar:** **Código** (`D` + 2 a 6 dígitos), **Problema**, **Objetivo**, **Perfis**, **Fluxo**, **Regras** (opcional; sem regra a demanda fica `Bloqueada`), **Referências**, **Prioridade** (`Alta`, `Média`, `Baixa`), **Responsável** (descritivo, não dá permissão), **Dependências** (opcional, ex.: `D01, D02`). Em toda decisão: **Motivo** e **Evidência**.
-- **Exemplo:** Código `D105`, Problema `Busca de clientes não filtra inativos`, Objetivo `Filtrar por situação`, Perfis `Atendimento`, Fluxo `Clientes > Buscar`, Regras `Ativo, Inativo e Todos`, Referências `DNA módulo Clientes`, Prioridade `Média`, Responsável `Lia`.
+- **Campos ao cadastrar/editar:** **Código** (`D` + 2 a 6 dígitos, já sugerido), **Problema**, **Objetivo**, **Quem usa**, **Passo a passo**, **Regras** (opcional; sem regra a demanda fica `Bloqueada`), **Referências**, **Prioridade** (`Alta`, `Média`, `Baixa`), **Responsável** (descritivo, não dá permissão), **Depende de** (opcional, ex.: `D01, D02`). Em toda decisão: **Motivo** e **Evidência**.
+- **Exemplo:** Código `D105`, Problema `Busca de clientes não filtra inativos`, Objetivo `Filtrar por situação`, Quem usa `Atendimento`, Passo a passo `Clientes > Buscar`, Regras `Ativo, Inativo e Todos`, Referências `DNA módulo Clientes`, Prioridade `Média`, Responsável `Lia`.
 
 | # | Pessoa | Estado de origem | Botão | Destino |
 |---|---|---|---|---|
-| 1 | Lia | — | **Nova demanda** → **Confirmar · Cadastrar** | Análise |
+| 1 | Lia | — | **Nova demanda** → **Criar demanda** | Análise |
 | 2 | Lia | Análise | **Especificar** | Especificação em revisão |
 | 3 | Ana | Especificação em revisão | **Aprovar** | Viabilidade |
 | 4 | Lia | Viabilidade | **Planejar** | Plano em revisão |
@@ -55,12 +55,12 @@ Só aparecem os botões da sua função no estado atual. Ninguém aprova a próp
 | 13 | Carla | Validação final | **Aprovar** | Autorização de implantação |
 | 14 | Davi | Autorização de implantação | **Aprovar** | Publicada em laboratório |
 
-Em cada passo: troque a pessoa no seletor, abra a demanda, clique o botão, preencha **Motivo** e **Evidência**, clique **Confirmar · …** e confirme a janela (mostra `vN → vN+1` e o impacto).
+Em cada passo: troque a pessoa no seletor, abra a demanda, clique o botão, preencha **Motivo** e **Evidência**, leia o que a decisão muda e clique em **Confirmar · …**.
 
-Durante o fluxo, **Agentes simulados → Solicitar · Analista/Programador/QA…** gera sugestões dos agentes ([05](05-equipe-virtual.md#função-4--distribuição-automática-e-fila)); elas nunca movem a demanda.
+Durante o fluxo, a aba **Trabalhos dos agentes → Solicitar · Analista/Programador/QA…** gera sugestões dos agentes ([05](05-equipe-virtual.md#função-4--distribuição-automática-e-fila)); elas nunca movem a demanda.
 
-- **Verificar:** cabeçalho `D105 · vN · estado`; **Linha do tempo e decisões**; **Comparar versões**.
-- **Logs/auditoria:** **Evidências e decisões** (versão examinada, hash, decisões invalidadas); **Operação** (eventos em tempo real); **Visão geral** (Kanban por setor).
+- **Verificar:** título `D105 · problema`, versão e situação; abas **Andamento** e **Comparar versões**.
+- **Logs/auditoria:** aba **Andamento** (versão examinada, motivo, prova e decisões que perderam a validade); **Operação** (eventos em tempo real); **Visão geral** (Kanban por setor).
 - **Desfazer:** **Devolver** (correção), **Rejeitar** ou **Cancelar** (encerram). Não há exclusão.
 
 ## Função 2 · Revisão de código

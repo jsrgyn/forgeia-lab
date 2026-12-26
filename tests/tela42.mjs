@@ -14,9 +14,9 @@ try {
  const code=(await row.innerText()).match(/D[0-9]{6}/)[0]
  assert.ok(await sobra(page)<=0)
  await abrir(page,'Minha fila')
- await page.locator('[data-code='+code+']').waitFor()
+ await page.getByLabel('Buscar por código ou texto').fill(code);await page.locator('tr[data-id='+code+']').waitFor()
  await abrir(page,'Suporte')
- await page.locator('[data-code='+code+']').waitFor()
+ await page.getByLabel('Buscar por código ou texto').fill(code);await page.locator('tr[data-id='+code+']').waitFor()
  await abrir(page,'Operação')
  await abrir(page,'Fábrica ao vivo')
  await page.locator('.office p').filter({hasText:code}).first().waitFor()

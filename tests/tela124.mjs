@@ -30,14 +30,14 @@ try{
  if(await page.getByRole('button',{name:'Encerrar as outras',exact:true}).count()){await press('Encerrar as outras');const d=page.getByRole('dialog');await d.getByText(/precisará entrar de novo/).waitFor();await sizes('janela');await press('Encerrar as outras',d);await page.getByText('As outras sessões foram encerradas.').waitFor()}
  await page.getByRole('link',{name:'Início',exact:true}).first().click();await title('Início');assert.equal(path(),'/')
  // 3 · Sessão terminada com texto digitado: a entrada abre por cima e o texto continua.
- await abrir(page,'Demandas');await press('Nova demanda');await page.locator('input[name=problema]').fill('Texto longo que não pode sumir')
+ await abrir(page,'Demandas');await press('Nova demanda');await page.getByLabel('Problema',{exact:true}).fill('Texto longo que não pode sumir')
  sql("update sessions set until=now() where person=(select person from people where login='iris')")
- await press('Atualizar');const d=page.getByRole('dialog');await d.getByText('Sua sessão terminou').waitFor();await sizes('terminou');await login('iris','Vento leve na varanda',d);await d.waitFor({state:'detached'})
- assert.equal(await page.locator('input[name=problema]').inputValue(),'Texto longo que não pode sumir');await press('Atualizar');await page.waitForTimeout(500);assert.equal(await page.getByRole('dialog').count(),0)
+ await page.getByLabel('Buscar por código ou texto').fill('mandar');const d=page.getByRole('dialog');await d.getByText('Sua sessão terminou').waitFor();await sizes('terminou');await login('iris','Vento leve na varanda',d);await d.waitFor({state:'detached'})
+ assert.equal(await page.getByLabel('Problema',{exact:true}).inputValue(),'Texto longo que não pode sumir');await page.getByLabel('Buscar por código ou texto').fill('');await page.waitForTimeout(500);assert.equal(await page.getByRole('dialog').count(),0)
  await leave();await title('Entrar')
  for(const bad of ['https:%2F%2Ffora.example.invalid','%2F%2Ffora.example.invalid','%2Fnao-existe']){const r=await page.goto(origin+'/entrar?volta='+bad);if(r.status()===404)continue;await title('Entrar');await login('iris','Vento leve na varanda');await title('Início');assert.equal(page.url(),origin+'/');await leave();await title('Entrar')}
  // 4 · Dono: troca de fábrica no topo e regras da instância.
  await page.goto(origin+'/entrar');await login('marta','Farol aceso na ilha');const top=page.getByLabel('Fábrica',{exact:true});await top.selectOption({label:'Fábrica Dois'});await page.locator('#rolagem').getByText('Fábrica Dois',{exact:true}).waitFor();await page.reload();await page.locator('#rolagem').getByText('Fábrica Dois',{exact:true}).waitFor()
  await press('Conta de Marta Reis');await page.getByRole('link',{name:'Minha conta',exact:true}).click();await page.getByRole('heading',{name:'Regras de entrada da instância'}).waitFor();await fill('Minutos sem uso até pedir a senha','2');await press('Salvar regras');await page.getByText('Use um número de 5 a 240').waitFor();await fill('Minutos sem uso até pedir a senha','30');await press('Salvar regras');await page.getByText('Regras de entrada salvas.').waitFor();await sizes('dono')
  await leave();assert.deepEqual(errors,[]);console.log('tela124 OK')
-}finally{await browser.close();try{process.kill(-bridge.pid)}catch{}}
+}catch(e){let n=0;for(const x of browser.contexts())for(const p of x.pages())await p.screenshot({path:`.local/tmp/tela124-erro${n++}.png`}).catch(()=>{});throw e}finally{await browser.close();try{process.kill(-bridge.pid)}catch{}}

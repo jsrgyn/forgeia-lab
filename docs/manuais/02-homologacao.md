@@ -152,7 +152,7 @@ Os passos com Ana, Lia, Carla e Davi valem para uma homologação que já tinha 
 7. Abra https://127.0.0.1:4233 e confira a faixa **Homologação · https://127.0.0.1:4233**.
 8. Uma homologação antiga, com as fábricas de exemplo, já tem dono e não aceita convite. As pessoas de exemplo não têm senha.
 9. Módulo fechado: como Ana, abra **Integrações → Central de integrações**. A tela deve mostrar o motivo e o que falta, sem formulário. O conector de teste só existe na simulação.
-10. Primeira demanda: entre com a conta de quem tem a função Autoria, **Minha fila → Nova demanda**, código `D05` (padrão `D` + 2 a 6 dígitos), confirme com motivo e evidência.
+10. Primeira demanda: entre com a conta de quem tem a função Autoria, **Demandas → Nova demanda**. O código já vem sugerido. Preencha o motivo e a evidência e clique em **Criar demanda**.
 11. Evidência de QA por SHA (terminal 3):
 
     ```sh

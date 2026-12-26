@@ -1,6 +1,6 @@
 # Usuários
 
-Para o administrador, que cadastra pessoas, concede acesso e cuida de quem sai. Abra **Usuários**, no topo.
+Para o administrador, que cadastra pessoas, concede acesso e cuida de quem sai. Abra **Cadastros da fábrica → Usuários**.
 
 ## Cadastrar uma pessoa
 
@@ -18,7 +18,7 @@ No primeiro acesso, a pessoa escolhe a própria senha antes de abrir qualquer te
 
 ## Encontrar alguém
 
-A busca aceita nome, login ou e-mail, com ou sem acento. Os filtros são situação, perfil e fábrica. A lista mostra 25 pessoas por página.
+A busca aceita nome, login ou e-mail, com ou sem acento. Os filtros são situação, perfil e fábrica. A lista começa com 25 pessoas por página, e você pode ver 10, 50 ou 100.
 
 O quadro **Precisa de atenção** aparece quando alguém suspenso ou inativo deixou itens sem responsável, ou quando a volta prevista já chegou.
 
@@ -32,7 +32,9 @@ O quadro **Precisa de atenção** aparece quando alguém suspenso ou inativo dei
 | Responsabilidades | Setores, equipes, agentes, documentos, bases, skills, ferramentas, demandas e chamados em aberto |
 | Histórico | Cada mudança no cadastro, com quem fez e quando |
 
-Se aparecer "Outra pessoa mudou este cadastro", volte à lista, abra a ficha de novo e confira.
+Se aparecer "Outra pessoa mudou este registro", nada do que você escreveu se perde: compare o que mudou e escolha entre reaplicar o seu texto ou recarregar.
+
+**Duplicar** abre um cadastro novo com as mesmas fábricas, funções e perfis.
 
 ## Suspender
 

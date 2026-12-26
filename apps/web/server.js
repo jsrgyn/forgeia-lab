@@ -11,7 +11,7 @@ if ((profile!==undefined || process.env.FORGEIA_PORT!==undefined) &&
     (!port || String(port)!==process.env.FORGEIA_PORT)) throw Error('Ambiente inválido')
 // Endereços da plataforma: os fixos e os do registro único de telas. O resto é 404.
 const registro=JSON.parse(await readFile(new URL('./telas.json',import.meta.url),'utf8'))
-const TELAS=new Set([...registro.telas.map(t=>`/${t.categoria}/${t.chave}`),...Object.keys(registro.antigos||{}).map(k=>'/'+k)])
+const TELAS=new Set([...registro.telas.filter(t=>!t.simulacao||profile==='simulation'||profile===undefined).map(t=>`/${t.categoria}/${t.chave}`),...Object.keys(registro.antigos||{}).map(k=>'/'+k)])
 const FIXOS=new Set(['/','/entrar','/primeiro-acesso','/recuperar','/minha-conta','/status','/perfis','/usuarios'])
 function pagina(url){
   const [caminho,busca='',...resto]=url.split('?')
@@ -89,7 +89,7 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status).end(await r.text())
     }catch(e){console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.writeHead(502).end('{}')}
   }
-  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|status|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
+  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|status|catalog|backlog|filas|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
     for(const k of ['cookie','origin','x-csrf','x-lab','x-idle']) if(req.headers[k]) headers[k]=req.headers[k]

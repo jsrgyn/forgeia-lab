@@ -1,37 +1,20 @@
-import {Acoes} from './Acoes.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {post} from './api.js'
 import {local} from './metrics.mjs'
-import {Card,Input,Failure,useSend} from './Acesso.jsx'
-import {ir} from './rotas.js'
+import {ir,comRegistro} from './rotas.js'
 import {rotaDe} from './telas.js'
-import {Dialog} from './Conta.jsx'
+import {Acoes} from './Acoes.jsx'
+import {Input} from './Acesso.jsx'
+import {Dialog,avisar} from './Dialogo.jsx'
+import {Campo,Dados,Estado,Procura} from './Pecas.jsx'
+import Lista,{Quadro} from './Lista.jsx'
+import Formulario from './Formulario.jsx'
+import Ficha,{useRegistro} from './Ficha.jsx'
 import {ProfilePicker} from './Perfis.jsx'
 
 const day=v=>v?new Date(v.length>10?v:v+'T12:00:00').toLocaleDateString('pt-BR'):''
 const when=v=>v?local(v):'Nunca'
 
-// Escolha de pessoa com busca. `search` devolve a lista; só pessoas ativas chegam aqui.
-export function UserPicker({label,name,search,help,error}){
-  const [q,setQ]=useState(''),[list,setList]=useState(null),[chosen,choose]=useState(null),[at,move]=useState(-1),[failed,fail]=useState(''),turn=useRef(0),id='campo-'+name
-  useEffect(()=>{
-    if(chosen)return
-    const n=++turn.current,t=setTimeout(()=>search(q).then(r=>{if(n===turn.current){setList(r.pessoas);move(-1);fail('')}}).catch(e=>{if(n===turn.current)fail(e.message)}),q?250:0)
-    return ()=>clearTimeout(t)
-  },[q,chosen])
-  function key(e){
-    if(!list?.length||chosen){if(e.key==='Enter'&&!chosen)e.preventDefault();return}
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();move((at+(e.key==='ArrowDown'?1:list.length-1)+list.length)%list.length)}
-    if(e.key==='Enter'&&at>=0){e.preventDefault();choose(list[at])}
-  }
-  const notes=[help&&id+'-ajuda',(error||failed)&&id+'-erro'].filter(Boolean).join(' ')
-  return <div className="campo pessoa"><label htmlFor={id}>{label}</label><input type="hidden" name={name} value={chosen?.id||''}/>
-    {chosen?<div className="com-botao"><input id={id} readOnly value={`${chosen.nome} · ${chosen.funcao}`}/><button type="button" onClick={()=>{choose(null);setQ('')}}>Trocar</button></div>:
-      <><input id={id} role="combobox" aria-expanded={!!list?.length} aria-controls={id+'-lista'} aria-autocomplete="list" aria-activedescendant={at>=0?`${id}-${at}`:undefined} aria-invalid={!!error||undefined} aria-describedby={notes||undefined} autoComplete="off" placeholder="Digite o nome" value={q} onChange={e=>{setQ(e.target.value);setList(null);move(-1)}} onKeyDown={key}/>
-        <ul id={id+'-lista'} role="listbox" aria-label={label}>{(list||[]).map((p,i)=><li key={p.id} id={`${id}-${i}`} role="option" aria-selected={i===at} onClick={()=>choose(p)}>{p.nome}<small>{p.funcao}</small></li>)}</ul>
-        <p role="status" className="ajuda">{!list?'Buscando…':list.length?'':'Ninguém ativo encontrado.'}</p></>}
-    {help&&<p id={id+'-ajuda'} className="ajuda">{help}</p>}{(error||failed)&&<p id={id+'-erro'} className="erro">{error||failed}</p>}</div>
-}
 // Senha provisória: aparece uma vez, com o que fazer com ela.
 function Secret({made,close}){
   const [copied,mark]=useState(''),title=useRef(null)
@@ -60,41 +43,39 @@ function useOptions(session){
   useEffect(()=>{post('users/opcoes',{},session.csrf).then(set).catch(e=>fail(e.message))},[session.csrf])
   return [data,failed]
 }
-function Boss({value,change}){return <div className="escolha"><label><input type="checkbox" checked={value} onChange={e=>change(e.target.checked)}/> Administrador da instância</label><p className="ajuda">Cuida de usuários, perfis e parâmetros de todas as fábricas. Dentro de uma fábrica, só vê os dados se participar dela.</p></div>}
+const ADMIN='Cuida de usuários, perfis e parâmetros de todas as fábricas. Dentro de uma fábrica, só vê os dados se participar dela.'
+const DADOS=[{nome:'nome',rotulo:'Nome completo',obrigatorio:true,max:120},{nome:'email',rotulo:'E-mail',tipo:'email',obrigatorio:true,max:254,ajuda:'Serve para entrar. Nada é enviado.'},{nome:'login',rotulo:'Login',obrigatorio:true,max:40,ajuda:'Trocar o login não muda o histórico.'}]
+const fabricas=options=>({nome:'fabricas',rotulo:'Fábricas',desenha:({valor,mudar})=><Links options={options} value={valor} change={mudar}/>})
+const administra={nome:'administrador',rotulo:'Administrador da instância',tipo:'sim',largo:true,ajuda:ADMIN}
 
-function Fresh({session,done,close}){
-  const [options,failed]=useOptions(session),[value,change]=useState([]),[boss,setBoss]=useState(false),[login,setLogin]=useState(''),touched=useRef(false)
-  useEffect(()=>{if(options?.fabricas.length===1&&!value.length)change([{fabrica:options.fabricas[0].id,funcao:'',perfis:[],alcance:{}}])},[options])
-  const s=useSend(async v=>done(await post('users/criar',{nome:v.nome,email:v.email,login:v.login,administrador:boss,fabricas:value},session.csrf)))
-  function suggest(e){if(!touched.current&&e.target.value.trim())post('users/sugerir',{nome:e.target.value},session.csrf).then(r=>{if(!touched.current)setLogin(r.login)}).catch(()=>{})}
-  if(!options)return failed?<Failure text={failed}/>:<p>Carregando…</p>
-  return <form className="ficha" onSubmit={s.submit} noValidate><h2>Novo usuário</h2><Failure text={s.message}/>
-    <Input label="Nome completo" name="nome" required maxLength={120} autoComplete="off" onBlur={suggest} error={s.errors.nome}/>
-    <Input label="E-mail" name="email" type="email" required maxLength={254} autoComplete="off" help="Serve para entrar. Nada é enviado." error={s.errors.email}/>
-    <Input label="Login" name="login" required maxLength={40} autoComplete="off" value={login} onChange={e=>{touched.current=true;setLogin(e.target.value)}} help="Sugerido a partir do nome. Você pode mudar." error={s.errors.login}/>
-    <Boss value={boss} change={setBoss}/><Links {...{options,value,change}}/>
-    <div className="acoes"><button className="principal" disabled={s.busy}>{s.busy?'Criando…':'Criar usuário'}</button><button type="button" onClick={close}>Cancelar</button></div></form>
+function Fresh({session,done,close,copia}){
+  const [options,failed]=useOptions(session),tocou=useRef(false),muda=useRef(null)
+  const de=useRegistro(id=>post('users/ver',{id},session.csrf),copia)
+  if(!options||copia&&!de.dado)return failed||de.erro?<Estado tipo="erro" texto={failed||de.erro}/>:<Estado tipo="carregando"/>
+  const sugere=nome=>{if(!tocou.current&&nome.trim())post('users/sugerir',{nome},session.csrf).then(r=>{if(!tocou.current)muda.current?.(v=>({...v,login:r.login}))}).catch(()=>{})}
+  const inicio=copia?{fabricas:de.dado.vinculos.map(v=>({fabrica:v.fabrica,funcao:v.funcao,perfis:v.perfis||[],alcance:v.alcance||{}})),administrador:false}:{fabricas:options.fabricas.length===1?[{fabrica:options.fabricas[0].id,funcao:'',perfis:[],alcance:{}}]:[],administrador:false}
+  return <Formulario titulo={copia?'Novo usuário com o acesso de '+de.dado.nome:'Novo usuário'} botao="Criar usuário" fechar={close} inicial={{nome:'',email:'',login:'',...inicio}}
+    grupos={[{titulo:'Dados',campos:[{...DADOS[0],saiu:sugere},DADOS[1],{...DADOS[2],ajuda:'Sugerido a partir do nome. Você pode mudar.',puxa:()=>{tocou.current=true}}]},{titulo:'Acesso',campos:[administra,fabricas(options)]}]}
+    salvar={v=>post('users/criar',v,session.csrf)} depois={done}>{(v,setV)=>{muda.current=setV}}</Formulario>
 }
+const lido=async(id,session)=>post('users/ver',{id},session.csrf)
 function Data({data,session,done}){
-  const s=useSend(async v=>{await post('users/salvar',{id:data.id,versao:data.versao,...v},session.csrf);done('Dados salvos.')})
-  return <form className="ficha" onSubmit={s.submit} noValidate><Failure text={s.message}/>
-    <Input label="Nome completo" name="nome" required maxLength={120} defaultValue={data.nome} error={s.errors.nome}/>
-    <Input label="E-mail" name="email" type="email" required maxLength={254} defaultValue={data.email||''} error={s.errors.email}/>
-    <Input label="Login" name="login" required maxLength={40} defaultValue={data.login||''} help="Trocar o login não muda o histórico." error={s.errors.login}/>
-    <p className="ajuda">Cadastro criado em {local(data.criado)}.</p><button className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar dados'}</button></form>
+  return <Formulario grupos={[{campos:DADOS}]} inicial={{nome:data.nome,email:data.email||'',login:data.login||''}} versao={data.versao} botao="Salvar dados"
+    reler={async()=>{const d=await lido(data.id,session);return {valores:{nome:d.nome,email:d.email||'',login:d.login||''},versao:d.versao}}}
+    salvar={(v,versao)=>post('users/salvar',{id:data.id,versao,...v},session.csrf)} depois={()=>done('Dados salvos.')}><p className="ajuda">Cadastro criado em {local(data.criado)}.</p></Formulario>
 }
+const acesso=d=>({administrador:d.administrador,fabricas:d.vinculos.map(v=>({fabrica:v.fabrica,funcao:v.funcao,perfis:v.perfis||[],alcance:v.alcance||{}}))})
 function Reach({data,session,done}){
-  const [options,failed]=useOptions(session),[edit,setEdit]=useState(false),[value,change]=useState(()=>data.vinculos.map(v=>({fabrica:v.fabrica,funcao:v.funcao,perfis:v.perfis||[],alcance:v.alcance||{}}))),[boss,setBoss]=useState(data.administrador)
-  const s=useSend(async()=>{await post('users/acesso',{id:data.id,versao:data.versao,administrador:boss,fabricas:value},session.csrf);done('Acesso salvo. Vale na próxima ação da pessoa.')})
-  if(edit)return options?<form className="ficha" onSubmit={s.submit} noValidate><Failure text={s.message}/>{!data.dono&&<Boss value={boss} change={setBoss}/>}<Links {...{options,value,change}}/>
-    <div className="acoes"><button className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar acesso'}</button><button type="button" onClick={()=>setEdit(false)}>Cancelar</button></div></form>:failed?<Failure text={failed}/>:<p>Carregando…</p>
+  const [options,failed]=useOptions(session),[edit,setEdit]=useState(false)
+  if(edit)return options?<Formulario grupos={[{campos:[...(data.dono?[]:[administra]),{...fabricas(options),mostra:v=>v.map(x=>options.fabricas.find(f=>f.id===x.fabrica)?.nome+': '+(x.perfis.map(p=>options.perfis.find(o=>o.id===p)?.name).join(', ')||'sem perfil')+(x.funcao?', função '+x.funcao:'')).join('; ')}]}]} inicial={acesso(data)} versao={data.versao} botao="Salvar acesso" fechar={()=>setEdit(false)}
+      reler={async()=>{const d=await lido(data.id,session);return {valores:acesso(d),versao:d.versao}}} salvar={(v,versao)=>post('users/acesso',{id:data.id,versao,administrador:data.administrador,...v},session.csrf)} depois={()=>done('Acesso salvo. Vale na próxima ação da pessoa.')}/>:<Estado tipo={failed?'erro':'carregando'} texto={failed}/>
   return <><p>{data.dono?'Dono da instância. Já soma tudo o que os perfis dão.':data.administrador?'Administrador da instância. Já soma tudo o que os perfis dão.':'Não administra a instância.'}</p>
     {!data.vinculos.length&&<p>Não participa de nenhuma fábrica. Mude o acesso para incluir.</p>}
-    {data.vinculos.map(v=><article key={v.fabrica}><h3>{v.nome}</h3>
-      <dl><dt>Função no processo</dt><dd>{v.funcao||'Nenhuma'}{v.responde?' · responde por ela':''}</dd><dt>Perfis</dt><dd>{v.nomes.join(', ')||'Nenhum'}</dd>{Object.entries(v.alcance_nomes).map(([k,x])=><React.Fragment key={k}><dt>Alcance de {k}</dt><dd>{x.join(', ')}</dd></React.Fragment>)}</dl>
-      {v.bloqueado&&<p role="alert">Bloqueado só nesta fábrica. <button onClick={()=>post('users/desbloquear',{id:data.id,fabrica:v.fabrica},session.csrf).then(()=>done('Desbloqueado.')).catch(e=>done('',e.message))}>Desbloquear</button></p>}
-      <h4>O que pode fazer</h4>{v.efetivo.length?<ul>{v.efetivo.map(x=><li key={x}>{x}</li>)}</ul>:<p>Nada, enquanto não tiver um perfil.</p>}</article>)}
-    {data.eu?<p>Ninguém muda o próprio acesso. Peça a outro administrador.</p>:data.situacao==='Inativo'?<p>Reative o usuário para mudar o acesso.</p>:<button className="principal" onClick={()=>setEdit(true)}>Mudar acesso</button>}</>
+    {data.vinculos.map(v=><section key={v.fabrica}><h3>{v.nome}</h3>
+      <Dados itens={[['Função no processo',(v.funcao||'Nenhuma')+(v.responde?' · responde por ela':'')],['Perfis',v.nomes.join(', ')||'Nenhum'],...Object.entries(v.alcance_nomes).map(([k,x])=>['Alcance de '+k,x.join(', ')])]}/>
+      {v.bloqueado&&<p role="alert">Bloqueado só nesta fábrica. <button type="button" onClick={()=>post('users/desbloquear',{id:data.id,fabrica:v.fabrica},session.csrf).then(()=>done('Desbloqueado.')).catch(e=>avisar(e.message))}>Desbloquear</button></p>}
+      <h3>O que pode fazer</h3>{v.efetivo.length?<ul>{v.efetivo.map(x=><li key={x}>{x}</li>)}</ul>:<p>Nada, enquanto não tiver um perfil.</p>}</section>)}
+    {data.eu?<p>Ninguém muda o próprio acesso. Peça a outro administrador.</p>:data.situacao==='Inativo'?<p>Reative o usuário para mudar o acesso.</p>:<button type="button" className="principal" onClick={()=>setEdit(true)}>Mudar acesso</button>}</>
 }
 export function Usage({uso}){
   const top=Math.max(1,...uso.por_dia.map(d=>d.acessos)),total=uso.por_dia.reduce((n,d)=>n+d.acessos,0)
@@ -120,51 +101,38 @@ function Stop({data,session,kind,close,done}){
     {!off&&<Input label="Volta prevista (opcional)" name="volta" type="date" help="É um lembrete. A volta não é automática." error={errors.volta}/>}
     {n>0&&<><h3>{n===1?'1 responsabilidade em aberto':n+' responsabilidades em aberto'}</h3><Duties items={data.responsabilidades} many/>
       <fieldset className="escolha"><legend>O que fazer com elas</legend><label><input type="radio" name="_destino" checked={to==='substituto'} onChange={()=>setTo('substituto')}/> Passar para um substituto</label><label><input type="radio" name="_destino" checked={to==='ninguem'} onChange={()=>setTo('ninguem')}/> Deixar sem responsável</label></fieldset>
-      {to==='substituto'?<UserPicker label="Substituto" name="substituto" search={q=>post('users/candidatos',{id:data.id,busca:q},session.csrf)} help="Só pessoas ativas nas mesmas fábricas."/>:<p role="alert" className="erro">Ninguém vai responder por estes itens. O aviso fica na lista de usuários até alguém assumir.</p>}</>}</>}</Dialog>
+      {to==='substituto'?<Pessoa rotulo="Substituto" ajuda="Só pessoas ativas nas mesmas fábricas." {...{data,session}}/>:<p role="alert" className="erro">Ninguém vai responder por estes itens. O aviso fica na lista de usuários até alguém assumir.</p>}</>}</>}</Dialog>
 }
-const TABS={dados:'Dados',acesso:'Acesso',uso:'Uso',responsabilidades:'Responsabilidades',historico:'Histórico'}
-function Record({id,session,close,secret}){
-  const [data,setData]=useState(null),[failed,fail]=useState(''),[message,notify]=useState(''),[tab,setTab]=useState('dados'),[ask,setAsk]=useState('')
-  const load=(text,bad)=>{fail(bad||'');return post('users/ver',{id},session.csrf).then(d=>{setData(d);if(text!==undefined)notify(text)}).catch(e=>fail(e.message))}
-  useEffect(()=>{load()},[id])
-  const run=(op,text)=>async()=>{const r=await post('users/'+op,{id,...(op==='reativar'?{versao:data.versao}:{})},session.csrf);if(r.senha)secret(r);await load(text)}
-  if(!data)return <><button onClick={close}>Voltar à lista</button><Failure text={failed}/>{!failed&&<p>Carregando…</p>}</>
-  const on=data.situacao==='Ativo',n=data.responsabilidades.length
-  function key(e){const k=Object.keys(TABS),i=k.indexOf(tab),to=e.key==='ArrowRight'?k[(i+1)%k.length]:e.key==='ArrowLeft'?k[(i+k.length-1)%k.length]:'';if(to){setTab(to);document.getElementById('aba-'+to)?.focus()}}
-  return <><button onClick={close}>Voltar à lista</button>
-    <h2>{data.nome}</h2><p className="selo">{data.situacao}{data.dono?' · Dono da instância':data.administrador?' · Administrador':''}{data.volta?' · volta prevista em '+day(data.volta):''}</p>
-    <p role="status">{message}</p><Failure text={failed}/>
-    {!on&&n>0&&<p role="alert" className="erro geral">{n} item(ns) sem responsável ativo. Passe a outra pessoa na aba Responsabilidades.</p>}
-    {data.eu?<p>Este é o seu cadastro. Sua senha e suas sessões ficam em Minha conta.</p>:<div className="acoes">
-      {on?<>{!data.dono&&<button onClick={()=>setAsk('suspender')}>Suspender</button>}<button onClick={()=>setAsk('senha')}>Redefinir senha</button><button disabled={!data.uso.sessoes.length} onClick={()=>setAsk('encerrar')}>Encerrar sessões</button></>:<button className="principal" onClick={()=>setAsk('reativar')}>Reativar</button>}
-      {data.situacao!=='Inativo'&&!data.dono&&<button onClick={()=>setAsk('inativar')}>Inativar</button>}</div>}
-    <div role="tablist" aria-label="Ficha do usuário" className="abas" onKeyDown={key}>{Object.entries(TABS).map(([k,v])=><button key={k} id={'aba-'+k} role="tab" aria-selected={tab===k} aria-controls="painel" tabIndex={tab===k?0:-1} onClick={()=>setTab(k)}>{v}</button>)}</div>
-    <div id="painel" role="tabpanel" aria-labelledby={'aba-'+tab} key={tab+data.versao}>
-      {tab==='dados'&&<Data {...{data,session}} done={load}/>}{tab==='acesso'&&<Reach {...{data,session}} done={load}/>}{tab==='uso'&&<Use data={data}/>}{tab==='historico'&&<History data={data}/>}
-      {tab==='responsabilidades'&&(n?<><Duties items={data.responsabilidades}/><button onClick={()=>setAsk('transferir')}>Passar a outra pessoa</button></>:<p>Nada sob responsabilidade desta pessoa.</p>)}</div>
-    {['suspender','inativar'].includes(ask)&&<Stop kind={ask} {...{data,session}} close={()=>setAsk('')} done={load}/>}
+function Pessoa({rotulo,ajuda,data,session}){
+  const [v,muda]=useState('')
+  return <Campo rotulo={rotulo} ajuda={ajuda} obrigatorio>{liga=><Procura liga={liga} name="substituto" valor={v} nome={v&&nomes.get(v)} mudar={(id,o)=>{if(o)nomes.set(id,o.nome);muda(id)}} vazio="Ninguém ativo encontrado." procurar={q=>post('users/candidatos',{id:data.id,busca:q},session.csrf).then(r=>r.pessoas)}/>}</Campo>
+}
+const nomes=new Map()
+function Record({id,session,secret,mudou}){
+  const r=useRegistro(x=>lido(x,session),id),data=r.dado,[ask,setAsk]=useState('')
+  const load=async t=>{if(t)avisar(t);mudou();await r.reler()}
+  const run=(op,text)=>async()=>{const x=await post('users/'+op,{id,...(op==='reativar'?{versao:data.versao}:{})},session.csrf);if(x.senha)secret(x);await load(text)}
+  const on=data?.situacao==='Ativo',n=data?.responsabilidades.length||0,fim={...{data,session},close:()=>setAsk('')}
+  const acoes=!data||data.eu?[]:[{nome:'Reativar',principal:true,some:on,fazer:()=>setAsk('reativar')},{nome:'Suspender',some:!on||data.dono,fazer:()=>setAsk('suspender')},{nome:'Inativar',some:data.situacao==='Inativo'||data.dono,fazer:()=>setAsk('inativar')},
+    {nome:'Redefinir senha',some:!on,fazer:()=>setAsk('senha')},{nome:'Encerrar sessões',some:!on||!data.uso.sessoes.length,fazer:()=>setAsk('encerrar')},{nome:'Duplicar',fazer:()=>ir(comRegistro('novo',rotaDe('Usuários')+'?de='+id))}]
+  return <Ficha {...r} titulo={data?.nome} resumo={data?.eu&&'Este é o seu cadastro. Sua senha e suas sessões ficam em Minha conta.'} situacao={data?.situacao} acoes={acoes}
+    abas={data?{dados:{nome:'Dados',mostra:()=><Data key={data.versao} {...{data,session}} done={load}/>},acesso:{nome:'Acesso',mostra:()=><Reach key={data.versao} {...{data,session}} done={load}/>},uso:{nome:'Uso',mostra:()=><Use data={data}/>},
+      responsabilidades:{nome:'Responsabilidades',mostra:()=>n?<><Duties items={data.responsabilidades}/><button type="button" onClick={()=>setAsk('transferir')}>Passar a outra pessoa</button></>:<p>Nada sob responsabilidade desta pessoa.</p>},historico:{nome:'Histórico',mostra:()=><History data={data}/>}}:{}}>
+    {data&&<>{(data.dono||data.administrador||data.volta)&&<p>{[data.dono?'Dono da instância':data.administrador&&'Administrador',data.volta&&'volta prevista em '+day(data.volta)].filter(Boolean).join(' · ')}</p>}
+    {!on&&n>0&&<p role="alert" className="erro">{n} item(ns) sem responsável ativo. Passe a outra pessoa na aba Responsabilidades.</p>}</>}
+    {['suspender','inativar'].includes(ask)&&<Stop kind={ask} {...fim} done={load}/>}
     {ask==='reativar'&&<Dialog title={`Reativar ${data.nome}?`} confirm="Reativar" close={()=>setAsk('')} run={run('reativar','Usuário reativado. Ele precisa entrar de novo.')}><p>A pessoa volta com os mesmos perfis. As sessões antigas não voltam. O que foi passado ao substituto continua com ele.</p></Dialog>}
     {ask==='senha'&&<Dialog title={`Redefinir a senha de ${data.nome}?`} confirm="Gerar senha provisória" danger close={()=>setAsk('')} run={run('senha','Senha provisória gerada.')}><p>A senha atual deixa de valer e as sessões terminam agora. Você verá a senha provisória uma vez.</p></Dialog>}
     {ask==='encerrar'&&<Dialog title={`Encerrar as sessões de ${data.nome}?`} confirm="Encerrar sessões" close={()=>setAsk('')} run={run('encerrar','Sessões encerradas.')}><p>A pessoa precisa entrar de novo em todos os navegadores. A senha não muda.</p></Dialog>}
-    {ask==='transferir'&&<Dialog title="Passar as responsabilidades?" confirm="Passar tudo" close={()=>setAsk('')} run={async v=>{const r=await post('users/transferir',{id,substituto:v.substituto},session.csrf);await load(`${r.passadas} item(ns) passado(s).${r.soltas.length?` ${r.soltas.length} ficou(aram): a função no processo só passa a quem tem a mesma função.`:''}`)}}><p>Os {n} itens passam a outra pessoa. Autoria e decisões anteriores não mudam.</p><UserPicker label="Quem assume" name="substituto" search={q=>post('users/candidatos',{id,busca:q},session.csrf)}/></Dialog>}</>
+    {ask==='transferir'&&<Dialog title="Passar as responsabilidades?" confirm="Passar tudo" close={()=>setAsk('')} run={async v=>{const x=await post('users/transferir',{id,substituto:v.substituto},session.csrf);await load(`${x.passadas} item(ns) passado(s).${x.soltas.length?` ${x.soltas.length} ficou(aram): a função no processo só passa a quem tem a mesma função.`:''}`)}}><p>Os {n} itens passam a outra pessoa. Autoria e decisões anteriores não mudam.</p><Pessoa rotulo="Quem assume" {...{data,session}}/></Dialog>}</Ficha>
 }
-export default function Users({session,registro}){
-  const [data,setData]=useState(null),[failed,fail]=useState(''),[filter,setFilter]=useState({busca:'',situacao:'',perfil:'',fabrica:'',pagina:1}),[made,setMade]=useState(null),turn=useRef(0),open=registro,setOpen=id=>ir(rotaDe('Usuários',id))
-  const load=()=>{const n=++turn.current;return post('users/lista',filter,session.csrf).then(d=>{if(n===turn.current){setData(d);fail('')}}).catch(e=>{if(n===turn.current)fail(e.message)})}
-  useEffect(()=>{if(open)return;const t=setTimeout(load,filter.busca?250:0);return ()=>clearTimeout(t)},[filter,open])
-  const set=d=>setFilter({...filter,pagina:1,...d}),pages=data?Math.max(1,Math.ceil(data.total/data.por_pagina)):1,filtered=filter.busca||filter.situacao||filter.perfil||filter.fabrica
-  const select=(label,name,list,all='Todas')=><div className="campo"><label htmlFor={'f-'+name}>{label}</label><select id={'f-'+name} value={filter[name]} onChange={e=>set({[name]:e.target.value})}><option value="">{all}</option>{list.map(x=>typeof x==='string'?<option key={x}>{x}</option>:<option key={x.id} value={x.id}>{x.nome}</option>)}</select></div>
-  return <Card title="Usuários" tag="Administração"><div className="largo">
-    {made&&<Secret made={made} close={()=>setMade(null)}/>}
-    {open==='novo'?<Fresh session={session} close={()=>setOpen('')} done={r=>{setMade(r);setOpen('')}}/>:open?<Record key={open} id={open} session={session} secret={setMade} close={()=>setOpen('')}/>:<>
-      <p>O perfil diz o que a pessoa abre. A função diz em que etapa ela decide. Não há exclusão: quem sai fica inativo, e o histórico continua.</p>
-      <Acoes><button type="button" onClick={()=>ir(rotaDe('Perfis'))}>Perfis</button><button type="button" className="principal" onClick={()=>setOpen('novo')}>Novo usuário</button></Acoes><Failure text={failed}/>
-      {data?.avisos.length>0&&<section className="avisos" role="alert"><h2>Precisa de atenção</h2><ul>{data.avisos.map(a=><li key={a.id}><button className="ligacao" onClick={()=>setOpen(a.id)}>{a.nome}</button> · {a.situacao}{a.soltas?` · deixou ${a.soltas} item(ns) sem responsável`:''}{a.volta?` · volta prevista em ${day(a.volta)}`:''}</li>)}</ul></section>}
-      <div className="filtros" role="search"><div className="campo"><label htmlFor="f-busca">Buscar por nome, login ou e-mail</label><input id="f-busca" type="search" value={filter.busca} maxLength={80} onChange={e=>set({busca:e.target.value})}/></div>
-        {data&&<>{select('Situação','situacao',data.situacoes)}{select('Perfil','perfil',data.perfis,'Todos')}{select('Fábrica','fabrica',data.fabricas)}</>}</div>
-      {!data?!failed&&<p>Carregando…</p>:<><p role="status">{data.total===1?'1 usuário':data.total+' usuários'}</p>
-        {!data.usuarios.length?<p>{filtered?'Ninguém com estes filtros. Limpe a busca para ver todos.':'Nenhum usuário ainda. Crie o primeiro.'}</p>:<div className="rolagem" role="region" tabIndex={0} aria-label="Lista de usuários"><table className="matriz pessoas"><thead><tr>{['Nome','Login','Perfis','Situação','Último acesso','Última atividade'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
-          <tbody>{data.usuarios.map(u=><tr key={u.id}><th scope="row"><button className="ligacao" onClick={()=>setOpen(u.id)}>{u.nome}</button><small>{u.fabricas.join(', ')||'Sem fábrica'}</small></th><td data-label="Login">{u.login||'—'}</td><td data-label="Perfis">{u.perfis.join(', ')||'Nenhum'}</td><td data-label="Situação">{u.situacao}{u.dono?' · Dono':''}</td><td data-label="Último acesso">{when(u.ultimo_acesso)}</td><td data-label="Última atividade">{when(u.ultima_atividade)}</td></tr>)}</tbody></table></div>}
-        {pages>1&&<nav className="acoes" aria-label="Páginas"><button disabled={data.pagina<2} onClick={()=>setFilter({...filter,pagina:data.pagina-1})}>Anterior</button><span>Página {data.pagina} de {pages}</span><button disabled={data.pagina>=pages} onClick={()=>setFilter({...filter,pagina:data.pagina+1})}>Próxima</button></nav>}</>}</>}
-  </div></Card>
+const Avisos=({d})=>d?.avisos.length?<section className="atencao" role="alert"><h2>Precisa de atenção</h2><ul>{d.avisos.map(a=><li key={a.id}><button type="button" className="ligacao" onClick={()=>ir(comRegistro(a.id))}>{a.nome}</button> · {a.situacao}{a.soltas?` · deixou ${a.soltas} item(ns) sem responsável`:''}{a.volta?` · volta prevista em ${day(a.volta)}`:''}</li>)}</ul></section>:null
+export default function Users({session,registro,consulta}){
+  const [made,setMade]=useState(null),[vez,recarrega]=useState(0),mudou=()=>recarrega(n=>n+1),fecha=()=>ir(comRegistro())
+  const lista=<Lista nome={['usuário','usuários']} ler={p=>post('users/lista',p,session.csrf)} aberto={registro} vez={vez} busca="Buscar por nome, login ou e-mail" topo={d=><Avisos d={d}/>} padrao={{ordem:'nome'}}
+    colunas={[{chave:'nome',nome:'Nome',ordem:true,abaixo:u=>u.fabricas.join(', ')||'Sem fábrica'},{chave:'login',nome:'Login',ordem:true},{chave:'perfis',nome:'Perfis',mostra:u=>u.perfis.join(', ')||'Nenhum'},{chave:'situacao',nome:'Situação',ordem:true,mostra:u=>u.situacao+(u.dono?' · Dono':'')},{chave:'ultimo_acesso',nome:'Último acesso',ordem:true,mostra:u=>when(u.ultimo_acesso)},{chave:'ultima_atividade',nome:'Última atividade',ordem:true,mostra:u=>when(u.ultima_atividade)}]}
+    filtros={[{chave:'situacao',nome:'Situação',todos:'Todas'},{chave:'perfil',nome:'Perfil'},{chave:'fabrica',nome:'Fábrica',todos:'Todas'}]} vazio={{titulo:'Nenhum usuário ainda',texto:'Crie o primeiro com o botão Novo usuário.'}}/>
+  return <><Acoes><button type="button" onClick={()=>ir(rotaDe('Perfis'))}>Perfis</button><button type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Novo usuário</button></Acoes>
+    {made&&<div className="padrao"><Secret made={made} close={()=>setMade(null)}/></div>}
+    <Quadro lista={lista} registro={registro==='novo'?<article className="registro" aria-label="Novo usuário"><Fresh key={consulta.de||''} session={session} copia={consulta.de} close={fecha} done={r=>{setMade(r);mudou();return ir(comRegistro(),{forcar:true})}}/></article>:registro?<Record key={registro} id={registro} session={session} secret={setMade} mudou={mudou}/>:null}/></>
 }

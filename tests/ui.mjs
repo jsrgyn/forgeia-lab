@@ -14,13 +14,34 @@ export const vai=(page,url)=>page.evaluate(u=>{history.pushState({n:9},'',u);dis
 // Mede a página e a área de conteúdo, que tem rolagem própria: nenhuma das duas pode andar para o lado.
 // Espera dois quadros: a troca entre menu e gaveta acontece logo depois de mudar a largura.
 export const sobra=page=>page.evaluate(async()=>{await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));const r=document.getElementById('rolagem');return Math.max(document.documentElement.scrollWidth-innerWidth,r?r.scrollWidth-r.clientWidth:0)})
+// Os roteiros antigos confirmam tudo, como faziam com a janela do navegador. O diálogo da plataforma é marcado como confirmação.
+export const aceita=page=>page.addInitScript(()=>{const ve=()=>{const b=document.querySelector('dialog[data-confirma][open] form .principal:not(:disabled)');if(b&&!b.dataset.foi){b.dataset.foi=1;b.click()}};addEventListener('DOMContentLoaded',()=>new MutationObserver(ve).observe(document.body,{childList:true,subtree:true,attributes:true}))})
+// Conferência de acessibilidade com o que já existe no laboratório: nome dos controles, ids, referências, títulos, tamanho do alvo e contraste.
+export const acessivel=page=>page.evaluate(()=>{
+ const ruins=[],ve=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&!e.closest('[aria-hidden=true],[inert]')&&!(s.clipPath!=='none')},onde=e=>e.outerHTML.slice(0,110)
+ const raiz=document.querySelector('dialog[open]')||document.body,todos=[...raiz.querySelectorAll('*')].filter(ve)
+ const nome=e=>(e.getAttribute('aria-labelledby')?.split(' ').map(i=>document.getElementById(i)?.textContent).join(' ')||e.getAttribute('aria-label')||[...(e.labels||[])].map(l=>l.textContent).join(' ')||(/^(A|BUTTON|SUMMARY)$/.test(e.tagName)||e.getAttribute('role')?e.textContent:'')||e.title||'').trim()
+ const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);ids.filter((x,i)=>ids.indexOf(x)!==i).forEach(x=>ruins.push('id repetido '+x))
+ for(const e of todos){
+  if(e.matches('a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=combobox]')){if(!nome(e))ruins.push('sem nome '+onde(e));const r=e.getBoundingClientRect(),linha=e.matches('a,.ligacao')||e.closest('label');if(!linha&&(r.width<24||r.height<24))ruins.push('alvo pequeno '+onde(e))}
+  for(const a of ['aria-controls','aria-labelledby','aria-describedby','aria-activedescendant'])for(const i of (e.getAttribute(a)||'').split(' ').filter(Boolean))if(!document.getElementById(i)&&!(a==='aria-controls'&&e.getAttribute('aria-expanded')==='false'||e.getAttribute('role')==='tab'))ruins.push(a+' sem destino '+onde(e))
+  if(e.tagName==='IMG'&&!e.hasAttribute('alt'))ruins.push('imagem sem texto '+onde(e))
+ }
+ const h1=[...document.querySelectorAll('h1')].filter(ve);if(!document.querySelector('dialog[open]')&&h1.length!==1)ruins.push('títulos principais: '+h1.length)
+ const cor=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),rgba=c=>{cor.clearRect(0,0,1,1);cor.fillStyle=c;cor.fillRect(0,0,1,1);const d=cor.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]},sobre=(a,b)=>[0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1)
+ const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},fundo=e=>{const p=[];for(let x=e;x;x=x.parentElement){const c=rgba(getComputedStyle(x).backgroundColor);if(c[3]){p.push(c);if(c[3]===1)break}}return p.reverse().reduce((b,c)=>sobre(c,b),[255,255,255,1])}
+ for(const e of todos){if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||e.closest(':disabled,svg,option'))continue
+  const s=getComputedStyle(e),f=fundo(e),t=sobre(rgba(s.color),f),[a,b]=[lum(t),lum(f)].sort((x,y)=>y-x),c=(a+.05)/(b+.05),grande=parseFloat(s.fontSize)>=24||parseFloat(s.fontSize)>=18.66&&+s.fontWeight>=700
+  if(c<(grande?3:4.5)-.01)ruins.push(`contraste ${c.toFixed(2)} `+onde(e))}
+ return [...new Set(ruins)].slice(0,12)
+})
 export async function start(){
  const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
  const ctx=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:850}})
  const page=await ctx.newPage(),errors=[],external=[]
  page.setDefaultTimeout(10000)
  page.on('pageerror',e=>errors.push(e.message))
- page.on('dialog',d=>d.accept())
+ page.on('dialog',d=>d.accept());await aceita(page)
  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin||['blob:','data:'].includes(u.protocol))return r.continue();external.push(u.origin);return r.abort()})
  // O portal aceita 30 acessos de sessão por minuto; a tela espera a janela em vez de falhar.
  let limited=false
