@@ -10,7 +10,7 @@ Você vai escrever um requisito, dividir em tarefas, mover no quadro e gerar o c
 
 ## Passos
 
-1. Abra **Administração → Produto e planejamento**.
+1. Abra **Processos e projetos → Produto e planejamento**.
 2. Em **Novo plano → Criar plano**, use nome `Primeiro projeto 01`, início `01/02/2027` e limite em andamento `1`.
 3. Em **Backlog e roadmap → Salvar item**, mantenha o número `0`, escolha tipo Requisito, título `Avisar entrega` e critério `Aviso em até um minuto`.
 4. Em **Dividir requisito em tarefas**, informe o requisito `1` e cole:

@@ -34,7 +34,7 @@ Produção recusa os dois módulos. Decisão geral na [etapa 54](../ciclo-3/etap
 ## 1. Contas de e-mail
 
 - **Perfil e permissão:** o módulo **E-mail** só aparece para **Ana** (Aurora) e **Bia** (Boreal). Exige **Usar conexão** e **Acesso** em classificação Restrita. Só simulação e homologação.
-- **Caminho:** Administração → E-mail.
+- **Caminho:** Integrações → E-mail.
 
 ### Campos
 
@@ -101,7 +101,7 @@ Os botões só aparecem para contas com envio. Conta desativada bloqueia a rota 
 ## 5. Notificações pessoais
 
 - **Perfil e permissão:** qualquer perfil com **Ler** nos projetos habilitados. Cada pessoa vê e configura apenas as próprias preferências e o **Histórico pessoal**.
-- **Caminho:** Administração → Notificações.
+- **Caminho:** Integrações → Notificações.
 
 ### Campos
 

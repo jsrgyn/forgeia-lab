@@ -29,7 +29,7 @@ client=u.build_opener(u.ProxyHandler({}))
 url="http://127.0.0.1:4173"
 assert b'ForgeIA Lab' in client.open(url,timeout=6).read()
 body=json.load(client.open(url+"/api/health",timeout=6))
-assert body==dict(api="ok",database="ok",worker="ok"), body
+assert body==dict(status="ok"), body
 print(body)
 PY
     for s in db api worker web; do

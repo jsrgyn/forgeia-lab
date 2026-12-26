@@ -1,6 +1,7 @@
 // Etapa 83 · Biblioteca de arquivos na tela: CSV protegido, landing com prévia isolada e ZIP, em 390, 850x390, 800 e 1280 px.
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try{
  const page=await browser.newPage({acceptDownloads:true})
@@ -13,9 +14,8 @@ try{
  await page.goto(origin)
  const click=name=>page.getByRole('button',{name,exact:true}).click()
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
- await click('Administração')
- await click('Biblioteca de arquivos')
- await page.getByRole('heading',{name:'Biblioteca de arquivos'}).waitFor()
+ await abrir(page,'Biblioteca de arquivos')
+ await page.getByRole('heading',{name:'Biblioteca de arquivos',level:2}).waitFor()
  await page.getByLabel('Tipo').selectOption('CSV')
  await page.getByLabel('Arquivo',{exact:true}).setInputFiles({name:'clientes.csv',mimeType:'text/csv',buffer:Buffer.from('codigo;cliente\n00123;Lua\n00456;=SOMA(1)\n')})
  await click('Processar cópia')
@@ -39,7 +39,7 @@ try{
    await page.setViewportSize({width,height})
    await frame.evaluate(el=>el.scrollIntoView({block:'center'}))
    await page.screenshot({path:`.local/tmp/biblioteca83-${width}x${height}.png`})
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+   assert.ok(await sobra(page)<=0)
  }
  const [zip]=await Promise.all([page.waitForEvent('download'),click('Exportar ZIP')])
  assert.match(zip.suggestedFilename(),/horta-ficticia\.zip/)

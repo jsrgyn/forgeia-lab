@@ -1,25 +1,25 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {abrir,sobra} from './ui.mjs'
 // Etapa 69 pela tela (depois de tests/design69.py): kit ativo, arquivos da entrega, guia com contagem documentada e tema do portal.
 const documented=Number(readFileSync('docs/ciclo-4/etapa-69.md','utf8').match(/Contagem documentada do guia: (\d+) entradas/)[1])
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 const ratio=(a,b)=>{const l=c=>{const v=c.match(/\d+/g).slice(0,3).map(x=>x/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4);return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]}
   const [x,y]=[l(a),l(b)].sort((p,q)=>q-p);return (x+0.05)/(y+0.05)}
 try {
-  const page=await browser.newPage({viewport:{width:390,height:844}})
+  const page=await browser.newPage({viewport:{width:390,height:844},colorScheme:"dark"})
   const external=[]
   await page.route('**/*',r=>{if(new URL(r.request().url()).origin==='http://127.0.0.1:4232')return r.continue();external.push(r.request().url());return r.abort()})
   page.setDefaultTimeout(90000)
   const click=name=>page.getByRole('button',{name,exact:true}).click()
-  const login=async who=>{await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who);await page.getByRole('button',{name:'Administração',exact:true}).waitFor()}
+  const login=async who=>{await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who);await page.getByRole('button',{name:'Conta de '+who.split('@')[0],exact:true}).waitFor()}
   const body=()=>page.evaluate(()=>{const s=getComputedStyle(document.body);return {bg:s.backgroundColor,fg:s.color,tema:document.documentElement.dataset.tema||''}})
   await page.goto('http://127.0.0.1:4232/')
   await login('Ana')
   const base=await body()
   assert.equal(base.bg,'rgb(16, 23, 35)','portal deve começar no tema padrão')
-  await click('Administração')
-  await click('Kit de Design')
+  await abrir(page,'Kit de Design')
   await page.getByRole('article',{name:'Lia'}).getByText(/Kit: Design · Lia v\d+ · Ativo · Agente: Lia agente · Persona efetiva: Lia/).waitFor()
   await page.getByRole('article',{name:'Mila'}).getByText(/Persona efetiva: Mila/).waitFor()
   // Guia: contagem exibida = contagem documentada em etapa-69.md
@@ -52,13 +52,12 @@ try {
   await login('Ana')
   await page.waitForFunction(()=>document.documentElement.dataset.tema==='Papel')
   assert.equal((await body()).bg,'rgb(250, 247, 242)')
-  await click('Administração')
-  await click('Kit de Design')
+  await abrir(page,'Kit de Design')
   await page.getByRole('article',{name:'Tema Papel'}).getByText(/Papel · aplicado/).waitFor()
   for(const w of [390,1280]){
     await page.setViewportSize({width:w,height:900})
-    await page.getByRole('heading',{name:'Kit de Design'}).scrollIntoViewIfNeeded()
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'rolagem horizontal em '+w)
+    await page.getByRole('heading',{name:'Kit de Design',level:2}).scrollIntoViewIfNeeded()
+    assert(await sobra(page)<=0,'rolagem horizontal em '+w)
     await page.screenshot({path:'.local/tmp/tela69-'+w+'.png'})
   }
   await page.getByRole('heading',{name:'Tema do portal'}).scrollIntoViewIfNeeded()

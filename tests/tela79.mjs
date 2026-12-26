@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const tag=process.argv[2]
 assert.match(tag,/^[a-f0-9]{10}$/)
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
@@ -16,7 +17,7 @@ try {
   })
   await page.goto(origin)
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Lia')
-  for(const name of ['Administração','Orquestração'])await page.getByRole('button',{name,exact:true}).click()
+  await abrir(page,'Orquestração')
   const title='Campanha local '+tag
   const plans=page.getByRole('article',{name:'Plano '+title,exact:true})
   await plans.first().waitFor()
@@ -29,7 +30,7 @@ try {
   for(const width of [390,1280]){
     await page.setViewportSize({width,height:844})
     await plans.first().locator('h4').evaluate(el=>el.scrollIntoView({block:'center'}))
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+    assert.ok(await sobra(page)<=0)
     await page.screenshot({path:'.local/tmp/campanha79-'+width+'.png'})
   }
   assert.deepEqual(errors,[])

@@ -11,7 +11,6 @@ export async function screen(step,area,test,person='Ana'){
   const click=name=>p.getByRole('button',{name,exact:true}).click()
   await p.goto('http://127.0.0.1:4175/')
   await p.getByLabel(/PERFIL LOCAL/).selectOption(person)
-  await click('Administração')
   await click(area)
   await p.getByText('Auditoria',{exact:true}).waitFor()
   await test(p,click)

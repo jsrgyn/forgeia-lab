@@ -1,7 +1,7 @@
 # Arquivos, OCR, contratos REST e SOAP e landing pages
 
 - **Público:** autoria, integrações e revisão
-- **Menu:** Administração → Biblioteca de arquivos
+- **Menu:** Conhecimento → Biblioteca de arquivos
 - **Situação:** real no laboratório. A leitura roda em serviço isolado, sem rede, e nunca altera o original
 
 Abra **Matriz de capacidades** para ver o que cada formato permite. O limite é 200 KB por arquivo.

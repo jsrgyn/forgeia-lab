@@ -327,7 +327,8 @@ def account(op:str,request:Request,response:Response,body:dict|None=None):
 
 if __name__=='__main__':
     import json,os,sys
-    if os.getenv('FORGEIA_ENV') not in ('staging','production'):sys.exit('A simulação não usa senha')
+    import ambiente
+    if ambiente.trial():sys.exit('A simulação não usa senha')
     try:
         with connect() as db:made=new_code(db.cursor(row_factory=dict_row),(sys.argv[1:] or [''])[0])
     except HTTPException as error:sys.exit(error.detail)

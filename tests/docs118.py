@@ -30,14 +30,14 @@ for p in new:
         for w in s.split():
             w=w.split(':')[-1]
             if not any((root/'tests'/(w+e)).exists() for e in ('','.py','.mjs','.sh')):bad.append(f'{p.relative_to(root)}: suíte ausente {w}')
-src='\n'.join(p.read_text() for p in [*(root/'apps/api').glob('*.py'),*(root/'apps/web').glob('*.jsx')])
-ref=(root/'docs/manuais/31-referencia-operacoes.md').read_text();modules=re.findall(r'^## (.+)$',ref,re.M);evo=re.search(r'EVO_AREAS=\[(.*?)\]',src,re.S).group(1);areas=re.findall(r"'([^']+)'",evo)
+src='\n'.join(p.read_text() for p in [*(root/'apps/api').glob('*.py'),*(root/'apps/web').glob('*.js*')])
+ref=(root/'docs/manuais/31-referencia-operacoes.md').read_text();modules=re.findall(r'^## (.+)$',ref,re.M);evo=re.search(r'export const EVO=\[(.*?)\]',src,re.S).group(1);areas=re.findall(r"'([^']+)'",evo)
 guides={p:p.read_text() for p in new if p.parent.name=='manuais' and re.match(r'3[2-9]|40',p.name)};alltext='\n'.join(p.read_text() for p in (root/'docs/manuais').glob('*.md') if p.name[:2]!='31')
 LABELS={'Para quem','Menu','Menus','Comece por','Campos','Campos de cada formulário','Como confirmar','Como ler','Situação','Sombra e canário','Canário de software','Trace','Promptfoo'}
 DYNAMIC=re.compile(r'(Mover( \d+| +para)?|Mapear (entidade|usuário|categoria|fila)|Criar a partir de .+)$')
 for a in areas:
     if f'## {a}\n' not in ref:bad.append('referência 31 sem o módulo '+a)
-    if f'**{a}**' not in alltext:bad.append('nenhum guia cita o módulo '+a)
+    if not re.search(r'\*\*[^*\n]*'+re.escape(a)+r'[^*\n]*\*\*',alltext):bad.append('nenhum guia cita o módulo '+a)
 buttons=0
 for p in [*guides,*(q for q in new if q.parent.name=='tutoriais' and re.match(r'0[7-9]|1\d',q.name))]:
     for b in re.findall(r'\*\*([^*\n]+)\*\*',body(p)):

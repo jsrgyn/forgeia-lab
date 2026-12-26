@@ -1,7 +1,7 @@
 # Avaliar agentes
 
 - **Público:** administração e QA
-- **Menu:** Administração → Personalidades e especializações → Avaliação e roteamento
+- **Menu:** Cadastros da fábrica → Personalidades e especializações → Avaliação e roteamento
 - **Situação:** cadastro e regras reais no laboratório; as respostas dos agentes vêm de provedor simulado
 
 ## Passos

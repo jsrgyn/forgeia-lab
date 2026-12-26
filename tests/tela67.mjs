@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 // Etapa 67 pela tela: bash executa no serviço isolado, abuso recusado com categoria, prompt versionado. 390 e 1280 px.
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
@@ -10,8 +11,7 @@ try {
   const result=()=>page.getByRole('article',{name:'Resultado da análise'})
   await page.goto('http://127.0.0.1:4232/')
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Carla')
-  await click('Administração')
-  await click('Ferramentas técnicas')
+  await abrir(page,'Ferramentas técnicas')
   await page.locator('select[name=kind]').selectOption('bash')
   await page.getByText(/ShellCheck 0.10.0 .* executa no serviço isolado/).waitFor()
   await click('Analisar entrada')
@@ -29,7 +29,7 @@ try {
   for(const width of [390,1280]){
     await page.setViewportSize({width,height:844})
     await result().scrollIntoViewIfNeeded()
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'rolagem horizontal em '+width)
+    assert(await sobra(page)<=0,'rolagem horizontal em '+width)
     await page.screenshot({path:'.local/tmp/tela67-'+width+'.png'})
   }
   console.log('Tela técnica OK: bash isolado, recusa de rede e prompt v1 em 390 e 1280 px')

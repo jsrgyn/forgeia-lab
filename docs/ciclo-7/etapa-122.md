@@ -12,7 +12,7 @@
 | Conhecimento entregue ao agente em todos os ambientes, com fonte, versão e trecho no resultado. Espera artificial só na simulação | [worker](../../apps/worker/main.py) |
 | Quem responde em cada especialidade. Sem provedor apto, o trabalho espera com o motivo e sem gastar tentativa | [providers.py](../../apps/api/providers.py) |
 | Fábrica nova escreve as próprias regras, com aprovação de outra pessoa | [catalog.py](../../apps/api/catalog.py), Conhecimento → DNA |
-| Menu marca o módulo como indisponível. A tela mostra o motivo e o que falta | [Admin.jsx](../../apps/web/Admin.jsx) |
+| Menu marca o módulo como indisponível. A tela mostra o motivo e o que falta | `Admin.jsx` |
 | Aviso de vazio nas telas que mostravam só o formulário | `evo.py`, Clientes da API, Webhooks, E-mail, Pessoas e agentes, Personalidades |
 | A ponte do portal reabre logo depois de fechar | [profiles32.py](../../profiles32.py) |
 

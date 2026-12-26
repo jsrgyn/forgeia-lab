@@ -1,5 +1,4 @@
 import React,{useMemo,useState} from 'react'
-import "./social71.css"
 
 const form=e=>Object.fromEntries(new FormData(e.currentTarget))
 const blobUrl=(data,type)=>URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type}))

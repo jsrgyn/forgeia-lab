@@ -1,7 +1,7 @@
 # Competências e níveis
 
 - **Público:** administração e liderança técnica
-- **Menu:** Administração → Personalidades e especializações → Matriz e Níveis
+- **Menu:** Cadastros da fábrica → Personalidades e especializações → Matriz e Níveis
 - **Situação:** cadastro e regras reais no laboratório; as respostas dos agentes vêm de provedor simulado
 
 ## Passos

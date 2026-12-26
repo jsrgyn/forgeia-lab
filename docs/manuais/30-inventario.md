@@ -1,10 +1,10 @@
 # 30 · Inventário do ciclo 4
 
-1. Entre em Aurora pelo perfil humano indicado no guia. Abra Administração e escolha a entrada da tabela. Se um módulo estiver desativado, confira o ambiente e a atribuição antes de tentar alterar uma permissão.
+1. Entre em Aurora pelo perfil humano indicado no guia. Abra a entrada da tabela pela busca do topo. Se um módulo estiver desativado, confira o ambiente e a atribuição antes de tentar alterar uma permissão.
 2. Para kits, confirme na ordem o estado da área, a avaliação da skill, a ferramenta ativa, o kit concedido e a persona atribuída ao agente. A [matriz de habilidades](../ciclo-4/matriz-habilidades.md) relaciona cada habilidade à ferramenta, evidência e condição de ativação.
 3. Depois da operação, confira Auditoria e os identificadores da entrega no módulo. Uma negativa deve ser investigada pelo responsável. Suporte não altera a configuração.
 
-| Procedimento | Menu em Administração | Evidência e teste |
+| Procedimento | Tela | Evidência e teste |
 |---|---|---|
 | [17 · Personas, habilidades e kits](17-personas.md) | Personas e kits · Interoperabilidade | [57](../ciclo-4/etapa-57.md), [78](../ciclo-4/etapa-78.md) |
 | [18 · Planos e revisão cruzada](18-planos.md) | Orquestração | [58](../ciclo-4/etapa-58.md), [79](../ciclo-4/etapa-79.md) |

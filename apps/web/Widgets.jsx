@@ -1,6 +1,5 @@
 // Componentes visuais das etapas 85+ acionados por nome a partir da descrição do servidor.
 import React,{useEffect,useMemo,useRef,useState} from 'react'
-import './widgets.css'
 
 // ---------- Kanban: arrastar com o mouse ou usar os botões; a regra de limite fica no servidor ----------
 function Kanban({columns,lanes,cards,can,run,op='move'}){

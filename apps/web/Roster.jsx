@@ -1,5 +1,5 @@
 import React from 'react'
-import {Form,Field} from './Admin.jsx'
+import {Form,Field} from './campos.jsx'
 
 function Avatar({agent}){
  const hue=parseInt(agent.id.slice(0,3),16)%360

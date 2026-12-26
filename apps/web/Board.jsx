@@ -1,8 +1,6 @@
 import React from 'react'
 import {teams,duration,zone,published,local} from './metrics.mjs'
 
-export const pages=['Pedidos','Visão geral','Demandas','Minha fila','Agentes','Conhecimento','Versões','Suporte','Processos','Operação','Administração']
-
 function Agents({rows,open}){
   const jobs=rows.flatMap(r=>r.jobs)
   return <>

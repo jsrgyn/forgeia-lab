@@ -1,7 +1,7 @@
 # Testar perguntas antes de liberar
 
 - **Público:** quem administra ou responde pelo agente
-- **Menu:** Administração → Conhecimento · RAG → Teste de recuperação
+- **Menu:** Conhecimento → Conhecimento · RAG → Teste de recuperação
 - **Situação:** real no laboratório, perfil de simulação
 
 ## Passos

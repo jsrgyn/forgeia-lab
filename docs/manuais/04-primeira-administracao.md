@@ -9,15 +9,15 @@ Próximos manuais: [05 · Equipe virtual](05-equipe-virtual.md) · [06 · IA e c
 1. Suba o perfil de simulação: `FORGEIA_ENV=simulation sh lab32 up`. Para conferir a saúde: `FORGEIA_ENV=simulation sh lab32 health`. Veja [etapa 54](../ciclo-3/etapa-54.md#guia-de-operação).
 2. Abra http://127.0.0.1:4232.
 3. No seletor **SIMULAÇÃO · PERFIL LOCAL**, escolha a pessoa (ex.: `Ana · Aurora · Produto`). Não há senha: as identidades são fictícias.
-4. O menu do portal mostra **Visão geral, Demandas, Minha fila, Agentes, Conhecimento, Versões, Suporte, Processos, Operação, Administração**.
-5. Em **Administração**, os módulos aparecem como botões. Todo módulo tem **Atualizar módulo** e, no rodapé, **Auditoria** (últimas 30 alterações do módulo).
+4. O menu lateral mostra as categorias que o perfil abre. Clique em uma para ver as telas dela, ou escreva o que procura em **O que você quer fazer?**, no topo.
+5. Toda tela de módulo tem **Atualizar módulo** e, no rodapé, **Auditoria** (últimas 30 alterações do módulo).
 
 ## Situação
 
 | Função pedida | Situação | Observação |
 |---|---|---|
 | Criar organização | **Ausente** | A simulação traz duas fábricas de exemplo. O servidor já cria outras. O dono cria a primeira na tela de boas-vindas ([Entrada](acesso.md)) |
-| Criar fábrica | **Real e testado** (alternativa) | Administração → **Nova unidade** (modelo *Fábrica de Software*) ou **Fábrica de Software → Criar simulação no Designer**. Ver [07](07-processos-aprovacoes.md) |
+| Criar fábrica | **Real e testado** (alternativa) | **Cadastros da fábrica → Nova unidade** (modelo *Fábrica de Software*) ou **Fábrica de Software → Criar simulação no Designer**. Ver [07](07-processos-aprovacoes.md) |
 | Fuso horário | **Ausente como configuração** | Fixo em `America/Sao_Paulo` (`apps/web/metrics.mjs`) |
 | Criar usuários | **Ausente na tela** | Pessoas e vínculos ficam no banco. Pela tela só é possível bloquear, desbloquear, revogar sessão e trocar perfis |
 | Perfis | **Real e testado** | [Perfis e permissões](perfis.md) |
@@ -48,12 +48,12 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 - **Pré-requisitos:** simulação no ar.
 - **Perfil e permissão:** qualquer pessoa lê; editar exige **Estrutura** (Administrador: Ana em Aurora, Bia em Boreal).
-- **Caminho:** Administração → **Estrutura**.
+- **Caminho:** **Cadastros da fábrica → Estrutura**.
 - **Campos:** nenhum (consulta). A árvore mostra `Unidade · Unidade padrão` com os setores `Requisitos`, `Técnico`, `QA`, `Implantação`, `Suporte` e o `Projeto · Aurora`.
 - **Exemplo:** Ana em Aurora vê `Setor · QA  Ana`.
 
 1. Escolha **Ana** no seletor.
-2. Abra Administração → Estrutura.
+2. Abra Cadastros da fábrica → Estrutura.
 3. Use **Buscar estrutura** com `QA` para localizar o setor.
 4. Clique no item para ver **Pendências diretas** e os vínculos.
 
@@ -66,7 +66,7 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 - **Pré-requisitos:** Função 1.
 - **Perfil e permissão:** Administrador (ação **Estrutura**).
-- **Caminho:** Administração → Estrutura → **Novo item**.
+- **Caminho:** Cadastros da fábrica → Estrutura → **Novo item**.
 - **Campos obrigatórios:** **Tipo** (Unidade, Setor, Área, Equipe, Projeto); **Nome**; **Responsável** (pessoa da organização); **Superior** (exceto Unidade). Hierarquia aceita: Setor abaixo de Unidade/Setor; Área abaixo de Setor/Área; Equipe abaixo de Área/Setor; Projeto abaixo de Equipe/Unidade.
 - **Exemplo:** Tipo `Equipe`, Nome `Equipe Cadastro`, Responsável `Rui`, Superior `Setor · Técnico`.
 
@@ -85,7 +85,7 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 - **Pré-requisitos:** item criado (Função 2).
 - **Perfil e permissão:** Administrador.
-- **Caminho:** Administração → Estrutura → (item) → **Associação ou delegação**.
+- **Caminho:** Cadastros da fábrica → Estrutura → (item) → **Associação ou delegação**.
 - **Campos:** **Função** (`Membro`, `Líder`, `Orquestrador`, `Delegação`); **Pessoa** (humana, para Membro/Líder/Orquestrador); **Equipe para delegação** (só Delegação, entre duas Equipes); **Escopo** (texto obrigatório); **Início** (data obrigatória); **Fim** (opcional, ≥ início).
 - **Exemplo:** Equipe Cadastro → Função `Líder`, Pessoa `Rui`, Escopo `Revisão de código Clientes`, Início `2027-01-04`, Fim `2027-01-29` (substituição temporária).
 
@@ -99,13 +99,13 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 ## Função 4 · Perfis de acesso por pessoa
 
-Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instância, suspensão, senha e sessões. A aba **Histórico** guarda quem mudou. Em **Administração → Pessoas e acesso** ficam o acesso efetivo de cada pessoa nesta fábrica e as regras adicionais.
+Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instância, suspensão, senha e sessões. A aba **Histórico** guarda quem mudou. Em **Cadastros da fábrica → Pessoas e acesso** ficam o acesso efetivo de cada pessoa nesta fábrica e as regras adicionais.
 
 ## Função 5 · Regras de permissão (Permitir/Negar)
 
 - **Pré-requisitos:** Função 4.
 - **Perfil e permissão:** Administrador.
-- **Caminho:** Administração → Pessoas e acesso → **Regras adicionais**.
+- **Caminho:** Cadastros da fábrica → Pessoas e acesso → **Regras adicionais**.
 - **Campos (todos obrigatórios):** **Pessoa ou perfil**; **Ação** (todas exceto Acesso); **Unidade** (`*` ou `Unidade padrão`); **Setor** (`*` ou setor das pessoas); **Classificação** (`*`, `Interna`, `Restrita`); **Efeito** (`Negar`, `Permitir`).
 - **Exemplo:** Pessoa `Lia`, Ação `Usar conexão`, Unidade `*`, Setor `Técnico`, Classificação `*`, Efeito `Negar`.
 
@@ -121,8 +121,8 @@ Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instân
 - **Pré-requisitos:** Funções 4–5 sem bloqueios em Lia e Davi.
 - **Pessoas:** Lia (Autoria) e Davi (Operações).
 
-1. Escolha **Lia** → Administração. Esperado: **Pessoas e acesso** não aparece no menu. A chamada direta é recusada (403).
-2. Ainda como Lia → Administração → **Estrutura**: a árvore aparece, mas sem **Novo item** (sem ação Estrutura).
+1. Escolha **Lia** e abra **Cadastros da fábrica**. Esperado: **Pessoas e acesso** não aparece no menu. A chamada direta é recusada (403).
+2. Ainda como Lia → **Cadastros da fábrica → Estrutura**: a árvore aparece, mas sem **Novo item** (sem ação Estrutura).
 3. Como Lia → **Demandas** → **Nova demanda** fica disponível (Autoria). Veja [07](07-processos-aprovacoes.md).
 4. Escolha **Davi** → abra uma demanda em `Autorização de implantação`: o botão **Aprovar** aparece para ele e não para Lia.
 5. Como Ana → Pessoas e acesso: confira que o **Acesso efetivo** de Davi contém `Aprovar entrega` e o de Ana não.

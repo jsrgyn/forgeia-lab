@@ -1,7 +1,7 @@
 # Biblioteca SQL e ferramentas para agentes
 
 - **Público:** autoria, Engenharia e administração
-- **Menu:** Administração → Biblioteca SQL
+- **Menu:** Engenharia → Biblioteca SQL
 - **Situação:** real no laboratório, perfil de simulação
 
 ## Passos

@@ -5,16 +5,23 @@ from db import connect, psycopg
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 
-@app.get("/api/health")
-def health():
+def pulse():
+    """Banco e worker, para as três leituras de saúde."""
     try:
         with connect() as conn:
-            row = conn.execute("SELECT id, beat > now() - interval '30 seconds' FROM heartbeat WHERE singleton").fetchone()
-        if row:
-            return {"api": "ok", "database": "ok", "worker": "ok" if row[1] else "pending"}
+            row = conn.execute("SELECT beat > now() - interval '30 seconds' FROM heartbeat WHERE singleton").fetchone()
+        return bool(row), bool(row and row[0])
     except psycopg.Error:
-        pass
-    return JSONResponse({"api": "ok", "database": "error", "worker": "unknown"}, status_code=503)
+        return False, False
+
+
+@app.get("/api/health")
+def health():
+    """Aberta sem login: só diz se está no ar. O detalhe por serviço exige sessão e fica em /api/status/ver."""
+    database, worker = pulse()
+    if not database:
+        return JSONResponse({"status": "falha"}, status_code=503)
+    return {"status": "ok" if worker else "falha"}
 
 from catalog import router
 import backlog
@@ -26,7 +33,7 @@ async def instrument(request,call_next):
     with telemetry.span("api"):
         return await call_next(request)
 
-import conta,perfis,usuarios,promotion,inbox42
+import conta,perfis,usuarios,situacao,promotion,inbox42
 # Carga na partida: importar dentro da primeira requisição segurava a trava da organização por segundos.
 import importlib,evo
 for name in ['adapters46','api59','audio65','bi52','bindings82','central60','ceo77','connectors','data73','databases48','design49','design69','devkit68','documents66','editor47','finance74','gateway61','google83','image63','inbox42','interop78','kits57','legal76','library83','mail44','marketing70','notify45','ops75','orch58','portable','profiles83','qa50','rag81','runtimes53','sales72','service40','social71','support51','tech67','text62','video64','webhooks41',*evo.MODULES.values()]:
@@ -44,9 +51,8 @@ def liveness():
 
 @app.get("/api/readiness")
 def readiness():
-    state = health()
-    if isinstance(state, dict) and state["worker"] == "ok":
-        return state
+    if all(pulse()):
+        return {"ready": True}
     return JSONResponse({"ready": False}, status_code=503)
 
 import service40

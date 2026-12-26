@@ -396,7 +396,7 @@ sh start-vm       # Colima, perfil forgeia-lab, 2 CPU, 4 GiB, 30 GiB, sem ssh-ag
 sh lab-ciclo build    # build offline + migrações + fixtures + backfill + serviços
 sh lab-ciclo status
 curl --noproxy '*' -fsS http://127.0.0.1:4175/api/health
-# {"api":"ok","database":"ok","worker":"ok"}
+# {"status":"ok"}
 ```
 
 > `lab-ciclo build` compila com `--network none`. Em host novo rode `./lab up` antes, para que as camadas de `pip install` e `npm ci` já estejam no cache.
@@ -470,7 +470,7 @@ A pilha atual está na tabela de [ambientes](#começar-em-cinco-minutos). A tabe
 
 1. Abra o portal e, em **SIMULAÇÃO · PERFIL LOCAL**, selecione a pessoa (não há senha; perfis simulados).
 2. **Ana** administra Aurora (Fábrica de Software); **Bia** administra Boreal (Agência de Marketing).
-3. Use a navegação: Demandas, Processos, Operação, Conhecimento e Administração.
+3. Use o menu lateral por categoria ou a busca do topo. Veja [Navegação](docs/manuais/navegacao.md).
 
 | Organização | Autoria | Produto | Engenharia | QA | Operações |
 |---|---|---|---|---|---|

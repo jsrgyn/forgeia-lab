@@ -4,6 +4,7 @@ import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
 import {readFileSync} from 'node:fs'
+import {abrir,sobra} from './ui.mjs'
 const name=process.argv[2],box='forgeia121-'+name,origin='https://127.0.0.1:'+readFileSync(`.local/share/33/instancias/${name}/porta`,'utf8').trim()
 const docker=(...a)=>execFileSync('docker',a,{encoding:'utf8',timeout:60000}).trim(),sql=q=>docker('exec',box+'-db-1','psql','-XAtq','-U','postgres','-d','lab','-c',q)
 assert.equal(docker('inspect',box+'-api-1','--format','{{index .Config.Labels "forgeia.instancia"}}'),name,'não é instância descartável')
@@ -15,7 +16,8 @@ try{
  const title=t=>page.getByRole('heading',{level:1,name:t}).waitFor(),path=()=>{const u=new URL(page.url());return u.pathname+u.search}
  const press=(n,where=page)=>where.getByRole('button',{name:n,exact:true}).first().click(),fill=(l,v,where=page)=>where.getByLabel(l,{exact:true}).fill(v)
  const login=async(who,pass,where=page)=>{await fill('Login ou e-mail',who,where);await fill('Senha',pass,where);await where.getByLabel('Senha',{exact:true}).press('Enter')}
- async function sizes(tag){for(const [width,height] of [[390,850],[850,390],[800,850],[1920,1080],[1280,850]]){await page.setViewportSize({width,height});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${tag}: rolagem em ${width}`);await page.screenshot({path:`.local/tmp/tela124-${tag}-${width}x${height}.png`,fullPage:true})}}
+ const leave=async()=>{await page.locator('button[aria-label^="Conta de"]').click();await press('Sair')}
+ async function sizes(tag){for(const [width,height] of [[390,850],[850,390],[800,850],[1920,1080],[1280,850]]){await page.setViewportSize({width,height});assert.ok(await sobra(page)<=0,`${tag}: rolagem em ${width}`);await page.screenshot({path:`.local/tmp/tela124-${tag}-${width}x${height}.png`,fullPage:true})}}
  for(let i=0;;i++)try{await page.goto(origin+'/minha-conta');break}catch(e){if(i>30)throw e;await page.waitForTimeout(400)}
  // 1 · Sem sessão, qualquer endereço leva à entrada e volta depois. Destino de fora vira o início.
  await title('Entrar');assert.equal(path(),'/entrar?volta=%2Fminha-conta');assert.equal(await page.getByText('PERFIL LOCAL').count(),0)
@@ -26,16 +28,16 @@ try{
  // 2 · Recarregar mantém a sessão. Encerrar as outras pede confirmação em janela própria.
  await page.reload();await title('Minha conta');await page.getByText('· esta sessão').waitFor()
  if(await page.getByRole('button',{name:'Encerrar as outras',exact:true}).count()){await press('Encerrar as outras');const d=page.getByRole('dialog');await d.getByText(/precisará entrar de novo/).waitFor();await sizes('janela');await press('Encerrar as outras',d);await page.getByText('As outras sessões foram encerradas.').waitFor()}
- await press('Voltar para a plataforma');assert.equal(path(),'/')
+ await page.getByRole('link',{name:'Início',exact:true}).first().click();await title('Início');assert.equal(path(),'/')
  // 3 · Sessão terminada com texto digitado: a entrada abre por cima e o texto continua.
- await press('Demandas');await press('Nova demanda');await page.locator('input[name=problema]').fill('Texto longo que não pode sumir')
+ await abrir(page,'Demandas');await press('Nova demanda');await page.locator('input[name=problema]').fill('Texto longo que não pode sumir')
  sql("update sessions set until=now() where person=(select person from people where login='iris')")
  await press('Atualizar');const d=page.getByRole('dialog');await d.getByText('Sua sessão terminou').waitFor();await sizes('terminou');await login('iris','Vento leve na varanda',d);await d.waitFor({state:'detached'})
  assert.equal(await page.locator('input[name=problema]').inputValue(),'Texto longo que não pode sumir');await press('Atualizar');await page.waitForTimeout(500);assert.equal(await page.getByRole('dialog').count(),0)
- await press('Sair');await title('Entrar')
- for(const bad of ['https:%2F%2Ffora.example.invalid','%2F%2Ffora.example.invalid','%2Fnao-existe']){const r=await page.goto(origin+'/entrar?volta='+bad);if(r.status()===404)continue;await title('Entrar');await login('iris','Vento leve na varanda');await page.getByRole('button',{name:'Administração',exact:true}).waitFor();assert.equal(page.url(),origin+'/');await press('Sair');await title('Entrar')}
+ await leave();await title('Entrar')
+ for(const bad of ['https:%2F%2Ffora.example.invalid','%2F%2Ffora.example.invalid','%2Fnao-existe']){const r=await page.goto(origin+'/entrar?volta='+bad);if(r.status()===404)continue;await title('Entrar');await login('iris','Vento leve na varanda');await title('Início');assert.equal(page.url(),origin+'/');await leave();await title('Entrar')}
  // 4 · Dono: troca de fábrica no topo e regras da instância.
- await page.goto(origin+'/entrar');await login('marta','Farol aceso na ilha');const top=page.getByLabel('Fábrica',{exact:true});await top.selectOption({label:'Fábrica Dois'});await page.getByText('Fábrica Dois / Geral').waitFor();await page.reload();await page.getByText('Fábrica Dois / Geral').waitFor()
- await press('Marta Reis');await page.getByRole('heading',{name:'Regras de entrada da instância'}).waitFor();await fill('Minutos sem uso até pedir a senha','2');await press('Salvar regras');await page.getByText('Use um número de 5 a 240').waitFor();await fill('Minutos sem uso até pedir a senha','30');await press('Salvar regras');await page.getByText('Regras de entrada salvas.').waitFor();await sizes('dono')
- await press('Sair').catch(()=>{});assert.deepEqual(errors,[]);console.log('tela124 OK')
+ await page.goto(origin+'/entrar');await login('marta','Farol aceso na ilha');const top=page.getByLabel('Fábrica',{exact:true});await top.selectOption({label:'Fábrica Dois'});await page.locator('#rolagem').getByText('Fábrica Dois',{exact:true}).waitFor();await page.reload();await page.locator('#rolagem').getByText('Fábrica Dois',{exact:true}).waitFor()
+ await press('Conta de Marta Reis');await page.getByRole('link',{name:'Minha conta',exact:true}).click();await page.getByRole('heading',{name:'Regras de entrada da instância'}).waitFor();await fill('Minutos sem uso até pedir a senha','2');await press('Salvar regras');await page.getByText('Use um número de 5 a 240').waitFor();await fill('Minutos sem uso até pedir a senha','30');await press('Salvar regras');await page.getByText('Regras de entrada salvas.').waitFor();await sizes('dono')
+ await leave();assert.deepEqual(errors,[]);console.log('tela124 OK')
 }finally{await browser.close();try{process.kill(-bridge.pid)}catch{}}

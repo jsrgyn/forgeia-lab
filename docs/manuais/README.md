@@ -23,6 +23,7 @@ Situação em 25/12/2026, conforme o [ensaio da etapa 117](../evolucao-87-118/et
 | Conversar, delegar e reutilizar | [39](39-colaboracao-governanca.md) | — |
 | Montar relatório e painel de TV | [40](40-relatorios-paineis.md) | [16](../tutoriais/16-primeiro-relatorio.md) |
 | Saber o que cada integração faz | [41](41-catalogo-integracoes.md) | [12](../tutoriais/12-opentelemetry.md) · [13](../tutoriais/13-ragas-promptfoo.md) |
+| Andar pela plataforma, ver a situação dos serviços | [Navegação](navegacao.md) | — |
 | Achar um campo ou botão | [31](31-referencia-operacoes.md) | — |
 
 ## Comece pela sua função
@@ -37,7 +38,7 @@ Situação em 25/12/2026, conforme o [ensaio da etapa 117](../evolucao-87-118/et
 | Suporte | [36](36-atendimento.md) | [32](32-especialistas.md) |
 | Operações | [15](15-operacao-continua.md) | [39](39-colaboracao-governanca.md), [37](37-ia-observada.md) |
 
-Em todos os módulos: abra **Administração**, escreva o nome em **Localizar módulo** e clique nele. Um conflito 409 quer dizer que alguém gravou antes: clique em **Atualizar módulo** e repita. O histórico fica em **Auditoria**, no fim da tela.
+Em todos os módulos: escreva o nome na busca do topo e escolha a tela. Veja [Navegação](navegacao.md). Um conflito 409 quer dizer que alguém gravou antes: clique em **Atualizar módulo** e repita. O histórico fica em **Auditoria**, no fim da tela.
 
 ## Índice por função das etapas 31–80
 

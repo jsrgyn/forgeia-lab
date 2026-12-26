@@ -1,5 +1,5 @@
 import React from 'react'
-import {Field,Form} from './Admin.jsx'
+import {Field,Form} from './campos.jsx'
 export default function Connections({data,send,trial}){
  return <>
   <h2>IA · Conexões · {data.scope}</h2>

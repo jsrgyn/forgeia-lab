@@ -40,6 +40,20 @@ _by=dict(
     acesso=['Pessoas e acesso'],
 )
 AREA={a:r for r,areas in _by.items() for a in areas}
+# Módulos que pedem mais do que ler para abrir: ações no próprio recurso e funções no processo. O menu e a prévia usam a mesma tabela.
+OPENS={
+    'Nova unidade':(('Estrutura','Gerenciar modelo'),()),'Portabilidade':(('Estrutura','Exportar'),()),
+    'Suporte e logs':(('Usar conexão',),()),'Webhooks de saída':(('Usar conexão',),()),
+    'E-mail':(('Usar conexão','Acesso'),()),'Entrada de incidentes':(('Editar',),('Autoria',)),
+    'Execução durável':(('Aprovar entrega',),('Operações',)),'Recuperação':(('Aprovar entrega',),('Operações',)),
+    'Biblioteca editorial':((),('Autoria','Produto','Engenharia','QA')),
+}
+def lacks(area,grants,job=None):
+    """O que falta para abrir o módulo, em palavras. Sem `job`, a função não entra na conta."""
+    actions,jobs=OPENS.get(area,((),()))
+    if job is not None and jobs and job not in jobs:return 'a função '+' ou '.join(filter(None,(', '.join(jobs[:-1]),jobs[-1])))+' no processo'
+    gone=[a for a in actions if a not in grants.get('acesso' if a=='Acesso' else AREA[area],())]
+    return 'a permissão '+' e '.join('administrar acesso' if a=='Acesso' else a for a in gone) if gone else ''
 # Cadastros da fábrica inteira que quem tem alcance limitado ainda precisa ler para trabalhar no seu pedaço.
 SHARED=('Biblioteca','Skills','Personalidades e especializações','Personas e kits','Biblioteca de personas','IA · Modelos e perfis','IA · Políticas de seleção','IA · Local','IA · Conexões','Governança e emergência')
 

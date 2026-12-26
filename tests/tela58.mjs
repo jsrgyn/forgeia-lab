@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 // Etapa 58 pela tela: Lia pede (3 áreas), Rui (Engenharia) aprova o plano, Davi executa um passo,
 // Carla aprova como persona revisora e o escritório virtual mostra a árvore e o progresso. 390 px e 1280 px.
 // Pré-requisito: tests/orch58.py rodou antes (personas com kit atribuídas a João, Rosa e Caio).
@@ -12,8 +13,7 @@ try {
  await page.goto('http://127.0.0.1:4232/')
  const as=async who=>{
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who)
-  await page.getByRole('button',{name:'Administração',exact:true}).click()
-  await page.getByRole('button',{name:'Orquestração',exact:true}).click()
+  await abrir(page,'Orquestração')
   await page.getByText(/Módulo ativado neste ambiente · seu papel/).waitFor()
  }
  const plan=()=>page.getByRole('article',{name:'Plano Tela '+tag})
@@ -44,15 +44,15 @@ try {
  await wait(4000);await as('Carla')
  await mk.getByRole('button',{name:/^Aprovar como /}).click()
  await mk.getByText(first+': produzir parte do pedido · aprovada').waitFor()
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'rolagem horizontal no painel')
+ assert.ok(await sobra(page)<=0,'rolagem horizontal no painel')
  await page.screenshot({path:'.local/tmp/tela58-painel.png'})
  console.log('Rui aprovou; Davi executou; saída rotulada; Carla aprovou como persona revisora')
- await page.getByRole('button',{name:'Operação',exact:true}).click()
- await page.getByRole('button',{name:'Fábrica ao vivo',exact:true}).click()
+ await abrir(page,'Operação')
+ await abrir(page,'Fábrica ao vivo')
  const office=page.getByRole('region',{name:'Planos dos orquestradores'})
  await office.getByText(new RegExp('Tela '+tag+' · Executando · 1/4 tarefas aprovadas')).waitFor()
  await office.getByText(new RegExp(first+': produzir parte do pedido · .* · aprovada')).first().waitFor()
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'rolagem horizontal no escritório')
+ assert.ok(await sobra(page)<=0,'rolagem horizontal no escritório')
  await office.scrollIntoViewIfNeeded()
  await page.screenshot({path:'.local/tmp/tela58-390.png'})
  console.log('Escritório virtual mostra a árvore e o progresso 1/4 em 390 px')
@@ -62,10 +62,10 @@ try {
  wide.setDefaultTimeout(8000)
  await wide.goto('http://127.0.0.1:4232/')
  await wide.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
- await wide.getByRole('button',{name:'Operação',exact:true}).click()
- await wide.getByRole('button',{name:'Fábrica ao vivo',exact:true}).click()
+ await abrir(wide,'Operação')
+ await abrir(wide,'Fábrica ao vivo')
  await wide.getByRole('region',{name:'Planos dos orquestradores'}).getByText(new RegExp('Tela '+tag+' · Executando')).waitFor()
- assert.ok(await wide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(wide)<=0)
  await wide.screenshot({path:'.local/tmp/tela58-1280.png'})
  console.log('Árvore do plano no escritório em 1280 px OK')
 } finally { await browser.close() }

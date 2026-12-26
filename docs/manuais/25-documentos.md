@@ -1,6 +1,6 @@
 # 25 · Modelos de documentos e arquivos
 
-Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Administração → Documentos locais**. Ao trocar de perfil, volte ao mesmo módulo.
+Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Produção por área → Documentos locais**. Ao trocar de perfil, volte ao mesmo módulo.
 
 1. Ana abre Modelo da organização, informa “Resumo da Horta” e salva nova versão. O serviço office66 deve estar saudável. O modelo vale apenas na organização atual.
 2. Lia escolhe DOCX, informa “Rascunho inicial” como anterior, “Meta de 30 caixas” como proposta e quantidades 10,20. Gere o documento. No histórico, confira o relatório de inspeção. Davi aprova o documento antes do download.

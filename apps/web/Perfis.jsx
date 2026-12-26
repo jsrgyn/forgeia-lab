@@ -50,7 +50,6 @@ export default function Profiles({session,go}){
   const p=data?.perfis.find(x=>x.id===id)||data?.perfis[0]
   const close=()=>setMode('')
   return <Card title="Perfis" tag="Administração">
-    <button type="button" onClick={()=>go('/')}>Voltar para a plataforma</button>
     <p>O perfil abre portas: diz o que a pessoa vê e em que pode mexer. A função no processo decide etapas: quem aprova, revisa ou testa uma entrega. Uma não substitui a outra. Aprovar entrega sempre exige a função Operações e nunca é feito por quem escreveu.</p>
     <p>Uma pessoa pode ter vários perfis, que se somam. Uma negação explícita vence.</p>
     <p role="status">{message}</p><Failure text={failed}/>

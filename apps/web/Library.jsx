@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {Form,Field} from './Admin.jsx'
+import {Form,Field} from './campos.jsx'
 
 export default function Library({data,send,navigate}){
   const [tab,pick]=useState('Ferramentas')

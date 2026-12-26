@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}})
@@ -7,9 +8,8 @@ try {
  await page.goto('http://127.0.0.1:4232/')
  const as=async who=>{
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who)
-  await page.getByRole('button',{name:'Administração',exact:true}).click()
-  await page.getByRole('button',{name:'Suporte e logs',exact:true}).click()
-  await page.getByRole('heading',{name:'Suporte e logs'}).waitFor()
+  await abrir(page,'Suporte e logs')
+  await page.getByRole('heading',{name:'Suporte e logs',level:2}).waitFor()
  }
  const secretFree=async()=>{const html=await page.content();for(const s of ['segredo-de-teste','sk_live_FICTICIO','abc.def.ghi','lab@example.invalid'])assert.ok(!html.includes(s),s)}
  await as('Lia')
@@ -27,7 +27,7 @@ try {
  await box.getByText(/Requer autorização específica de Operações/).waitFor()
  await box.getByText(/Incerteza · .*instrução/).waitFor()
  assert.equal(await box.getByRole('button',{name:'Autorizar execução humana'}).count(),0)
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(page)<=0)
  await page.screenshot({path:'.local/tmp/tela51.png'})
  await as('Davi')
  await page.getByLabel('Trace ID').fill(trace)

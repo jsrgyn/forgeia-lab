@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try{
  const page=await browser.newPage()
@@ -11,8 +12,7 @@ try{
  await page.goto(origin)
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
  const click=name=>page.getByRole('button',{name,exact:true}).click()
- await click('Administração')
- await click('Conhecimento · RAG')
+ await abrir(page,'Conhecimento · RAG')
  await page.getByText('Assistente de configuração',{exact:true}).click()
  const name='jardim-'+Date.now().toString(36)
  await page.getByLabel('Alias único').fill(name)
@@ -27,7 +27,7 @@ try{
    await page.setViewportSize({width,height:850})
    await hit.evaluate(el=>el.scrollIntoView({block:'center'}))
    await page.screenshot({path:'.local/tmp/rag81-'+width+'.png'})
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+   assert.ok(await sobra(page)<=0)
  }
  assert.deepEqual(errors,[])
  console.log(name,'recuperado em 390, 800 e 1280')

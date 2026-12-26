@@ -1,7 +1,7 @@
 # Segurança do conhecimento
 
 - **Público:** administração, Operações e auditoria
-- **Menu:** Administração → Conhecimento · RAG e Administração → Conhecimento e RAG
+- **Menu:** Conhecimento → Conhecimento · RAG e Conhecimento → Conhecimento e RAG
 - **Situação:** real no laboratório, perfil de simulação
 
 ## Passos

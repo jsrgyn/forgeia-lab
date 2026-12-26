@@ -1,7 +1,10 @@
+import {Acoes} from './Acoes.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {post} from './api.js'
 import {local} from './metrics.mjs'
 import {Card,Input,Failure,useSend} from './Acesso.jsx'
+import {ir} from './rotas.js'
+import {rotaDe} from './telas.js'
 import {Dialog} from './Conta.jsx'
 import {ProfilePicker} from './Perfis.jsx'
 
@@ -145,18 +148,17 @@ function Record({id,session,close,secret}){
     {ask==='encerrar'&&<Dialog title={`Encerrar as sessões de ${data.nome}?`} confirm="Encerrar sessões" close={()=>setAsk('')} run={run('encerrar','Sessões encerradas.')}><p>A pessoa precisa entrar de novo em todos os navegadores. A senha não muda.</p></Dialog>}
     {ask==='transferir'&&<Dialog title="Passar as responsabilidades?" confirm="Passar tudo" close={()=>setAsk('')} run={async v=>{const r=await post('users/transferir',{id,substituto:v.substituto},session.csrf);await load(`${r.passadas} item(ns) passado(s).${r.soltas.length?` ${r.soltas.length} ficou(aram): a função no processo só passa a quem tem a mesma função.`:''}`)}}><p>Os {n} itens passam a outra pessoa. Autoria e decisões anteriores não mudam.</p><UserPicker label="Quem assume" name="substituto" search={q=>post('users/candidatos',{id,busca:q},session.csrf)}/></Dialog>}</>
 }
-export default function Users({session,go}){
-  const [data,setData]=useState(null),[failed,fail]=useState(''),[filter,setFilter]=useState({busca:'',situacao:'',perfil:'',fabrica:'',pagina:1}),[open,setOpen]=useState(''),[made,setMade]=useState(null),turn=useRef(0)
+export default function Users({session,registro}){
+  const [data,setData]=useState(null),[failed,fail]=useState(''),[filter,setFilter]=useState({busca:'',situacao:'',perfil:'',fabrica:'',pagina:1}),[made,setMade]=useState(null),turn=useRef(0),open=registro,setOpen=id=>ir(rotaDe('Usuários',id))
   const load=()=>{const n=++turn.current;return post('users/lista',filter,session.csrf).then(d=>{if(n===turn.current){setData(d);fail('')}}).catch(e=>{if(n===turn.current)fail(e.message)})}
   useEffect(()=>{if(open)return;const t=setTimeout(load,filter.busca?250:0);return ()=>clearTimeout(t)},[filter,open])
   const set=d=>setFilter({...filter,pagina:1,...d}),pages=data?Math.max(1,Math.ceil(data.total/data.por_pagina)):1,filtered=filter.busca||filter.situacao||filter.perfil||filter.fabrica
   const select=(label,name,list,all='Todas')=><div className="campo"><label htmlFor={'f-'+name}>{label}</label><select id={'f-'+name} value={filter[name]} onChange={e=>set({[name]:e.target.value})}><option value="">{all}</option>{list.map(x=>typeof x==='string'?<option key={x}>{x}</option>:<option key={x.id} value={x.id}>{x.nome}</option>)}</select></div>
   return <Card title="Usuários" tag="Administração"><div className="largo">
-    <button type="button" onClick={()=>go('/')}>Voltar para a plataforma</button>
     {made&&<Secret made={made} close={()=>setMade(null)}/>}
     {open==='novo'?<Fresh session={session} close={()=>setOpen('')} done={r=>{setMade(r);setOpen('')}}/>:open?<Record key={open} id={open} session={session} secret={setMade} close={()=>setOpen('')}/>:<>
       <p>O perfil diz o que a pessoa abre. A função diz em que etapa ela decide. Não há exclusão: quem sai fica inativo, e o histórico continua.</p>
-      <div className="acoes"><button className="principal" onClick={()=>setOpen('novo')}>Novo usuário</button><button onClick={()=>go('/perfis')}>Perfis</button></div><Failure text={failed}/>
+      <Acoes><button type="button" onClick={()=>ir(rotaDe('Perfis'))}>Perfis</button><button type="button" className="principal" onClick={()=>setOpen('novo')}>Novo usuário</button></Acoes><Failure text={failed}/>
       {data?.avisos.length>0&&<section className="avisos" role="alert"><h2>Precisa de atenção</h2><ul>{data.avisos.map(a=><li key={a.id}><button className="ligacao" onClick={()=>setOpen(a.id)}>{a.nome}</button> · {a.situacao}{a.soltas?` · deixou ${a.soltas} item(ns) sem responsável`:''}{a.volta?` · volta prevista em ${day(a.volta)}`:''}</li>)}</ul></section>}
       <div className="filtros" role="search"><div className="campo"><label htmlFor="f-busca">Buscar por nome, login ou e-mail</label><input id="f-busca" type="search" value={filter.busca} maxLength={80} onChange={e=>set({busca:e.target.value})}/></div>
         {data&&<>{select('Situação','situacao',data.situacoes)}{select('Perfil','perfil',data.perfis,'Todos')}{select('Fábrica','fabrica',data.fabricas)}</>}</div>

@@ -47,7 +47,7 @@ r=subprocess.run(['docker','exec','-i','forgeia33-simulation-api-1','python','-B
 if r.returncode:raise SystemExit(r.stderr[-1500:])
 data=json.loads(r.stdout.strip().splitlines()[-1]);jobs=['Autoria','Produto','Engenharia','QA','Operações'];cell=lambda t:str(t).replace('|','\\|').replace('\n',' ')
 L=['# 31 · Referência de operações (etapas 85 a 116)','','Gerada a partir do que o servidor mostra a cada função na simulação. Refaça com `. ./engine.sh; python3 -B tests/referencia118.py`; não edite à mão.','',
- 'Menu: **Administração**, depois o nome do módulo. Aurora: Lia (Autoria), Ana (Produto), Rui (Engenharia), Carla (QA) e Davi (Operações).','',
+ 'Abra pelo menu lateral ou digite o nome do módulo na busca do topo. Aurora: Lia (Autoria), Ana (Produto), Rui (Engenharia), Carla (QA) e Davi (Operações).','',
  'Campo com asterisco é obrigatório. "Consulta" não grava. A lista de quem vê a operação é a da tela; o servidor confere a permissão de novo ao executar. Algumas só aparecem quando existe um item na situação certa. Entre parênteses estão as opções ou o valor que já vem preenchido.','']
 for a,d in data.items():
     L+=[f'## {a}','',d['intro'] or d['doc'],'','Seções: '+', '.join(re.sub(r' · \d+$','',s) for s in d['sections'])+'.','','| Operação | Quem vê | Campos | Efeito |','|---|---|---|---|']

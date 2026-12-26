@@ -1,6 +1,6 @@
 # 27 · Programação e Design
 
-Entre na [simulação de Aurora](01-instalacao-simulacao.md). Em Administração, abra cada módulo indicado abaixo. Antes do primeiro uso, Lia prepara os rascunhos e avalia as habilidades. Ana cria os agentes. Siga o [fluxo de aprovação e atribuição](17-personas.md) para cada dependência e confira as permissões efetivas.
+Entre na [simulação de Aurora](01-instalacao-simulacao.md). Abra cada módulo indicado abaixo pela busca do topo. Antes do primeiro uso, Lia prepara os rascunhos e avalia as habilidades. Ana cria os agentes. Siga o [fluxo de aprovação e atribuição](17-personas.md) para cada dependência e confira as permissões efetivas.
 
 ## Kit de Programação
 

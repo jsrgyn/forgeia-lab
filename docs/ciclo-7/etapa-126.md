@@ -12,7 +12,7 @@
 | Uso contado direto das sessões e do diário, com retenção de 90 dias | [sessao.py](../../apps/api/sessao.py) |
 | Página `/usuarios` e o campo de escolha de pessoa, `UserPicker` | [Usuarios.jsx](../../apps/web/Usuarios.jsx) |
 | Aviso e números de uso em Minha conta | [Conta.jsx](../../apps/web/Conta.jsx) |
-| "Pessoas e acesso" fica só com acesso efetivo e regras adicionais. Cadastro e perfis têm um lugar só | [Admin.jsx](../../apps/web/Admin.jsx) |
+| "Pessoas e acesso" fica só com acesso efetivo e regras adicionais. Cadastro e perfis têm um lugar só | `Admin.jsx` |
 
 ## Decisões
 

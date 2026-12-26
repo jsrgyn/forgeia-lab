@@ -1,6 +1,6 @@
 # 18 · Planos e revisão cruzada
 
-Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Administração → Orquestração**. Ao trocar de perfil, volte ao mesmo módulo.
+Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Cadastros da fábrica → Orquestração**. Ao trocar de perfil, volte ao mesmo módulo.
 
 1. Ana habilita o módulo. Confira se há pelo menos duas personas com agentes e ferramentas efetivas pelo [guia 17](17-personas.md).
 2. Lia abre Novo pedido, informa o título “Horta de verão” e o pedido “Escrever anúncio fictício e preparar um cartaz com fonte legível”. Marque Marketing e Design e clique em Gerar plano. São permitidas de uma a seis áreas.

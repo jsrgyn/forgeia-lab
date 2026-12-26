@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
  const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true})
@@ -8,9 +9,8 @@ try {
  const button=name=>page.getByRole('button',{name,exact:true})
  const go=async(who,area)=>{
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who)
-  await button('Administração').click()
-  await button(area).click()
-  await page.getByRole('heading',{name:area}).waitFor()
+  await abrir(page,area)
+  await page.getByRole('heading',{name:area,level:2}).first().waitFor()
   if(area==='Analistas e BI')await page.getByText('Perfil '+{Ana:'Produto',Carla:'QA'}[who]+' ·').waitFor()
  }
  const ok=async()=>{await page.getByRole('status').filter({hasText:/Registro salvo|nada foi enviado/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
@@ -37,7 +37,7 @@ try {
  const text=await (await download.createReadStream()).toArray().then(x=>Buffer.concat(x).toString())
  assert.match(text,/\| Técnico \| 0\.6667 \| 2 \| 3 \| 12\.0000 \| 1 \|/)
  await report.getByRole('button',{name:'Consentir publicação no Power BI'}).click();await page.getByRole('status').filter({hasText:'Registro salvo'}).waitFor()
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(page)<=0)
  await page.screenshot({path:'.local/tmp/tela52.png'})
  await go('Carla','Analistas e BI')
  const reviewed=page.locator('article').filter({hasText:'autoria Ana · sem revisão'}).first()

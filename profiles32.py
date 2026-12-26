@@ -81,25 +81,8 @@ if action=='rotate-tls':
     print('Certificado preparado. Execute up e confirme readiness.')
     sys.exit(0)
 if action == 'portal':
-    import socketserver
-
-    class Forward(socketserver.BaseRequestHandler):
-        def handle(self):
-            script = """
-            const socket = require('net').connect(4173, '127.0.0.1')
-            process.stdin.pipe(socket).pipe(process.stdout)
-            process.stdin.on('end',()=>socket.destroy())
-            process.stdout.on('finish',()=>process.exit())
-            socket.on('close',()=>process.stdout.end())
-            socket.on('error',()=>process.stdout.end())
-            """
-            subprocess.run(['docker','exec','-i',project+'-web-1','node','-e',script],
-                           stdin=self.request, stdout=self.request, timeout=180)
-
-    # Permite reabrir a ponte logo depois de fechar. Porta em uso por outro programa continua recusada.
-    socketserver.ThreadingTCPServer.allow_reuse_address = True
-    with socketserver.ThreadingTCPServer(('127.0.0.1',place.port),Forward) as server:
-        server.serve_forever()
+    import ponte
+    ponte.serve(project+'-web-1',place.port)
 
 base = ['docker','compose','--env-file','/dev/null','-p',project]
 config = json.loads(subprocess.check_output(base+['-f','compose.yaml','config','--format','json']))

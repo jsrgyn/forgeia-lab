@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}})
@@ -7,8 +8,7 @@ try {
  await page.goto('http://127.0.0.1:4232/')
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
  const button=name=>page.getByRole('button',{name,exact:true})
- await button('Administração').click()
- await button('Clientes da API').click()
+ await abrir(page,'Clientes da API')
  const name='local-'+Date.now()
  await page.locator('input[placeholder=painel-local]').fill(name)
  await button('Emitir acesso').click()
@@ -21,6 +21,6 @@ try {
  assert.equal(await field.count(),0)
  await button('Revogar '+name).click()
  await button('Revogar '+name).waitFor({state:'detached'})
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(page)<=0)
  console.log('Emissão, divulgação sob demanda, descarte e revogação em 390px OK')
 } finally { await browser.close() }

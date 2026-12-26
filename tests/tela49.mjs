@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 const tokens=JSON.stringify({color:{text:{$type:'color',$value:'#1f2937'},background:{$type:'color',$value:'#ffffff'},focus:{$type:'color',$value:'#1a4fd6'}},size:{target:{$type:'dimension',$value:'44px'}}})
 const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onclick="alert(1)"><script>alert(2)</script><circle cx="5" cy="5" r="4" fill="#0b5"/></svg>'
@@ -10,9 +11,8 @@ try {
  await page.goto('http://127.0.0.1:4232/')
  const as=async who=>{
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who)
-  await page.getByRole('button',{name:'Administração',exact:true}).click()
-  await page.getByRole('button',{name:'Design e UX',exact:true}).click()
-  await page.getByRole('heading',{name:'Design e UX'}).waitFor()
+  await abrir(page,'Design e UX')
+  await page.getByRole('heading',{name:'Design e UX',level:2}).waitFor()
  }
  const button=name=>page.getByRole('button',{name,exact:true})
  const ok=async()=>{await page.getByRole('status').filter({hasText:/Registro salvo|passed/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
@@ -63,7 +63,7 @@ try {
  await card.getByRole('button',{name:'Executar revisão automática'}).click()
  await card.getByRole('heading',{name:/Revisão automática · aprovada/}).waitFor()
  await card.getByText('Teste com pessoas · não realizado').waitFor()
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(page)<=0)
  await as('Carla')
  await card.getByLabel('Participantes').fill('3')
  await card.getByLabel('Tarefas').fill('Cadastrar e tratar erro')
@@ -76,6 +76,6 @@ try {
  await as('Rui')
  await card.getByRole('button',{name:'Receber entrega para desenvolvimento'}).click();await ok()
  await card.getByText(/Entrega recebida por Rui · pacote [0-9a-f]{12} · Nenhuma publicação externa/).waitFor()
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(page)<=0)
  console.log('Briefing, jornada, wireframe, tokens, SVG sanitizado, protótipo com vazio e erro, revisão automática, teste com pessoas, aprovação e entrega em 390 px OK')
 } finally { await browser.close() }

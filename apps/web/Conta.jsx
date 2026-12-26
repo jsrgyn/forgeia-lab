@@ -33,7 +33,6 @@ export default function Account({session,simulation,enter,go}){
   useEffect(()=>{load()},[session.csrf])
   const act=(op,body,text)=>post('account/'+op,body,session.csrf).then(()=>load(text))
   return <Card title="Minha conta">
-    <button type="button" onClick={()=>go('/')}>Voltar para a plataforma</button>
     <p role="status">{message}</p><Failure text={failed}/>
     {!data?!failed&&<p>Carregando…</p>:<>
     <section><h2>Seus dados</h2>

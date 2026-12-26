@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 // Etapa 70 pela tela (depois de tests/marketing70.py): kit ativo, entrega aprovada, relatório, anúncios, recusa ética e responsividade.
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
@@ -8,11 +9,10 @@ try {
   await page.route('**/*',r=>{if(new URL(r.request().url()).origin==='http://127.0.0.1:4232')return r.continue();external.push(r.request().url());return r.abort()})
   page.setDefaultTimeout(90000)
   const click=name=>page.getByRole('button',{name,exact:true}).click()
-  const login=async who=>{await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who);await page.getByRole('button',{name:'Administração',exact:true}).waitFor()}
+  const login=async who=>{await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who);await page.getByRole('button',{name:'Conta de '+who.split('@')[0],exact:true}).waitFor()}
   await page.goto('http://127.0.0.1:4232/')
   await login('Lia')
-  await click('Administração')
-  await click('Kit de Marketing')
+  await abrir(page,'Kit de Marketing')
   await page.getByRole('article',{name:'Rui'}).getByText(/Kit: Marketing · Rui v\d+ · Ativo · Agente: Rui agente · Persona efetiva: Rui/).waitFor()
   await page.getByRole('article',{name:'Nara'}).getByText(/Persona efetiva: Nara/).waitFor()
   // Entrega aprovada pelo teste de servidor
@@ -42,8 +42,8 @@ try {
   await page.getByText(/Não reconferido online nesta etapa/).first().waitFor()
   for(const w of [390,1280]){
     await page.setViewportSize({width:w,height:900})
-    await page.getByRole('heading',{name:'Kit de Marketing'}).scrollIntoViewIfNeeded()
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'rolagem horizontal em '+w)
+    await page.getByRole('heading',{name:'Kit de Marketing',level:2}).scrollIntoViewIfNeeded()
+    assert(await sobra(page)<=0,'rolagem horizontal em '+w)
     await page.screenshot({path:'.local/tmp/tela70-'+w+'.png'})
   }
   await files.scrollIntoViewIfNeeded()
@@ -51,9 +51,8 @@ try {
   // Boreal não vê a entrega de Aurora
   await page.reload()
   await login('Bia')
-  await click('Administração')
-  await click('Kit de Marketing')
-  await page.getByRole('heading',{name:'Kit de Marketing'}).waitFor()
+  await abrir(page,'Kit de Marketing')
+  await page.getByRole('heading',{name:'Kit de Marketing',level:2}).waitFor()
   assert.equal(await page.getByRole('article',{name:/^Entrega MKT-/}).count(),0)
   assert.deepEqual(external,[],'requisição externa: '+external.join(', '))
   console.log(`Tela do kit de Marketing OK: Rui e Nara ativos, relatório com 15 achados, 50 páginas, ${heads.length} títulos ≤ 30, capturas de 390 px, recusa PP-03 exibida, Boreal sem entregas de Aurora; 390 e 1280 px sem rolagem horizontal`)

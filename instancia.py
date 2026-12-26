@@ -1,5 +1,5 @@
 """Cria e remove instâncias descartáveis. Só remove o que tem o rótulo e a pasta que este comando criou."""
-import json,os,re,secrets,shutil,subprocess,sys
+import json,os,re,secrets,shutil,socket,subprocess,sys
 import alvo
 from alvo import docker,SHARE,ROOT
 from apps.api.environment32 import INSTANCE,INSTANCE_PORTS
@@ -19,12 +19,17 @@ def known(name):
     if name not in names():sys.exit('Instância inexistente. Use sh instancia listar')
 
 
+def busy(port):
+    """Outro programa já escuta aqui, como o portal de uma instância que foi removida."""
+    with socket.socket() as probe:probe.settimeout(.5);return not probe.connect_ex(('127.0.0.1',port))
+
+
 def create(env,name=None):
     name=name or 't'+secrets.token_hex(4)
     if env not in ('staging','production') or not re.fullmatch(INSTANCE,name) or name in ('simulation','staging','production'):
         sys.exit('Informe staging ou production e um nome de 4 a 16 letras minúsculas ou números')
     used={int((HOME/n/'porta').read_text()) for n in names()}
-    port=next((p for p in INSTANCE_PORTS if p not in used),None)
+    port=next((p for p in INSTANCE_PORTS if p not in used and not busy(p)),None)
     if port is None or (HOME/name).exists() or docker('ps','-aq','--filter',f'label={LABEL}={name}') or docker('volume','ls','-q','--filter',f'label={LABEL}={name}'):
         sys.exit('Nome já usado ou sem porta livre')
     os.umask(0o077);(HOME/name).mkdir(parents=True)

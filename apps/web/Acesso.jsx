@@ -1,5 +1,6 @@
-import React,{useState,useEffect,useRef} from 'react'
+import React,{createContext,useContext,useState,useEffect,useRef} from 'react'
 import {post} from './api.js'
+import {Faixa} from './Casca.jsx'
 import './acesso.css'
 
 export const RULE='De 12 a 128 caracteres. Espaços e acentos valem. Não é preciso usar símbolo. Uma frase curta funciona bem. Não use senha comum, nem seu nome, login ou e-mail.'
@@ -49,10 +50,13 @@ export function useSend(run){
   useEffect(()=>{if(state.message)(form.current?.querySelector('[aria-invalid]')||form.current?.querySelector('[role=alert]'))?.focus()},[state])
   return {...state,submit}
 }
+// Dentro da plataforma o título e a volta são da casca; fora dela, a ficha traz os seus.
+export const Dentro=createContext(false)
 export function Card({title,children,tag='Cadastro'}){
-  const top=useRef(null)
-  useEffect(()=>{document.title=title+' · ForgeIA Lab';top.current?.focus()},[title])
-  return <main className="acesso"><header><strong><b>◈</b> ForgeIA Lab</strong><small>{tag}</small></header>
+  const top=useRef(null),dentro=useContext(Dentro)
+  useEffect(()=>{if(dentro)return;document.title=title+' · ForgeIA Lab';top.current?.focus()},[title])
+  if(dentro)return <div className="acesso">{children}</div>
+  return <main className="acesso fora"><Faixa/><header><strong><b>◈</b> ForgeIA Lab</strong><small>{tag}</small></header>
     <h1 ref={top} tabIndex={-1}>{title}</h1>{children}</main>
 }
 export const Failure=({text})=>text?<p role="alert" className="erro geral" tabIndex={-1}>{text}</p>:null

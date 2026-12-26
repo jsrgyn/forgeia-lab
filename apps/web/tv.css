@@ -1,0 +1,9 @@
+.tv{width:92%;max-width:110rem;font-size:clamp(1.3rem,2.6vw,4.5rem);margin:5dvh auto}
+.tv h1{font-size:1.6em;letter-spacing:-.025em}
+.tv article{display:grid;gap:.5em;padding:1em;background:var(--superficie)}
+.tv em,.tv button,.tv span{font-size:.8em}
+.tv nav{gap:1rem}
+.tv button{padding:.55em 1em}
+.tv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13em,100%),1fr));gap:var(--e4)}
+.tv nav{display:flex;flex-wrap:wrap}.tv button{min-height:44px;border:1px solid var(--borda-forte);border-radius:var(--raio);background:var(--superficie-2);color:var(--sobre-superficie-2);cursor:pointer}
+.tv article{border:1px solid var(--borda);border-radius:var(--raio-g)}.tv em{font-style:normal;color:var(--aviso)}.tv .ok{color:var(--ok)}

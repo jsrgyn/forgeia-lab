@@ -4,6 +4,7 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 const origin='http://127.0.0.1:4232'
 const tag=Math.random().toString(16).slice(2,8)
@@ -47,7 +48,7 @@ async function enter(page,person,area){
  await page.goto(origin)
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(person)
  await page.getByRole('button',{name:'Conhecimento',exact:true}).click()
- await page.getByRole('button',{name:'Biblioteca editorial',exact:true}).click()
+ await abrir(page,'Biblioteca editorial')
  await page.getByRole('heading',{name:'Biblioteca editorial · Markdown'}).waitFor()
 }
 const openDoc=async(page,re)=>{await page.getByRole('tree',{name:'Pastas'}).getByRole('button',{name:re}).first().click();await page.waitForTimeout(400)}
@@ -85,7 +86,7 @@ try{
  for(const [width,height] of [[390,850],[850,390],[800,850],[1280,850]]){
   await page.setViewportSize({width,height})
   await page.screenshot({path:`.local/tmp/md84-${width}x${height}.png`})
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'rolagem horizontal em '+width)
+  assert.ok(await sobra(page)<=0,'rolagem horizontal em '+width)
  }
  // Rascunho automático recuperado após recarga.
  await page.waitForTimeout(900)
@@ -140,8 +141,7 @@ try{
  await page.screenshot({path:'.local/tmp/md84-publicado.png',fullPage:false})
  console.log('Exportação HTML higienizada baixada')
  // Edição da especialização DBA pelo mesmo editor Markdown e nova versão.
- await page.getByRole('button',{name:'Administração',exact:true}).click()
- await page.getByRole('button',{name:'Personalidades e especializações',exact:true}).click()
+ await abrir(page,'Personalidades e especializações')
  const card=page.getByRole('article',{name:'Perfil DBA Multiplataforma'})
  const before=Number((await card.getByRole('heading').first().innerText()).match(/v(\d+)$/)[1])
  await card.getByRole('button',{name:'Editar',exact:true}).click()

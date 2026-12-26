@@ -1,5 +1,5 @@
 import React from 'react'
-import {Field,Form} from './Admin.jsx'
+import {Field,Form} from './campos.jsx'
 export default function Models({data,send,trial}){
  return <>
   <h2>IA · Modelos e perfis</h2>

@@ -1,6 +1,7 @@
 // Etapa 83 · Personalidades: ficha, matriz, avaliação, roteamento e escritório em 390, 850x390, 800 e 1280 px.
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try{
  const page=await browser.newPage()
@@ -13,9 +14,8 @@ try{
  await page.goto(origin)
  const click=name=>page.getByRole('button',{name,exact:true}).click()
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
- await click('Administração')
- await click('Personalidades e especializações')
- await page.getByRole('heading',{name:'Personalidades e especializações'}).waitFor()
+ await abrir(page,'Personalidades e especializações')
+ await page.getByRole('heading',{name:'Personalidades e especializações',level:2}).waitFor()
  await page.getByRole('heading',{name:/^DBA Multiplataforma · Especialização · Ativo/}).waitFor()
  await page.getByRole('tab',{name:'Avaliação e roteamento'}).click()
  await page.getByLabel('Exercício').selectOption('mysql57-otimizacao')
@@ -32,13 +32,13 @@ try{
  for(const [width,height] of [[390,850],[850,390],[800,850],[1280,850]]){
    await page.setViewportSize({width,height})
    await page.screenshot({path:`.local/tmp/perfis83-${width}x${height}.png`})
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+   assert.ok(await sobra(page)<=0)
  }
  await page.getByRole('tab',{name:'Fichas'}).click()
  await page.getByRole('article',{name:'Ficha André DBA'}).waitFor()
  // Escritório virtual mostra a ficha profissional.
- await click('Operação')
- await click('Fábrica ao vivo')
+ await abrir(page,'Operação')
+ await abrir(page,'Fábrica ao vivo')
  await page.getByLabel('Buscar agente').fill('André DBA')
  const andre=page.getByRole('button',{name:/André DBA/}).first()
  await andre.waitFor({timeout:15000})

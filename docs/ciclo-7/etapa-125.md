@@ -14,7 +14,7 @@
 | Tela `/perfis`, menu e botões vindos da mesma resposta | [Perfis.jsx](../../apps/web/Perfis.jsx), [permissao.js](../../apps/web/permissao.js) |
 | Módulo "Trilha de registros", com exportação para o auditor | [trilha125.py](../../apps/api/trilha125.py) |
 | Lugar do agente e alocação de demanda em um setor | [roster.py](../../apps/api/roster.py), [structure.py](../../apps/api/structure.py) |
-| Página "Pedidos" para quem só abre solicitações | [Queue.jsx](../../apps/web/Queue.jsx) |
+| Página "Pedidos" para quem só abre solicitações | `Queue.jsx` |
 
 ## Decisões
 

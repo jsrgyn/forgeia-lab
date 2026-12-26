@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 // Etapa 71 pela tela (depois de tests/social71.py): kit ativo, pauta → rascunho → sugestões da 62, arquivos da entrega agendada,
 // carrossel, vídeo, PDF, e-mails, sequência com descadastro, limites, responsividade e isolamento.
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
@@ -10,11 +11,10 @@ try {
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(90000)
   const click=name=>page.getByRole('button',{name,exact:true}).click()
-  const login=async who=>{await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who);await page.getByRole('button',{name:'Administração',exact:true}).waitFor()}
+  const login=async who=>{await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who);await page.getByRole('button',{name:'Conta de '+who.split('@')[0],exact:true}).waitFor()}
   await page.goto('http://127.0.0.1:4232/')
   await login('Lia')
-  await click('Administração')
-  await click('Kit de Social & Conteúdo')
+  await abrir(page,'Kit de Social & Conteúdo')
   await page.getByRole('article',{name:'Bia'}).getByText(/Kit: Social & Conteúdo · Bia v\d+ · Ativo · Agente: Bia agente · Persona efetiva: Bia/).waitFor()
   await page.getByRole('article',{name:'Tereza'}).getByText(/Persona efetiva: Tereza/).waitFor()
   // Pauta → rascunho → sugestões da 62 pela tela
@@ -55,8 +55,8 @@ try {
   await page.getByText(/Não reconferido online nesta etapa/).first().waitFor()
   for(const w of [390,1280]){
     await page.setViewportSize({width:w,height:900})
-    await page.getByRole('heading',{name:'Kit de Social & Conteúdo'}).scrollIntoViewIfNeeded()
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'rolagem horizontal em '+w)
+    await page.getByRole('heading',{name:'Kit de Social & Conteúdo',level:2}).scrollIntoViewIfNeeded()
+    assert(await sobra(page)<=0,'rolagem horizontal em '+w)
     await page.screenshot({path:'.local/tmp/tela71-'+w+'.png'})
   }
   await files.getByRole('img',{name:/^Card 1 do carrossel/}).scrollIntoViewIfNeeded()
@@ -66,9 +66,8 @@ try {
   // Boreal não vê as entregas de Aurora
   await page.reload()
   await login('Bia')
-  await click('Administração')
-  await click('Kit de Social & Conteúdo')
-  await page.getByRole('heading',{name:'Kit de Social & Conteúdo'}).waitFor()
+  await abrir(page,'Kit de Social & Conteúdo')
+  await page.getByRole('heading',{name:'Kit de Social & Conteúdo',level:2}).waitFor()
   assert.equal(await page.getByRole('article',{name:/^Entrega SOC-/}).count(),0)
   assert.equal(await page.getByRole('article',{name:/^Sequência SEQ/}).count(),0)
   assert.deepEqual(errors,[],'erros na página: '+errors.join(' | '))

@@ -146,12 +146,12 @@ Os passos com Ana, Lia, Carla e Davi valem para uma homologação que já tinha 
    curl --noproxy '*' --cacert "$d/tls_cert" https://127.0.0.1:4233/api/readiness
    ```
 
-   Esperado: `{"api":"ok","database":"ok","worker":"ok"}`. O certificado é de laboratório e não tem confiança pública; o navegador mostrará alerta.
+   Esperado: `{"ready":true}`. O certificado é de laboratório e não tem confiança pública; o navegador mostrará alerta.
 
 6. Numa base nova, crie o dono. No terminal 3: `sh lab32 convite`. Siga [Entrada, contas e dono](acesso.md#criar-o-dono-da-instância).
 7. Abra https://127.0.0.1:4233 e confira a faixa **Homologação · https://127.0.0.1:4233**.
 8. Uma homologação antiga, com as fábricas de exemplo, já tem dono e não aceita convite. As pessoas de exemplo não têm senha.
-9. Módulo fechado: como Ana, abra **Administração → Central de integrações**. A tela deve mostrar o motivo e o que falta, sem formulário. O conector de teste só existe na simulação.
+9. Módulo fechado: como Ana, abra **Integrações → Central de integrações**. A tela deve mostrar o motivo e o que falta, sem formulário. O conector de teste só existe na simulação.
 10. Primeira demanda: entre com a conta de quem tem a função Autoria, **Minha fila → Nova demanda**, código `D05` (padrão `D` + 2 a 6 dígitos), confirme com motivo e evidência.
 11. Evidência de QA por SHA (terminal 3):
 
@@ -159,8 +159,8 @@ Os passos com Ana, Lia, Carla e Davi valem para uma homologação que já tinha 
     sh qa50 api v2     # imprime o caminho do JSON em .local/share/33/qa
     ```
 
-    Como Carla, **Administração → QA e evidências**: salvar caso com requisito `D05` e Evidência obrigatória, **Importar resultado** (Runner isolado JSON), conferir **Liberação por SHA** e usar **Aprovar como QA humano** só com evidência completa ([etapa 50](../ciclo-3/etapa-50.md)).
-12. Promoção de configuração vinda da simulação: **Administração → Portabilidade → Importar e comparar ZIP**, prévia, revisão humana e aprovação ([etapa 37](../ciclo-3/etapa-37.md)). Sem login, só por `sh transfer37` com chave de aprovador (ver [Produção](03-producao.md)).
+    Como Carla, **Qualidade → QA e evidências**: salvar caso com requisito `D05` e Evidência obrigatória, **Importar resultado** (Runner isolado JSON), conferir **Liberação por SHA** e usar **Aprovar como QA humano** só com evidência completa ([etapa 50](../ciclo-3/etapa-50.md)).
+12. Promoção de configuração vinda da simulação: **Sistema → Portabilidade → Importar e comparar ZIP**, prévia, revisão humana e aprovação ([etapa 37](../ciclo-3/etapa-37.md)). Sem login, só por `sh transfer37` com chave de aprovador (ver [Produção](03-producao.md)).
 
 ## Salvar e ativar
 
@@ -185,7 +185,7 @@ Os dois IDs devem coincidir (mesma imagem da simulação). Com as três pontes a
  docker logs forgeia33-staging-web-1 2>&1 | grep 'proxy 502')
 ```
 
-Histórico de ações: **Auditoria** em cada módulo de Administração.
+Histórico de ações: **Auditoria** no fim de cada tela de módulo.
 
 ## Erros comuns e correção
 
@@ -241,7 +241,7 @@ Faça na ordem e anote o resultado. Uma falha encerra a janela.
 | Nº | Teste | Esperado |
 |---|---|---|
 | 1 | `sh lab32 health` | Serviços saudáveis e `migrate` com saída 0 |
-| 2 | Leitura de `/api/readiness` com o certificado | `api`, `database` e `worker` iguais a `ok` |
+| 2 | Leitura de `/api/readiness` com o certificado | `ready` verdadeiro. O detalhe por serviço fica na página `/status` |
 | 3 | Mesma imagem da simulação | Os dois IDs coincidem |
 | 4 | Usar o convite e tentar o mesmo de novo | Primeiro cria o dono, segundo recebe 403 |
 | 5 | Lia cria uma demanda; Eva, de Boreal, procura | Eva não encontra |

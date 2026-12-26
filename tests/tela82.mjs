@@ -1,6 +1,7 @@
 // Etapa 82 · tela de vínculos. Uso: node tests/tela82.mjs <alias de base ativa do Rui agente criada pela tela81>
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const alias=process.argv[2]
 assert.ok(alias,'Informe o alias impresso por tests/tela81.mjs')
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
@@ -15,20 +16,18 @@ try{
  const click=(name,scope=page)=>scope.getByRole('button',{name,exact:true}).click()
  const as=async person=>{
    await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(person)
-   await click('Administração')
-   await click('Conhecimento e RAG')
-   await page.getByRole('heading',{name:'Conhecimento e RAG'}).waitFor()
+   await abrir(page,'Conhecimento e RAG')
+   await page.getByRole('heading',{name:'Conhecimento e RAG',level:2}).waitFor()
  }
  const card=()=>page.locator('article').filter({has:page.getByRole('heading',{name:new RegExp(alias)})})
  // Ana chega pela ficha do agente e cria vínculo com fonte obrigatória.
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
- await click('Administração')
- await click('Pessoas e agentes')
+ await abrir(page,'Pessoas e agentes')
  await page.getByRole('heading',{name:'Agentes',exact:true}).waitFor()
  const ficha=page.locator('details').filter({has:page.locator('summary',{hasText:/Rui agente · Analista/})}).first()
  await ficha.locator('summary').click()
  await ficha.getByRole('button',{name:'Conhecimento e RAG'}).click()
- await page.getByRole('heading',{name:'Conhecimento e RAG'}).waitFor()
+ await page.getByRole('heading',{name:'Conhecimento e RAG',level:2}).waitFor()
  assert.match(await page.getByLabel('Filtrar agente').inputValue(),/./)
  await card().getByText('Adicionar vínculo').click()
  await card().locator('input[name=mandatory][value="Mudas"]').check()
@@ -52,7 +51,7 @@ try{
    await page.setViewportSize({width,height})
    await proof.evaluate(el=>el.scrollIntoView({block:'center'}))
    await page.screenshot({path:`.local/tmp/rag82-${width}x${height}.png`})
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+   assert.ok(await sobra(page)<=0)
  }
  // Davi revoga e o contexto deixa de chegar.
  await as('Davi')

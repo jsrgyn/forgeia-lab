@@ -9,6 +9,19 @@ const port=!instance?new Map([['simulation',4232],['staging',4233],['production'
   ['staging','production'].includes(profile)&&/^[a-z][a-z0-9]{3,15}$/.test(instance)&&own>=4300&&own<4400?own:undefined
 if ((profile!==undefined || process.env.FORGEIA_PORT!==undefined) &&
     (!port || String(port)!==process.env.FORGEIA_PORT)) throw Error('Ambiente inválido')
+// Endereços da plataforma: os fixos e os do registro único de telas. O resto é 404.
+const registro=JSON.parse(await readFile(new URL('./telas.json',import.meta.url),'utf8'))
+const TELAS=new Set([...registro.telas.map(t=>`/${t.categoria}/${t.chave}`),...Object.keys(registro.antigos||{}).map(k=>'/'+k)])
+const FIXOS=new Set(['/','/entrar','/primeiro-acesso','/recuperar','/minha-conta','/status','/perfis','/usuarios'])
+function pagina(url){
+  const [caminho,busca='',...resto]=url.split('?')
+  if(resto.length||url.length>2000||!/^[\w.~%!'()*+:=&,;@/-]*$/.test(busca))return false
+  if(FIXOS.has(caminho))return true
+  const [,tela,registro]=caminho.match(/^(\/[a-z-]+\/[a-z0-9-]+)(?:\/([\w.~%!'()*:-]{1,400}))?$/)||[]
+  return TELAS.has(tela)&&registro!=='..'
+}
+// Só código da própria origem. Estilo em linha fica: o editor e os gráficos posicionam por ele.
+const CSP="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 const tls=profile==='production'||profile==='staging'
 const protocol=tls?'https':'http'
 const handler=async (req,res)=>{
@@ -16,6 +29,7 @@ const handler=async (req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Cache-Control','no-store')
+  res.setHeader('Content-Security-Policy',CSP)
   if(req.url==='/mcp/'){
     const host='127.0.0.1:'+port
     if(!port||req.headers.host!==host||(req.headers.origin&&req.headers.origin!==protocol+'://'+host))return res.writeHead(403).end()
@@ -75,7 +89,7 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status).end(await r.text())
     }catch(e){console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.writeHead(502).end('{}')}
   }
-  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
+  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|status|catalog|backlog|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
     for(const k of ['cookie','origin','x-csrf','x-lab','x-idle']) if(req.headers[k]) headers[k]=req.headers[k]
@@ -102,15 +116,15 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status).end(await r.text())
     } catch(e){console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.writeHead(502).end('{}')}
   }
-  // Endereços da entrada de pessoas. O destino de volta é conferido na tela.
-  const path=['/','/?tv','/primeiro-acesso','/recuperar','/minha-conta','/perfis','/usuarios'].includes(req.url)||/^\/entrar(\?volta=[\w%-]{1,120})?$/.test(req.url)?'/index.html':req.url
+  const path=pagina(req.url)?'/index.html':req.url
   if(!/^\/(index\.html|assets\/[\w.-]+\.(js|css))$/.test(path)) return res.writeHead(404).end()
   try {
     const file=await readFile('dist'+path)
     res.setHeader('Content-Type',{'html':'text/html','js':'text/javascript','css':'text/css'}[path.split('.').pop()])
+    if(path.startsWith('/assets/'))res.setHeader('Cache-Control','public, max-age=31536000, immutable')
     if(port && path==='/index.html'){
-      const label={simulation:'Simulação · dados de exemplo',staging:'Homologação',production:'Produção · ensaio isolado'}[profile]+(instance?` · instância ${instance}`:'')
-      return res.end(file.toString().replace('<div id="root">',`<aside style="position:sticky;top:0;z-index:9999;background:#102643;color:white;text-align:center;font:16px/1.6 sans-serif">${label} · ${protocol}://127.0.0.1:${port}</aside><div id="root">`))
+      const nome={simulation:'Simulação · dados de exemplo',staging:'Homologação',production:'Produção · ensaio isolado'}[profile]+(instance?` · instância ${instance}`:'')
+      return res.end(file.toString().replace('<div id="root">',`<div id="root" data-ambiente="${nome}" data-endereco="${protocol}://127.0.0.1:${port}">`))
     }
     res.end(file)
   } catch {res.writeHead(404).end()}

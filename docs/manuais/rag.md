@@ -1,7 +1,7 @@
 # RAG: responder com fontes da própria organização
 
 - **Público:** quem administra o conhecimento (Ana na Aurora, Bia na Boreal)
-- **Menu:** Administração → Conhecimento · RAG
+- **Menu:** Conhecimento → Conhecimento · RAG
 - **Situação:** real no laboratório, perfil de simulação. A comparação é por termos, sem modelo semântico
 
 ## Passos

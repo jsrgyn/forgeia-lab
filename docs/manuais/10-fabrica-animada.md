@@ -58,7 +58,7 @@ Manual da **Fábrica ao vivo**: o escritório virtual com uma mesa por agente, a
 
 - Clique numa mesa para abrir a **Ficha do agente**: nome; função · responsável humano · estado; Ferramenta, Habilidades, Modelo; Prazo; até 12 tarefas (`código vN · estado`). **Fechar ficha** encerra.
 - Abaixo do mapa (só em Ao vivo): **Fila · próximo trabalho**, cada tarefa (`código · especialidade · estado · segundos`) e cada demanda (`código · estado · minutos · motivo` para Devolvida ou Bloqueada).
-- **Conversas:** quando a última mensagem de uma delegação é do tipo delegar, o agente fica **Conversando** e a mesa mostra o resumo dessa mensagem. A caixa de mensagens completa fica em Administração → Coordenação. Nada é inferido: o estado vem das operações registradas.
+- **Conversas:** quando a última mensagem de uma delegação é do tipo delegar, o agente fica **Conversando** e a mesa mostra o resumo dessa mensagem. A caixa de mensagens completa fica em Cadastros da fábrica → Coordenação. Nada é inferido: o estado vem das operações registradas.
 
 ## Mudanças de estado
 
@@ -76,7 +76,7 @@ Manual da **Fábrica ao vivo**: o escritório virtual com uma mesa por agente, a
 
 Abra **Legenda** para ver a cor de cada estado. Quando um agente é inativado, aparece por instantes “*Nome* · saída confirmada”.
 
-**Inativar:** na ficha, escolha **Transferir N tarefa(s)** para outro agente da mesma função e nível (ou Sem destino se não houver tarefas), clique **Inativar** e confirme a caixa “Inativar … e transferir …?”. O agente inativo some do escritório. Para desfazer, em Administração → Pessoas e agentes abra o agente e use **Revalidar permissões** e depois **Ativar**; as tarefas transferidas não voltam sozinhas.
+**Inativar:** na ficha, escolha **Transferir N tarefa(s)** para outro agente da mesma função e nível (ou Sem destino se não houver tarefas), clique **Inativar** e confirme a caixa “Inativar … e transferir …?”. O agente inativo some do escritório. Para desfazer, em Cadastros da fábrica → Pessoas e agentes abra o agente e use **Revalidar permissões** e depois **Ativar**; as tarefas transferidas não voltam sozinhas.
 
 ## Tempo real × simulação
 
@@ -132,7 +132,7 @@ Controles da TV: **Ocultar indicadores** / **Mostrar indicadores**, **Tela cheia
 ## Logs e auditoria
 
 - Eventos: **Exportar eventos exibidos** (visão Ao vivo).
-- Inativações e transferências: **Auditoria** de Administração → Pessoas e agentes.
+- Inativações e transferências: **Auditoria** de Cadastros da fábrica → Pessoas e agentes.
 - Execuções por agente: página **Agentes** do portal.
 
 ## Erros comuns

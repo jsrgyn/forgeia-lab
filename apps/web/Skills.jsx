@@ -1,5 +1,5 @@
 import React from 'react'
-import {Field,Form} from './Admin.jsx'
+import {Field,Form} from './campos.jsx'
 const labels={name:'Nome',purpose:'Finalidade',examples:'Exemplos',instructions:'Instruções',variables:'Variáveis separadas por vírgula',sources:'Fontes',contracts:'Contratos',tests:'Testes',target:'Destino'}
 export default function Skills({data,send}){
  const editor=(r={})=><Form send={send} title={r.id?'Salvar edição':'Criar skill'} op={r.id?'edit':'draft'} extra={r.id?{id:r.id}:{}}>

@@ -1,6 +1,7 @@
 // Etapa 83 · tela do conector Google: conexões da bateria google83, etapas, atribuição e acesso efetivo, sem tráfego externo.
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try{
  const page=await browser.newPage()
@@ -13,8 +14,7 @@ try{
  await page.goto(origin)
  const click=name=>page.getByRole('button',{name,exact:true}).click()
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
- await click('Administração')
- await click('Integrações · Google Workspace')
+ await abrir(page,'Integrações · Google Workspace')
  await page.getByRole('heading',{name:'Google Drive e Workspace'}).waitFor()
  const art=page.getByRole('article',{name:/^Conexão drive-/}).first()
  await art.waitFor()
@@ -25,7 +25,7 @@ try{
  for(const [width,height] of [[390,850],[850,390],[800,850],[1280,850]]){
    await page.setViewportSize({width,height})
    await page.screenshot({path:`.local/tmp/google83-${width}x${height}.png`})
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+   assert.ok(await sobra(page)<=0)
  }
  assert.deepEqual(errors,[]);assert.deepEqual(outside,[])
  // Retorno do OAuth pela tela: endereço sem código, consentimento negado e estado que não confere são recusados.

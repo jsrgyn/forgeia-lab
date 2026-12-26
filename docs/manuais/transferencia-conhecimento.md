@@ -1,7 +1,7 @@
 # Transferir conhecimento entre projetos ou ambientes
 
 - **Público:** administração (exporta) e autoria do destino (importa documentos)
-- **Menu:** Administração → Transferência de conhecimento
+- **Menu:** Conhecimento → Transferência de conhecimento
 - **Situação:** real no laboratório, perfil de simulação. Testada de Aurora para Boreal; entre ambientes exige a chave pública de origem instalada como confiável
 
 ## Passos

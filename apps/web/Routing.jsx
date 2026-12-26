@@ -1,5 +1,5 @@
 import React from 'react'
-import {Field,Form} from './Admin.jsx'
+import {Field,Form} from './campos.jsx'
 export default function Routing({data,send}){
  const options=data.profiles
  function create(op,d){

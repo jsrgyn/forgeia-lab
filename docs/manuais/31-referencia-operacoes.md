@@ -2,7 +2,7 @@
 
 Gerada a partir do que o servidor mostra a cada função na simulação. Refaça com `. ./engine.sh; python3 -B tests/referencia118.py`; não edite à mão.
 
-Menu: **Administração**, depois o nome do módulo. Aurora: Lia (Autoria), Ana (Produto), Rui (Engenharia), Carla (QA) e Davi (Operações).
+Abra pelo menu lateral ou digite o nome do módulo na busca do topo. Aurora: Lia (Autoria), Ana (Produto), Rui (Engenharia), Carla (QA) e Davi (Operações).
 
 Campo com asterisco é obrigatório. "Consulta" não grava. A lista de quem vê a operação é a da tela; o servidor confere a permissão de novo ao executar. Algumas só aparecem quando existe um item na situação certa. Entre parênteses estão as opções ou o valor que já vem preenchido.
 
@@ -34,10 +34,8 @@ Seções: Instalar pacotes, Qualidade · 20 personas, Atendimento · 14 personas
 | Conceder ferramenta | todos | Agente* (lista)<br>Ferramenta* (lista)<br>Ambiente* (simulation / staging / production)<br>Ativa* (marcar) | grava |
 | Verificar acesso | todos | Agente* (lista)<br>Ferramenta* (lista)<br>Ambiente* (simulation / staging / production) | consulta |
 | Enviar nova revisão | Autoria | Descrição* | grava |
-| Aprovar mudança | QA | — | grava |
-| Registrar evidência | QA | Especialista* (qa-api / qa-banco / qa-lead)<br>Resultado* (passou / falhou)<br>Evidência* | grava |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `consult`, `gold_approve`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `approve`, `consult`, `evidence`, `gold_approve`.
 
 ## Central de atendimento
 
@@ -50,8 +48,8 @@ Seções: Novo chamado, Chamados, Filas e turnos, Chamados, Chamados.
 | Abrir chamado | todos | Assunto*<br>O que aconteceu*<br>Impacto* (Baixa / Média / Alta)<br>Urgência* (Baixa / Média / Alta) | grava |
 | Autorizar correção | Produto, Operações | — | grava, pede confirmação |
 | Configurar fila | Produto, Operações | Nível* (N1 / N2 / N3)<br>Titular* (Ana / Lia / Rui / Carla / Davi)<br>Substituto* (Ana / Lia / Rui / Carla / Davi)<br>Início* (padrão 8)<br>Fim* (padrão 18)<br>Ausente hoje (Ana / Lia / Rui / Carla / Davi) | grava |
-| Confirmar encerramento | Autoria, Operações | — | grava |
 | Reabrir | Autoria, Engenharia, Operações | Motivo* | grava |
+| Confirmar encerramento | Autoria, Operações | — | grava |
 | Registrar diagnóstico | Engenharia, Operações | O que foi conferido* | grava |
 | Transferir | Engenharia, Operações | Nível* (N2)<br>Motivo* | grava |
 | Adicionar nota | Engenharia, Operações | Visibilidade* (Interna / Pública)<br>Texto* | grava |
@@ -148,11 +146,10 @@ Seções: Pipelines, Novo pipeline, Tipos de etapa.
 | Simular commit | todos | — | consulta |
 | Baixar YAML | todos | — | consulta |
 | Editar YAML | todos | YAML*<br>Projeto* (lista) | grava |
-| Comparar versões | todos | De* (padrão 1)<br>Até* (padrão 1) | consulta |
+| Comparar versões | todos | De* (padrão 1)<br>Até* (padrão 2) | consulta |
 | Restaurar versão | todos | Versão* (padrão 1) | grava |
-| Publicar | QA | — | grava, pede confirmação |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `normalize`, `visual`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `normalize`, `publish`, `visual`.
 
 ## Ambientes temporários
 
@@ -176,14 +173,13 @@ Seções: Resumo, Requisitos, Defeitos, Execuções, Ferramentas e formatos.
 |---|---|---|---|
 | Registrar requisito | todos | Código da demanda ou requisito*<br>Título*<br>Critérios, um por linha*<br>Plano* (padrão Regressão) | grava |
 | Classificar | Produto, QA | Severidade* (Crítica / Alta / Média / Baixa)<br>Prioridade* (Imediata / Alta / Normal / Baixa)<br>Responsável* (padrão Engenharia) | grava |
-| Informar correção | Autoria, Engenharia | Revisão corrigida* (lista) | grava |
 | Usar execução da integração contínua | Engenharia, QA | Execução* (lista) | grava |
 | Carga limitada | Engenharia, QA | Revisão* (lista)<br>Chamada* (padrão frete.frete(2, 10))<br>Pedidos (até 200)* (padrão 100)<br>Simultâneos (até 4)* (padrão 2)<br>Limite p95 (ms)* (padrão 200) | grava |
 | Importar relatório | Engenharia, QA | Formato* (lista)<br>SHA*<br>Digest*<br>Ambiente*<br>Relatório* (arquivo) | grava |
-| Incluir caso | QA | Critério* (CA1 / CA2)<br>Nome igual ao do relatório*<br>Cenário* (positivo / negativo / exceção)<br>Passos*<br>Resultado esperado*<br>Obrigatório* (marcar) | grava |
+| Incluir caso | QA | Critério* (CA1 / CA2 / CA3)<br>Nome igual ao do relatório*<br>Cenário* (positivo / negativo / exceção)<br>Passos*<br>Resultado esperado*<br>Obrigatório* (marcar) | grava |
 | Decidir qualidade | QA | Decisão* (aprovar / recusar)<br>Motivo* | grava |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `check`, `retest`, `web`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `check`, `fix`, `retest`, `web`.
 
 ## Segurança e privacidade
 
@@ -259,15 +255,16 @@ Seções: Preparar, Publicações, Mudanças de IA, Feature flags, Políticas po
 | Comparar versões | todos | — | consulta |
 | Definir flag | todos | Chave*<br>Percentual* (padrão 0)<br>Validade* (data)<br>Responsável*<br>Finalidade* | grava |
 | Testar flag | todos | Chave*<br>Unidades, separadas por vírgula* | consulta |
-| Voltar à versão anterior | Operações | Motivo* | grava, pede confirmação |
 | Avançar | Operações | — | grava, pede confirmação |
 | Pausar | Operações | — | grava |
 | Tráfego sintético | Operações | Pedidos* (padrão 400)<br>Falha controlada* (nenhuma / erros / lentidão / qualidade / vazamento) | grava |
+| Voltar à versão anterior | Operações | Motivo* | grava, pede confirmação |
 | Reverter | Operações | — | grava, pede confirmação |
+| Próximo estado | Operações | — | grava, pede confirmação |
 | Preparar mudança de IA | Operações | Escopo* (lista) | grava |
 | Definir política | Operações | Ambiente* (laboratório / homologação / produção)<br>Modo* (manual / aprovada / automática de baixo risco)<br>Amostra mínima* (padrão 50)<br>Janela em segundos* (padrão 0)<br>Dia da janela (0 é segunda)* (padrão 3) | grava |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `ai_next`, `authorize`, `edit`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `authorize`, `edit`.
 
 ## Incidentes e problemas
 
@@ -347,7 +344,7 @@ Seções: Traces, Seguir uma história, Objetivos e alertas, Por agente, Engenha
 | Seguir | Produto, Engenharia, QA, Operações | Identificador* | consulta |
 | Registrar fonte | Produto, Engenharia, QA, Operações | Título*<br>Conteúdo*<br>Classe* (Pública / Interna / Pessoal / Sensível)<br>Válida até (data) | grava |
 | Conferir alertas | Engenharia, Operações | — | grava |
-| Definir objetivo | Engenharia, Operações | Nome*<br>Uso* (ensaio / chat / avaliação / impacto / pipeline / agente)<br>Indicador* (disponibilidade / latência / correção)<br>Limite em ms* (padrão 1000)<br>Meta (%)* (padrão 99)<br>Período (h)* (padrão 24)<br>Ritmo que gera alerta* (padrão 2)<br>Responsável* (Ana / Lia / Rui / Carla / Davi / Agente)<br>Procedimento* | grava |
+| Definir objetivo | Engenharia, Operações | Nome*<br>Uso* (ensaio / chat / avaliação / impacto / pipeline / agente)<br>Indicador* (disponibilidade / latência / correção)<br>Limite em ms* (padrão 1000)<br>Meta (%)* (padrão 99)<br>Período (h)* (padrão 24)<br>Ritmo que gera alerta* (padrão 2)<br>Responsável* (Ana / Lia / Rui / Carla / Davi)<br>Procedimento* | grava |
 | Testar com dado sintético | Operações | — | grava |
 | Ativar / Desativar | Operações | — | grava, pede confirmação |
 | Cadastrar destino | Operações | Nome*<br>Tipo* (OTLP / Langfuse / Arize Phoenix / LangSmith)<br>Endereço* (padrão coletor local)<br>Região* (padrão local)<br>Usos enviados* (ensaio / chat / avaliação / impacto / pipeline / agente)<br>Referência da credencial* (padrão cofre:traces) | grava |
@@ -384,12 +381,12 @@ Seções: Prompts, Testes cegos.
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Nova versão | todos | Texto*<br>Variáveis em JSON* (padrão [])<br>Modelo* (local-extrativo-p / local-extrativo-g / simulado-rapido / simulado-completo)<br>Saída* (texto com fonte / JSON com fontes)<br>Trechos enviados* (padrão 4)<br>Exemplos | grava |
-| Comparar textos | todos | Antes* (lista)<br>Depois* (lista) | consulta |
-| Criar teste cego | todos | Versão A* (lista)<br>Versão B* (lista)<br>Pares* (padrão 8) | grava |
 | Ver por que está bloqueada | todos | Versão* (lista) | consulta |
 | Promover | Produto, Engenharia, Operações | Versão* (lista)<br>Ambiente* (laboratório / homologação / produção) | grava, pede confirmação |
 | Revogar versão | Produto, Operações | Versão* (lista)<br>Motivo* | grava, pede confirmação |
 | Experimentar | todos | Pergunta*<br>Valores das variáveis em JSON* (padrão {})<br>Sessão* (padrão ensaio) | grava |
+| Comparar textos | todos | Antes* (lista)<br>Depois* (lista) | consulta |
+| Criar teste cego | todos | Versão A* (lista)<br>Versão B* (lista)<br>Pares* (padrão 8) | grava |
 | Revisar versão | Produto, Engenharia, QA | Versão* (lista)<br>Decisão* (aprovar / devolver)<br>Comentário* | grava |
 | Criar prompt | todos | Nome*<br>Finalidade*<br>Escopo* (Global / Projeto / Setor / Agente / Skill)<br>Suíte de avaliação* (lista)<br>Agente<br>Skill<br>Etapa | grava |
 | Revelar versões | Produto, Engenharia, QA | — | grava |
@@ -480,7 +477,6 @@ Seções: Chamaram você, Salas, Histórico de decisões, Salas, Salas, Salas, S
 | Pedir ajuda | todos | Especialidade*<br>O que é preciso* | grava |
 | Discutir alternativas | todos | Pergunta*<br>Uma por linha* | grava |
 | Gerar ata | Produto, Engenharia, QA | Anotações de quem registra* | grava |
-| Aprovar ata | Produto | — | grava |
 | Abrir sala | todos | Nome*<br>Tipo* (Setor / Demanda / Reunião / Direta)<br>Setor (Autoria / Engenharia / Operações / Produto / QA)<br>Demanda<br>Pessoas* (Lia / Rui / Carla / Davi)<br>Pauta, um item por linha*<br>Limite de mensagens* (padrão 200)<br>Limite de chamadas a modelos* (padrão 40)<br>Teto em BRL<br>Guardar por (dias)* (padrão 90) | grava |
 | Convocar especialista | Autoria, Engenharia | Nome no chat*<br>Persona (lista)<br>Agente do quadro (lista)<br>Pode* (analisar / propor / validar)<br>Responsável humano* (Lia / Rui)<br>Repassa para, separado por vírgula | grava |
 | Convidar pessoas | Autoria, Engenharia | Pessoas* (Ana / Carla / Davi) | grava |
@@ -488,7 +484,7 @@ Seções: Chamaram você, Salas, Histórico de decisões, Salas, Salas, Salas, S
 | Encerrar sala | Autoria, Engenharia | — | grava, pede confirmação |
 | Decidir formalmente | Engenharia, QA, Operações | Assunto*<br>Decisão* (aprovar / recusar)<br>Motivo* | grava |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `attachment`, `choose`, `leave`, `remove`, `take`, `validate`, `vote`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `attachment`, `choose`, `leave`, `minutes_ok`, `remove`, `take`, `validate`, `vote`.
 
 ## Agentes externos (A2A)
 
@@ -578,12 +574,13 @@ Seções: Pedir, Minhas solicitações, Novidades, Minhas solicitações, Para a
 | Enviar mensagem | Autoria, QA | Mensagem* | grava |
 | Anexar evidência | Autoria, Engenharia, QA, Operações | Arquivo* (arquivo) | grava |
 | Marcar como lido | Autoria | — | grava |
-| Confirmar atendimento | Autoria | — | grava |
-| Reabrir | Autoria | O que ainda falta* | grava |
 | Baixar tela.txt | Autoria, Engenharia, Operações | — | consulta |
+| Reabrir | Autoria | O que ainda falta* | grava |
+| Avaliar | Autoria | Nota de 1 a 5* (padrão 5)<br>Comentário<br>Autorizo o uso desta resposta para melhorar o atendimento* (marcar) | grava |
+| Confirmar atendimento | Autoria | — | grava |
 | Perguntar | Engenharia, Operações | Pergunta ao solicitante* | grava |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `rate`, `remove`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `remove`.
 
 ## Catálogo de recursos
 
@@ -594,7 +591,7 @@ Seções: Procurar, Recursos, Ativações, Publicar, Pacote.
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Buscar recurso | todos | Texto<br>Tipo (Processo / Modelo de fábrica / Agente / Persona / Skill / Ferramenta / Prompt / Relatório) | consulta |
-| Ativar versão 1 | Produto | Escopo* (Projeto / Produto / Autoria / Engenharia / QA / Operações)<br>Pessoa para QA* (Carla)<br>Suíte de avaliação* (lista)<br>Ferramenta para Solta …* (lista)<br>Pessoa para Produto* (Ana)<br>Pessoa para Operações* (Davi) | grava, pede confirmação |
+| Ativar versão 1 | Produto | Escopo* (Projeto / Produto / Autoria / Engenharia / QA / Operações)<br>Pessoa para QA* (Carla)<br>Suíte de avaliação* (lista)<br>Pessoa para Produto* (Ana)<br>Ferramenta para Solta …* (lista)<br>Pessoa para Operações* (Davi)<br>Ferramenta para Solta 402338* (lista) | grava, pede confirmação |
 | Revogar versão 1 | Produto | Motivo* | grava, pede confirmação |
 | Comparar versões | todos | De* (lista)<br>Para* (lista) | consulta |
 | Publicar no catálogo | todos | Recurso aprovado* (lista)<br>Para que serve*<br>Licença* (Uso interno (não exportar) / Uso interno entre organizações / MIT / Apache-2.0 / BSD-3-Clause / CC-BY-4.0)<br>O que mudou* | grava |
@@ -621,3 +618,14 @@ Seções: Emergência, Alvos disponíveis, Pedidos de ação, Políticas de auto
 | Pedir exceção | todos | Ação* (* / responder pergunta / abrir chamado / comentar chamado externo / delegar a agente externo / gerar arquivo de relatório / publicar relatório / promover prompt / ativar recurso do catálogo)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (sugerir / executar após aprovação / executar automaticamente)<br>Duração em horas* (padrão 24)<br>Motivo* | grava |
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `approve`, `except_decide`, `reconcile`, `resume`.
+
+## Trilha de registros
+
+Quem fez o quê, em que módulo e quando. O conteúdo de cada registro fica no próprio módulo.
+
+Seções: Consultar, Registros, Exportar.
+
+| Operação | Quem vê | Campos | Efeito |
+|---|---|---|---|
+| Filtrar | todos | De* (padrão 2026-11-26)<br>Até* (padrão 2026-12-26)<br>Pessoa (lista)<br>Módulo (lista) | grava |
+| Exportar CSV | todos | De* (padrão 2026-11-26)<br>Até* (padrão 2026-12-26)<br>Pessoa (lista)<br>Módulo (lista) | consulta |

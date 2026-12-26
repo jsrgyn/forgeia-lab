@@ -1,5 +1,5 @@
 import React from 'react'
-import {Field,Form} from './Admin.jsx'
+import {Field,Form} from './campos.jsx'
 export default function Coordination({data,send}){
  return <>
   <h2>Coordenação</h2>

@@ -88,18 +88,9 @@ def portal_css(t):
     """Folha aplicada ao portal. Só cores hexadecimais e famílias do catálogo, validadas antes."""
     c,tp=t['cores'],t['tipografia']
     body,head=stack(tp['corpo']),stack(tp['titulo'])
-    return (f":root{{color-scheme:{'light' if t['modo']=='claro' else 'dark'};--ink:{c['texto']};--accent:{c['destaque']};--surface:{c['superficie']};--focus:{c['foco']};--line:{c['borda']}}}"
-            f"body{{background:{c['fundo']};color:{c['texto']};font-family:{body}}}"
-            f"h1,h2,h3,h4,strong{{font-family:{head}}}"
-            f"article,.decision,details,.compare>div,.jobs,.job,.board>div,.cards button,.ticket{{background:{c['superficie']};color:{c['texto']};border-color:{c['borda']}}}"
-            f"span,footer,small,.catalog p,.ticket span,.queue li{{color:{c['suave']}}}"
-            f"label,b,a,.compare strong,.cards strong,.ok{{color:{c['destaque']}}}"
-            f"button,small{{background:{c['botao']};color:{c['texto_botao']};border-color:{c['borda']}}}"
-            f"button:hover{{background:{c['botao']};color:{c['texto_botao']};border-color:{c['destaque']}}}"
-            f"button[aria-pressed=true],form button,.ticket[aria-pressed=true]{{background:{c['destaque']};color:{c['fundo']};border-color:{c['destaque']}}}"
-            f"select,input,textarea{{background:{c['fundo']};color:{c['texto']};border-color:{c['borda']}}}"
-            f"em,.notice,[role=status],[role=alert],.ticket .notice,.catalog .notice{{color:{c['aviso']}}}"
-            f":focus-visible{{outline-color:{c['foco']}}}")
+    return (f":root[data-tema]{{color-scheme:{'light' if t['modo']=='claro' else 'dark'};--fundo:{c['fundo']};--campo:{c['fundo']};--texto:{c['texto']};--superficie:{c['superficie']};--superficie-2:{c['botao']};--sobre-superficie-2:{c['texto_botao']};"
+            f"--suave:{c['suave']};--borda:{c['borda']};--borda-forte:{c['borda']};--destaque:{c['destaque']};--sobre-destaque:{c['fundo']};--ligacao:{c['destaque']};--foco:{c['foco']};--aviso:{c['aviso']};--erro:{c['aviso']};--ok:{c['destaque']};--fonte:{body};--fonte-titulo:{head}}}"
+            f"body{{background:{c['fundo']};color:{c['texto']};font-family:{body}}}")
 
 
 @handler('fabrica_de_temas','Design','Theme-factory: temas de cor e tipografia com contraste WCAG 2.2 aferido e fontes livres')

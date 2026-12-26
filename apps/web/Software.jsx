@@ -1,5 +1,5 @@
 import React from 'react'
-import {Form} from './Admin.jsx'
+import {Form} from './campos.jsx'
 export default function Software({data,send}){
  return <>
   <h2>Fábrica de Software</h2>

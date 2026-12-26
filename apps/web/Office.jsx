@@ -1,6 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import Admin from './Admin.jsx'
-import './office.css'
+import Modulo from './Modulo.jsx'
 
 const states=['Livre','Lendo','Planejando','Programando','Testando','Conversando','Bloqueado','Esperando humano','Pausado','Falha','Desconectado','Esperando fila']
 const colors=['#99dcc5','#b0cdfd','#eac78a','#98ecd8','#b9d4ff','#d8b6fc','#ffac9e','#ffc989','#e7d4ae','#ff988d','#c5cedc','#bdd1e5']
@@ -184,7 +183,7 @@ export default function Office({post,session,rows,online}){
       <ul>{n.tasks.map((t,i)=><li key={i}>{t.title} · {t.persona} · {t.agent} · {t.status}</li>)}</ul></li>)}</ul></details>)}
    </section>}
    {data.canEdit&&<nav>{['Estrutura','Pessoas e agentes','Designer','Biblioteca'].map(k=><button key={k} onClick={()=>configure(tool===k?'':k)}>{k}</button>)}</nav>}
-   {tool&&<Admin key={tool} {...{post,session}} initial={tool}/>}
+   {tool&&<Modulo key={tool} session={session} area={tool} embutido/>}
   </>}
   </>}
  </div>

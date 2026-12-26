@@ -66,7 +66,7 @@ Durante o fluxo, **Agentes simulados → Solicitar · Analista/Programador/QA…
 ## Função 2 · Revisão de código
 
 - **Perfil:** Engenharia (Rui), diferente de quem programou.
-1. Rui abre a demanda em `Revisão de código` e lê **Commits e implementação** e **Testes**. Diffs do programador simulado ficam em Administração → **Programação** (somente leitura).
+1. Rui abre a demanda em `Revisão de código` e lê **Commits e implementação** e **Testes**. Diffs do programador simulado ficam em **Engenharia → Programação** (somente leitura).
 2. Aprovado: **Aprovar** com Evidência `Revisão independente sem pendências`.
 3. Com problema: **Devolver** com Motivo `Faltou teste para Inativo`. A demanda vai a `Devolvida` e as aprovações posteriores ao ponto de retorno perdem validade.
 
@@ -76,7 +76,7 @@ Durante o fluxo, **Agentes simulados → Solicitar · Analista/Programador/QA…
 1. Carla, em `QA`: **Devolver** com Motivo `Filtro Todos omite C002`.
 2. Lia: **Retomar** (Evidência `Correção no SHA …`) ou **Editar** a ficha. A demanda volta a `Análise` e o fluxo recomeça do passo 2 da Função 1, com nova versão.
 
-**Com evidências por SHA** (Administração → **QA e evidências**, [etapa 50](../ciclo-3/etapa-50.md)):
+**Com evidências por SHA** (**Qualidade → QA e evidências**, [etapa 50](../ciclo-3/etapa-50.md)):
 1. Carla: **Nome do caso**, **Requisito (demanda)** `D105`, **Tipo** `API` → **Salvar caso**.
 2. Carla: **Arquivo** (resultado de `sh qa50 api v1`), **Formato** `Runner isolado (JSON)` → **Importar resultado**. Uma falha abre defeito `Aberto`.
 3. Lia: **SHA da correção** → **Marcar corrigido**.
@@ -96,7 +96,7 @@ Durante o fluxo, **Agentes simulados → Solicitar · Analista/Programador/QA…
 ## Função 5 · Rollback simulado
 
 - **Na fila:** Davi pode **Falhar** (vai a `Falha`); Lia **Retomar** depois da correção. Não há reversão de uma demanda já `Publicada em laboratório`; registre **Registrar defeito** em **Suporte**/**Demandas** e abra nova demanda.
-- **Release com retorno ao digest anterior:** o ensaio `sh fixtures/lab28 ensaio` (comando do operador, pilha ciclo) gera evidências de janela, QA, autorização e **Retorno ao pacote** exibidas em Administração → **Fábrica de Software** → *Janela e suporte · ensaios isolados*. O Suporte propõe correção e não a aplica.
+- **Release com retorno ao digest anterior:** o ensaio `sh fixtures/lab28 ensaio` (comando do operador, pilha ciclo) gera evidências de janela, QA, autorização e **Retorno ao pacote** exibidas em **Processos e projetos → Fábrica de Software** → *Janela e suporte · ensaios isolados*. O Suporte propõe correção e não a aplica.
 
 ## Função 6 · Modelar processo no Designer
 
@@ -134,7 +134,7 @@ Durante o fluxo, **Agentes simulados → Solicitar · Analista/Programador/QA…
 
 - **Pré-requisitos:** nenhuma unidade *Agência de Marketing* ativa na organização.
 - **Perfil e permissão:** **Estrutura** + **Gerenciar modelo** (Bia em Boreal; Ana em Aurora). Eva recebe 403.
-- **Caminho:** Administração → **Nova unidade**.
+- **Caminho:** **Cadastros da fábrica → Nova unidade**.
 - **Campos:** **Modelo de unidade** (`Fábrica de Software` ou `Agência de Marketing`); **Arquivo JSON** ou **Configuração declarativa** (não altere: qualquer mudança dá `Configuração incompatível`).
 
 Modelo de 5 etapas (papel → pessoa em Boreal):

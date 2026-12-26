@@ -1,6 +1,7 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {readdirSync,statSync} from 'node:fs'
+import {abrir,sobra} from './ui.mjs'
 const dir='.local/share/53/'
 const report=dir+readdirSync(dir).filter(f=>f.startsWith('report-')).sort((a,b)=>statSync(dir+b).mtimeMs-statSync(dir+a).mtimeMs)[0]
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
@@ -10,8 +11,7 @@ try {
  await page.goto('http://127.0.0.1:4232/')
  const go=async(who,role)=>{
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who)
-  await page.getByRole('button',{name:'Administração',exact:true}).click()
-  await page.getByRole('button',{name:'Runtimes e formatos',exact:true}).click()
+  await abrir(page,'Runtimes e formatos')
   await page.getByText('Perfil '+role+' ·').waitFor()
  }
  await go('Rui','Engenharia')
@@ -28,7 +28,7 @@ try {
  await page.getByLabel('Agente especializado').selectOption({label:'João'})
  await page.getByRole('button',{name:'Encaminhar relatório'}).click()
  await page.getByText(/Relatório encaminhado a João/).first().waitFor()
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(page)<=0)
  await page.screenshot({path:'.local/tmp/tela53.png'})
  console.log('Relatório 31/0/10, registro com bloqueados, nota Delphi, YAML inseguro recusado e encaminhamento a João em 390 px OK')
 } finally { await browser.close() }

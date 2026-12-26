@@ -1,6 +1,6 @@
 # 16 · Inventário de recursos
 
-Este manual cruza o que existe de fato no código (rotas, menus, módulos de Administração, comandos, variáveis e conectores) com o manual que ensina a usar cada item. Este catálogo descreve a base do ciclo 3. Levantamento feito a partir de `apps/web/Board.jsx` (menus), `apps/web/Admin.jsx` (linha `const modules=`), dos decoradores `@router` em `apps/api/*.py`, de `apps/web/server.js` e dos scripts da raiz.
+Este manual cruza o que existe de fato no código (rotas, menus, módulos, comandos, variáveis e conectores) com o manual que ensina a usar cada item. Este catálogo descreve a base do ciclo 3. Levantamento feito a partir de `apps/web/telas.json` (menu e telas), `apps/web/Modulo.jsx` (linha `const modules=`), dos decoradores `@router` em `apps/api/*.py`, de `apps/web/server.js` e dos scripts da raiz.
 
 Para as etapas 85 a 116, use a [referência 31](31-referencia-operacoes.md), gerada a partir das telas, e o [catálogo de integrações](41-catalogo-integracoes.md).
 
@@ -27,11 +27,11 @@ Para as etapas 85 a 116, use a [referência 31](31-referencia-operacoes.md), ger
 | Suporte | Incidentes registrados e encaminhados, sem correção automática | [13](13-webhooks-n8n.md) |
 | Processos | Designer de processos | [07](07-processos-aprovacoes.md) |
 | Operação | Fábrica ao vivo, eventos e modo TV | [10](10-fabrica-animada.md), [15](15-operacao-continua.md) |
-| Administração | Módulos abaixo | tabela seguinte |
+| Demais telas | Módulos abaixo | tabela seguinte |
 
-Processos, Operação e Administração só aparecem para quem tem acesso estendido ao projeto (filtro em `Queue.jsx`).
+O menu mostra só o que o perfil da pessoa abre. A lista de telas, categorias e endereços fica em `apps/web/telas.json`.
 
-## Módulos de Administração
+## Módulos
 
 | Módulo | Manual | Situação |
 |---|---|---|
@@ -72,12 +72,12 @@ Processos, Operação e Administração só aparecem para quem tem acesso estend
 Módulo sem manual próprio na lista 01–15. Fica documentado aqui.
 
 - **Pré-requisitos:** perfil com a ação **Aprovar entrega** e função Operações (em Aurora, Davi).
-- **Caminho:** Administração → Execução durável.
+- **Caminho:** Processos e projetos → Execução durável.
 - **Campos:** **Motor** (`fila` ou `durável`) e **Motivo** (obrigatório, texto livre).
 - **Exemplo fictício:** Motor `durável`; Motivo `Ensaio de retomada após falha do worker`.
 
 1. Escolha Davi em **SIMULAÇÃO · PERFIL LOCAL**.
-2. Abra Administração → Execução durável. A frase "Novas tarefas usam …" mostra o motor atual.
+2. Abra Processos e projetos → Execução durável. A frase "Novas tarefas usam …" mostra o motor atual.
 3. Em **Alterar para novas tarefas**, escolha o Motor e preencha o Motivo.
 4. Confirme a janela "Alterar para novas tarefas · Confirmar no laboratório?".
 5. **Verificar:** a frase passa a citar o novo motor. Em **Drenagem e falhas** aparecem as contagens por motor e estado. Tarefas anteriores terminam no motor original.
@@ -97,10 +97,10 @@ Todas passam pelo portal do perfil (`http://127.0.0.1:4232`, `https://127.0.0.1:
 
 | Rota | Uso | Manual |
 |---|---|---|
-| `GET /api/health`, `/api/liveness`, `/api/readiness` | Saúde | [01](01-instalacao-simulacao.md), [15](15-operacao-continua.md) |
+| `GET /api/health`, `/api/liveness`, `/api/readiness` | Saúde, sem detalhe. O detalhe fica em `/status` | [Navegação](navegacao.md), [15](15-operacao-continua.md) |
 | `POST /api/session/{pessoa}` | Seletor de pessoas de exemplo, só na simulação |
 | `POST /api/account/{operação}` | Primeiro acesso, entrar, sair, trocar de fábrica, senha, sessões, recuperação e propriedade. Senha errada repetida recebe 429 com Retry-After | [01](01-instalacao-simulacao.md), [02](02-homologacao.md) |
-| `POST /api/admin/{projeto}` | Todos os módulos de Administração (corpo até 8 KiB) | módulos acima |
+| `POST /api/admin/{projeto}` | Todos os módulos (corpo até 8 KiB) | módulos acima |
 | `POST /api/backlog/{projeto}`, `/api/catalog/{projeto}`, `/api/defects/{projeto}`, `/api/jobs/{projeto}` | Demandas, catálogo, defeitos e execuções | [07](07-processos-aprovacoes.md) |
 | `POST /api/live/{projeto}` | Eventos ao vivo (SSE) | [10](10-fabrica-animada.md) |
 | `POST /api/display/{projeto}` | Modo TV privado, somente leitura | [10](10-fabrica-animada.md) |

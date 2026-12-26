@@ -73,4 +73,4 @@ Quem responde pelo setor A não vê o setor B em nenhum lugar: lista, contagem, 
 
 ## Exportar a trilha
 
-Em **Administração → Trilha de registros**, escolha o período, a pessoa ou o módulo e clique em **Exportar CSV**. O arquivo diz quem fez o quê, onde e quando. O conteúdo de cada registro fica no módulo de origem. Cada arquivo traz até 20 mil registros.
+Em **Governança → Trilha de registros**, escolha o período, a pessoa ou o módulo e clique em **Exportar CSV**. O arquivo diz quem fez o quê, onde e quando. O conteúdo de cada registro fica no módulo de origem. Cada arquivo traz até 20 mil registros.

@@ -2,6 +2,7 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {readdirSync,statSync,readFileSync,writeFileSync} from 'node:fs'
+import {abrir,sobra} from './ui.mjs'
 const dir='.local/share/33/qa/'
 const latest=p=>dir+readdirSync(dir).filter(f=>f.startsWith(p)&&f.endsWith('.json')).sort((a,b)=>statSync(dir+b).mtimeMs-statSync(dir+a).mtimeMs)[0]
 const v1=latest('api-v1-'),v2=latest('api-v2-')
@@ -15,9 +16,8 @@ try {
  await page.goto('http://127.0.0.1:4232/')
  const as=async who=>{
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who)
-  await page.getByRole('button',{name:'Administração',exact:true}).click()
-  await page.getByRole('button',{name:'QA e evidências',exact:true}).click()
-  await page.getByRole('heading',{name:'QA e evidências'}).waitFor()
+  await abrir(page,'QA e evidências')
+  await page.getByRole('heading',{name:'QA e evidências',level:2}).waitFor()
  }
  const ok=async()=>{await page.getByRole('status').filter({hasText:/Registro salvo|"id"/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
  await as('Lia')
@@ -56,7 +56,7 @@ try {
  await page.getByText(/k6 · Intercâmbio por arquivo · --summary-export JSON · não instalado/).waitFor()
  await page.getByRole('button',{name:'Montar requisição Jira Cloud'}).click()
  await page.locator('pre').filter({hasText:'/rest/api/3/issue'}).waitFor()
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(page)<=0)
  await page.screenshot({path:'.local/tmp/tela50.png',fullPage:false})
  console.log('Caso pela Qualidade, falha real importada, defeito, correção pela autoria, reteste com histórico e contrato Jira em 390 px OK')
 } catch(e){error=e;throw e}

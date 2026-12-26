@@ -17,7 +17,7 @@ Para quem mantém o laboratório funcionando no dia a dia nos três perfis locai
 | Logs, saúde, parar/subir | Davi (Operações), no host | terminal |
 | Reprocessar falhas esgotadas | Davi ou Teo (Operações) | portal, na demanda |
 | Pausar, retomar, cancelar trabalho | Autoria (Lia, Eva) ou Operações | portal |
-| Painel de recuperação | Davi (Operações com Aprovar entrega); Ana recebe 403 | **Administração → Recuperação** |
+| Painel de recuperação | Davi (Operações com Aprovar entrega); Ana recebe 403 | **Sistema → Recuperação** |
 | Registrar incidente | Eva Rio (Suporte) — **não corrige automaticamente** | **Suporte** |
 
 ## Caminho exato
@@ -60,10 +60,10 @@ Segunda-feira, Davi abre a simulação, vê `readiness` 503, encontra o banco pa
 |---|---|
 | Auditoria de POST (`env= trace= login= status=`, sem conteúdo) | log do serviço `api` |
 | Causa de 502 do proxy (rota, nome e código do erro) | log do serviço `web` |
-| Situação do último backup/restauração | `.local/share/33/<perfil>/recovery/status.json` e **Administração → Recuperação** |
+| Situação do último backup/restauração | `.local/share/33/<perfil>/recovery/status.json` e **Sistema → Recuperação** |
 | Resultados do ensaio geral | `.local/share/33/ensaio54/<data>.tsv` e `last-<item>.log` |
 | Evidências do runner de QA | `.local/share/33/qa/*.json` |
-| Histórico de configuração | **Auditoria** em cada módulo de Administração (`admin_log`) |
+| Histórico de configuração | **Auditoria** no fim de cada tela de módulo (`admin_log`) |
 
 O cabeçalho `X-Request-ID` de cada resposta POST corresponde ao `trace=` do log ([etapa 51](../ciclo-3/etapa-51.md) correlaciona incidentes por trace).
 
@@ -116,7 +116,7 @@ Princípio: **voltar imagem troca software; restaurar configuração (etapa 37) 
 - [ ] `sh lab32 health` sem serviço `unhealthy` nos perfis em uso.
 - [ ] `readiness` 200 em cada portal aberto.
 - [ ] Sem `proxy 502` novo no log do web.
-- [ ] **Administração → Recuperação** sem alerta de comprovante ausente ou antigo (mais de 70 min); `sh recovery38 list` indica o que revisar após 30 dias (sem expurgo automático).
+- [ ] **Sistema → Recuperação** sem alerta de comprovante ausente ou antigo (mais de 70 min); `sh recovery38 list` indica o que revisar após 30 dias (sem expurgo automático).
 - [ ] Fila **falhas** revisada por Operações; nada reprocessado sem análise.
 - [ ] Certificado TLS de staging/production com menos de 7 dias (`sh lab32 rotate-tls && sh lab32 up`).
 - [ ] Incidentes registrados por Suporte, sem correção automática.

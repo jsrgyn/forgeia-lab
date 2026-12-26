@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}})
@@ -7,8 +8,7 @@ try {
  await page.goto('http://127.0.0.1:4232/')
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
  const button=name=>page.getByRole('button',{name,exact:true})
- await button('Administração').click()
- await button('Bancos de dados').click()
+ await abrir(page,'Bancos de dados')
  await page.locator('select[name=engine]').selectOption('PostgreSQL')
  const alias='consulta-'+Date.now()
  await page.locator('input[name=alias]').fill(alias)
@@ -18,7 +18,7 @@ try {
  await page.getByText(/Somente leitura/).first().waitFor()
  await card.getByRole('button',{name:'Consultar amostra'}).click()
  await page.locator('pre').filter({hasText:'A***'}).first().waitFor()
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(page)<=0)
  await button('Revogar '+alias).click()
  await card.waitFor({state:'detached'})
  console.log('Cadastro, teste, consulta mascarada e revogação em 390 px OK')

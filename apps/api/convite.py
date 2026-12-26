@@ -48,7 +48,8 @@ def log(c,actor,action,subject=None,info=None):
 if __name__=='__main__':
     import os
     from fastapi import HTTPException
-    if os.getenv('FORGEIA_ENV') not in ('staging','production'):sys.exit('A simulação não usa convite')
+    import ambiente
+    if ambiente.trial():sys.exit('A simulação não usa convite')
     try:
         with connect() as db:made=create(db.cursor(row_factory=dict_row))
     except HTTPException as error:sys.exit(error.detail)

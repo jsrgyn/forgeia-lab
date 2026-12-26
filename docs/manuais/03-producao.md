@@ -109,7 +109,7 @@ Só o dono, criado pelo convite, existe numa base nova. Configurações importad
 
 ## Como verificar o resultado
 
-- `readiness` 200 com `{"api":"ok","database":"ok","worker":"ok"}`.
+- `readiness` 200 com `{"ready":true}`.
 - Faixa **Produção · ensaio isolado · https://127.0.0.1:4234**.
 - Mesmo ID de imagem nos três perfis (item `mesma-imagem` de `sh tests/ensaio54.sh base`).
 - Base nova abre em `/primeiro-acesso`, sem pessoas nem fábricas.

@@ -1,7 +1,7 @@
 # Bases, coleções e fontes
 
 - **Público:** quem administra o conhecimento
-- **Menu:** Administração → Conhecimento · RAG
+- **Menu:** Conhecimento → Conhecimento · RAG
 - **Situação:** real no laboratório, perfil de simulação
 
 ## Passos

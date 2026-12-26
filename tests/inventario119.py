@@ -1,6 +1,6 @@
 """Inventários do ciclo 7: acoplamento e telas. Só lê arquivos e, com --volume, contagens da simulação.
 Uso: python3 -B tests/inventario119.py acoplamento|telas [--volume]   (saída em Markdown)"""
-import ast,re,subprocess,sys
+import json,ast,re,subprocess,sys
 from collections import Counter,defaultdict
 from pathlib import Path
 
@@ -99,11 +99,7 @@ def volumes():
 
 
 def screens():
-    admin=(WEB/'Admin.jsx').read_text();evo=(WEB/'Evo.jsx').read_text()
-    menu=re.search(r'const modules=\{(.*?)\}\n',admin,re.S).group(1)
-    names=re.findall(r"'([^']+)'",re.search(r'EVO_AREAS ?= ?\[(.*?)\]',evo,re.S).group(1))
-    names+=[a for a in re.findall(r"'([^']+)':\w+",menu)]
-    outside=['Skills','Memórias','Designer','Biblioteca editorial','Fábrica ao vivo'];names+=outside
+    names=[p['modulo'] for t in json.loads((WEB/'telas.json').read_text())['telas'] for p in t['partes'] if p.get('modulo')]
     source={}
     for p in API.glob('*.py'):
         m=re.search(r"^AREA ?= ?['\"]([^'\"]+)",p.read_text(),re.M)
@@ -123,8 +119,8 @@ def screens():
         who=sorted(set(re.findall(r"check\([^)]*?'([A-ZÀ-Ý][^']+)'\)",text))|{r for m in re.findall(r"x\.role\(([^)]*)\)",text) for r in re.findall(r"'([^']+)'",m)}|{r for m in re.findall(r"(?:role|job|get\(actor\)|\[actor\]) ?(?:==|in) ?(\([^)]*\)|'[^']+')",text) for r in re.findall(r"'(Produto|Autoria|Engenharia|QA|Operações)'",m)})
         cut=lambda v:', '.join(v[:9])+(f' +{len(v)-9}' if len(v)>9 else '') or '—'
         used=[n for n,t in tests if n.endswith('.mjs') and (f"'{name}'" in t or f'"{name}"' in t)]
-        print(f"| {name}{' (fora do menu)' if name in outside else ''} | `{p.name}` | sim | "+' | '.join(cut(groups[k]) for k in VERBS)+f" | {cut(rest)} | {cut(who)} | {profiles_of(text)} | {vol.get(name,'0' if vol else '—')} | {cut(used)} |")
-    print(f'\nMódulos no menu: {len(seen)-len(outside)}. Telas fora do menu: {len(outside)}.')
+        print(f"| {name} | `{p.name}` | sim | "+' | '.join(cut(groups[k]) for k in VERBS)+f" | {cut(rest)} | {cut(who)} | {profiles_of(text)} | {vol.get(name,'0' if vol else '—')} | {cut(used)} |")
+    print(f'\nMódulos com tela: {len(seen)}.')
 
 
 if __name__=='__main__':

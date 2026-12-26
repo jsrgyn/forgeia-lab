@@ -1,6 +1,6 @@
 # 19 · Conexões e ferramentas de API
 
-Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Administração → Central de APIs**. Ao trocar de perfil, volte ao mesmo módulo.
+Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Integrações → Central de APIs**. Ao trocar de perfil, volte ao mesmo módulo.
 
 1. Ana cria a referência loja-teste em Referências do cofre. Em Nova conexão use o nome loja-horta e escolha REST, o destino fictício oferecido pelo laboratório e OAuth de cliente por referência. Justifique a rede local e permita só o destino da loja. Mantenha Idempotência, habilite Leitura e autorize Escrita somente para o ensaio de pedido. Não digite uma senha em cabeçalhos.
 2. Em Testar conexão, confira o resultado. Deixe o contrato vazio para importar o OpenAPI de demonstração. Confira seis operações com GET, POST, PUT, PATCH e DELETE. Davi ativa como revisor. Alterar a versão exige nova revisão.

@@ -21,9 +21,7 @@ r=subprocess.run(['docker','exec',project+'-api-1','python','-B','-c','from seme
 print('Semente recusada fora da simulação')
 # 3 · Uma fábrica sem cadastro: cada função abre cada módulo pela rota real.
 if fresh:sql("insert into people(person,name,login,owner) values('Pdonoinstancia','Marta Reis','marta',true)")
-jsx=(ROOT/'apps/web/Admin.jsx').read_text();areas=re.findall(r"'((?:[^'\\])+)'",re.search(r'EVO_AREAS=\[(.*?)\]',(ROOT/'apps/web/Evo.jsx').read_text(),re.S)[1])
-mapped=re.search(r'^const modules=\{(.*?)\}\s*$',jsx,re.S|re.M)[1];mapped=mapped.split('Evo])),',1)[1]
-areas+=[a or b for a,b in re.findall(r"(?:'([^']+)'|(\b[A-ZÀ-Ú]\w+)):\w+",mapped)];areas=list(dict.fromkeys(areas+['Estrutura']))
+areas=[p['modulo'] for t in json.loads((ROOT/'apps/web/telas.json').read_text())['telas'] for p in t['partes'] if p.get('modulo')]
 INSIDE=r'''
 import json,os,sys,re,urllib.request,urllib.error
 import access,people

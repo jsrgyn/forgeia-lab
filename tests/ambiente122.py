@@ -18,8 +18,9 @@ assert not found,('compare com ambiente.py',found)
 # Todo módulo do menu e da API está na tabela, e a tabela não tem módulo morto.
 import ambiente
 areas={re.search(r"^AREA ?= ?'([^']+)'",f.read_text(),re.M)[1] for f in API.glob('*.py') if re.search(r"^AREA ?= ?'",f.read_text(),re.M)}-{'Assistentes MCP','Promoções'}|{'Estrutura','Recuperação'}
-menu=re.search(r'^const modules=\{(.*?)\}\s*$',(ROOT/'apps/web/Admin.jsx').read_text(),re.S|re.M)[1]
-areas|={a or b for a,b in re.findall(r"(?:'([^']+)'|(\b[A-ZÀ-Ú]\w+)):\w+",menu.split('Evo])),',1)[1])}
+import json
+menu=[p['modulo'] for t in json.loads((ROOT/'apps/web/telas.json').read_text())['telas'] for p in t['partes'] if p.get('modulo')]
+assert len(menu)==len(set(menu));areas|=set(menu)
 assert areas==set(ambiente.MODULES),(areas-set(ambiente.MODULES),set(ambiente.MODULES)-areas)
 for k,m in ambiente.MODULES.items():
     assert set(m.envs)<=set(ambiente.ALL) and ambiente.SIM in m.envs and (not m.service or m.service in ambiente.SERVICES),k

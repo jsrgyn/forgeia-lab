@@ -1,6 +1,13 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {post} from './api.js'
+import './tv.css'
 
-export default function Television({rows}){
+export default function Television(){
+  const [ok,setOk]=useState(false)
+  useEffect(()=>{
+    const ver=()=>post('status/ver').then(r=>setOk(r.situacao==='operacional')).catch(()=>setOk(false))
+    ver();const t=setInterval(ver,15000);return ()=>clearInterval(t)
+  },[])
   const [summary,setSummary]=useState()
   const [clock,tick]=useState(new Date())
   useEffect(()=>{
@@ -47,8 +54,7 @@ export default function Television({rows}){
       {document.fullscreenEnabled&&<button onClick={full}>Tela cheia</button>}
       <button onClick={()=>location.replace('/')}>Sair da TV</button>
     </nav>
-    {masked?<p>Exibição pausada</p>:<div className="tv-grid">{rows.map(([key,name,ok])=>
-      <article key={key}>{name}<em className={ok?'ok':''}>{ok?'Operacional':'Sem confirmação'}</em></article>)}</div>}
+    {masked?<p>Exibição pausada</p>:<div className="tv-grid"><article>Plataforma<em className={ok?'ok':''}>{ok?'Operacional':'Sem confirmação'}</em></article></div>}
     {!masked&&<><time>{clock.toLocaleTimeString('pt-BR')}</time>
       {summary?<section><h2>{summary.demo?'Demonstração':'Ao vivo'} · totais</h2>
         <div className="tv-grid"><article>Agentes {summary.agents}</article><article>Fila {summary.queue}</article><article>Gargalos {summary.blocked}</article></div>

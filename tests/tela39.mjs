@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const b=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try{
  const p=await b.newPage({viewport:{width:390,height:844}})
@@ -7,8 +8,7 @@ try{
  const button=name=>p.getByRole('button',{name,exact:true})
  await p.goto('http://127.0.0.1:4232/')
  await p.getByLabel(/PERFIL LOCAL/).selectOption('Ana')
- await button('Administração').click()
- await button('Central de integrações').click()
+ await abrir(p,'Central de integrações')
  const alias='teste-'+Date.now().toString(36)
  await p.getByLabel('Alias da instância').fill(alias)
  await p.getByLabel('Conta lógica').fill('conta-local')
@@ -22,6 +22,6 @@ try{
  await p.getByText(/"projects":/).first().waitFor()
  await act('Revogar')
  await panel.getByText(/Revogada/).waitFor()
- assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.ok(await sobra(p)<=0)
  console.log('Leitura e revogação em 390 OK',alias)
 }finally{await b.close()}

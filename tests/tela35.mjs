@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 const base='http://127.0.0.1:4232/'
 const portrait={width:390,height:844}, landscape={width:844,height:390}
@@ -13,9 +14,9 @@ try{
  const login=p.waitForResponse(r=>r.url().endsWith('/session/Ana'))
  await p.getByLabel(/PERFIL LOCAL/).selectOption('Ana')
  const {csrf}=await (await login).json()
- await button('Operação').click()
+ await abrir(p,'Operação')
  const office=p.waitForResponse(r=>r.url().endsWith('/admin/Aurora')&&r.request().postDataJSON()?.area==='Fábrica ao vivo')
- await button('Fábrica ao vivo').click()
+ await abrir(p,'Fábrica ao vivo')
  const data=await (await office).json()
  await p.getByText(/Sincronizado/).waitFor()
  const queue=async()=>Number(await p.locator('[data-queue]').textContent())
@@ -41,7 +42,7 @@ try{
    assert.equal(await p.locator('.sheet h3').innerText(),selected)
    assert.equal(await p.locator('.rooms').evaluate(el=>el.style.zoom),'1.2')
    console.log(await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,...[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth&&!e.closest('.plan')).slice(0,5).map(e=>e.outerHTML.slice(0,90))]))
-   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   assert.ok(await sobra(p)<=0)
  }
  await button('Fechar ficha').click()
  await button('Modo lista').click()
@@ -81,7 +82,7 @@ try{
     return code
   })
  await p.getByLabel(/PERFIL LOCAL/).selectOption('Bia')
- await button('Minha fila').click()
+ await abrir(p,'Minha fila')
  await p.locator('[data-code="'+code+'"]').click()
  await button('Aprovar').click()
  await p.locator('[name=reason]').fill('Teste de rotação '+code)

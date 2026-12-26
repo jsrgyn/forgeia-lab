@@ -505,3 +505,5 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-25T20:45:30-03:00 · 125 · VALIDADA. Perfis com alcance e uma matriz única de permissões. 11.964 combinações de perfil e operação conferidas; setor A não vê o setor B; 46 suítes de serviço, telas afetadas e cópia com 37 tabelas restaurada. Registro em docs/ciclo-7/etapa-125.md.
 
 2026-12-25T22:06:58-03:00 · 126 · VALIDADA. Cadastro, ficha, suspensão com substituto, senha provisória e uso por pessoa. 509 usuários em 21 páginas, consulta em 0,021 s; regressão da fase 2 com 77 suítes, 62 telas, instâncias descartáveis e cópia de 40 tabelas restaurada. Registro em docs/ciclo-7/etapa-126.md.
+
+2026-12-26T04:56:48-03:00 · 127 · VALIDADA. Endereço por tela, menu por categoria, busca, status e carga sob demanda. JavaScript inicial de 1.310.705 para 273.490 bytes; 103 telas em sete tamanhos sem rolagem lateral; 1.819 aberturas de menu aceitas pelo servidor. Registro em docs/ciclo-7/etapa-127.md.

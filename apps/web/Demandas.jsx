@@ -1,6 +1,9 @@
-import Live from './Live.jsx'
-import Admin from './Admin.jsx'
-import Board,{pages} from './Board.jsx'
+import './legado.css'
+import Board from './Board.jsx'
+import {post} from './api.js'
+import {ir} from './rotas.js'
+import {rotaDe} from './telas.js'
+import {Acoes} from './Acoes.jsx'
 import {dashboard,local,published} from './metrics.mjs'
 import Jobs from './Jobs.jsx'
 import React,{useEffect,useState} from 'react'
@@ -22,27 +25,27 @@ function Compare({events}){
     </div>)}</div>
   </details>
 }
-export default function Queue({session,post,rights,page,setPage,alerts}){
-  const demands=!rights.paginas||rights.paginas.includes('Demandas')
+// Telas de consulta mostram a demanda; as ações ficam só em telas de operação.
+const CONSULTA=['Visão geral','Agentes']
+export default function Demandas({session,rights,page,registro,corte=''}){
   const [data,setData]=useState(null)
   const [filters,setFilters]=useState({})
-  const [cut,setCut]=useState('')
+  const cut=corte
   const [error,setError]=useState('')
-  const [selected,setSelected]=useState('')
+  const selected=registro
   const [action,setAction]=useState('')
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
   const [token,setToken]=useState('')
   const request=body=>post('backlog/'+session.project,body,session.csrf)
   async function load(cmd){
-    if(!demands)return
     setBusy(true);setMessage('');setError('')
     try{
       if(cmd){
         const result=await (cmd.symptom!==undefined?post('defects/'+session.project,cmd,session.csrf):request(cmd))
         setAction('')
         setMessage(result.code+' · v'+result.version+' · '+result.state)
-        setSelected(result.code)
+        ir(rotaDe(page,result.code),{forcar:true})
       }
       setData(await request({action:'Consultar'}))
       setAction('')
@@ -50,7 +53,7 @@ export default function Queue({session,post,rights,page,setPage,alerts}){
     finally{setBusy(false)}
   }
   // Mudou o perfil ou o alcance: o que estava na tela some antes da nova leitura.
-  useEffect(()=>{setData(null);setSelected('');load()},[JSON.stringify([rights.paginas,rights.limitado])])
+  useEffect(()=>{setData(null);load()},[JSON.stringify([rights.paginas,rights.limitado])])
   useEffect(()=>{
     if(!busy&&!action&&!error&&data){
       const timer=setTimeout(()=>load(),page==='Agentes'?3500:30000)
@@ -87,23 +90,16 @@ export default function Queue({session,post,rights,page,setPage,alerts}){
     (['Rejeitar','Cancelar'].includes(action)?' Encerra a demanda.':'')+
     (action==='Devolver'?' Retorna à autoria para correção.':'')+
     (target===published?' Registra publicação simulada na janela semanal, sem implantação real.':'')
-  function open(code){setSelected(code);choose('')}
-  function navigate(name,label=''){setPage(name);setCut(label);open('')}
-  return <fieldset disabled={busy} className="queue">
-    <nav aria-label="Portal">{pages.filter(name=>rights.paginas?rights.paginas.includes(name):!['Administração','Processos','Operação','Pedidos'].includes(name)).map(name=><button key={name} aria-pressed={page===name} onClick={()=>navigate(name)}>{name}</button>)}</nav>
-    <h2>{page}</h2>
-    <span>{session.factory} / {session.module} · {session.name} · {data?.role}</span>
-    {!!alerts&&<p className="notice">Conhecimento · {alerts} alerta(s) de atualização crítica</p>}
+  function open(code){choose('');ir(rotaDe(CONSULTA.includes(page)?'Demandas':page,code))}
+  function drill(label){choose('');const para=rotaDe('Demandas');ir(label?para+(para.includes('?')?'&':'?')+'corte='+encodeURIComponent(label):para)}
+  return <div className="legado"><fieldset disabled={busy} className="queue">
+    <Acoes>{!CONSULTA.includes(page)&&(data?.can?data.can.criar:data?.role==='Autoria')&&<button className="principal" onClick={()=>{ir(rotaDe(page));choose('Cadastrar')}}>Nova demanda</button>}<button onClick={()=>load()}>Atualizar</button></Acoes>
     {rights.limitado?.length>0&&<p>Você vê só o que está no seu alcance em {rights.limitado.join(', ')}.</p>}
-    {page==='Pedidos'?<Admin key='pedidos' initial='Portal do solicitante' {...{post,session,rights}}/>:page==='Operação'?<Live session={session} post={post}/>:page==='Processos'?<Admin key='designer' initial='Designer' {...{post,session,rights}}/>:page==='Administração'?<Admin {...{post,session,rights}}/>:page!=='Conhecimento'&&<>
-    <nav><button onClick={()=>load()}>Atualizar</button>
-      {(data?.can?data.can.criar:data?.role==='Autoria')&&<button onClick={()=>{setSelected('');choose('Cadastrar')}}>Nova demanda</button>}
-    </nav>
     {busy&&<p role="status">Carregando…</p>}
     {error&&<p role="alert">{error}</p>}
     {page==='Versões'&&data?.selection&&<Selection data={data} session={session} load={load}/>}
     {data&&<Board {...{data,page,selected,filters,cut,open}} model={dashboard(data,filters)}
-      change={f=>{setFilters(f);setCut('');open('')}} drill={label=>navigate('Demandas',label)}/>}
+      change={setFilters} drill={drill}/>}
     <p role="status">{message}</p>
     {last&&<>
       <h3 id="detail" tabIndex="-1">{selected} · v{last.version} · {last.state}</h3>
@@ -145,8 +141,7 @@ export default function Queue({session,post,rights,page,setPage,alerts}){
       <label>Evidência · {last?data.options[selected][action]:'Ficha da demanda'}<input name="evidence" required maxLength={500}/></label>
       <button>Confirmar · {action}</button>
     </form>}
-    </>}
-  </fieldset>
+  </fieldset></div>
 }
 
 

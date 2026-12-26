@@ -1,7 +1,7 @@
 # Agentes DBA
 
 - **Público:** administração e Engenharia
-- **Menu:** Administração → Personalidades e especializações
+- **Menu:** Cadastros da fábrica → Personalidades e especializações
 - **Situação:** cadastro e regras reais no laboratório; as respostas dos agentes vêm de provedor simulado. Execução real só em PostgreSQL 17 e SQLite
 
 ## Passos

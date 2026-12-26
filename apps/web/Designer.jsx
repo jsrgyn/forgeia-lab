@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {Field,Form} from './Admin.jsx'
+import {Field,Form} from './campos.jsx'
 
 export default function Designer({data,send}){
  const [nodes,set]=useState([])

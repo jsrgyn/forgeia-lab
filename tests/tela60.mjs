@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
   const page=await browser.newPage({viewport:{width:390,height:844}})
@@ -8,8 +9,7 @@ try {
   const click=name=>page.getByRole('button',{name,exact:true}).click()
   await page.goto('http://127.0.0.1:4232/')
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
-  await click('Administração')
-  await click('Central MCP')
+  await abrir(page,'Central MCP')
   const name='tela-'+Date.now()
   await page.locator('select[name=mode]').selectOption('build')
   await page.getByLabel('Nome do servidor').fill(name)
@@ -19,7 +19,7 @@ try {
   for(const width of [390,1280]){
     await page.setViewportSize({width,height:844})
     await page.getByText('Manifesto do Builder').scrollIntoViewIfNeeded()
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert(await sobra(page)<=0)
     await page.screenshot({path:'.local/tmp/tela60-'+width+'.png'})
   }
   await click('Revisar, testar e conectar')

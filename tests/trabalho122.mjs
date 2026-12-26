@@ -4,6 +4,7 @@ import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
 import {readFileSync} from 'node:fs'
+import {sobra} from './ui.mjs'
 const name=process.argv[2],box='forgeia121-'+name,origin='https://127.0.0.1:'+readFileSync(`.local/share/33/instancias/${name}/porta`,'utf8').trim()
 const docker=(...a)=>execFileSync('docker',a,{encoding:'utf8',timeout:60000}).trim()
 assert.equal(docker('inspect',box+'-api-1','--format','{{index .Config.Labels "forgeia.instancia"}}'),name,'não é instância descartável')
@@ -28,7 +29,7 @@ try{
  await jobs.getByText(/^Suporte · quem responde: Motor local por regras\. Se você solicitar, o trabalho fica aguardando/).waitFor()
  await jobs.getByText(/Aguardando provedor\. Nenhum provedor apto para Suporte/).waitFor()
  for(const [width,height] of [[390,850],[850,390],[800,850],[1280,850],[1920,1080]]){
-  await page.setViewportSize({width,height});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'rolagem em '+width)
+  await page.setViewportSize({width,height});assert.ok(await sobra(page)<=0,'rolagem em '+width)
   await jobs.getByText(/Aguardando provedor/).first().scrollIntoViewIfNeeded();await page.screenshot({path:`.local/tmp/trabalho122-${width}x${height}.png`})
  }
  assert.deepEqual(errors,[]);console.log('trabalho122 OK · Analista mostra as fontes; Suporte aguarda com o motivo')

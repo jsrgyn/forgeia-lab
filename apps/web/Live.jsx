@@ -1,14 +1,15 @@
+import './legado.css'
 import {idle,lost} from './api.js'
 import Office from './Office.jsx'
 import React,{useEffect,useRef,useState} from 'react'
-export default function Live({session,post}){
+import {post} from './api.js'
+export default function Live({session,office=false}){
  const [sector,filter]=useState('')
  const [online,toggle]=useState(true)
  const [rows,show]=useState([])
  const [stats,update]=useState()
  const [alerts,warn]=useState([])
  const [error,fail]=useState('')
- const [office,display]=useState(false)
  const [hidden,hide]=useState(document.hidden)
  useEffect(()=>{const change=()=>hide(document.hidden);document.addEventListener('visibilitychange',change);return ()=>document.removeEventListener('visibilitychange',change)},[])
  const cursor=useRef(0)
@@ -44,8 +45,7 @@ export default function Live({session,post}){
   poll()
   return ()=>{signal.abort();clearTimeout(timer)}
  },[online,sector,session,hidden])
- return <>
-  <nav><button onClick={()=>display(false)}>Ao vivo</button><button onClick={()=>{cursor.current=0;show([]);filter('');display(true)}}>Fábrica ao vivo</button></nav>
+ return <div className="legado">
   <button onClick={()=>toggle(!online)}>{online?'Desconectar':'Reconectar'}</button>
   {office?<Office {...{rows,session,post}} online={online&&!hidden&&!error}/>:<>
   <label>Setor observado<select disabled={!online} value={sector} onChange={e=>{cursor.current=0;show([]);update(null);warn([]);filter(e.target.value)}}>
@@ -58,5 +58,5 @@ export default function Live({session,post}){
   <p>Histórico de 30 dias · {rows.length} eventos</p>
   {!rows.length&&<p>Sem eventos.</p>}
   <ol>{rows.slice().reverse().map(r=><li key={r.seq} data-seq={r.seq}>#{r.seq} · {new Date(r.utc).toLocaleString('pt-BR')} · {r.sector} · {r.code} · {r.kind} · v{r.version} · {r.agent}</li>)}</ol></>}
- </>
+ </div>
 }

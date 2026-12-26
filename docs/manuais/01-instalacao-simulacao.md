@@ -97,7 +97,7 @@ Serviços do projeto: `db`, `migrate` (termina com código 0), `api`, `worker`, 
 export FORGEIA_ENV=simulation
 sh lab32 health          # lista os serviços; esperado: saudáveis, migrate encerrado com 0
 curl --noproxy '*' -fsS http://127.0.0.1:4232/api/health
-# {"api":"ok","database":"ok","worker":"ok"}
+# {"status":"ok"}
 curl --noproxy '*' -fsS http://127.0.0.1:4232/api/readiness
 ```
 

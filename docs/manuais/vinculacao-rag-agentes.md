@@ -1,7 +1,7 @@
 # Vincular conhecimento a agentes
 
 - **Público:** administração (cria) e Operações (aprova)
-- **Menu:** Administração → Conhecimento e RAG
+- **Menu:** Conhecimento → Conhecimento e RAG
 - **Situação:** real no laboratório, perfil de simulação
 
 ## Passos

@@ -1,7 +1,7 @@
 # Configurar a representação vetorial
 
 - **Público:** quem administra o conhecimento
-- **Menu:** Administração → Conhecimento · RAG → Assistente de configuração
+- **Menu:** Conhecimento → Conhecimento · RAG → Assistente de configuração
 - **Situação:** real no laboratório, perfil de simulação. O único motor é `termos-pt`, revisão 1: frequência de termos com hashing e normalização L2, sem pesos externos
 
 ## Passos

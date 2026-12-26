@@ -12,7 +12,7 @@ async function resume(){
 try{
  await open('Davi',A);await use('Emergência','Ver alcance',[['Escopo','Setor'],['Alvo','Engenharia']]);await page.getByText(/na fila/i).first().waitFor();await shut()
  await use('Emergência','Parar um escopo',[['Escopo','Setor'],['Alvo','Engenharia'],['Modo','drenar'],['Motivo',why]]);live=true;await shut();await stopCard().getByText('Ativa',{exact:true}).waitFor();await page.getByText(/ATENÇÃO/).first().waitFor()
- assert.equal(await stopCard().locator('summary',{hasText:'Retomar'}).count(),0);await page.evaluate(()=>scrollTo(0,0));await sizes('tela116')
+ assert.equal(await stopCard().locator('summary',{hasText:'Retomar'}).count(),0);await page.evaluate(()=>document.getElementById('rolagem').scrollTo(0,0));await sizes('tela116')
  await open('Rui','Conversas');await page.getByText(/Suspenso por emergência \(Setor: Engenharia\)/).first().waitFor();await page.screenshot({path:'.local/tmp/tela116-bloqueio.png'})
  await open('Lia','Conversas');assert.equal(await page.getByText(/Suspenso por emergência/).count(),0)
  await resume();await open('Rui','Conversas');assert.equal(await page.getByText(/Suspenso por emergência/).count(),0)

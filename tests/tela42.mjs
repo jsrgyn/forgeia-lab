@@ -1,5 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
+import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}})
@@ -7,18 +8,17 @@ try {
  await page.goto('http://127.0.0.1:4232/')
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Lia')
  const button=name=>page.getByRole('button',{name,exact:true})
- await button('Administração').click()
- await button('Entrada de incidentes').click()
+ await abrir(page,'Entrada de incidentes')
  const row=page.locator('article').filter({hasText:/painel · ERR_LOCAL · Encaminhado · 2 recebimento/}).first()
  await row.waitFor()
  const code=(await row.innerText()).match(/D[0-9]{6}/)[0]
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
- await button('Minha fila').click()
+ assert.ok(await sobra(page)<=0)
+ await abrir(page,'Minha fila')
  await page.locator('[data-code='+code+']').waitFor()
- await button('Suporte').click()
+ await abrir(page,'Suporte')
  await page.locator('[data-code='+code+']').waitFor()
- await button('Operação').click()
- await button('Fábrica ao vivo').click()
+ await abrir(page,'Operação')
+ await abrir(page,'Fábrica ao vivo')
  await page.locator('.office p').filter({hasText:code}).first().waitFor()
  console.log(code,'Recepções, Minha fila, Suporte e escritório em 390 px OK')
 } finally { await browser.close() }

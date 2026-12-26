@@ -1,7 +1,7 @@
 # Especializações
 
 - **Público:** administração
-- **Menu:** Administração → Personalidades e especializações
+- **Menu:** Cadastros da fábrica → Personalidades e especializações
 - **Situação:** cadastro e regras reais no laboratório; as respostas dos agentes vêm de provedor simulado
 
 ## Passos

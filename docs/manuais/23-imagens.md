@@ -1,6 +1,6 @@
 # 23 · Imagem, marca e exportação
 
-Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Administração → Estúdio de imagem**. Ao trocar de perfil, volte ao mesmo módulo.
+Entre na [simulação](01-instalacao-simulacao.md) com dados fictícios de Aurora. Abra **Produção por área → Estúdio de imagem**. Ao trocar de perfil, volte ao mesmo módulo.
 
 1. Lia preenche o briefing “Horta azul com folhas geométricas”. Confirme a ausência de pessoas identificáveis e a titularidade apenas quando ambas forem verdadeiras.
 2. Gere a peça e abra Ver imagem. Selecione uma instrução de edição, como aplicar marca. Para redimensionar selecione também o tamanho. Aplique e compare as versões.
