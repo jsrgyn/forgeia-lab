@@ -100,3 +100,4 @@
 @media(max-width:899px){.cabeca,.rolagem-tela{padding-inline:var(--e4)}.sinal span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sinal{min-width:32px;justify-content:center}}
 @media(max-width:620px){.barra{flex-wrap:wrap}.barra .marca{display:none}.barra .ambiente{flex:1}.busca{order:9;flex-basis:100%;max-width:none}.cabeca h1{font-size:1.25rem}}
 @media(max-height:480px){.exemplo{padding-block:2px}.cabeca{padding-top:var(--e1)}.trilha{display:none}.cabeca .nome,.acoes-tela{padding-bottom:var(--e1)}}
+.inicio button.principal{background:var(--destaque);border-color:var(--destaque);color:var(--sobre-destaque)}

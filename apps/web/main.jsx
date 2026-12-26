@@ -17,9 +17,10 @@ import {Avisador} from './Dialogo.jsx'
 const Television=lazy(()=>import('./Television.jsx')),Account=lazy(()=>import('./Conta.jsx')),Modulo=lazy(()=>import('./Modulo.jsx'))
 const Demandas=lazy(()=>import('./Demandas.jsx')),Painel=lazy(()=>import('./Painel.jsx')),Regras=lazy(()=>import('./Regras.jsx')),Live=lazy(()=>import('./Live.jsx'))
 const padroes=n=>lazy(()=>import('./Padroes.jsx').then(m=>({default:m[n]})))
-const PAGINAS={'Padrões':padroes('Padroes'),'Telas':padroes('Telas'),'Peças da interface':lazy(()=>import('./Demonstracao.jsx')),'Usuários':lazy(()=>import('./Usuarios.jsx')),'Perfis':lazy(()=>import('./Perfis.jsx')),'Regras':Regras,'Operação':Live,'Fábrica ao vivo':p=><Live {...p} office/>}
+const guia=n=>lazy(()=>import('./Roteiro.jsx').then(m=>({default:m[n]})))
+const PAGINAS={'Padrões':padroes('Padroes'),'Telas':padroes('Telas'),'Peças da interface':lazy(()=>import('./Demonstracao.jsx')),'Usuários':lazy(()=>import('./Usuarios.jsx')),'Perfis':lazy(()=>import('./Perfis.jsx')),'Regras':Regras,'Roteiro':guia('default'),'Prontidão':guia('Prontidao'),'Modelos prontos':guia('Modelos'),'Operação':Live,'Fábrica ao vivo':p=><Live {...p} office/>}
 // Módulos já no padrão de cadastro: falam com a API por página, sem carregar o módulo inteiro.
-const NOVOS={'Estrutura':lazy(()=>import('./Estrutura.jsx'))}
+const NOVOS={'Estrutura':lazy(()=>import('./Estrutura.jsx')),'Pessoas e agentes':lazy(()=>import('./Agentes.jsx')),'Designer':lazy(()=>import('./Processos.jsx'))}
 const FORA=['/primeiro-acesso','/entrar','/recuperar']
 const ANTES={'/usuarios':()=>rotaDe('Usuários'),'/perfis':()=>rotaDe('Perfis')}
 const conhecida=v=>{try{const u=new URL(v,location.origin);return u.origin===location.origin&&v.startsWith('/')&&(['/','/minha-conta'].includes(u.pathname)||u.pathname in ANTES||!!resolver(u.pathname))}catch{return false}}

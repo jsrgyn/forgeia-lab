@@ -17,9 +17,10 @@ const texto=(c,v)=>{if(vazio(v))return '—';if(c.mostra)return c.mostra(v);cons
 export const sair=()=>confirmar({titulo:'Sair sem salvar?',texto:'O que você digitou neste formulário será perdido.',botao:'Sair sem salvar',cancelar:'Continuar editando',perigo:true})
 
 /* grupos: [{titulo,ajuda,avancado,campos:[{nome,rotulo,ajuda,tipo,obrigatorio,opcoes,se,…}]}]
+   rascunho: o que a pessoa já tinha digitado antes de sair para criar uma dependência.
    salvar(valores,versao,chave) grava; depois(resultado) navega ou avisa; reler() devolve {valores,versao} no conflito. */
-export default function Formulario({titulo,grupos,inicial={},versao,salvar,depois,fechar,botao='Salvar',reler,mudou:aoMudar,children}){
-  const [base,setBase]=useState(inicial),[v,setV]=useState(inicial),[ver,setVer]=useState(versao),[erros,setErros]=useState({}),[geral,fail]=useState(''),[busy,wait]=useState(false),[conflito,setConflito]=useState(null)
+export default function Formulario({titulo,grupos,inicial={},rascunho,versao,salvar,depois,fechar,botao='Salvar',reler,mudou:aoMudar,children}){
+  const [base,setBase]=useState(inicial),[v,setV]=useState({...inicial,...rascunho}),[ver,setVer]=useState(versao),[erros,setErros]=useState({}),[geral,fail]=useState(''),[busy,wait]=useState(false),[conflito,setConflito]=useState(null)
   const chave=useRef(null),trava=useRef(false),livre=useRef(false),form=useRef(null),raiz=useId();chave.current??=crypto.randomUUID()
   const usa=grupos.map(g=>({...g,campos:g.campos.filter(c=>!c.se||c.se(v)).map(c=>typeof c.opcoes==='function'?{...c,opcoes:c.opcoes(v)}:c)})).filter(g=>g.campos.length),campos=usa.flatMap(g=>g.campos)
   const mudou=campos.some(c=>!igual(v[c.nome],base[c.nome])),id=n=>raiz+n

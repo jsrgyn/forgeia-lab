@@ -128,6 +128,13 @@ def confine(c,limit):
         ('1' if on else '',','.join(limit['nodes']) if on else '',','.join(limit['agents']) if on else '','|'.join(matriz.SHARED) if on else ''))
 
 
+def aberta(c,fn):
+    """Lê sem o alcance da pessoa e devolve o alcance em seguida. Serve só para dizer que algo existe, nunca o quê."""
+    keys=('lab.reach','lab.reach_nodes','lab.reach_agents','lab.reach_areas');old=[c.execute("SELECT coalesce(current_setting(%s,true),'') v",(k,)).fetchone()['v'] for k in keys]
+    c.execute("SELECT set_config('lab.reach','',true)")
+    try:return fn()
+    finally:
+        for k,v in zip(keys,old):c.execute('SELECT set_config(%s,%s,true)',(k,v))
 def confined(c):return c.execute("SELECT coalesce(current_setting('lab.reach',true),'')='1' ok").fetchone()['ok']
 
 

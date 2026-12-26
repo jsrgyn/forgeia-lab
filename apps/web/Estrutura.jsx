@@ -10,6 +10,7 @@ import Lista,{Quadro} from './Lista.jsx'
 import Formulario from './Formulario.jsx'
 import Ficha,{Historico,useRegistro} from './Ficha.jsx'
 import Elo from './Elo.jsx'
+import {Afetados,Antes,Vindo,voltar} from './Dependencias.jsx'
 
 const SITUACAO=['Ativo','Inativo']
 const FATO={create:'Criado',edit:'Dados alterados',move:'Mudou de lugar',link:'Vínculo incluído',archive:'Inativado',restore:'Reativado',allocate:'Demanda alocada'}
@@ -33,12 +34,14 @@ export default function Estrutura({session,registro,consulta}){
     colunas={[{chave:'nome',nome:'Nome',ordem:true},{chave:'tipo',nome:'Tipo',ordem:true},{chave:'superior',nome:'Fica em',ordem:true},{chave:'responsavel_nome',nome:'Responsável'},{chave:'pendencias',nome:'Demandas abertas',ordem:true},{chave:'situacao',nome:'Situação',ordem:true}]}
     filtros={[{chave:'tipo',nome:'Tipo',opcoes:(opcoes?.tipos||[]).map(t=>t.id)},{chave:'responsavel',nome:'Responsável',opcoes:pessoas},{chave:'situacao',nome:'Situação',opcoes:SITUACAO,todos:'Todas'}]}
     vazio={{titulo:'Nenhum lugar cadastrado',texto:'Comece pelo escritório. Depois crie os setores dentro dele.'}}/>
-  const fecha=()=>ir(comRegistro())
+  // Sem escritório ainda, o primeiro lugar a criar é ele.
+  const tipo=base?.tipo||(['Unidade','Setor'].includes(consulta.tipo)?consulta.tipo:opcoes?.lugares.some(l=>l.tipo==='Unidade')?'Setor':'Unidade'),titulo=base?'Duplicar '+base.nome:{Unidade:'Novo escritório',Setor:'Novo setor'}[consulta.tipo]||'Novo lugar'
+  const fecha=()=>{voltar(session)||ir(comRegistro())}
   let painel=null
-  if(novo)painel=<article className="registro" aria-label="Novo lugar">{!opcoes?<Estado tipo="carregando"/>:<Formulario titulo={base?'Duplicar '+base.nome:'Novo lugar'} botao="Criar" fechar={fecha}
-      inicial={{tipo:base?.tipo||'Setor',superior:'',nome:base?base.nome+' (cópia)':'',responsavel:''}} grupos={[{titulo:'Identificação',campos:[{nome:'tipo',rotulo:'Tipo',obrigatorio:true,opcoes:opcoes.tipos.map(t=>t.id),puxa:()=>({superior:''}),ajuda:'Unidade é o escritório. Setores ficam em unidades; áreas, em setores; equipes, em áreas ou setores.'},campos[0]]},
-        {titulo:'Onde fica e quem responde',campos:[{nome:'superior',rotulo:'Fica em',obrigatorio:true,se:v=>v.tipo!=='Unidade',opcoes:v=>superiores(v.tipo),ajuda:'O lugar que está acima deste.',semOpcao:'Falta criar o lugar que fica acima deste.'},campos[1]]}]}
-      salvar={(v,_,chave)=>manda('create',{kind:v.tipo,name:v.nome,owner:v.responsavel,parent:v.superior||'',chave})} depois={x=>{feito('Lugar criado.');return ir(comRegistro(x.id),{forcar:true})}}/>}</article>
+  if(novo)painel=<article className="registro" aria-label="Novo lugar"><Vindo session={session}/><Antes key={tipo} {...{session,titulo}} cadastro={tipo==='Setor'?'setor':'escritorio'} fechar={fecha}>{({valores,atalho})=>!opcoes?<Estado tipo="carregando"/>:<Formulario titulo={titulo} botao="Criar" fechar={fecha} rascunho={valores}
+      inicial={{tipo,superior:'',nome:base?base.nome+' (cópia)':'',responsavel:''}} grupos={[{titulo:'Identificação',campos:[{nome:'tipo',rotulo:'Tipo',obrigatorio:true,opcoes:opcoes.tipos.map(t=>t.id),puxa:()=>({superior:''}),ajuda:'Unidade é o escritório. Setores ficam em unidades; áreas, em setores; equipes, em áreas ou setores.'},campos[0]]},
+        {titulo:'Onde fica e quem responde',campos:[{nome:'superior',rotulo:'Fica em',obrigatorio:true,se:v=>v.tipo!=='Unidade',opcoes:v=>superiores(v.tipo),ajuda:'O lugar que está acima deste.',semOpcao:'Falta criar o lugar que fica acima deste.',extra:atalho('escritorio','superior','Criar outro escritório','Estrutura','tipo=Unidade')},{...campos[1],extra:atalho('responsavel','responsavel','Criar outro usuário','Usuários')}]}]}
+      salvar={(v,_,chave)=>manda('create',{kind:v.tipo,name:v.nome,owner:v.responsavel,parent:v.superior||'',chave})} depois={(x,v)=>{feito('Lugar criado.');return voltar(session,v.tipo==='Unidade'?'escritorio':'setor',{id:x.id,nome:v.nome})||ir(comRegistro(x.id,rotaDe('Estrutura')),{forcar:true})}}/>}</Antes></article>
   else if(registro)painel=<Ficha {...r} titulo={d?.nome} resumo={d&&d.tipo+(d.superior_nome?' em '+d.superior_nome:'')} situacao={d?.situacao}
       acoes={grava&&d?[{nome:'Duplicar',fazer:()=>ir(comRegistro('novo',rotaDe('Estrutura')+'?de='+registro))},{nome:'Mudar de lugar',some:d.situacao!=='Ativo'||!d.superior,fazer:()=>abre('mover')},{nome:'Inativar',some:d.situacao!=='Ativo',fazer:()=>abre('inativar')},{nome:'Reativar',principal:true,some:d.situacao==='Ativo',fazer:()=>abre('reativar')}]:[]}
       abas={d?{dados:{nome:'Dados',mostra:()=>grava&&d.situacao==='Ativo'&&opcoes?<Formulario key={d.versao} inicial={{nome:d.nome,responsavel:d.responsavel}} versao={d.versao} grupos={[{campos}]} botao="Salvar alterações" reler={async()=>{const x=await api('ver',{id:registro});return {valores:{nome:x.nome,responsavel:x.responsavel},versao:x.versao}}}
@@ -52,7 +55,7 @@ export default function Estrutura({session,registro,consulta}){
     {janela==='mover'&&<Dialog title={`Mudar ${d.nome} de lugar?`} confirm="Mudar de lugar" close={()=>abre('')} run={async v=>{await api('move',{id:registro,parent:v.superior,versao:d.versao});await depois('Lugar mudado.')}}><Impacto d={d}/><p>Quem tem alcance no lugar atual pode deixar de ver este item. Tudo o que está abaixo vai junto.</p>
       <Escolha nome="superior" rotulo="Novo lugar" opcoes={superiores(d.tipo).filter(l=>l.id!==d.superior)}/></Dialog>}
     {janela==='vincular'&&<Vincular {...{d,opcoes,pessoas}} close={()=>abre('')} run={async v=>{await api('link',{id:registro,versao:d.versao,duty:v.funcao,owner:v.pessoa||'',target:v.equipe||'',scope:v.escopo,since:v.inicio,...(v.fim?{until:v.fim}:{})});await depois('Vínculo incluído.')}}/>}
-    {janela==='inativar'&&<Dialog title={`Inativar ${d.nome}?`} confirm="Inativar" danger close={()=>abre('')} run={async v=>{await api('archive',{id:registro,target:v.destino||'',versao:d.versao});await depois('Lugar inativado.')}}><p>Ele sai das listas de escolha. O histórico continua, e você pode reativar.</p><Impacto d={d}/>
+    {janela==='inativar'&&<Dialog title={`Inativar ${d.nome}?`} confirm="Inativar" danger close={()=>abre('')} run={async v=>{await api('archive',{id:registro,target:v.destino||'',versao:d.versao});await depois('Lugar inativado.')}}><p>Ele sai das listas de escolha. O histórico continua, e você pode reativar.</p><Afetados session={session} tipo="lugar" id={registro}/>
       {d.abaixo.length===0&&(d.pendencias.length>0||d.padrao)&&<Escolha nome="destino" rotulo="Para onde vão as demandas" opcoes={(opcoes?.lugares||[]).filter(l=>l.tipo===d.tipo&&l.id!==registro)} vazio={`Não há outro lugar do tipo ${d.tipo}. Crie um antes de inativar.`}/>}</Dialog>}
     {janela==='reativar'&&<Dialog title={`Reativar ${d.nome}?`} confirm="Reativar" close={()=>abre('')} run={async()=>{await api('restore',{id:registro,versao:d.versao});await depois('Lugar reativado.')}}><p>Ele volta às listas de escolha, com o mesmo responsável. As demandas que passaram para outro lugar continuam lá.</p></Dialog>}</>
 }

@@ -1,9 +1,10 @@
 import React,{useState} from 'react'
+import {Antes} from './Dependencias.jsx'
 
 const options=values=>values.map(v=><option key={v}>{v}</option>)
 const numbers={dimension:['Dimensão',256],size:['Tamanho do trecho',450],overlap:['Sobreposição',40],limit:['Resultados',5],minimum:['Relevância mínima',0.18],context:['Contexto em caracteres',2000],retention:['Retenção em dias',30]}
 function values(e){e.preventDefault();return Object.fromEntries(new FormData(e.currentTarget))}
-export default function Retrieval({data,send,trial}){
+export default function Retrieval({data,send,trial,session}){
  const [selected,pick]=useState('')
  const [answer,show]=useState()
  const [fmt,format]=useState('md')
@@ -34,7 +35,7 @@ export default function Retrieval({data,send,trial}){
  <h2>Conhecimento · RAG</h2>
  <p>{data.configs.length} bases visíveis · {data.env} · PostgreSQL JSONB. Vetores locais por frequência de termos, revisão 1, normalização L2. Sem envio externo.</p>
  <details open={!s}><summary>Assistente de configuração</summary>
- <form onSubmit={create} className="decision">
+ <Antes {...{session}} cadastro="base" titulo="Assistente de configuração">{()=><form onSubmit={create} className="decision">
  <label>Nome<input name="name" required defaultValue="Manual da horta"/></label>
  <label>Alias único<input name="alias" pattern="[a-z][a-z0-9\-]{2,39}" required placeholder="horta-local"/></label>
  <label>Descrição<input name="description"/></label>
@@ -47,7 +48,7 @@ export default function Retrieval({data,send,trial}){
  <label><input name="default" type="checkbox"/>Padrão do agente</label>
  <p>O escopo organiza a base. Somente o agente escolhido, seu responsável e o gestor da base {trial?'participam do ensaio. O assistente testa a fonte Mudas antes da ativação.':'consultam a base. Ela fica ativa depois que você indexar a primeira fonte.'}</p>
  <button>{trial?'Criar e testar base':'Criar base'}</button>
- </form></details>
+ </form>}</Antes></details>
  {s&&<div key={s.id}>
  <label>Configuração<select value={s.alias} onChange={e=>{pick(e.target.value);show(null)}}>{options(data.configs.map(x=>x.alias))}</select></label>
  <h3>{s.name} · {s.active?'Ativa':'Inativa'}</h3>

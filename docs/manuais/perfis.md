@@ -59,7 +59,7 @@ Ninguém muda o próprio acesso. O dono da instância não perde a administraç�
 Quem responde pelo setor A não vê o setor B em nenhum lugar: lista, contagem, busca, exportação, eventos ao vivo, API e MCP.
 
 - **Demanda:** nasce no setor de quem a abriu, se a pessoa tem alcance limitado. Nos outros casos, nasce no projeto padrão. Em **Estrutura**, use **Alocar demanda** para levá-la ao setor certo.
-- **Agente:** em **Pessoas e agentes**, use **Lugar do agente**. Sem lugar, só quem vê a fábrica inteira o enxerga.
+- **Agente:** em **Agentes**, use **Mudar de setor**. Sem setor, só quem vê a fábrica inteira o enxerga. O orquestrador da fábrica inteira pode ser escolhido como chefia por quem cuida de um setor.
 - **Execução:** aparece para quem cuida da demanda ou do agente que a executa.
 
 ## Quando falta acesso

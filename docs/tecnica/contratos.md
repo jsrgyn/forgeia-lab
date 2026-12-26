@@ -7,6 +7,7 @@ Todas usam POST, sessão, `X-CSRF` e o corpo `{"area","op","args","expected"}`.
 | Rota | Uso | Limite do corpo |
 |---|---|---|
 | `/api/admin/{projeto}` | módulos em geral | 8 KB |
+| `/api/roteiro/{projeto}` | roteiro de implantação, prontidão, o que falta antes de um cadastro e o que depende de um item; corpo próprio `{"op","args"}`, sem gravar cadastros | 8 KB |
 | `/api/evo/{projeto}` | Biblioteca SQL, Transferência, Personalidades, Biblioteca de arquivos e módulos 87 a 118 | 1,5 MB |
 | `/api/rag/{projeto}` | Conhecimento · RAG | 420 mil caracteres |
 | `/api/editor/{projeto}` | Biblioteca editorial | 260 mil caracteres |

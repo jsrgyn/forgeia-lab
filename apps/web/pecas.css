@@ -99,7 +99,7 @@ fieldset.grupo{padding:var(--e2) var(--e4) var(--e4);border:1px solid var(--bord
 .conflito ul{margin:var(--e2) 0;padding:0;list-style:none;display:grid;gap:var(--e3)}.conflito li{display:grid;gap:2px}
 .estado{padding:var(--e4);border:1px dashed var(--borda-forte);border-radius:var(--raio-g);color:var(--texto)}.estado h3{margin:0 0 var(--e1);font-size:1.0625rem}.estado p{margin:0}
 p.estado{border:0;padding:var(--e3) 0;color:var(--suave)}.estado[data-tipo=erro]{border:1px solid var(--erro)}
-.recado-fixo{position:fixed;z-index:30;left:50%;top:60px;transform:translateX(-50%);width:min(560px,94vw);pointer-events:none}
+.recado-fixo{position:fixed;z-index:8;left:50%;top:60px;transform:translateX(-50%);width:min(560px,94vw);pointer-events:none}
 .recado-fixo button{pointer-events:auto;flex:none}.recado-fixo p{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);margin:0;padding:var(--e3) var(--e4);background:var(--superficie);color:var(--texto);border:1px solid var(--destaque);border-radius:var(--raio-g);box-shadow:0 10px 30px #0006}
 .introducao{margin:0 0 var(--e4);border-bottom:1px solid var(--borda)}
 .introducao summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--e1) var(--e4);padding:0 0 var(--e2);cursor:pointer;list-style:none;color:var(--suave)}
@@ -114,3 +114,20 @@ p.estado{border:0;padding:var(--e3) 0;color:var(--suave)}.estado[data-tipo=erro]
 .versoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--e4)}.versoes>div{min-width:0}
 .versoes [data-mudou]{border-left:3px solid var(--aviso);padding-left:var(--e2)}
 .campo.marcar label{display:flex;align-items:center}.decision>.campo:has(textarea),.decision>.campo.marcar{grid-column:1/-1}
+
+/* Roteiro, prontidão, modelos e dependências. */
+.roteiro,.problemas,.modelos{list-style:none;margin:var(--e4) 0;padding:0;display:grid;gap:var(--e3)}
+.roteiro{counter-reset:passo}.roteiro>li{counter-increment:passo;display:flex;flex-wrap:wrap;gap:var(--e2) var(--e5);align-items:center;justify-content:space-between}
+.roteiro>li>div:first-child{flex:1 1 320px;min-width:0}.roteiro h2::before{content:counter(passo) ". "}
+.roteiro>li,.problemas>li,.modelos>li{padding:var(--e3) var(--e4);border:1px solid var(--borda);border-radius:var(--raio-g);background:var(--superficie)}
+.padrao :is(.roteiro,.problemas,.modelos) h2{margin:0 0 var(--e1);font-size:1.0625rem}
+.roteiro>[aria-current]{border:2px solid var(--destaque)}.selo[data-situacao=Feito]{border-color:var(--ok)}.selo[data-situacao="Falta algo antes"]{border-style:dashed}
+.modelos{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+progress{width:min(100%,480px);height:12px;accent-color:var(--destaque)}
+.aviso-volta{padding:var(--e2) var(--e3);border-left:4px solid var(--destaque);background:var(--superficie-2);color:var(--sobre-superficie-2)}.padrao .aviso-volta .ligacao{color:inherit}
+.falta ul{margin:var(--e3) 0;padding:0;list-style:none;display:grid;gap:var(--e4)}.falta h2{margin-top:0}
+.campo>.ligacao{justify-self:start}
+.etapas ol{list-style:none;margin:0 0 var(--e3);padding:0;display:grid;gap:var(--e4)}
+.partes.menores{margin-bottom:var(--e3);border-bottom:1px solid var(--borda)}
+.afetados section{margin:var(--e2) 0}.afetados h3{margin:0}
+.inicio .implantar{padding:var(--e4);background:var(--superficie);border:2px solid var(--destaque);border-radius:var(--raio-g)}.inicio .acoes{display:inline-flex;flex-wrap:wrap;gap:var(--e2)}

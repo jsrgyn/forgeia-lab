@@ -15,7 +15,7 @@ Estados: pendente, em execução, em correção, bloqueada e validada. O commit 
 | 127 | 3 | Rotas, menu lateral e página de status | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 127"` | [registro](etapa-127.md) |
 | 128 | 3 | Padrão de cadastro, formulário e paginação | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 128"` | [registro](etapa-128.md) |
 | 129 | 3 | Menu por categoria e fim das duplicidades | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 129"` | [registro](etapa-129.md) |
-| 130 | 3 | Roteiro de implantação e dependências | pendente | — | — | — |
+| 130 | 3 | Roteiro de implantação e dependências | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 130"` | [registro](etapa-130.md) |
 | 131 | 3 | Telas restantes no padrão novo | pendente | — | — | — |
 | 132 | 4 | Fábrica, escritórios e setores | pendente | — | — | — |
 | 133 | 4 | Agente como profissional | pendente | — | — | — |

@@ -132,7 +132,7 @@ export function Again({session,simulation,enter}){
 export function Welcome({session,enter,leave}){
   const s=useSend(async v=>enter(await post('account/fabrica',v,session.csrf)))
   return <Card title={'Boas-vindas, '+session.name.split(' ')[0]}>
-    <p>Sua conta está pronta e você é o dono desta instância. Falta criar a primeira fábrica: a organização em que ficam escritórios, setores, pessoas, agentes e demandas.</p>
+    <p>Sua conta está pronta e você é o dono desta instância. Falta criar a primeira fábrica: a organização em que ficam escritórios, setores, pessoas, agentes e demandas. Depois dela, o roteiro de implantação mostra cada próximo passo.</p>
     <form className="ficha" onSubmit={s.submit} noValidate>
       <Failure text={s.message}/>
       <Input label="Nome da fábrica" name="nome" required maxLength={80} help="Pode ser alterado depois." error={s.errors.nome}/>

@@ -23,10 +23,9 @@ try{
  // Ana chega pela ficha do agente e cria vínculo com fonte obrigatória.
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
  await abrir(page,'Pessoas e agentes')
- await page.getByRole('heading',{name:'Agentes',exact:true}).waitFor()
- const ficha=page.locator('details').filter({has:page.locator('summary',{hasText:/Rui agente · Analista/})}).first()
- await ficha.locator('summary').click()
- await ficha.getByRole('button',{name:'Conhecimento e RAG'}).click()
+ await page.getByLabel('Buscar por nome, função ou setor').fill('Rui agente')
+ await page.getByRole('row',{name:/^Rui agente /}).getByRole('link',{name:'Rui agente',exact:true}).click()
+ await page.getByRole('link',{name:'Ver o conhecimento ligado a este agente'}).click()
  await page.getByRole('heading',{name:'Conhecimento e RAG',level:2}).waitFor()
  assert.match(await page.getByLabel('Filtrar agente').inputValue(),/./)
  await card().getByText('Adicionar vínculo').click()

@@ -124,6 +124,10 @@ def run(c,project,person,command,session_key=None):
         require(op in ('list','theme'),409,ambiente.closed(area))
         if op=='list':return dict(version=version,audit=[],unavailable=dict(reason=state['reason'],needs=state['needs']))
     ambiente.screen(area,op,command.args)
+    # Mapa de dependências: a recusa daqui tem a mesma frase que a tela mostra antes de abrir o formulário.
+    if access.ACTIVE:
+        import dependencias
+        dependencias.porta(c,project,area,op,command.args)
     if op=='historico':return history(c,project,person,role,area,command.args)
     if area in evo.MODULES:return evo.manage(c,org,project,person,command,version,log)
     import google83

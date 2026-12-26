@@ -1,96 +1,59 @@
-import './legado.css'
+// Regras da fábrica: versões escritas por uma pessoa e aprovadas por outra, atividades com as regras fixadas, busca e histórico.
 import React,{useEffect,useState} from 'react'
 import {post} from './api.js'
-import {ir,comConsulta} from './rotas.js'
+import {ir,comConsulta,comRegistro} from './rotas.js'
+import {local} from './metrics.mjs'
 import {Acoes} from './Acoes.jsx'
+import {Dados,Detalhes,Estado,Valor} from './Pecas.jsx'
+import {avisar,Dialog} from './Dialogo.jsx'
+import Lista,{Quadro} from './Lista.jsx'
+import Formulario from './Formulario.jsx'
+import Ficha,{useRegistro} from './Ficha.jsx'
+import Elo from './Elo.jsx'
+import {Antes,Vindo} from './Dependencias.jsx'
 
-const titles={global:'Global',sistema:'Sistema',modulo:'Módulo',metamodelo:'Metamodelo MySQL',fisico:'Relações físicas',codigo:'Regras do código'}
-const kinds={approval:'Aprovação',alert:'Alerta',search:'Busca',conflict:'Conflito'}
-function Source({doc}){
-  return <details><summary>{titles[doc.key]} · v{doc.version} · #{doc.id}</summary>
-    <pre>{JSON.stringify(doc.body,null,2)}</pre><span>SHA-256 {doc.hash}</span>
-    <span>{doc.author} · {doc.approval?'Aprovação #'+doc.approval:'Em revisão'}</span></details>
+const PARTES=[['regras','Regras'],['atividades','Atividades'],['busca','Busca'],['historico','Histórico']]
+const COMO={metamodelo:['O que existe no banco, uma entidade por linha.','pedido'],fisico:['Uma ligação por linha.','item.id → pedido.id'],codigo:['Uma regra por linha.','Validar o código antes de consultar']}
+const vazio={regras:{titulo:'Nenhuma regra escrita',texto:'Os agentes só trabalham depois que as regras forem escritas por uma pessoa e aprovadas por outra.'},atividades:{titulo:'Nenhuma atividade aberta',texto:'A atividade fixa as regras em vigor no momento em que é aberta.'},historico:{titulo:'Nada registrado ainda'}}
+const linhas=b=>b.regras||b.relacoes||b.entidades?.map(e=>e.nome)
+const Conteudo=({v})=>linhas(v)&&Object.keys(v).every(k=>['regras','relacoes','nivel'].includes(k))?<ul>{linhas(v).map(x=><li key={x}>{x}</li>)}</ul>:<Valor v={v}/>
+export default function Regras({session,registro,consulta}){
+  const parte=PARTES.some(([k])=>k===consulta.parte)?consulta.parte:'regras',call=(op,args={})=>post('catalog/'+session.project,{op,...args},session.csrf),novo=registro==='nova'
+  const [vez,recarrega]=useState(0),[d,recebeu]=useState(null),[janela,abre]=useState(''),[achado,setAchado]=useState(null),[erro,fail]=useState('')
+  const r=useRegistro(id=>call('ver',{id:Number(id)}),registro&&!novo&&registro!=='alterar'?registro:''),x=r.dado,autor=d?.funcao==='autor'
+  const muda=()=>recarrega(n=>n+1),fecha=()=>ir(comRegistro())
+  const colunas=parte==='regras'?[{chave:'nome',nome:'Regra',ordem:true,abaixo:l=>l.critica?'mudança crítica':''},{chave:'versao',nome:'Versão',ordem:true},{chave:'situacao',nome:'Situação',ordem:true},{chave:'autor',nome:'Quem escreveu'},{chave:'criado',nome:'Quando',ordem:true,mostra:l=>local(l.criado)}]:
+    parte==='atividades'?[{chave:'nome',nome:'Atividade',ordem:true},{chave:'regras',nome:'Regras fixadas'},{chave:'autor',nome:'Quem abriu'},{chave:'criado',nome:'Quando',ordem:true,mostra:l=>local(l.criado)}]:[{chave:'nome',nome:'O que aconteceu',ordem:true,abaixo:l=>l.sobre},{chave:'autor',nome:'Quem'},{chave:'criado',nome:'Quando',ordem:true,mostra:l=>local(l.criado)}]
+  const lista=<Lista key={parte} nome={{regras:['regra','regras'],atividades:['atividade','atividades'],historico:['registro','registros']}[parte]||['','']} ler={p=>call('lista',{parte,pedido:p})} recebeu={recebeu} vez={vez} aberto={registro} colunas={colunas} padrao={{ordem:parte==='regras'?'nome':'-criado'}} vazio={vazio[parte]}
+    filtros={parte==='regras'?[{chave:'situacao',nome:'Situação',todos:'Todas'}]:[]}
+    topo={t=><>{t?.alertas.length>0&&<section className="atencao" role="note"><h2>Mudança crítica nas regras</h2><ul>{t.alertas.map(a=><li key={a.id}>{a.texto} <Elo para={comRegistro(a.atividade)}>Ver a atividade</Elo></li>)}</ul></section>}
+      {parte==='regras'&&t?.faltam.length>0&&<section className="atencao" role="note"><h2>Regras que faltam nesta fábrica</h2><p>Os agentes só trabalham depois que elas forem escritas e aprovadas por outra pessoa.</p><ul>{t.faltam.map(m=><li key={m.id}>{m.nome}</li>)}</ul></section>}</>}/>
+  let painel=null
+  if(novo)painel=<article className="registro" aria-label="Escrever regra"><Vindo session={session}/><Antes {...{session}} titulo="Escrever regra" cadastro="regras" fechar={fecha}>{({valores})=>!d?<Estado tipo="carregando"/>:!autor?<Estado tipo="sem-permissao" titulo="Escrever regras pede a função Produto ou Autoria" texto="Quem tem a função Engenharia ou QA aprova o que foi escrito."/>:!d.faltam.length?<Estado titulo="Todas as regras já têm a primeira versão" texto="Para mudar uma delas, use Propor mudança."/>:
+      <Formulario titulo="Primeira versão de uma regra" botao="Enviar para aprovação" fechar={fecha} inicial={{regra:d.faltam[0].id,linhas:''}} rascunho={valores} grupos={[{campos:[{nome:'regra',rotulo:'Regra',obrigatorio:true,opcoes:d.faltam,ajuda:'O assunto da regra.'},{nome:'linhas',rotulo:'Conteúdo',tipo:'longo',linhas:6,obrigatorio:true,max:2000,ajuda:'Uma regra por linha. Exemplo: Responder em português.'}]}]}
+        salvar={v=>call('start',{first:v.regra,lines:v.linhas})} depois={k=>{avisar('Enviada. Outra pessoa precisa aprovar.');muda();return ir(comRegistro(k.id),{forcar:true})}}>{v=>COMO[v.regra]&&<p className="ajuda">{COMO[v.regra][0]} Exemplo: {COMO[v.regra][1]}</p>}</Formulario>}</Antes></article>
+  else if(registro==='alterar')painel=<article className="registro" aria-label="Propor mudança">{!d?<Estado tipo="carregando"/>:!autor||!d.vigentes.length?<Estado titulo="Nada para mudar agora" texto={autor?'Só regras globais, do sistema e do módulo em vigor, sem outra versão esperando aprovação, podem receber proposta.':'Propor mudança pede a função Produto ou Autoria.'}/>:<Formulario titulo="Propor mudança em uma regra" botao="Enviar para aprovação" fechar={fecha} inicial={{regra:d.vigentes[0].id,campo:'formato',valor:'',nivel:'obrigatória',critica:false}}
+      grupos={[{campos:[{nome:'regra',rotulo:'Regra',obrigatorio:true,opcoes:d.vigentes},{nome:'campo',rotulo:'O que muda',obrigatorio:true,opcoes:[{id:'formato',nome:'Formato da resposta'},{id:'limite',nome:'Limite de caracteres'}]},{nome:'valor',rotulo:'Novo valor',obrigatorio:true,max:160,ajuda:'Formato, como JSON, ou um número de 1 a 10000.',confere:(v,t)=>t.campo==='limite'&&!(/^\d+$/.test(v)&&+v>=1&&+v<=10000)?'Use um número de 1 a 10000':''},
+        {nome:'nivel',rotulo:'Força da regra',obrigatorio:true,opcoes:[{id:'obrigatória',nome:'Obrigatória'},{id:'preferência',nome:'Preferência'}],ajuda:'Obrigatória não pode ser trocada por uma regra mais específica.'},{nome:'critica',rotulo:'Mudança crítica',tipo:'sim',largo:true,ajuda:'Avisa quem já tem atividade aberta com a versão anterior.'}]}]}
+      salvar={v=>call('draft',{key:v.regra,rule:v.campo,text:v.valor,level:v.nivel,critical:v.critica})} depois={k=>{avisar('Proposta enviada. Outra pessoa precisa aprovar.');muda();return ir(comRegistro(k.id),{forcar:true})}}/>}</article>
+  else if(registro)painel=x?.tipo==='atividade'?<Ficha {...r} titulo={x.nome} resumo={`Aberta por ${x.autor} em ${local(x.criado)}`} acoes={[{nome:'Baixar em JSON',fazer:async()=>{try{const f=await call('export',{id:Number(x.id)}),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(f,null,2)],{type:'application/json'}));a.download=`atividade-${x.id}.json`;a.click();URL.revokeObjectURL(a.href)}catch(e){avisar(e.message)}}}]}
+        abas={{regras:{nome:'Regras fixadas',mostra:()=><><Dados itens={Object.entries(x.regras).map(([k,v])=>[k==='formato'?'Formato':'Limite',`${v.value} · ${v.level}`])}/>{x.contexto.map(k=><details key={k.id}><summary>{k.nome} · versão {k.versao}</summary><Conteudo v={k.conteudo}/><Detalhes itens={{'Impressão (SHA-256)':k.impressao}}/></details>)}</>},comparar:{nome:'Comparar',mostra:()=><Comparar {...{call,x}}/>}}}/>:
+      <Ficha {...r} titulo={x&&`${x.nome} · versão ${x.versao}`} resumo={x&&`Escrita por ${x.autor} em ${local(x.criado)}${x.critica?' · mudança crítica':''}`} situacao={x?.situacao} acoes={x?.pode_aprovar?[{nome:'Aprovar',principal:true,fazer:()=>abre('aprovar')}]:[]}
+        abas={x?{conteudo:{nome:'Conteúdo',mostra:()=><><Conteudo v={x.conteudo}/>{x.aprovacao&&<p>Aprovada por {x.aprovacao.quem} em {local(x.aprovacao.quando)}. Motivo: {x.aprovacao.motivo}</p>}{x.situacao==='Espera aprovação'&&!x.pode_aprovar&&<p className="ajuda">Espera outra pessoa com a função Engenharia ou QA.</p>}<Detalhes itens={{'Impressão (SHA-256)':x.impressao,'Conteúdo completo':x.conteudo}}/></>},...(x.anterior?{anterior:{nome:'Versão anterior',mostra:()=><Conteudo v={x.anterior}/>}}:{})}:{}}/>
+  const busca=<div className="padrao"><form className="consulta" role="search" onSubmit={async e=>{e.preventDefault();try{setAchado(await call('search',{text:new FormData(e.currentTarget).get('termo')}));fail('')}catch(k){fail(k.message)}}}><div className="campo procurar"><label htmlFor="busca-regra">Buscar nas regras em vigor</label><input id="busca-regra" name="termo" type="search" maxLength={160} required/></div><button className="principal">Buscar</button></form>
+    {erro&&<p role="alert" className="erro">{erro}</p>}<div role="status">{achado&&(achado.matches.length?`${achado.matches.length} regra(s) com este assunto.`:'Nenhuma regra em vigor fala disso. A falta ficou registrada no histórico.')}</div>{achado?.matches.map(k=><details key={k.id} open><summary>{(d?.itens||[]).find(i=>i.id===String(k.id))?.nome||NOMES[k.key]} · versão {k.version}</summary><Conteudo v={k.body}/></details>)}</div>
+  return <><Acoes>{autor&&<>{parte==='atividades'?<button type="button" className="principal" onClick={()=>abre('atividade')}>Abrir atividade</button>:<><button type="button" onClick={()=>ir(comRegistro('alterar'))}>Propor mudança</button>{d.faltam.length>0&&<button type="button" className="principal" onClick={()=>ir(comRegistro('nova'))}>Escrever regra</button>}</>}</>}</Acoes>
+    <nav className="partes menores" aria-label="Assuntos das regras">{PARTES.map(([k,n])=><Elo key={k} para={comConsulta({parte:k==='regras'?'':k,busca:'',pagina:'',ordem:'',situacao:''},comRegistro())} aria-current={k===parte?'page':undefined}>{n}</Elo>)}</nav>
+    {parte==='busca'?busca:<Quadro lista={lista} registro={painel}/>}
+    {janela==='aprovar'&&<Dialog title={`Aprovar ${x.nome}, versão ${x.versao}?`} confirm="Aprovar" close={()=>abre('')} run={async v=>{await call('approve',{id:Number(x.id),text:v.motivo});avisar('Versão aprovada e em vigor.');muda();await r.reler()}}><p>Ela passa a valer para os próximos trabalhos. A aprovação não pode ser desfeita; para mudar, é preciso uma versão nova.</p><div className="campo"><label htmlFor="jan-motivo">Motivo da aprovação</label><input id="jan-motivo" name="motivo" required maxLength={160}/></div></Dialog>}
+    {janela==='atividade'&&<Dialog title="Abrir atividade?" confirm="Abrir atividade" close={()=>abre('')} run={async v=>{const k=await call('open',{text:v.titulo});if(k.blocked)throw Error(k.blocked);avisar('Atividade aberta com as regras em vigor agora.');muda();await ir(comRegistro(k.id))}}><p>A atividade guarda as regras em vigor neste momento. Mudanças depois disso não a alteram.</p><div className="campo"><label htmlFor="jan-titulo">Título</label><input id="jan-titulo" name="titulo" required maxLength={160}/></div></Dialog>}</>
 }
-// Regras aprovadas, atividades com o contexto fixado, busca e histórico do conhecimento da fábrica.
-export default function Regras({session,consulta}){
-  const tab=['Atividades','DNA','Busca','Histórico'].includes(consulta.ver)?consulta.ver:'Atividades',setTab=t=>ir(comConsulta({ver:t}))
-  const [data,setData]=useState(null)
-  const [message,setMessage]=useState('')
-  const [busy,setBusy]=useState(false)
-  const [search,setSearch]=useState(null)
-  const [pair,setPair]=useState([null,null])
-  const call=(op,args={})=>post('catalog/'+session.project,{op,...args},session.csrf)
-  const refresh=()=>call('state').then(setData).catch(e=>setMessage(e.message))
-  useEffect(()=>{refresh()},[])
-  async function act(op,args={}){
-    setBusy(true);setMessage('')
-    try{
-      const result=await call(op,args)
-      if(op==='search') setSearch(result)
-      else if(op==='export'){
-        const link=document.createElement('a')
-        link.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}))
-        link.download='atividade-'+args.id+'.json';link.click()
-        URL.revokeObjectURL(link.href)
-      }else{
-        setMessage(result.blocked||'Registro salvo · #'+result.id)
-        if(op==='open'&&result.id)setPair([null,null])
-      }
-      setData(await call('state'))
-    }catch(e){setMessage(e.message)}
-    finally{setBusy(false)}
-  }
-  function submit(op,args={}){
-    return e=>{
-      e.preventDefault()
-      const fields=Object.fromEntries(new FormData(e.currentTarget))
-      if(op==='draft')fields.critical=!!fields.critical
-      act(op,{...args,...fields})
-    }
-  }
-  const list=data?.activities||[]
-  const alerts=data?.events.filter(e=>e.kind==='alert'&&e.data.owner===session.person)||[]
-  return <div className="legado"><Acoes><button onClick={refresh}>Atualizar</button></Acoes><p role="status">{message||(!data?'Carregando…':'')}</p>
-    {data&&<fieldset disabled={busy}>
-      {alerts.length>0&&<details className="notice"><summary>{alerts.length} alerta(s) de atualização crítica</summary>
-        {alerts.map(e=><p key={e.id}>Atividade #{e.data.activity} · Documento #{e.data.document} · {e.data.message}</p>)}</details>}
-      <nav>{['Atividades','DNA','Busca','Histórico'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-      {tab==='Atividades'&&<>
-        {data.role==='autor'&&<form onSubmit={submit('open')}><input required name="text" aria-label="Título" placeholder="Título da atividade"/><button>Abrir atividade</button></form>}
-        <h3>Comparar contextos</h3>
-        {!list.length?'Nenhuma atividade aberta.':<div className="compare">{[0,1].map(i=>{
-          const item=list.find(r=>r.id===pair[i])||list.at(i-2)||list[0]
-          return <div key={i}><select aria-label={'Atividade '+(i+1)} value={item.id} onChange={e=>setPair(pair.map((n,j)=>j===i?Number(e.target.value):n))}>
-            {list.map(r=><option key={r.id} value={r.id}>#{r.id} {r.data.title}</option>)}</select>
-            <p>{item.actor} · {new Date(item.created).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}</p>
-            <strong>{Object.entries(item.data.rules).map(([k,v])=>k+' '+v.value).join(' · ')}</strong>
-            {Object.values(item.data.context).map(d=><Source key={d.id} doc={d}/>)}
-            <button onClick={()=>act('export',{id:item.id})}>Exportar JSON</button></div>
-        })}</div>}
-      </>}
-      {tab==='DNA'&&<>
-        {data.missing?.length>0&&<section><h3>Regras que faltam nesta fábrica</h3>
-          <p>Os agentes só trabalham depois que estes documentos forem escritos e aprovados por outra pessoa: {data.missing.map(m=>m.name).join(', ')}.</p>
-          {data.role==='autor'&&<form onSubmit={submit('start')} className="decision">
-            <label>Documento<select name="first" required>{data.missing.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
-            <label>Conteúdo, uma regra por linha<textarea name="lines" rows="4" required maxLength={2000}/></label>
-            <button>Enviar primeira versão para revisão</button></form>}</section>}
-        {!data.documents.length?null:data.role==='autor'&&<form onSubmit={submit('draft')}>
-          <select name="key" aria-label="Escopo"><option value="modulo">Módulo</option><option value="sistema">Sistema</option><option value="global">Global</option></select>
-          <select name="rule" aria-label="Regra"><option>limite</option><option>formato</option></select>
-          <select name="level" aria-label="Prioridade"><option>obrigatória</option><option>preferência</option></select>
-          <input name="text" placeholder="Novo valor" required/>
-          <label><input type="checkbox" name="critical"/> Crítica</label><button>Enviar para revisão</button></form>}
-        {[...data.documents].reverse().map(d=><div key={d.id}><Source doc={d}/>
-          {d.critical&&<span>Atualização crítica</span>}
-          {!d.approval&&data.role==='revisor'&&<form onSubmit={submit('approve',{id:d.id})}><input required name="text" placeholder="Motivo da aprovação"/><button>Aprovar v{d.version}</button></form>}</div>)}
-      </>}
-      {tab==='Busca'&&<><form onSubmit={submit('search')}><input name="text" required placeholder="Buscar nas fontes aprovadas"/><button>Buscar</button></form>
-        {search?.matches.map(d=><Source key={d.id} doc={d}/>)}
-        {!!search?.gaps.length&&<p>Lacuna registrada · {search.gaps.join(', ')}</p>}</>}
-      {tab==='Histórico'&&[...data.events,...list,...data.documents.map(d=>({id:d.id,created:d.created,actor:d.author,kind:'document',data:d}))].sort((a,b)=>b.id-a.id).map(e=><details key={e.id}>
-        <summary>#{e.id} · {kinds[e.kind]|| (e.kind==='activity'?'Atividade':'Documento')} · {e.actor} {e.created&&new Date(e.created).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}</summary>
-        <pre>{JSON.stringify(e.data,null,2)}</pre></details>)}
-    </fieldset>}
-  </div>
+const NOMES={global:'Regras globais',sistema:'Regras do sistema',modulo:'Regras do módulo',metamodelo:'Modelo de dados',fisico:'Relações do banco',codigo:'Regras de código'}
+function Comparar({call,x}){
+  const [lista,set]=useState([]),[outra,escolhe]=useState(null)
+  useEffect(()=>{call('lista',{parte:'atividades',pedido:{tamanho:100}}).then(r=>set(r.itens.filter(i=>i.id!==x.id))).catch(()=>{})},[x.id])
+  if(!lista.length)return <p>Não há outra atividade para comparar.</p>
+  const v=(a,k)=>a?.contexto.find(c=>c.nome===k)
+  return <><div className="campo"><label htmlFor="outra-atividade">Comparar com</label><select id="outra-atividade" defaultValue="" onChange={e=>e.target.value&&call('ver',{id:Number(e.target.value)}).then(escolhe)}><option value="">Selecione</option>{lista.map(i=><option key={i.id} value={i.id}>{i.nome} · {local(i.criado)}</option>)}</select></div>
+    {outra&&<dl className="dados">{x.contexto.map(c=>{const o=v(outra,c.nome),mudou=o?.impressao!==c.impressao;return <div key={c.id} data-mudou={mudou||undefined}><dt>{c.nome}{mudou?' · mudou':''}</dt><dd>Aqui: versão {c.versao}. Na outra: {o?'versão '+o.versao:'não existia'}.</dd></div>})}</dl>}</>
 }

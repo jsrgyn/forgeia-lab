@@ -110,17 +110,19 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 
 - **Desfazer:** **Expurgar índice e cache** (histórico preservado). Logs: Auditoria do painel.
 
-## Função 6 · DNA e regras
+## Função 6 · Regras da fábrica
 
-**Primeiras regras de uma fábrica nova.** Uma fábrica criada do zero não tem regras, e os agentes não começam sem elas. Em **Conhecimento → DNA**, a seção **Regras que faltam nesta fábrica** lista os documentos pendentes.
-1. O autor escolhe o documento, escreve uma regra por linha e envia.
-2. Outra pessoa revisa e aprova.
-3. Repita até a seção sumir. Depois disso, toda alteração é feita pela proposta abaixo.
+**Onde:** **Conhecimento → Regras da fábrica**. A tela tem quatro partes: **Regras**, **Atividades**, **Busca** e **Histórico**.
 
-**DNA** — **Conhecimento → DNA**.
-1. Ana (autora): **Escopo** (`Módulo`, `Sistema`, `Global`), **Regra** (`limite`, `formato`), **Prioridade** (`obrigatória`, `preferência`), **Novo valor** (ex.: `até 60 caracteres`), **Crítica** → **Enviar para revisão**.
-2. Carla (revisora): **Motivo da aprovação** → **Aprovar vN**.
-3. Conferir em **Busca** ("Buscar nas fontes aprovadas") e **Histórico**. Atualização crítica gera alerta para o autor.
+**Primeiras regras de uma fábrica nova.** Uma fábrica criada do zero não tem regras, e os agentes não começam sem elas. A tela lista as que faltam.
+1. Quem tem a função Produto ou Autoria usa **Escrever regra**, escolhe o assunto, escreve uma regra por linha e envia.
+2. Outra pessoa, com a função Engenharia ou QA, abre a regra e usa **Aprovar**, com o motivo.
+3. Repita até a lista sumir.
+
+**Mudar uma regra em vigor.**
+1. Ana (autora): **Propor mudança** → **Regra** (ex.: `Regras do módulo`), **O que muda** (formato ou limite), **Novo valor** (ex.: `60`), **Força da regra** (Obrigatória ou Preferência) e, se for o caso, **Mudança crítica** → **Enviar para aprovação**.
+2. Carla (revisora): abre a versão e usa **Aprovar**, com o motivo. A aba **Versão anterior** mostra como era.
+3. Confira em **Busca** e **Histórico**. A mudança crítica avisa quem tem atividade aberta com a versão anterior.
 
 **Regras e ferramentas** — **Cadastros da fábrica → Ferramentas e habilidades → aba Ferramentas** → abas **Ferramentas, Integrações, Regras, Documentos, Capacidades**.
 1. Ana: **Nome do item**, **Adaptador**, em Regras também **Comparação** e **Prioridade de 0 a 10**; **Dependência** opcional → **Criar rascunho**.

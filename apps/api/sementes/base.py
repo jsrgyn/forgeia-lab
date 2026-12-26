@@ -10,9 +10,11 @@ MEMBERS=[('Aurora','Ana','Produto'),('Aurora','Lia','Autoria'),('Aurora','Rui','
     ('Boreal','Eva','Autoria'),('Boreal','Bruno','Engenharia'),('Boreal','Bia','Produto'),('Boreal','Ivo','QA'),('Boreal','Teo','Operações')]
 # Endereços de entrada antigos começavam por uma letra. Continuam válidos para quem já os cadastrou.
 INBOX={'a':('Aurora','Lia'),'b':('Boreal','Eva')}
-# Agentes fictícios presentes desde o início: nome, função, prioridade.
+# Agentes fictícios presentes desde o início: nome, função, prioridade e nível, quando não é executor.
 PROGRAMMER='João'
-AGENTS=[(PROGRAMMER,'Programador',10),('Maria','Analista',10),('Rosa','Programador',1),('Caio','Analista',1)]
+AGENTS=[(PROGRAMMER,'Programador',10),('Maria','Analista',10),('Rosa','Programador',1),('Caio','Analista',1),('Olga','Líder técnico',1,'Orquestrador')]
+# Processo de exemplo já ativo, com a pessoa que responde por cada etapa.
+PROCESS='Entrega de exemplo'
 AGENT_OWNER={'Aurora':'Ana','Boreal':'Bia'}
 
 

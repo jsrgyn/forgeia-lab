@@ -87,7 +87,7 @@ ok=lambda x:print('·',x,flush=True)
 import json as J
 def enter(login,password):r=t.post('account/entrar',dict(quem=login,senha=password));assert r[0]==200,r;return cookie(r),r[1]['csrf'],r[1]['project']
 t.sql('delete from login_tries')
-for word in ('Vento leve na varanda','Barco azul no cais','Jardim calmo às sete'):
+for word in ('Farol aceso na ilha','Vento leve na varanda','Barco azul no cais','Jardim calmo às sete'):
     r=t.post('account/entrar',dict(quem='marta',senha=word))
     if r[0]==200:break
 assert r[0]==200,r;jar,csrf,F=cookie(r),r[1]['csrf'],r[1]['project'];me=r[1]['person']

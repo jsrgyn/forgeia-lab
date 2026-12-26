@@ -28,6 +28,7 @@ with connect() as db:
 unit=next(str(n['id']) for n in act('Estrutura')['nodes'] if n['kind']=='Unidade')
 N={'ua':act('Estrutura','create',kind='Unidade',name='Escritório A',owner=O)['id'],'ub':act('Estrutura','create',kind='Unidade',name='Escritório B',owner=O)['id']}
 for k in 'ab':N['s'+k]=act('Estrutura','create',kind='Setor',name='Setor '+k.upper(),parent=N['u'+k],owner=O)['id']
+act('Pessoas e agentes','create',name='Orquestrador da casa',function='Líder técnico',level='Orquestrador',human=P['op'],ativar=True)
 G={k:act('Pessoas e agentes','create',name='Agente '+k.upper(),function='Analista',human=P['op'])['id'] for k in 'abc'}
 for k in 'ab':act('Pessoas e agentes','place',id=G[k],node=N['s'+k])
 SCOPE={'esc':('resp-escritorio',[N['ua']]),'seta':('resp-setor',[N['sa']]),'setb':('resp-setor',[N['sb']]),'agt':('resp-agentes',[G['a']]),'mesc':('monitor-escritorio',[N['ua']])}
@@ -158,7 +159,7 @@ print('ok' if s.MCP else '')
 # Escrita fora do alcance: agente, estrutura e demanda do setor B.
 v=lambda who,a:W(who,'admin/'+F,dict(area=a))[1].get('version',0);E=lambda who,a,op,**d:W(who,'admin/'+F,dict(area=a,op=op,args=d,expected=v(who,a)))
 assert E('seta','Pessoas e agentes','validate',id=G['b'])[0]==404 and E('seta','Pessoas e agentes','validate',id=G['a'])[0]==200 and E('agt','Pessoas e agentes','activate',id=G['a'])[0]==200 and E('agt','Pessoas e agentes','validate',id=G['c'])[0]==404
-r=E('agt','Pessoas e agentes','create',name='Agente Novo',function='Analista',human=P['op']);assert r[0]==403 and 'alcance' in r[1]['detail'];assert E('seta','Pessoas e agentes','create',name='Agente Novo',function='Analista',human=P['op'])[0]==200 and 'Agente Novo' in look('seta')['a'] and 'Agente Novo' not in look('setb')['a']
+r=E('agt','Pessoas e agentes','create',name='Agente Novo',function='Analista',human=P['op']);assert r[0]==409 and 'fora do seu alcance' in r[1]['detail'];assert E('seta','Pessoas e agentes','create',name='Agente Novo',function='Analista',human=P['op'])[0]==200 and 'Agente Novo' in look('seta')['a'] and 'Agente Novo' not in look('setb')['a']
 assert E('esc','Estrutura','edit',id=N['sb'],name='Tomado',owner=O)[0]==404 and E('esc','Estrutura','create',kind='Unidade',name='Outro',owner=O)[0]==403 and E('esc','Estrutura','create',kind='Setor',name='Setor A2',parent=N['ua'],owner=O)[0]==200 and E('esc','Estrutura','create',kind='Setor',name='Setor X',parent=N['ub'],owner=O)[0]==404
 assert W('seta','backlog/'+F,dict(action='Cancelar',code='D02',expected=1,key='z',reason='x',evidence='x'))[0]==409 and W('seta','jobs/'+F,dict(action='listar',code='D02',version=1))[1].get('jobs',[])==[];ok('Gravação fora do alcance recusada em agentes, estrutura, demanda e execução')
 # Exportação: trilha do auditor completa; a de quem tem alcance limitado não abre.

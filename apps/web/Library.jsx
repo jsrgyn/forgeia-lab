@@ -1,7 +1,8 @@
 import React,{useState} from 'react'
 import {Form,Field} from './campos.jsx'
+import {Antes} from './Dependencias.jsx'
 
-export default function Library({data,send,navigate}){
+export default function Library({data,send,navigate,session}){
   const [tab,pick]=useState('Ferramentas')
   const rows=data.records.filter(r=>r.tab===tab)
   const next={Rascunho:'validate',Validado:'review',Revisado:'publish'}
@@ -9,12 +10,12 @@ export default function Library({data,send,navigate}){
   return <>
     <h2>Biblioteca</h2>
     <nav>{Object.keys(data.options).map(t=><button key={t} aria-pressed={t===tab} onClick={()=>pick(t)}>{t}</button>)}<button onClick={()=>navigate("Skills")}>Skills</button></nav>
-    <Form key={tab} send={send} op="draft" title="Criar rascunho" extra={{tab}}>
+    <Antes {...{session}} cadastro="ferramenta" titulo="Criar rascunho">{()=><Form key={tab} send={send} op="draft" title="Criar rascunho" extra={{tab}}>
       <Field label="Nome do item" name="name"/>
       <Field label="Adaptador" name="adapter" options={data.options[tab]}/>
       {tab==='Regras'&&<><Field label="Comparação" name="comparison" options={['mínimo','máximo','igual']}/><Field label="Prioridade de 0 a 10" name="threshold" type="number"/></>}
       <Field label="Dependência" name="dependency" optional options={data.records.filter(x=>x.status==='Publicado').map(x=>({...x,name:x.name+' v'+x.version}))}/>
-    </Form>
+    </Form>}</Antes>
     {!rows.length&&<p>Sem itens nesta aba.</p>}
     {rows.slice().reverse().map(r=><details key={r.id}><summary>{r.name} · v{r.version} · {r.status}</summary>
       <p>{r.owner} · {r.scope} · {r.adapter} · Risco {r.risk} · {r.permission} · {r.classification} · {r.limit}</p>

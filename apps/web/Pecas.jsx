@@ -26,11 +26,11 @@ export function Introducao({chave,sobre,natureza,quieta}){
 }
 
 // Rótulo acima, ajuda e erro abaixo. `children` recebe os atributos que ligam o controle a esses textos.
-export function Campo({id:dado,rotulo,ajuda,erro,obrigatorio,largo,children}){
+export function Campo({id:dado,rotulo,ajuda,erro,obrigatorio,largo,extra,children}){
   const novo=useId(),id=dado||novo,notas=[ajuda&&id+'-ajuda',erro&&id+'-erro'].filter(Boolean).join(' ')
   return <div className="campo" data-largo={largo||undefined}><div className="rotulo"><label htmlFor={id}>{rotulo}</label>{obrigatorio&&<span aria-hidden="true">obrigatório</span>}</div>
     {children({id,'aria-describedby':notas||undefined,'aria-invalid':erro?true:undefined,'aria-required':obrigatorio||undefined})}
-    {ajuda&&<p id={id+'-ajuda'} className="ajuda">{ajuda}</p>}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}</div>
+    {ajuda&&<p id={id+'-ajuda'} className="ajuda">{ajuda}</p>}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}{extra}</div>
 }
 const deOpcao=o=>typeof o==='string'?{id:o,nome:o}:{id:String(o.id),nome:o.nome??o.name,sobre:o.sobre??o.funcao??o.tipo}
 // Escolha com busca. `procurar` consulta o servidor; `opcoes` filtra o que já está na tela.
@@ -58,7 +58,7 @@ export function Procura({liga,opcoes,procurar,valor,nome,mudar,vazio='Nenhuma op
 const lerArquivo=(f,texto)=>texto?f.text():f.arrayBuffer().then(a=>{const b=new Uint8Array(a);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)})
 // Desenha o campo pelo tipo: texto, longo, numero, data, sim, escolha, varios, pessoa, arquivo ou `desenha` próprio.
 export function Entrada({c,valor,mudar,erro,valores,id}){
-  const o=c.opcoes?.map(deOpcao),comum={rotulo:c.rotulo,ajuda:c.ajuda,erro,obrigatorio:c.obrigatorio,largo:c.largo||['longo','varios'].includes(c.tipo)||!!c.desenha,id}
+  const o=c.opcoes?.map(deOpcao),comum={rotulo:c.rotulo,ajuda:c.ajuda,erro,obrigatorio:c.obrigatorio,largo:c.largo||['longo','varios'].includes(c.tipo)||!!c.desenha,id,extra:c.extra?.({valores})}
   if(c.desenha)return <div className="campo" data-largo="true">{c.desenha({valor,mudar,erro,valores,id})}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}</div>
   if(c.tipo==='sim')return <div className="campo marcar" data-largo={c.largo||undefined}><label><input type="checkbox" id={id} checked={!!valor} disabled={c.fixo} aria-describedby={c.ajuda?id+'-ajuda':undefined} onChange={e=>mudar(e.target.checked)}/> {c.rotulo}</label>{c.ajuda&&<p id={id+'-ajuda'} className="ajuda">{c.ajuda}</p>}{erro&&<p className="erro">{erro}</p>}</div>
   if(c.tipo==='varios'){

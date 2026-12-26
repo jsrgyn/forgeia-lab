@@ -12,8 +12,8 @@ Antes: [04 · Primeira administração](04-primeira-administracao.md). Depois: [
 |---|---|---|
 | Maria analista e João programador | **Real e testado** (já cadastrados) | Semeados em cada organização com Rosa e Caio (`apps/api/roster.py`). `tests/ciclo17.py`, `tests/tela17.mjs` |
 | Líder e orquestrador virtuais | **Real e testado** | Campo **Nível** `Líder`/`Orquestrador` |
-| Responsável humano | **Real** | Campo **Responsável humano** (pessoa da organização) |
-| Hierarquia | **Real** | Campo **Superior**; o superior precisa ter nível acima (Executor < Líder < Orquestrador) |
+| Responsável humano | **Real** | Campo **Responsável** (pessoa ativa com função no processo) |
+| Hierarquia | **Real** | Campo **Orquestrador ou líder**; ele precisa ter nível acima (Executor < Líder < Orquestrador) |
 | Escopo | **Real, automático** | Escopo = organização da sessão; área derivada da **Função** |
 | Horários | **Simulado/descritivo** | Só o texto **Turno** (padrão `Integral`). O servidor não usa o turno para distribuir. Calendário de horários: **ausente** |
 | Capacidades | **Real** | **Capacidade** (1–100) limita tarefas; **Habilidades** é texto descritivo |
@@ -43,50 +43,47 @@ Testes acima: pilha `ciclo` (porta 4175). O mesmo código roda em 4232; o [ensai
 - **Caminho:** **Cadastros da fábrica → Agentes**.
 
 1. Escolha **Ana** em **SIMULAÇÃO · PERFIL LOCAL**.
-2. Abra `Maria · Analista · Ativo` e `João · Programador · Ativo`.
-3. Em João, confira o bloco **Autoria não autentica. Perfil Git local simulado.** com `author`, `bot`, `repositories: ["fixtures/clientes"]`, `permission: "leitura local"`.
-4. Veja **Superior** (`sem superior`), **Subordinados** e **Tarefas**.
+2. Procure e abra `Maria` e `João`.
+3. Em João, abra **Detalhes técnicos**: a autoria é só um nome de exemplo e o repositório é `fixtures/clientes`, somente leitura. Ela não dá acesso a nada.
+4. Na aba **Equipe e trabalhos**, veja quem responde a ele e o que está em andamento.
 
 Cadastrar outro agente com nome `Maria` ou `João` dá 409 (nome repetido, sem diferenciar maiúsculas). Use nomes distintos nos exemplos abaixo.
 
 ## Função 2 · Criar orquestrador, líder e executores
 
-- **Pré-requisitos:** Função 1; pessoa responsável não bloqueada ([04](04-primeira-administracao.md)); para usar **Ferramenta**, item publicado na Biblioteca ([06](06-ia-conhecimento.md)).
+- **Pré-requisitos:** um setor e uma pessoa ativa com função no processo. Para um líder ou executor, também um orquestrador ativo. Se faltar algo, a tela diz o quê e leva você a criar ([Roteiro](roteiro-implantacao.md#criar-e-voltar)).
 - **Perfil e permissão:** **Gerenciar modelo** em Agentes: Ana ou Bia.
-- **Caminho:** Cadastros da fábrica → Agentes → **Cadastrar agente**.
+- **Caminho:** Cadastros da fábrica → Agentes → **Novo agente**.
 
 | Campo | Obrigatório | Significado |
 |---|---|---|
-| Nome | sim | 2–50 letras, números, espaço ou hífen; único na organização |
-| Função | sim | Analista, Arquiteto, Líder técnico, Programador, QA, Documentador, Implantação, Suporte, Conhecimento, Designer, Pesquisa UX, UI, Acessibilidade, Analista de dados, Revisor de dados. Define a área (Produto, Engenharia, Qualidade, Operações, Suporte) |
-| Nível | sim | `Executor`, `Líder`, `Orquestrador` |
-| Responsável humano | sim | Pessoa que responde pelo agente e pode atribuir trabalho a ele |
-| Superior | não | Agente de nível acima |
-| Turno | sim | Texto descritivo (padrão `Integral`) |
-| Capacidade | sim | 1–100 tarefas simultâneas (padrão 12) |
-| Prioridade | sim | 0–10; maior recebe primeiro |
-| Habilidades, Limites, Documentos | sim | Textos descritivos (ex.: `Sem implantação`, `DNA`) |
-| Ferramenta | não | Ferramenta publicada na Biblioteca |
-| Repositório local | não | `fixtures/clientes` gera identidade Git simulada |
+| Nome | sim | 2–50 letras, números, espaço ou hífen; único na fábrica |
+| Nível | sim | `Executor` faz e entrega; `Líder` revisa e distribui; `Orquestrador` divide o trabalho entre setores |
+| Função | sim | Analista, Arquiteto, Líder técnico, Programador, QA, Documentador, Implantação, Suporte, Conhecimento, Designer, Pesquisa UX, UI, Acessibilidade, Analista de dados, Revisor de dados |
+| Setor | sim | Onde ele trabalha. Define também quem o vê, para quem tem alcance limitado |
+| Orquestrador ou líder | sim, menos para o orquestrador | Quem divide o trabalho e recebe o que ele entrega |
+| Responsável | sim | Pessoa que responde pelo agente |
+| Habilidades, Documentos que consulta, O que não pode fazer | sim | Textos curtos que orientam o trabalho |
+| Ferramenta | não | Ferramenta publicada em Ferramentas e habilidades |
+| Capacidade e opções avançadas | já preenchidas | Turno, trabalhos ao mesmo tempo (1 a 100), prioridade (0 a 10, o maior recebe primeiro) e repositório local de exemplo |
+| Já deixar ativo | não | Marcado, confere o responsável e a ferramenta e põe para trabalhar. Desmarcado, fica inativo até você usar **Ativar** |
 
 **Exemplo fictício (Aurora), na ordem:**
 
-| Nome | Função | Nível | Responsável humano | Superior | Capacidade | Prioridade | Repositório |
-|---|---|---|---|---|---|---|---|
-| Nexo Orquestra | Programador | Orquestrador | Ana | — | 4 | 5 | — |
-| Atlas Lider | Programador | Líder | Rui | Nexo Orquestra | 6 | 5 | — |
-| Maria Clara | Analista | Executor | Ana | — | 3 | 8 | — |
-| Joao Pedro | Programador | Executor | Rui | Atlas Lider | 3 | 8 | fixtures/clientes |
+| Nome | Função | Nível | Responsável | Orquestrador ou líder | Capacidade | Prioridade |
+|---|---|---|---|---|---|---|
+| Nexo Orquestra | Programador | Orquestrador | Ana | — | 4 | 5 |
+| Atlas Lider | Programador | Líder | Rui | Nexo Orquestra | 6 | 5 |
+| Maria Clara | Analista | Executor | Ana | Nexo Orquestra | 3 | 8 |
+| Joao Pedro | Programador | Executor | Rui | Atlas Lider | 3 | 8 |
 
-1. Como Ana, abra **Cadastrar agente** e preencha a primeira linha.
-2. Clique **Cadastrar**. O agente nasce `Inativo`.
-3. Abra o agente e clique **Revalidar permissões** (confirmação).
-4. Clique **Ativar**. O status vira `Ativo` e, com repositório, a identidade Git recebe referência.
-5. Repita para as linhas seguintes (o superior precisa existir antes).
+1. Como Ana, clique em **Novo agente** e preencha a primeira linha.
+2. Clique em **Cadastrar**. Com **Já deixar ativo** marcado, ele começa a receber trabalho.
+3. Repita para as outras linhas.
 
-- **Verificar:** no orquestrador, **Subordinados** lista `Atlas Lider`; em Atlas, **Superior** `Nexo Orquestra`.
-- **Logs/auditoria:** **Auditoria** do módulo (`create`, `validate`, `activate`).
-- **Desfazer:** **Inativar** (Função 5). Não há exclusão nem edição de cadastro: para mudar campos, cadastre outro agente e inative o anterior.
+- **Verificar:** no registro do orquestrador, a aba **Equipe e trabalhos** lista `Atlas Lider`.
+- **Histórico:** a aba **Histórico** do agente mostra quem fez o quê.
+- **Mudar dados:** inative o agente e use **Mudar dados**. Enquanto ele está ativo, os dados conferidos não mudam. **Mudar de setor** funciona a qualquer momento. Não há exclusão.
 
 ## Função 3 · Ferramentas por agente
 
@@ -129,23 +126,23 @@ Detalhes: [etapa 50](../ciclo-3/etapa-50.md). Para revogar, autorize de novo sem
 
 - **Perfil:** Administrador (Ana/Bia).
 - **Caminho:** Cadastros da fábrica → Agentes → (agente).
-- **Campo:** **Substituto** (agente `Ativo`, mesma função e nível). É exigido sempre que o agente tem tarefas abertas e em **Transferir**.
-- **Exemplo:** pausar `Maria Clara` com Substituto `Caio`.
+- **Campo:** **Quem assume os trabalhos** (agente ativo, mesma função e nível). É exigido quando o agente tem trabalho em andamento e em **Passar trabalhos**. Sem outro agente igual ativo, cadastre um substituto antes.
+- **Exemplo:** pausar `Maria Clara` e passar os trabalhos a `Caio`.
 
-| Botão | Efeito | Status final |
+| Botão | Efeito | Situação final |
 |---|---|---|
-| **Pausar** | Para de receber; tarefas abertas vão para o substituto | Pausado |
+| **Pausar** | Para de receber; o que está aberto vai para o substituto | Pausado |
 | **Drenar** | Termina o que está executando; o resto vai ao substituto | Drenando |
-| **Transferir** | Move todas as tarefas abertas ao substituto | inalterado |
-| **Inativar** | Move tarefas, revoga serviço e referência Git, exige nova validação | Inativo |
-| **Ativar** | Volta a receber trabalho (após pausa/drenagem) | Ativo |
-| **Revalidar permissões** | Necessário antes de **Ativar** um agente `Inativo` | — |
+| **Passar trabalhos** | Move tudo o que está aberto ao substituto | não muda |
+| **Inativar** | Move os trabalhos e revoga a credencial de serviço | Inativo |
+| **Ativar** | Confere o responsável e a ferramenta e volta a receber trabalho | Ativo |
 
-1. Abra o agente, escolha **Substituto** quando pedido e clique o botão (confirmação).
-2. Para retomar: **Ativar** (se Pausado/Drenando) ou **Revalidar permissões** + **Ativar** (se Inativo).
-3. Na Coordenação, tarefa `Pausada` ou em `Intervenção humana` volta com **Retomar** (exige contexto idêntico).
+1. Abra o agente e clique no botão. A janela mostra o que depende dele e os passos do roteiro que voltam a pendente.
+2. Escolha quem assume, se for pedido, e confirme.
+3. Para retomar, use **Ativar**.
+4. Em **Delegações**, tarefa `Pausada` ou em `Intervenção humana` volta com **Retomar** (exige contexto idêntico).
 
-- **Verificar:** **Tarefas** do substituto passa a listar os códigos transferidos; Caixa de mensagens registra `Responsabilidade transferida`.
+- **Verificar:** **Equipe e trabalhos** do substituto passa a listar os códigos transferidos; Caixa de mensagens registra `Responsabilidade transferida`.
 - **Logs/auditoria:** Auditoria de Pessoas e agentes (`pause`, `drain`, `transfer`, `disable`, com `target`) e de Coordenação.
 
 ## Onde acompanhar

@@ -1,9 +1,10 @@
 """Versioned local DAGs. No graph can execute deployment or mutate the backlog."""
 from typing import Literal
-from uuid import uuid4
+from uuid import uuid4,uuid5,NAMESPACE_URL
+from fastapi import HTTPException
 from datetime import datetime,timezone,timedelta
 from pydantic import BaseModel,Field,ConfigDict
-import access,library,skills,routing
+import access,library,listas,skills,routing
 from catalog import require,digest
 
 AREA='Designer'
@@ -79,18 +80,88 @@ def due(n):
     return when.isoformat()
 
 
+def sample(project):
+    """Processo de exemplo das fábricas fictícias. Sai do código, como os agentes de exemplo."""
+    from sementes import base
+    if project not in base.FACTORIES:return {}
+    import software
+    try:nodes=[Node.model_validate(x).model_dump() for x in software.graph(project)]
+    except HTTPException:return {}
+    key=str(uuid5(NAMESPACE_URL,project+base.PROCESS))
+    return {key:dict(id=key,name=base.PROCESS,nodes=nodes,status='Ativo',hash=digest(nodes),version=1,waves=[[n['id']] for n in nodes])}
+
+
+def rows(c,project):
+    """Situação atual de cada processo e de cada trabalho aberto a partir dele."""
+    return {**sample(project),**{r['info']['item']['id']:r['info']['item'] for r in c.execute('SELECT info FROM admin_log WHERE area=%s ORDER BY seq',(AREA,))}}
+
+
+# ---------- Tela ----------
+STATES=('Rascunho','Simulado','Publicado','Ativo','Arquivado','Aberta','Concluída','Rejeitada','Cancelada')
+KINDS=('Modelo','Trabalho')
+ORDERS=dict(nome='nome',situacao='situacao',versao='numero',etapas='etapas',movimento='movimento')
+def mark(r):
+    """Impressão do registro que a pessoa viu."""
+    return digest(r)[:20]
+def named(project,p):return access.people.label(project,p) if p else ''
+
+
+def listing(c,project,args):
+    p=listas.Pedido(args,ORDERS,dict(tipo=KINDS,situacao=STATES,responsavel=None),'nome')
+    when={r['id']:r['created'].isoformat() for r in c.execute("SELECT DISTINCT ON(info->'item'->>'id') info->'item'->>'id' id,created FROM admin_log WHERE area=%s ORDER BY info->'item'->>'id',seq DESC",(AREA,))}
+    items=[dict(id=k,nome=r['name'],tipo='Trabalho' if 'done' in r else 'Modelo',situacao=r['status'],numero=r['version'],etapas=len(r['nodes']),entrega=r.get('delivery',''),movimento=when.get(k),pessoas=sorted({n['owner'] for n in r['nodes']}),
+        espera=', '.join(dict.fromkeys(named(project,n['owner']) for n in r.get('queue',[]))) if r['status']=='Aberta' else '') for k,r in rows(c,project).items()]
+    out=listas.recorte(p,items,'id',ORDERS,('nome','entrega'),dict(tipo=lambda x,v:x['tipo']==v,situacao=lambda x,v:x['situacao']==v,responsavel=lambda x,v:v in x['pessoas']))
+    for x in out['itens']:del x['pessoas']
+    return dict(out,opcoes=dict(tipo=list(KINDS),situacao=list(STATES),responsavel=[dict(id=x,nome=named(project,x)) for x in access.jobs(project) if x!='Agente']))
+
+
+def options(c,project):
+    """O que cada etapa oferece. `funcoes` diz quem pode decidir cada tipo de etapa."""
+    live=lambda area,status:[dict(id=x['id'],nome=x['name']) for x in ({r['info']['item']['id']:r['info']['item'] for r in c.execute("SELECT info FROM admin_log WHERE area=%s AND info ? 'item' ORDER BY seq",(area,))}).values() if status is None or x.get('status')==status]
+    return dict(tipos=TYPES,funcoes=ROLES,pessoas=[dict(id=x,nome=named(project,x),funcao=j) for x,j in access.jobs(project).items() if x!='Agente'],ordem=GATES,habilidades=live(skills.AREA,'Ativa'),
+        ferramentas=[dict(id=x['id'],nome=x['name']) for x in library.items(c).values() if x['status']=='Publicado'],politicas=[dict(id=x['id'],nome=x.get('name') or x['id'][:8]) for x in ({r['info']['item']['id']:r['info']['item'] for r in c.execute("SELECT info FROM admin_log WHERE area=%s AND info ? 'item' ORDER BY seq",(routing.AREA,))}).values()])
+
+
+def record(c,project,actor,key):
+    r=rows(c,project).get(key);require(r,404,'Processo indisponível');names={n['id']:n['queue'] if n['queue']!='Principal' else n['kind'] for n in r['nodes']};open_=r['status']=='Aberta'
+    out=dict(id=key,versao=mark(r),nome=r['name'],tipo='Trabalho' if 'done' in r else 'Modelo',situacao=r['status'],numero=r['version'],impressao=r['hash'],ondas=[[names.get(i,i) for i in w] for w in r.get('waves',[])],
+        etapas=[dict(n,nome=names[n['id']],responsavel=named(project,n['owner']),substituto=named(project,n['substitute']),depois_de=[names.get(a,a) for a in n['after']]) for n in r['nodes']])
+    if 'done' in r:
+        out.update(entrega=r['delivery'],anterior=r.get('previous',''),digital=r['fingerprint'],autor=named(project,r['author']),meu=r['author']==actor and open_,concluidas=[names.get(k,k) for k in r['done']],modelo=r['template'],
+            fila=[dict(id=n['id'],nome=names[n['id']],tipo=n['kind'],responsavel=named(project,n['owner']),substituto=named(project,n['substitute']),prazo=r['deadlines'].get(n['id']),distribui=n['kind']=='Distribuir' or n['release']!='Humano',votos=len(r['votes'].get(n['id'],[])),quorum=n['quorum'],minha=actor in (n['owner'],n['substitute'])) for n in r.get('queue',[])] if open_ else [],
+            passado=[dict(o,quem=named(project,o['actor']),etapa=names.get(o['node'],'')) for o in r['past']][-100:])
+    else:out['abertos']=sum(x.get('template')==key and x['status']=='Aberta' for x in rows(c,project).values())
+    return out
+
+
+def sketch(nodes):
+    """Rascunho aceita etapa sem pessoa. Só recusa o que não daria para desenhar."""
+    require(isinstance(nodes,list) and 0<len(nodes)<=32,422,'Inclua de 1 a 32 etapas')
+    out=[Node.model_validate(x).model_dump() for x in nodes];ids={n['id'] for n in out}
+    require(len(ids)==len(out) and all(n['kind'] in TYPES and set(n['after'])<=ids-{n['id']} for n in out),422,'Confira o tipo e a ordem das etapas')
+    return out
+
+
 import telemetry
 @telemetry.span("approval")
 def manage(c,org,project,actor,cmd,version,log):
-    rows={r['info']['item']['id']:r['info']['item'] for r in c.execute(
-        'SELECT info FROM admin_log WHERE area=%s ORDER BY seq',(AREA,))}
+    rows=globals()['rows'](c,project)
     people=[p for p in access.jobs(project) if p!='Agente']
-    op,d=cmd.op,cmd.args
+    op,d=cmd.op,dict(cmd.args)
+    if op=='lista':return listing(c,project,d)
+    if op=='opcoes':return options(c,project)
+    if op=='ver':
+        require(set(d)=={'id'},422,'Escolha um processo');return record(c,project,actor,str(d['id']))
     if op=='list':
         return dict(version=version,records=list(rows.values()),people=people,types=TYPES,actor=actor,
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
-    require(version==cmd.expected,409,'Atualize a fila')
-    if op in ('simulate','publish','activate'):
+    seen,chave=d.pop('versao',''),str(d.pop('chave','') or '')
+    before=listas.repetido(c,AREA,actor,chave)
+    if before:return before
+    if seen:require(d.get('id') in rows and mark(rows[d['id']])==seen,409,'Outra pessoa mudou este processo enquanto você olhava')
+    require(seen or (chave and not d.get('id')) or version==cmd.expected,409,'Atualize a fila')
+    if op in ('simulate','publish','activate','draft','archive'):
         access.check(c,project,actor,'Gerenciar modelo')
     else:
         access.check(c,project,actor,'Editar')
@@ -98,8 +169,9 @@ def manage(c,org,project,actor,cmd,version,log):
         require(isinstance(d['name'],str) and 0<len(d['name'].strip())<=80,422)
         nodes=[Node.model_validate(x).model_dump() for x in d['nodes']]
         validate(nodes,people,project)
-        r=dict(id=str(uuid4()),name=d['name'],nodes=nodes,status='Simulado',hash=digest(nodes),
-               version=1+sum(x['name']==d['name'] and 'done' not in x for x in rows.values()))
+        old=rows.get(d.get('id'));require(not d.get('id') or old and old['status'] in ('Rascunho','Simulado') and 'done' not in old,409,'Só um rascunho pode ser conferido de novo')
+        r=dict(id=old['id'] if old else str(uuid4()),name=d['name'],nodes=nodes,status='Simulado',hash=digest(nodes),
+               version=1+sum(x['name']==d['name'] and 'done' not in x and x is not old for x in rows.values()))
         test=dict(nodes=nodes,status='Aberta',done=[])
         r['waves']=[]
         while batch:=ready(test):
@@ -107,6 +179,14 @@ def manage(c,org,project,actor,cmd,version,log):
             r['waves'].append(wave)
             test['done']+=wave
         require(len(test['done'])==len(nodes),409)
+    elif op=='draft':
+        old=rows.get(d.get('id'));require(not d.get('id') or old and old['status'] in ('Rascunho','Simulado') and 'done' not in old,409,'Só um rascunho pode ser editado. Crie uma nova versão')
+        require(isinstance(d.get('name'),str) and 0<len(d['name'].strip())<=80,422,'Escreva o nome do processo');nodes=sketch(d.get('nodes'))
+        r=dict(id=old['id'] if old else str(uuid4()),name=d['name'].strip(),nodes=nodes,status='Rascunho',hash=digest(nodes),waves=[],version=1+sum(x['name']==d['name'].strip() and 'done' not in x and x is not old for x in rows.values()))
+    elif op=='archive':
+        r=rows.get(d['id']);require(r and 'done' not in r and r['status']!='Arquivado',404,'Processo indisponível')
+        require(not any(x.get('template')==r['id'] and x['status']=='Aberta' for x in rows.values()),409,'Há trabalho aberto neste processo. Conclua ou cancele antes de arquivar')
+        r['status']='Arquivado'
     else:
         r=rows.get(d['id'])
         require(r,404)
@@ -177,5 +257,5 @@ def manage(c,org,project,actor,cmd,version,log):
         r['queue']=ready(r)
         for n in r['queue']:
             r['deadlines'].setdefault(n['id'],due(n))
-    log(c,org,actor,AREA,op,dict(item=r))
+    log(c,org,actor,AREA,op,dict(item=r,**(dict(values=dict(chave=chave),result=dict(id=r['id'])) if chave else {})))
     return r

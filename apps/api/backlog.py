@@ -204,6 +204,9 @@ def backlog(project:str,cmd:Command,request:Request):
         authorize(c,request,project,person,'Ler' if cmd.action=='Consultar' else 'Editar','demandas')
         if cmd.action=='Aprovar' and people.job(project,person)=='Operações':
             authorize(c,request,project,person,'Aprovar entrega','demandas')
+        if cmd.action=='Cadastrar':
+            import dependencias
+            dependencias.exige(c,project,'demanda')
         try:result=execute(c,project,person,cmd)
         except errors.UniqueViolation:raise HTTPException(409,'Este código já está em uso em outra parte da fábrica')
         if cmd.action=='Consultar':

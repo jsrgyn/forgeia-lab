@@ -21,7 +21,9 @@ origin=("https" if secure else "http")+f"://127.0.0.1:{port}"
 
 
 class Action(BaseModel, extra="forbid"):
-    op: Literal["state","approve","draft","open","search","export","get","start"]
+    op: Literal["state","approve","draft","open","search","export","get","start","lista","ver"]
+    pedido: dict = Field(default={})
+    parte: Literal["regras","atividades","historico"] = "regras"
     text: str = Field(default="", max_length=160)
     first: str = Field(default="", max_length=20)
     lines: str = Field(default="", max_length=2000)
@@ -110,6 +112,36 @@ def resolve(docs):
     return rules,None
 
 
+# ---------- Tela ----------
+NOMES={'global':'Regras globais','sistema':'Regras do sistema','modulo':'Regras do módulo','metamodelo':'Modelo de dados','fisico':'Relações do banco','codigo':'Regras de código'}
+FATOS={'document':'Versão escrita','approval':'Versão aprovada','activity':'Atividade aberta','alert':'Alerta de mudança crítica','search':'Busca nas regras','conflict':'Conflito entre regras'}
+ORDENS=dict(regras=dict(nome='nome',versao='versao',situacao='situacao',criado='criado'),atividades=dict(nome='nome',criado='criado'),historico=dict(criado='criado',nome='nome'))
+def tela(c,project,person,a,role,rows,docs,current,activities):
+    """Lista e ficha de regras, atividades e histórico, com o nome das pessoas."""
+    import listas,people
+    who=lambda p:people.label(project,p);newest={}
+    for d in docs:
+        if d['approval']:newest[d['key']]=d['id']
+    state=lambda d:'Espera aprovação' if not d['approval'] else 'Em vigor' if newest[d['key']]==d['id'] else 'Substituída'
+    if a.op=='lista':
+        if a.parte=='regras':items=[dict(id=str(d['id']),nome=NOMES.get(d['key'],d['key']),versao=d['version'],situacao=state(d),autor=who(d['author']),critica=d['critical'],criado=d['created']) for d in docs]
+        elif a.parte=='atividades':items=[dict(id=str(x['id']),nome=x['data']['title'],autor=who(x['actor']),criado=x['created'].isoformat(),regras=', '.join(f"{k}: {v['value']}" for k,v in x['data']['rules'].items())) for x in activities]
+        else:items=[dict(id=str(x['id']),nome=FATOS.get(x['kind'],x['kind']),autor=who(x['actor']),criado=x['created'].isoformat(),sobre=NOMES.get(x['data'].get('key'),'') or x['data'].get('title') or x['data'].get('message') or x['data'].get('reason') or x['data'].get('term') or '') for x in rows]
+        orders=ORDENS[a.parte];p=listas.Pedido(a.pedido,orders,dict(situacao=('Em vigor','Espera aprovação','Substituída')) if a.parte=='regras' else {},'-criado' if a.parte!='regras' else 'nome')
+        from jobs import CONTEXT
+        known={d['key'] for d in docs}
+        return dict(listas.recorte(p,items,'id',orders,('nome','autor','sobre'),dict(situacao=lambda x,v:x['situacao']==v)),funcao=role,faltam=[dict(id=k,nome=NOMES[k]) for k in CONTEXT if k not in known],
+            vigentes=[dict(id=k,nome=NOMES[k]) for k in ('global','sistema','modulo') if k in current and not any(d['key']==k and not d['approval'] for d in docs)],opcoes=dict(situacao=['Em vigor','Espera aprovação','Substituída']),
+            alertas=[dict(id=x['id'],texto=x['data']['message'],atividade=str(x['data']['activity']),documento=str(x['data']['document'])) for x in rows if x['kind']=='alert' and x['data']['owner']==person][-20:])
+    d=next((d for d in docs if d['id']==a.id),None)
+    if d:
+        why=next((x for x in rows if x['kind']=='approval' and x['data']['document']==d['id']),None);old=next((x for x in reversed(docs) if x['key']==d['key'] and x['version']<d['version']),None)
+        return dict(id=str(d['id']),tipo='regra',nome=NOMES.get(d['key'],d['key']),chave=d['key'],versao=d['version'],situacao=state(d),autor=who(d['author']),criado=d['created'],critica=d['critical'],conteudo=d['body'],anterior=old and old['body'],impressao=d['hash'],
+            aprovacao=dict(quem=who(why['actor']),quando=why['created'].isoformat(),motivo=why['data'].get('reason','')) if why else None,pode_aprovar=role=='revisor' and not d['approval'] and d['author']!=person)
+    x=next((x for x in activities if x['id']==a.id),None);require(x,404,'Registro indisponível')
+    return dict(id=str(x['id']),tipo='atividade',nome=x['data']['title'],autor=who(x['actor']),criado=x['created'].isoformat(),regras=x['data']['rules'],contexto=[dict(id=str(v['id']),nome=NOMES.get(k,k),versao=v['version'],conteudo=v['body'],impressao=v['hash']) for k,v in x['data']['context'].items()])
+
+
 def run(c,project,person,a):
     role=scope(c,project,person)
     import people
@@ -131,6 +163,7 @@ def run(c,project,person,a):
           for r in rows if r['kind']=='document']
     current={d['key']:d for d in docs if d['approval']}
     activities=[r for r in rows if r['kind']=='activity']
+    if a.op in ('lista','ver'):return tela(c,project,person,a,role,rows,docs,current,activities)
     if a.op=='state':
         from jobs import CONTEXT
         known={d['key'] for d in docs}
@@ -161,6 +194,9 @@ def run(c,project,person,a):
         gaps=[] if matches else [term]
         add('search',dict(term=term,sources=[d['id'] for d in matches],gaps=gaps))
         return dict(matches=matches,gaps=gaps)
+    if a.op=='start':
+        import dependencias
+        dependencias.exige(c,project,'regras')
     require(role=='autor')
     if a.op=='start':
         # Primeira versão de cada documento de uma fábrica nova. Outra pessoa aprova; depois disso a alteração é por proposta.
@@ -202,7 +238,7 @@ def catalog(project: str, a: Action, request: Request,response: Response):
         response.headers['Content-Disposition']='attachment; filename="contexto.json"'
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
-        authorize(c,request,project,person,{'state':'Ler','get':'Ler','search':'Ler','export':'Exportar'}.get(a.op,'Editar'),'conhecimento')
+        authorize(c,request,project,person,{'state':'Ler','get':'Ler','search':'Ler','lista':'Ler','ver':'Ler','export':'Exportar'}.get(a.op,'Editar'),'conhecimento')
         return run(c,project,person,a)
 
 

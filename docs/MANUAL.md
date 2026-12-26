@@ -115,8 +115,8 @@ Agentes são perfis lógicos com escopo, competências, capacidade e **identidad
 
 | Ação | Efeito |
 |---|---|
-| Criar / validar | Registra agente e confere identidade e escopo |
-| Ativar | Passa a receber trabalho |
+| Cadastrar | Pede setor, responsável e, para líder e executor, um orquestrador |
+| Ativar | Confere responsável e ferramenta e passa a receber trabalho |
 | Drenar | Termina o que tem e para de receber |
 | Inativar | Exige **transferência** do trabalho aberto para outro agente |
 
@@ -158,17 +158,17 @@ Telas: **Demandas**, **Fila**.
 
 ## 6. Processos (Designer)
 
-Editor de grafos acíclicos versionados para modelar qualquer fluxo: software, marketing, atendimento.
+O caminho que o trabalho percorre, com versões: software, marketing, atendimento. Uma demanda só pode ser aberta quando há um processo ativo.
 
 | Recurso | Uso |
 |---|---|
-| Etapas e transições | Nós com responsável (papel), entradas e saídas |
+| Etapas | Cada uma com tipo, quem decide e de quais etapas depende |
 | Paralelo e junção | Duas etapas simultâneas que se unem antes de seguir |
 | Condições | Ramificações com validação de condição impossível |
 | Prazos | Dias úteis (sem feriados), com **escalonamento** após o prazo |
 | Aprovações | Votos vinculados à versão do conteúdo; alterar conteúdo invalida os votos |
 | Devolução | Limitada e com motivo obrigatório |
-| Simulação | Percorre o grafo sem efeito externo |
+| Conferir | Aponta etapa sem pessoa, ordem que não fecha e aprovação pulada |
 | Publicar / iniciar | Publica a versão; instâncias em andamento mantêm a versão original |
 
 O servidor recusa: ciclos, caminho incompleto, condição impossível, desvio de aprovação (409) e porta de implantação acionada por orquestrador (403).
@@ -183,7 +183,7 @@ Sem Git, sem release, sem publicação externa. A autora (Eva) não pode dar a a
 
 **Boas práticas**
 
-- Simule antes de publicar; revise o grafo inteiro na prévia.
+- Confira antes de publicar.
 - Uma etapa, um responsável. Quando dois papéis precisarem decidir, use paralelo + junção.
 - Coloque aprovação humana antes de qualquer etapa com efeito fora do sistema.
 - Versione em vez de editar: publique v2 e deixe as instâncias de v1 terminarem.

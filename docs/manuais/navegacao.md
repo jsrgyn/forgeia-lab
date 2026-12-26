@@ -34,9 +34,11 @@ Escreva o que quer fazer em **O que você quer fazer?**, por exemplo "suspender 
 
 O **Início** reúne o que espera por você, o que está parado e atalhos do seu trabalho. Quem só acompanha vê os números da fábrica.
 
+Enquanto falta algo para a fábrica funcionar, o Início mostra o próximo passo do [Roteiro de implantação](roteiro-implantacao.md). Pedidos de cadastro enviados a você também aparecem ali.
+
 ## Listas e registros
 
-As telas de cadastro funcionam do mesmo jeito. **Usuários**, **Estrutura** e **Demandas** já seguem este padrão.
+As telas de cadastro funcionam do mesmo jeito. **Usuários**, **Estrutura**, **Agentes**, **Processos**, **Regras** e **Demandas** já seguem este padrão.
 
 - **Buscar:** escreva parte do nome, com ou sem acento. O filtro e a página ficam no endereço, e você pode mandar a lista filtrada a um colega.
 - **Filtrar e ordenar:** use **Filtros** e clique no título da coluna. **Limpar** volta ao começo.

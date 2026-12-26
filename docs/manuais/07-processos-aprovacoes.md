@@ -13,7 +13,7 @@ Antes: [04](04-primeira-administracao.md) · [05](05-equipe-virtual.md) · [06](
 | Reprovação no QA, correção e reteste por SHA | **Real e testado em 4232** | `tests/tela50.mjs`, [etapa 50](../ciclo-3/etapa-50.md) |
 | Pacote semanal (seleção e congelamento) | **Simulado** | "Publicada em laboratório"; nenhuma implantação real nem calendário externo |
 | Rollback simulado | **Simulado, testado na pilha ciclo** | `sh fixtures/lab28 ensaio` ([etapa 28](../refatoracao/etapa-28.md)); em 4232 não confirmado |
-| Designer: evento, fluxo, fila, prioridade, devolução | **Real e testado** | `tests/tela23.mjs` (pilha ciclo 4175) |
+| Processos: evento, fluxo, fila, prioridade, devolução | **Real e testado** | `tests/tela23.mjs` (pilha ciclo 4175) |
 | Delegação | **Real** | Estrutura (equipe → equipe) e Coordenação (**Delegar**) |
 | Agência de Marketing | **Real e testado** | `tests/tela30.mjs` (4175) e `tests/ensaio54.py` (4232, transação desfeita) |
 
@@ -98,37 +98,46 @@ Durante o fluxo, a aba **Trabalhos dos agentes → Solicitar · Analista/Program
 - **Na fila:** Davi pode **Falhar** (vai a `Falha`); Lia **Retomar** depois da correção. Não há reversão de uma demanda já `Publicada em laboratório`; registre **Registrar defeito** em **Chamados → aba Defeitos** ou na própria demanda e abra nova demanda.
 - **Release com retorno ao digest anterior:** o ensaio `sh fixtures/lab28 ensaio` (comando do operador, pilha ciclo) gera evidências de janela, QA, autorização e **Retorno ao pacote** exibidas em **Processos e projetos → Modelos de processo → aba Fábrica de software** → *Janela e suporte · ensaios isolados*. O Suporte propõe correção e não a aplica.
 
-## Função 6 · Modelar processo no Designer
+## Função 6 · Montar um processo
 
-- **Perfil:** Ana para simular, publicar e ativar (**Gerenciar modelo**); qualquer Operador para iniciar e decidir (**Editar**).
-- **Caminho:** **Processos**.
+- **Pré-requisitos:** um agente ativo e uma pessoa com função no processo.
+- **Perfil:** Ana para montar, publicar e ativar (**Gerenciar modelo**); qualquer Operador para iniciar e decidir (**Editar**).
+- **Caminho:** **Processos e projetos → Modelos de processo → aba Processos** → **Novo processo**.
+
+Cada etapa tem:
 
 | Campo | Significado |
 |---|---|
-| Código da etapa | ID curto (`a-z 0-9 _ -`) |
-| Tipo de etapa | Triagem, Distribuir, Evento, Junção, Decisão, Especificação, Viabilidade, Plano, Código, Revisão técnica, QA, Documentação, Implantação, Autorizar suporte, Correção |
-| Depende de | Códigos anteriores separados por vírgula (vazio = início; duas dependências = junção) |
-| Responsável / Substituto | Pessoas; portas exigem a função certa (Especificação→Produto, Plano e Revisão técnica→Engenharia, QA→QA, Implantação→Operações) |
-| Liberação | `Humano`; `Líder`/`Orquestrador` só em Triagem/Distribuir de risco Baixo |
-| Risco | `Baixo` / `Alto` |
-| Calendário, Prazo em horas | `Úteis` ou `Corridos`; 1–720 h (padrão 24) |
-| Prioridade, Prioridade mínima | 1–5; define a ordem na fila de etapas prontas |
-| Quórum | 1 ou 2 (2 exige Substituto) |
-| Limite de devoluções | 0–3 |
-| Fila, Evento, Documentos, Memória | Rótulos da etapa (padrão `Principal`, `Entrada`, `DNA`, `Textual`) |
-| ID da política / skill / ferramenta | Vínculos com [06](06-ia-conhecimento.md); a skill precisa estar Ativa |
+| Nome da etapa | Como as pessoas a reconhecem |
+| Tipo | Triagem, Distribuir, Evento, Junção, Decisão, Especificação, Viabilidade, Plano, Código, Revisão técnica, QA, Documentação, Implantação, Autorizar suporte, Correção |
+| Quem decide | Só aparecem pessoas com a função que o tipo exige (Especificação pede Produto; Plano e Revisão técnica, Engenharia; QA, QA; Implantação, Operações) |
+| Começa depois de | Etapas anteriores. Duas marcadas: ela espera as duas |
 
-**Exemplo:** `triagem` (Triagem, Ana, Liberação Líder, Risco Baixo) → `analise` (Evento, Lia, Depende de `triagem`) → `aceite` (Decisão, Ana, Depende de `analise`, Limite de devoluções 2).
+Em **Prazo, substituto e vínculos**:
 
-1. Para cada etapa: preencher e **Adicionar etapa** (clique na etapa para **Salvar etapa**). **Ver lista** alterna a visão.
-2. **Nome do processo** → **Simular processo** (cria `vN · Simulado` com as ondas).
-3. **Publicar** → **Ativar** → **Iniciar** com **Entrega** (texto da entrega).
-4. Na instância `Aberta`, o responsável de cada etapa pronta usa **Aprovar** (ou **Distribuir**), **Devolver**, **Rejeitar** ou **Escalonar** (só após o prazo), sempre com **Evidência ou motivo**.
-5. O autor da instância pode **Alterar entrega** (zera votos) ou **Cancelar**.
+| Campo | Significado |
+|---|---|
+| Substituto | Quem decide na falta do titular |
+| Pessoas que precisam aprovar | Uma, ou duas (titular e substituto) |
+| Prazo em horas, Contar prazo em dias | 1 a 720 horas (padrão 24), em dias corridos ou úteis |
+| Risco, Quem libera | Líder e orquestrador só liberam Triagem e Distribuir de risco baixo |
+| Devoluções permitidas | 0 a 3 |
+| Prioridade, Prioridade mínima | 1 a 5; definem a ordem na fila de etapas prontas |
+| Habilidade, Ferramenta, Política de seleção de modelo, Documentos, Memória | Vínculos opcionais com [06](06-ia-conhecimento.md) |
 
-- **Delegação:** substituto na etapa; entre equipes em Estrutura (Função `Delegação`, [04](04-primeira-administracao.md#função-3--vincular-responsáveis-líderes-e-delegação)); entre agentes em Coordenação (**Delegar**).
-- **Logs/auditoria:** histórico da instância (pessoa, etapa, operação, evidência) e **Auditoria** do Designer.
-- **Desfazer:** **Devolver**, **Rejeitar** ou **Cancelar**; nova versão em vez de editar a publicada.
+**Exemplo:** `Triagem` (tipo Triagem, Ana, quem libera Líder, risco Baixo) → `Análise` (Evento, Lia) → `Aceite` (Decisão, Ana, 2 devoluções).
+
+1. Dê o nome, preencha as etapas com **Incluir etapa** e use **Subir** e **Descer** para ordenar.
+2. **Salvar rascunho**. Etapa sem pessoa pode ser salva e completada depois.
+3. **Conferir** → **Publicar** → **Ativar**. A conferência aponta etapa sem pessoa, ordem que não fecha e aprovação pulada.
+4. **Iniciar trabalho** e dizer o que será entregue.
+5. No trabalho, a aba **Agora** mostra as etapas que esperam decisão. Quem responde usa **Aprovar** (ou **Distribuir**), **Devolver**, **Rejeitar** ou **Escalonar** (só depois do prazo), sempre com **Evidência ou motivo**.
+6. Quem abriu o trabalho pode **Alterar entrega** (as aprovações deixam de valer) ou **Cancelar trabalho**.
+
+- **Mudar um processo publicado:** use **Nova versão**. A atual continua valendo até você ativar a outra.
+- **Delegação:** substituto na etapa; entre equipes em Estrutura (Função `Delegação`, [04](04-primeira-administracao.md#função-3--vincular-responsáveis-líderes-e-delegação)); entre agentes em Delegações (**Delegar**).
+- **Histórico:** a aba **Decisões** do trabalho e a aba **Histórico** do processo.
+- **Desfazer:** **Devolver**, **Rejeitar** ou **Cancelar trabalho**; **Arquivar** tira o processo das listas de uso.
 
 ## Função 7 · Agência de Marketing (segundo negócio)
 
@@ -151,12 +160,12 @@ Modelo de 5 etapas (papel → pessoa em Boreal):
 2. **Conferir prévia**: mostra `Agência de Marketing · 5 etapas` e o mapeamento `Produto → Bia`, `Autoria → Eva`…
 3. **Importar unidade** e confirme "Criar unidade e simulação local?".
 4. Verifique em **Unidades cadastradas** `Agência de Marketing · Ativa`; em **Estrutura**, a unidade com o setor `Briefing` (Produto e Engenharia como Líder; QA e Autoria como Orquestrador).
-5. Em **Processos**, abra `Agência de Marketing · v1 · Simulado` → **Publicar** → **Ativar**.
-6. Eva: **Iniciar** com Entrega `Post de lançamento do plano anual`. Depois, cada responsável age na sua etapa: Bia **Distribuir** (Briefing), Eva **Aprovar** (Conteúdo), Bruno **Distribuir** (Design), Ivo **Aprovar** (Revisão), Bia **Aprovar** (Aprovação final).
+5. Em **Processos**, abra `Agência de Marketing` → **Publicar** → **Ativar**.
+6. Eva: **Iniciar trabalho** com `Post de lançamento do plano anual`. Depois, cada responsável age na sua etapa: Bia **Distribuir** (Briefing), Eva **Aprovar** (Conteúdo), Bruno **Distribuir** (Design), Ivo **Aprovar** (Revisão), Bia **Aprovar** (Aprovação final).
 
 - **Sem Git, release ou publicação externa.** Nas etapas `Decisão` a separação vem do responsável da etapa; o bloqueio "autor ≠ aprovador" do servidor vale nas portas do software e em Documentação. Por isso, inicie a instância por quem não aprova (Eva).
 - **Desfazer:** **Reverter** (confirmação "Arquivar unidade e processo?"). Exige nenhuma instância aberta e vínculos inalterados. O histórico permanece. Desligar novidades por organização: `FORGEIA_DISABLED_PROJECTS=Boreal`.
-- **Logs:** Auditoria de Nova unidade, Estrutura e Designer.
+- **Histórico:** Nova unidade, Estrutura e Processos.
 
 ## Erros comuns
 

@@ -22,7 +22,7 @@ O dono é a primeira pessoa da instância. Ele administra usuários, perfis e f�
    Para produção, use `FORGEIA_ENV=production`. Em instância descartável, `sh instancia convite NOME`.
 2. O comando mostra o endereço e o convite **uma única vez**. Não grave em arquivo.
 3. Abra o endereço terminado em `/primeiro-acesso`, cole o convite e preencha nome, e-mail, login e senha.
-4. Você entra direto. A tela de boas-vindas oferece criar a primeira fábrica.
+4. Você entra direto. A tela de boas-vindas oferece criar a primeira fábrica. Depois, siga o [Roteiro de implantação](roteiro-implantacao.md).
 
 Regras do convite:
 

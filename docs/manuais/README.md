@@ -62,9 +62,10 @@ Em todos os módulos: escreva o nome na busca do topo e escolha a tela. Veja [Na
 | — | [Entrada, contas e dono](acesso.md) | Convite único, entrada, senha, sessões, recuperação e propriedade da instância |
 | 03 | [Subir produção](03-producao.md) | Guia para operador autorizado; comandos de leitura separados dos que alteram estado; critérios de interrupção |
 | 04 | [Primeira administração](04-primeira-administracao.md) | Organização, estrutura, setores, perfis, regras, teste com operador e aprovador distintos |
+| — | [Roteiro de implantação](roteiro-implantacao.md) | Próximo passo, criar e voltar, prontidão da fábrica e modelos prontos |
 | 05 | [Equipe virtual](05-equipe-virtual.md) | Maria, João, líder, orquestrador, ferramentas, fila, pausa, transferência, inativação |
-| 06 | [IA e conhecimento](06-ia-conhecimento.md) | Conexões simuladas, modelo local, perfis, políticas, memória, DNA, skills, biblioteca editorial |
-| 07 | [Processos e aprovações](07-processos-aprovacoes.md) | Demanda de ponta a ponta, revisão, QA, pacote semanal, rollback simulado, Designer, Agência de Marketing |
+| 06 | [IA e conhecimento](06-ia-conhecimento.md) | Conexões simuladas, modelo local, perfis, políticas, memória, regras, skills, biblioteca editorial |
+| 07 | [Processos e aprovações](07-processos-aprovacoes.md) | Demanda de ponta a ponta, revisão, QA, pacote semanal, rollback simulado, montar processo, Agência de Marketing |
 | 08 | [Ferramentas e conexões](08-ferramentas-conexoes.md) | Fichas de cada integração: bancos, Git, serviços, design, QA, suporte, BI, runtimes |
 | 09 | [Comunicação](09-comunicacao.md) | E-mail, notificações, Web Push (ausente), WhatsApp, SMS; push de notificação × git push |
 | 10 | [Fábrica animada](10-fabrica-animada.md) | Escritório virtual, setores, estados, modo TV, celular, reconexão, acessibilidade |

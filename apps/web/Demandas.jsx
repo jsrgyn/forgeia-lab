@@ -11,6 +11,7 @@ import Formulario from './Formulario.jsx'
 import Ficha,{useRegistro} from './Ficha.jsx'
 import Elo from './Elo.jsx'
 import Jobs from './Jobs.jsx'
+import {Antes,Vindo} from './Dependencias.jsx'
 
 const CAMPOS={problema:'Problema',objetivo:'Objetivo',perfis:'Quem usa',fluxo:'Passo a passo',regras:'Regras',referencias:'Referências',prioridade:'Prioridade',responsavel:'Responsável',dependencias:'Depende de'}
 const VISAO={'Minha fila':'minhas','Versões':'versoes','Suporte':'suporte'}
@@ -46,8 +47,8 @@ const conteudo=v=>({...Object.fromEntries(Object.keys(CAMPOS).map(k=>[k,v[k]||''
 function Nova({session,filas,mudou,de}){
   const [ini,set]=useState(null),[erro,fail]=useState('')
   useEffect(()=>{Promise.all([filas('novo'),de?filas('ver',{codigo:de}):null]).then(([n,o])=>set({...vazia,...(o?daFicha(o.conteudo):{}),codigo:n.codigo})).catch(e=>fail(e.message))},[de])
-  return <article className="registro" aria-label="Nova demanda">{!ini?<Estado tipo={erro?'erro':'carregando'} texto={erro}/>:<Formulario titulo={de?'Nova demanda a partir de '+de:'Nova demanda'} grupos={campos(session,true)} inicial={ini} botao="Criar demanda" fechar={()=>ir(comRegistro('','/trabalho/demandas'))}
-    salvar={(v,_,key)=>post('backlog/'+session.project,{action:'Cadastrar',code:v.codigo,expected:0,key,reason:v.motivo,evidence:v.evidencia,content:conteudo(v)},session.csrf)} depois={r=>{avisar(`Demanda ${r.code} criada. Situação: ${r.state}.`);mudou();return ir(rotaDe('Demandas',r.code),{forcar:true})}}/>}</article>
+  return <article className="registro" aria-label="Nova demanda"><Vindo session={session}/><Antes {...{session}} titulo="Nova demanda" cadastro="demanda" fechar={()=>ir(comRegistro('','/trabalho/demandas'))}>{({valores})=>!ini?<Estado tipo={erro?'erro':'carregando'} texto={erro}/>:<Formulario titulo={de?'Nova demanda a partir de '+de:'Nova demanda'} grupos={campos(session,true)} inicial={ini} rascunho={valores} botao="Criar demanda" fechar={()=>ir(comRegistro('','/trabalho/demandas'))}
+    salvar={(v,_,key)=>post('backlog/'+session.project,{action:'Cadastrar',code:v.codigo,expected:0,key,reason:v.motivo,evidence:v.evidencia,content:conteudo(v)},session.csrf)} depois={r=>{avisar(`Demanda ${r.code} criada. Situação: ${r.state}.`);mudou();return ir(rotaDe('Demandas',r.code),{forcar:true})}}/>}</Antes></article>
 }
 function Registro({session,filas,mudou,codigo}){
   const r=useRegistro(id=>filas('ver',{codigo:id}),codigo),d=r.dado,[acao,faz]=useState(''),caixa=useRef(null)

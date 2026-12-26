@@ -11,20 +11,22 @@ import Lista,{Quadro} from './Lista.jsx'
 import Formulario from './Formulario.jsx'
 import Ficha,{useRegistro} from './Ficha.jsx'
 import {ProfilePicker} from './Perfis.jsx'
+import {Vindo,origem,voltar} from './Dependencias.jsx'
 
 const day=v=>v?new Date(v.length>10?v:v+'T12:00:00').toLocaleDateString('pt-BR'):''
 const when=v=>v?local(v):'Nunca'
 
 // Senha provisória: aparece uma vez, com o que fazer com ela.
-function Secret({made,close}){
+function Secret({made,close,session}){
+  const de=origem(session),volta=de&&made.id&&<button type="button" className="principal" onClick={()=>{close();voltar(session,de.item,{id:made.id,nome:made.nome})}}>Voltar para {de.titulo||'a tela anterior'}</button>
   const [copied,mark]=useState(''),title=useRef(null)
   // A senha só aparece uma vez: a página vai até ela, onde quer que a pessoa esteja.
   useEffect(()=>{title.current?.focus({preventScroll:true});title.current?.scrollIntoView({block:'center'})},[made])
   return <section className="segredo"><h2 ref={title} tabIndex={-1}>Senha provisória</h2>
     {made.senha?<><p>Entregue o login e a senha à pessoa por um meio seguro. A senha vale {made.horas} horas, só para o primeiro acesso, e <strong>não aparece de novo</strong>.</p>
       <dl><dt>Login</dt><dd>{made.login}</dd><dt>Senha</dt><dd><code>{made.senha}</code></dd></dl>
-      <div className="acoes"><button onClick={()=>navigator.clipboard.writeText(made.senha).then(()=>mark('Senha copiada.')).catch(()=>mark('Não foi possível copiar. Selecione o texto.'))}>Copiar senha</button><button onClick={close}>Já entreguei</button></div><p role="status">{copied}</p></>:
-      <><p>Usuário criado. Na simulação não há senha: a pessoa aparece na lista de escolha da entrada.</p><button onClick={close}>Entendi</button></>}</section>
+      <div className="acoes"><button onClick={()=>navigator.clipboard.writeText(made.senha).then(()=>mark('Senha copiada.')).catch(()=>mark('Não foi possível copiar. Selecione o texto.'))}>Copiar senha</button>{volta||<button onClick={close}>Já entreguei</button>}</div><p role="status">{copied}</p></>:
+      <><p>Usuário criado. Na simulação não há senha: a pessoa aparece na lista de escolha da entrada.</p>{volta||<button onClick={close}>Entendi</button>}</>}</section>
 }
 // Fábricas de uma pessoa: função, perfis e alcance de cada uma.
 function Links({options,value,change}){
@@ -128,11 +130,11 @@ function Record({id,session,secret,mudou}){
 }
 const Avisos=({d})=>d?.avisos.length?<section className="atencao" role="alert"><h2>Precisa de atenção</h2><ul>{d.avisos.map(a=><li key={a.id}><button type="button" className="ligacao" onClick={()=>ir(comRegistro(a.id))}>{a.nome}</button> · {a.situacao}{a.soltas?` · deixou ${a.soltas} item(ns) sem responsável`:''}{a.volta?` · volta prevista em ${day(a.volta)}`:''}</li>)}</ul></section>:null
 export default function Users({session,registro,consulta}){
-  const [made,setMade]=useState(null),[vez,recarrega]=useState(0),mudou=()=>recarrega(n=>n+1),fecha=()=>ir(comRegistro())
+  const [made,setMade]=useState(null),[vez,recarrega]=useState(0),mudou=()=>recarrega(n=>n+1),fecha=()=>{voltar(session)||ir(comRegistro())}
   const lista=<Lista nome={['usuário','usuários']} ler={p=>post('users/lista',p,session.csrf)} aberto={registro} vez={vez} busca="Buscar por nome, login ou e-mail" topo={d=><Avisos d={d}/>} padrao={{ordem:'nome'}}
     colunas={[{chave:'nome',nome:'Nome',ordem:true,abaixo:u=>u.fabricas.join(', ')||'Sem fábrica'},{chave:'login',nome:'Login',ordem:true},{chave:'perfis',nome:'Perfis',mostra:u=>u.perfis.join(', ')||'Nenhum'},{chave:'situacao',nome:'Situação',ordem:true,mostra:u=>u.situacao+(u.dono?' · Dono':'')},{chave:'ultimo_acesso',nome:'Último acesso',ordem:true,mostra:u=>when(u.ultimo_acesso)},{chave:'ultima_atividade',nome:'Última atividade',ordem:true,mostra:u=>when(u.ultima_atividade)}]}
     filtros={[{chave:'situacao',nome:'Situação',todos:'Todas'},{chave:'perfil',nome:'Perfil'},{chave:'fabrica',nome:'Fábrica',todos:'Todas'}]} vazio={{titulo:'Nenhum usuário ainda',texto:'Crie o primeiro com o botão Novo usuário.'}}/>
   return <><Acoes><button type="button" onClick={()=>ir(rotaDe('Perfis'))}>Perfis</button><button type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Novo usuário</button></Acoes>
-    {made&&<div className="padrao"><Secret made={made} close={()=>setMade(null)}/></div>}
-    <Quadro lista={lista} registro={registro==='novo'?<article className="registro" aria-label="Novo usuário"><Fresh key={consulta.de||''} session={session} copia={consulta.de} close={fecha} done={r=>{setMade(r);mudou();return ir(comRegistro(),{forcar:true})}}/></article>:registro?<Record key={registro} id={registro} session={session} secret={setMade} mudou={mudou}/>:null}/></>
+    {made&&<div className="padrao"><Secret session={session} made={made} close={()=>setMade(null)}/></div>}
+    <Quadro lista={lista} registro={registro==='novo'?<article className="registro" aria-label="Novo usuário"><Vindo session={session}/><Fresh key={consulta.de||''} session={session} copia={consulta.de} close={fecha} done={(r,v)=>{setMade({...r,nome:v.nome});mudou();return ir(comRegistro(),{forcar:true})}}/></article>:registro?<Record key={registro} id={registro} session={session} secret={setMade} mudou={mudou}/>:null}/></>
 }

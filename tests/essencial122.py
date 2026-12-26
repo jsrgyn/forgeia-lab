@@ -56,6 +56,7 @@ for k,v in TEXT.items():
     d=post('catalog/'+F,dict(op='start',first=k,lines=v),'Produto');post('catalog/'+F,dict(op='approve',id=d['id'],text='x'),'Produto',403);post('catalog/'+F,dict(op='approve',id=d['id'],text='Conferido'),'QA')
 post('catalog/'+F,dict(op='start',first='global',lines='x'),'Produto',409);assert not post('catalog/'+F,dict(op='state'),'Produto')['missing'];ok('Seis regras escritas e aprovadas por outra pessoa')
 # 2 · Agente.
+area('Produto','Pessoas e agentes','create',name='Orquestrador da casa',function='Líder técnico',level='Orquestrador',human=P['Engenharia'],ativar=True)
 ag=area('Produto','Pessoas e agentes','create',name='Analista da casa',function='Analista',human=P['Autoria'])['id'];area('Produto','Pessoas e agentes','validate',id=ag);area('Produto','Pessoas e agentes','activate',id=ag);ok('Agente criado, validado e ativo')
 # 3 · Base sem documento de exemplo; ativa com o primeiro documento próprio.
 alias='manual-'+S;R='Conhecimento · RAG';area('Produto',R,'wizard',alias=alias,name='Manual de pedidos',agent=ag);b=area('Produto',R)['configs'][0];assert b['docs']==[] and not b['active'] and b['job']['status']=='Aguardando documento',b
@@ -70,6 +71,9 @@ V='Conhecimento e RAG';i=area('Produto',V,'bind',alias=alias,agent=ag,scope='Age
 area('Operações',V,'approve',alias=alias,id=i);ok('Base ativa, documento indexado e vínculo aprovado por outra pessoa')
 # 4 · Demanda e trabalho com citação.
 T=dict(problema='Pedido parado',objetivo='Confirmar pedido sem estoque no prazo',perfis='Atendimento',fluxo='Abrir pedidos',regras='Confirmar em dois dias úteis',referencias='P-01',prioridade='Alta',responsavel=P['Autoria'],dependencias=[])
+assert 'você precisa de um processo ativo' in post('backlog/'+F,dict(action='Cadastrar',code='D01',expected=0,key='cedo',reason='Motivo',evidence='Evidência',content=T),'Autoria',409)['detail']
+etapas=[dict(id='n1',kind='Triagem',owner=P['Autoria'],queue='Triagem')];pr=area('Produto','Designer','draft',name='Atender pedido',nodes=etapas)['id']
+area('Produto','Designer','simulate',id=pr,name='Atender pedido',nodes=etapas);area('Produto','Designer','publish',id=pr);area('Produto','Designer','activate',id=pr);ok('Processo ativo; antes dele a demanda é recusada com o motivo')
 demand('Autoria','Cadastrar',0,content=T);v=job('Autoria');assert v['engines']['Analista']['name']=='Motor local por regras' and v['engines']['Analista']['apt'] and not v['engines']['Suporte']['apt'],v['engines']
 def wait(kind,states):
     t=time.time()
