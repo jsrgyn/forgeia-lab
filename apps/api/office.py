@@ -58,7 +58,7 @@ def manage(c,org,project,actor,cmd,version,log):
         # Conversa recente aparece no escritório sem o texto; trabalho em execução tem precedência.
         if p['id'] in talk and p['state']=='Livre':p.update(state='Conversando',message=talk[p['id']])
     account=access.row(c,project,actor)
-    return dict(version=version,demo=demonstration(),canEdit='Gerenciar modelo' in access.effective(c,account),people=people,
+    return dict(version=version,demo=demonstration(),canEdit='Gerenciar modelo' in access.effective(c,account),people=people,fila=sum(j['state']=='fila' for j in work),proximo=next((j['code'] for j in work if j['state']=='fila'),None),
         plans=plans(c,project),clock=time.time(),work=[j for j in work if j['state'] in ('fila','executando','pausado','aguardando','falhas')],
         demands=[dict(code=k,state=v[-1]['state'],utc=v[-1]['utc'],reason=v[-1]['reason'] if v[-1]['state'] in ('Devolvida','Bloqueada') else '') for k,v in items.items()])
 

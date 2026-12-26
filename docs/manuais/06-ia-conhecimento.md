@@ -43,7 +43,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 ## Função 1 · Conexão de IA por API (simulada) e teste
 
 - **Caminho:** **Inteligência artificial → Conexões e modelos → aba Conexões** → (provedor).
-- **Campos:** **Apelido** (1–24, `A-Z a-z 0-9 -`); **Modelo simulado** (1–48, `A-Z a-z 0-9 . -`); **Região** (minúsculas, números, hífen); **Cota de testes** (1–1000); **Expiração** (data).
+- **Campos:** **Apelido** (1–24, `A-Z a-z 0-9 -`); **Modelo simulado** (1–48, `A-Z a-z 0-9 . -`); **Região** (minúsculas, números, hífen); **Cota de testes** (1–1000); **Válida até** (data).
 - **Exemplo:** provedor `Anthropic`, Apelido `aurora-lab`, Modelo `modelo-lab`, Região `local`, Cota `10`, Expiração `2027-06-30`.
 
 1. Como Ana, abra o provedor e preencha. Clique **Configurar**.
@@ -61,7 +61,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 
 - **Pré-requisitos:** autorização, imagem e pesos no volume (fora da tela; [MANUAL §9.5](../MANUAL.md#95-ia-local-ollama-llamacpp-vllm)).
 - **Caminho:** **Inteligência artificial → Conexões e modelos → aba Modelos locais**. O topo mostra CPU, RAM, disco e GPU.
-- **Campos:** **Servidor interno autorizado** (`Ollama`, `llama.cpp`, `vLLM`); **Modelo**; **Origem**; **Revisão hexadecimal** (40–64 hex); **Licença**; **Quantização**; **Contexto** (128–131072); **Memória MiB**; **Download MiB**; **Concorrência** (1–8); **Tempo limite em segundos** (1–4).
+- **Campos:** **Servidor interno autorizado** (`Ollama`, `llama.cpp`, `vLLM`); **Modelo**; **Origem**; **Revisão** (40–64 hex); **Licença**; **Quantização**; **Contexto** (128–131072); **Memória em MiB**; **Tamanho em MiB**; **Pedidos ao mesmo tempo** (1–8); **Tempo limite em segundos** (1–4).
 - **Exemplo:** `Ollama`, `qwen2.5-coder:0.5b`, Origem `registro local autorizado`, Licença `Apache-2.0`, Quantização `Q4_K_M`, Contexto `4096`, Memória `1024`, Download `398`, Concorrência `1`, Tempo `4`.
 
 1. Clique **Cadastrar no catálogo**.
@@ -74,7 +74,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 ## Função 3 · Perfil de modelo (modelo × especialidade, custo)
 
 - **Caminho:** **Inteligência artificial → Conexões e modelos → aba Perfis de modelo** → **Novo perfil**.
-- **Campos:** **Perfil** (Análise, Raciocínio complexo, Programação, Revisão, QA, Embeddings, Simulação); **Conexão** (`Simulador`, conexões ou modelos locais); **ID do modelo**; **Revisão**; **Parâmetros**; **Contexto**; **Saída** (≤ contexto); **Ferramentas**, **Resposta estruturada**, **Embeddings** (Sim/Não); **Unidade com moeda**; **Preço se conhecido** (opcional); **Data do preço**; **Política** (`Somente local`, `Sintéticos`); **Variante sintética** (A/B).
+- **Campos:** **Perfil** (Análise, Raciocínio complexo, Programação, Revisão, QA, Embeddings, Simulação); **Conexão** (`Simulador`, conexões ou modelos locais); **Nome do modelo**; **Revisão**; **Parâmetros**; **Contexto**; **Saída** (≤ contexto); **Ferramentas**, **Responde em formato fixo**, **Embeddings** (Sim/Não); **Unidade com moeda**; **Preço** (opcional); **Data do preço**; **Política** (`Somente local`, `Sintéticos`); **Variante** (A/B).
 - **Exemplo (programação):** Perfil `Programação`, Conexão `Simulador`, ID `sim-prog`, Revisão `r1`, Parâmetros `temperatura 0`, Contexto `8192`, Saída `1024`, Ferramentas `Não`, Estruturada `Sim`, Embeddings `Não`, Unidade `BRL por 1000 tokens`, Preço vazio, Data `2026-12-22`, Política `Sintéticos`.
 - **Exemplo (embeddings):** Perfil `Embeddings`, Conexão `Simulador`, Embeddings `Sim`.
 
@@ -87,12 +87,12 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 ## Função 4 · Políticas de seleção (sessão e agente)
 
 - **Caminho:** **Inteligência artificial → Escolha automática → aba Regras de escolha** → **Nova política**.
-- **Campos:** **Nome**; **Modo** (`Fixo`, `Preferência ordenada`, `Automático limitado`); **Primeiro modelo**; **Alternativa**; **Escopo preferencial** e **Preferência** (opcionais); **Orçamento** (1–100000 créditos); **Cota** (1–500 chamadas); **Peso qualidade**, **Peso custo**, **Peso latência** (0–100); **Tempo limite (s)**. Precedência: Sessão → Atividade → Evento → Etapa → Agente → Processo → Setor → Fábrica → Padrão.
+- **Campos:** **Nome**; **Modo** (`Fixo`, `Preferência ordenada`, `Automático limitado`); **Primeiro modelo**; **Alternativa**; **Onde vale a preferência** e **Modelo preferido** (opcionais); **Orçamento em créditos** (1–100000); **Cota de pedidos** (1–500); **Peso da qualidade**, **Peso do custo**, **Peso da rapidez** (0–100); **Tempo limite (s)**. Precedência: Sessão → Atividade → Evento → Etapa → Agente → Processo → Setor → Fábrica → Padrão.
 - **Exemplo:** Nome `Rota Aurora`, Modo `Preferência ordenada`, Primeiro `Programação · sim-prog`, Orçamento `100`, Cota `50`, Pesos `5/0/5`, Tempo `5`.
 
 1. Clique **Salvar política**.
 2. Abra a política e, em **Simular**, informe **Atividade** `D01`, **Dados** `Restrita`; opcionalmente **Sessão** (modelo para esta sessão) e **Orquestrador** (modelo para o agente). Clique **Simular**.
-3. **Reservar** consome 1 crédito; feche com **Reconciliar** e **Desfecho** (`Sucesso`, `Falha`, `Timeout`).
+3. **Reservar** consome 1 crédito; feche com **Reconciliar** e **Como terminou a reserva** (`Sucesso`, `Falha`, `Timeout`).
 4. **Revogar modelo** retira um candidato.
 
 - **Verificar:** resposta com `selected`, `scope` e `rejected` (motivos como `Privacidade e residência`, `Orçamento ou cota`, `Circuito aberto` após 2 falhas por 30 s).
@@ -127,18 +127,18 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 **Regras e ferramentas** — **Cadastros da fábrica → Ferramentas e habilidades → aba Ferramentas** → abas **Ferramentas, Integrações, Regras, Documentos, Capacidades**.
 1. Ana: **Nome do item**, **Adaptador**, em Regras também **Comparação** e **Prioridade de 0 a 10**; **Dependência** opcional → **Criar rascunho**.
 2. Ana: **Validar**. Rui (Engenharia, outra pessoa): **Revisar**. Ana: **Publicar**.
-3. Desfazer: **Suspender novos usos**, **Depreciar**, **Revogar imediatamente**; consulte **Dependentes** antes.
+3. Desfazer: **Suspender novos usos**, **Depreciar**, **Revogar imediatamente**; consulte **Ver quem depende** antes.
 
 ## Função 7 · Skills e versões
 
-- **Caminho:** Cadastros da fábrica → Ferramentas e habilidades → aba Ferramentas → **Skills** → **Nova skill**.
-- **Campos (até 500 caracteres):** **Nome**, **Finalidade**, **Exemplos**, **Instruções**, **Variáveis separadas por vírgula** (só `demanda`, `projeto`), **Fontes**, **Contratos**, **Testes**, **Destino**, **Escopo** (Organização, Fábrica, Setor, Processo, Etapa, Evento, Perfil, Agente), **Ferramenta solicitada**, **Dependência de skill**. Escopo `Organização` exige Destino = nome da organização.
+- **Caminho:** Cadastros da fábrica → Ferramentas e habilidades → aba Habilidades → **Criar habilidade**.
+- **Campos (até 500 caracteres):** **Nome**, **Finalidade**, **Exemplos**, **Instruções**, **Variáveis** (só `demanda`, `projeto`), **Fontes**, **Contratos**, **Testes**, **Destino**, **Escopo** (Organização, Fábrica, Setor, Processo, Etapa, Evento, Perfil, Agente), **Ferramenta pedida**, **Depende da habilidade**. Escopo `Organização` exige Destino = nome da organização.
 - **Exemplo:** Nome `entrevista-requisitos`, Finalidade `Entrevistar requisitos`, Instruções `Pergunte a finalidade de {demanda} e peça um exemplo de aceite`, Escopo `Setor`, Destino `Requisitos`, Testes `Sem regra deve gerar pergunta`.
 
-1. Ana: **Criar skill** (rascunho v1; o mesmo nome gera v2, v3…).
+1. Ana: **Criar habilidade** (rascunho v1; o mesmo nome gera v2, v3…).
 2. **Experimentar** (substitui `{demanda}` por D01) e **Comparar e verificar conflitos**.
 3. Rui: **Aprovar**. Ana: **Ativar**.
-4. **Composição final** → **Compor** mostra a ordem; **Iniciar atividade** → **Fixar versões**; **Retomar …** reabre a fixação.
+4. **Ver a combinação final** → **Compor** mostra a ordem; **Iniciar um trabalho com versões fixas** → **Fixar versões**; **Retomar …** reabre a fixação.
 
 - **Desfazer:** **Inativar**, **Bloquear por segurança**, **Restaurar como rascunho** (nova versão, nova revisão).
 
@@ -153,7 +153,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 2. Anexos: **Importar MD, ZIP editorial ou anexar TXT, PNG, PDF** (até 4, 16 KiB cada).
 3. **Enviar para revisão**.
 4. Carla: buscar, abrir, **Comparar com vN**, **Aprovar e publicar**.
-5. **Exportar MD e anexos em ZIP**. Atividades fixam a versão em **Citações por atividade**.
+5. **Exportar MD e anexos em ZIP**. Atividades fixam a versão em **Trabalhos que citaram documentos**.
 
 - **Desfazer:** **Revogar** ou **Bloqueio crítico** (impede até a abertura histórica); para voltar a um texto, publique nova revisão.
 

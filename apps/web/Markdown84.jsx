@@ -1,5 +1,5 @@
-// Etapa 84 · editor CodeMirror 6 e prévia Markdown segura (elementos React, nunca innerHTML).
-import React,{useEffect,useRef} from 'react'
+// Editor de código e prévia Markdown segura (elementos React, nunca innerHTML).
+import React,{useEffect,useId,useRef,useState} from 'react'
 import {EditorView,basicSetup} from 'codemirror'
 import {markdown} from '@codemirror/lang-markdown'
 import {sql,StandardSQL} from '@codemirror/lang-sql'
@@ -49,6 +49,7 @@ export function blocks(md){
 }
 const EDGE=/^\s*([A-Za-z][\w-]{0,30})(?:\[([^\]\n]{1,60})\])?\s*--[->]\s*(?:\|([^|\n]{1,40})\|\s*)?([A-Za-z][\w-]{0,30})(?:\[([^\]\n]{1,60})\])?\s*;?\s*$/
 export function Mermaid({src}){
+ const ponta='seta'+useId().replace(/\W/g,'')
  const lines=src.trim().split('\n').filter(x=>x.trim())
  const head=lines[0]?.match(/^\s*(graph|flowchart)\s+(TD|TB|LR)\s*$/)
  const labels={},edges=[]
@@ -64,9 +65,9 @@ export function Mermaid({src}){
  const W=150,H=44,xy=k=>{const [r,n]=pos[k];return horizontal?[20+r*(W+50),20+n*(H+30)]:[20+n*(W+30),20+r*(H+50)]}
  const w=Math.max(...keys.map(k=>xy(k)[0]))+W+20,h=Math.max(...keys.map(k=>xy(k)[1]))+H+20
  return <svg role="img" aria-label={'Diagrama de fluxo: '+edges.map(([a,b])=>labels[a]+' para '+labels[b]).join('; ')} width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{maxWidth:'100%',height:'auto'}}>
-  <defs><marker id="seta84" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <defs><marker id={ponta} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
   {edges.map(([a,b,lab],i)=>{const [x1,y1]=xy(a),[x2,y2]=xy(b),s=horizontal?[x1+W,y1+H/2]:[x1+W/2,y1+H],e=horizontal?[x2,y2+H/2]:[x2+W/2,y2]
-   return <g key={i}><line x1={s[0]} y1={s[1]} x2={e[0]} y2={e[1]} stroke="currentColor" markerEnd="url(#seta84)"/>{lab&&<text x={(s[0]+e[0])/2} y={(s[1]+e[1])/2-4} fontSize="11" fill="currentColor">{lab}</text>}</g>})}
+   return <g key={i}><line x1={s[0]} y1={s[1]} x2={e[0]} y2={e[1]} stroke="currentColor" markerEnd={`url(#${ponta})`}/>{lab&&<text x={(s[0]+e[0])/2} y={(s[1]+e[1])/2-4} fontSize="11" fill="currentColor">{lab}</text>}</g>})}
   {keys.map(k=>{const [x,y]=xy(k);return <g key={k}><rect x={x} y={y} width={W} height={H} rx="6" fill="none" stroke="currentColor"/><text x={x+W/2} y={y+H/2+4} textAnchor="middle" fontSize="12" fill="currentColor">{labels[k].slice(0,22)}</text></g>})}
  </svg>
 }
@@ -112,7 +113,7 @@ export function Preview({value,files,follow,label='Prévia Markdown',innerRef,st
 
 // ---------- Editor ----------
 const DARK=EditorView.theme({'&':{color:'#e8e8e8',backgroundColor:'#1d1f21'},'.cm-gutters':{backgroundColor:'#26282b',color:'#9a9a9a'},'.cm-cursor':{borderLeftColor:'#fff'}},{dark:true})
-const BASE=EditorView.theme({'&':{maxHeight:'65vh',fontSize:'15px'},'.cm-scroller':{overflow:'auto'},'&.cm-focused':{outline:'2px solid #136659'}})
+const BASE=EditorView.theme({'&':{maxHeight:'65vh',fontSize:'15px'},'.cm-scroller':{overflow:'auto'},'&.cm-focused':{outline:'2px solid var(--destaque)'}})
 export function wrap(view,before,after=before,placeholder='texto'){
  if(!view)return
  const r=view.state.selection.main,sel=view.state.sliceDoc(r.from,r.to)||placeholder
@@ -130,9 +131,15 @@ export function insert(view,text){
  view.dispatch({changes:{from:r.from,to:r.to,insert:text},selection:{anchor:r.from+text.length}});view.focus()
 }
 export const commands={undo:v=>v&&undo(v),redo:v=>v&&redo(v),search:v=>v&&openSearchPanel(v)}
+// O editor acompanha a aparência da plataforma.
+function useEscuro(){
+ const raiz=document.documentElement,le=()=>raiz.dataset.modo!=='claro',[v,set]=useState(le)
+ useEffect(()=>{const o=new MutationObserver(()=>set(le()));o.observe(raiz,{attributeFilter:['data-modo']});return ()=>o.disconnect()},[])
+ return v
+}
 /** Instância única do CodeMirror: trocar de modo só a oculta, preservando cursor, histórico e rascunho. */
-export function CodeEditor({value,onChange,readOnly=false,dark=false,viewRef,onScroll,suggestions=[],label='Markdown',hidden=false,lang='markdown',words=[]}){
- const host=useRef(),view=useRef(),ro=useRef(new Compartment()),theme=useRef(new Compartment()),cb=useRef(onChange),sc=useRef(onScroll),sug=useRef(suggestions),wd=useRef(words),scroll=useRef(0)
+export function CodeEditor({value,onChange,readOnly=false,viewRef,onScroll,suggestions=[],label='Markdown',hidden=false,lang='markdown',words=[]}){
+ const dark=useEscuro(),host=useRef(),view=useRef(),ro=useRef(new Compartment()),theme=useRef(new Compartment()),cb=useRef(onChange),sc=useRef(onScroll),sug=useRef(suggestions),wd=useRef(words),scroll=useRef(0)
  cb.current=onChange;sc.current=onScroll;sug.current=suggestions;wd.current=words
  useEffect(()=>{
   const complete=ctx=>{

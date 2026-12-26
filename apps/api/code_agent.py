@@ -18,7 +18,7 @@ def manage(c,org,project,actor,cmd,version,log):
                      model=models[-1]['id'] if models else None,tools=['Ler base','Propor help_config.py','QA protegido'])
     if cmd.op=='list':
         return dict(version=version,profile=profile,records=[r['info'] for r in c.execute(
-            'SELECT info FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 20',(AREA,))],
+            'SELECT info FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 500',(AREA,))],
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 20',(AREA,)).fetchall())
     access.check(c,project,actor,'Executar')
     require(cmd.op=='report' and access.job(project,actor)=='Autoria' and profile)

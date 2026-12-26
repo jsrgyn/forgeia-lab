@@ -10,7 +10,7 @@
 2. Clique em **Salvar versão e enviar à revisão**.
 3. Como Rui, abra a consulta e clique em **Aprovar e publicar consulta**. O autor não aprova.
 4. Como Ana, em **Autorizar ferramenta**, escolha o agente e clique em **Liberar ao agente**.
-5. Se quiser que a documentação seja encontrada, use **Indexação no RAG** e clique em **Usar esta base**.
+5. Se quiser que a documentação seja encontrada, use **Levar consultas aprovadas ao conhecimento** e clique em **Usar esta base**.
 
 ## Conferir
 

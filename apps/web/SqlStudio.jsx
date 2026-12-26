@@ -1,122 +1,116 @@
-// Etapa 85 · biblioteca, editor e prévias SQL. Só os botões de execução, amostra e plano acionam o banco.
-import React,{useEffect,useMemo,useRef,useState} from 'react'
+// Biblioteca, editor e prévias de SQL. Só os botões de execução, amostra e plano acionam o banco.
+import React,{useContext,useEffect,useRef,useState} from 'react'
 import {CodeEditor,Preview} from './Markdown84.jsx'
-import {EvoTable,Value,saveFile} from './Evo.jsx'
+import {Field,Form,Marca,Marcas} from './campos.jsx'
+import {Campo,Dados,Procura,Tabela,Valor} from './Pecas.jsx'
+import {chama} from './chamada.js'
+import {confirmar} from './Dialogo.jsx'
+import {Ato,Bloco,Colecao,Consulta,EscolhaDe,Operacao,Tela,acha,baixar,dataHora} from './Colecao.jsx'
 const MODES=['Editor','Código formatado','Documentação','Amostra','Resultados','Plano estimado','Diagrama']
 const TEMPLATES={'Listagem paginada':'SELECT id, label\nFROM sample\nWHERE id > :minimo\nORDER BY id','Contagem por grupo':'SELECT state, count(*) AS total\nFROM work_items\nGROUP BY state\nORDER BY state','Últimos registros':'SELECT id, demand, state\nFROM work_items\nORDER BY id DESC'}
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))}
-const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean)
+const list=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean)
 const used=sql=>[...new Set([...sql.replace(/'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g,' ').matchAll(/(^|[^:\w]):([A-Za-z_]\w*)/g)].map(m=>m[2]))]
-export default function SqlStudio({data,send,ask}){
- const prefix=`forgeia85:${data.project}:${data.person}:`
+export default function SqlStudio({data,send,ask,selectedAgent}){
+ const t=useContext(Tela),prefix=`forgeia85:${data.project}:${data.person}:`
  const blank={name:'',slug:'',folder:'Consultas',description:'',goal:'',category:'Consulta',module:data.module,alias:data.aliases[0]?.alias||'',dialect:data.dialects.includes(data.aliases[0]?.engine)?data.aliases[0].engine:'PostgreSQL',sql:'',params:{},columns:[],masked:[],entities:[],tags:[],sectors:[],rag:true,base:0}
  const [tabs,setTabs]=useState([{key:'novo',q:blank,saved:''}]),[cur,setCur]=useState('novo')
- const [mode,setMode]=useState('Editor'),[theme,setTheme]=useState(()=>store.get(prefix+'tema','Escuro')),[pane,setPane]=useState(420),[full,setFull]=useState(false)
- const [search,setSearch]=useState(''),[tag,setTag]=useState(''),[fav,setFav]=useState(()=>store.get(prefix+'fav',[])),[recent,setRecent]=useState(()=>store.get(prefix+'rec',[]))
+ const [mode,setMode]=useState('Editor'),[fav,setFav]=useState(()=>store.get(prefix+'favoritas',[])),[recent,setRecent]=useState(()=>store.get(prefix+'recentes',[]))
  const [meta,setMeta]=useState(null),[text,setText]=useState(null),[res,setRes]=useState(null),[values,setValues]=useState({}),[page,setPage]=useState({limit:50,offset:0,order:'',desc:false,filter:'',filter_column:''})
- const [widths,setWidths]=useState(160),[wide,setWide]=useState(null),[notice,warn]=useState(''),[diff,setDiff]=useState('')
- const view=useRef(),ticket=useRef(null)
- const tab=tabs.find(t=>t.key===cur)||tabs[0],q=tab.q,alias=data.aliases.find(a=>a.alias===q.alias),saved=data.records.find(r=>r.id===q.id)
+ const [wide,setWide]=useState(null),[notice,warn]=useState(''),[diff,setDiff]=useState(''),[visto,ver]=useState(null),[outros,soma]=useState([])
+ const vistos=useRef({}),view=useRef(),ticket=useRef(null)
+ const tab=tabs.find(x=>x.key===cur)||tabs[0],q=tab.q,bancos=[...data.aliases,...outros.filter(x=>!data.aliases.some(a=>a.alias===x.alias))],alias=bancos.find(a=>a.alias===q.alias),perto=data.records.find(r=>r.id===q.id),saved=q.id&&(perto||(visto?.id===q.id?visto:q))
  const names=used(q.sql),dirty=q.sql!==tab.saved
- const set=p=>{setTabs(ts=>ts.map(t=>t.key===tab.key?{...t,q:{...t.q,...p}}:t));if('sql' in p)store.set(prefix+'rascunho',{...q,...p})}
- const latest=useMemo(()=>{const m={};for(const r of data.records)if(!m[r.slug]||r.revision>m[r.slug].revision)m[r.slug]=r;return Object.values(m)},[data.records])
- const visible=latest.filter(r=>(!tag||r.tags.includes(tag))&&(r.name+r.slug+r.description+r.tags.join(' ')+r.sql).toLowerCase().includes(search.toLowerCase()))
- const words=[...Object.entries(meta?.physical||{}).flatMap(([t,v])=>[t,...v.columns.map(c=>c.name)])]
+ const set=p=>{setTabs(ts=>ts.map(x=>x.key===tab.key?{...x,q:{...x.q,...p}}:x));if('sql' in p)store.set(prefix+'rascunho',{...q,...p})}
+ const words=Object.entries(meta?.physical||{}).flatMap(([k,v])=>[k,...v.columns.map(c=>c.name)])
  useEffect(()=>{setText(null);setRes(null);setDiff('')},[cur])
- function open(r){
-  const top=latest.find(x=>x.slug===r.slug),doc={...blank,...r,base:top.revision}
-  setTabs(ts=>[...ts.filter(t=>t.key!==r.slug),{key:r.slug,q:doc,saved:r.sql}]);setCur(r.slug)
-  const n=[r.slug,...recent.filter(x=>x!==r.slug)].slice(0,8);setRecent(n);store.set(prefix+'rec',n)
+ // Consulta fora da parte que veio com o módulo: a situação é relida a cada gravação.
+ useEffect(()=>{if(q.id&&!perto)ask('open',{id:q.id}).then(r=>r&&ver(r))},[q.id,data.version])
+ // O mesmo para o banco da consulta, quando ele não está entre os mais novos.
+ useEffect(()=>{if(q.alias&&!alias&&data.cortes?.aliases)acha(t,'aliases',{alias:q.alias}).then(a=>a&&soma(l=>[...l,a])).catch(()=>{})},[q.alias,data.version])
+ useEffect(()=>{if(selectedAgent)ask('open',{id:selectedAgent}).then(r=>r&&open(r))},[selectedAgent])
+ async function open(r){
+  const top=r.atual?r:await acha(t,'records',{slug:r.slug,atual:'True'})||r
+  setTabs(ts=>[...ts.filter(x=>x.key!==r.slug),{key:r.slug,q:{...blank,...r,base:top.revision},saved:r.sql}]);setCur(r.slug);warn('')
+  const n=[{slug:r.slug,name:r.name},...recent.filter(x=>x.slug!==r.slug)].slice(0,8);setRecent(n);store.set(prefix+'recentes',n)
  }
- function close(key){const t=tabs.find(x=>x.key===key);if(t.q.sql!==t.saved&&!confirm('Fechar com alterações pendentes?'))return
-  const rest=tabs.filter(x=>x.key!==key);setTabs(rest.length?rest:[{key:'novo',q:blank,saved:''}]);if(cur===key)setCur(rest[0]?.key||'novo')}
- const fields=()=>({name:q.name,slug:q.slug,folder:q.folder,description:q.description,goal:q.goal,category:q.category,module:q.module,alias:q.alias,dialect:q.dialect,sql:q.sql,
-  params:Object.fromEntries(names.map(n=>[n,q.params[n]||'texto'])),columns:q.columns,masked:q.masked,entities:q.entities,tags:q.tags,sectors:q.sectors,rag:q.rag})
- async function save(e){e.preventDefault();const r=await send('save',{...fields(),base:q.base});if(r){setTabs(ts=>[...ts.filter(t=>t.key!==tab.key&&t.key!==r.slug),{key:r.slug,q:{...blank,...r,base:r.revision},saved:r.sql}]);setCur(r.slug);warn(`v${r.revision} · ${r.status}${r.report.problems.length?' · '+r.report.problems.join('; '):''}`)}}
+ const abre=async slug=>{const r=await acha(t,'records',{slug,atual:'True'});r?open(r):warn('Esta consulta não está mais disponível.')}
+ const marca=r=>{const n=fav.some(x=>x.slug===r.slug)?fav.filter(x=>x.slug!==r.slug):[...fav,{slug:r.slug,name:r.name}];setFav(n);store.set(prefix+'favoritas',n)}
+ async function close(key){const x=tabs.find(y=>y.key===key);if(x.q.sql!==x.saved&&!await confirmar({titulo:'Fechar a consulta?',texto:'O que você mudou nela e não salvou será perdido.',botao:'Fechar sem salvar',perigo:true}))return
+  const rest=tabs.filter(y=>y.key!==key);setTabs(rest.length?rest:[{key:'novo',q:blank,saved:''}]);if(cur===key)setCur(rest[0]?.key||'novo')}
+ const fields=()=>({...Object.fromEntries(['name','slug','folder','description','goal','category','module','alias','dialect','sql','columns','masked','entities','tags','sectors','rag'].map(k=>[k,q[k]])),params:Object.fromEntries(names.map(n=>[n,q.params[n]||'texto']))})
+ // O cadastro sai do formulário e volta para a aba, para as prévias usarem os mesmos dados.
+ function prepara(f,d){
+  if(!q.sql.trim())throw Error('Escreva a consulta no editor antes de salvar.')
+  return {...fields(),...Object.fromEntries(['name','slug','folder','description','goal','category','module'].map(k=>[k,f[k]])),params:Object.fromEntries(names.map(n=>[n,f['tipo:'+n]||'texto'])),columns:list(f.columns),masked:list(f.masked),tags:list(f.tags),sectors:list(f.sectors),entities:d.getAll('entities'),rag:!!f.rag,base:q.base}
+ }
+ function salvo(r){setTabs(ts=>[...ts.filter(x=>x.key!==tab.key&&x.key!==r.slug),{key:r.slug,q:{...blank,...r,base:r.revision},saved:r.sql}]);setCur(r.slug);warn(`v${r.revision} · ${r.status}${r.report.problems.length?' · '+r.report.problems.join('; '):''}`)}
  async function show(m){setMode(m);setText(null)
   if(m==='Código formatado')setText((await ask('format',{sql:q.sql}))?.sql)
   if(m==='Documentação')setText(saved&&!dirty?(await ask('document',{id:q.id}))?.markdown:'# Documentação\n\nSalve a versão para gerar a documentação.')
-  if(m==='Diagrama'&&!meta&&alias?.real)setMeta(await ask('metadata',{alias:q.alias}))}
+  if(m==='Diagrama')metadados()}
+ const metadados=async()=>{if(!meta&&alias?.real)setMeta(await ask('metadata',{alias:q.alias}))}
  async function start(op,extra={}){
-  setRes({state:'Executando'});const p={...page,...extra};setPage(p)
-  const body=saved&&!dirty?{id:q.id,alias:q.alias}:fields()
-  const r=await ask(op,{...body,values:Object.fromEntries(names.map(n=>[n,values[n]??''])),...p})
+  setRes({state:'Executando'});setWide(null);const p={...page,...extra};setPage(p)
+  const r=await ask(op,{...(saved&&!dirty?{id:q.id,alias:q.alias}:fields()),values:Object.fromEntries(names.map(n=>[n,values[n]??''])),...p})
   if(!r)return setRes(null)
   ticket.current=r.ticket
   for(let i=0;i<60;i++){await new Promise(f=>setTimeout(f,150));const v=await ask('result',{ticket:r.ticket});if(!v)break;setRes(v);if(v.state!=='Executando')break}
  }
- async function download(format){const r=await ask('export',{ticket:ticket.current,format});if(r)saveFile(r.name,r.content)}
+ async function download(format){const r=await ask('export',{ticket:ticket.current,format});if(r)baixar(r.content,r.name)}
  const current=()=>{const v=view.current;if(!v)return;const p=v.state.selection.main.head,s=v.state.doc.toString();let a=s.lastIndexOf(';',p-1)+1,b=s.indexOf(';',p);if(b<0)b=s.length;while(/\s/.test(s[a])&&a<b)a++;v.dispatch({selection:{anchor:a,head:b}});v.focus()}
  const comment=()=>{const v=view.current;if(!v)return;const l=v.state.doc.lineAt(v.state.selection.main.head);v.dispatch({changes:l.text.startsWith('-- ')?{from:l.from,to:l.from+3}:{from:l.from,insert:'-- '}});v.focus()}
- const execute=['Amostra','Resultados','Plano estimado'].includes(mode)
- const box=(l,k,props={})=><label>{l}<input required value={q[k]} onChange={e=>set({[k]:e.target.value})} {...props}/></label>
- const csv=(l,k)=><label>{l}<input value={q[k].join(', ')} onChange={e=>set({[k]:list(e.target.value)})}/></label>
- return <section className="sql85" style={{overflowWrap:'anywhere',...(full?{position:'fixed',inset:0,zIndex:50,overflow:'auto',background:'#101723',padding:12,margin:0}:{})}}>
+ const execute=['Amostra','Resultados','Plano estimado'].includes(mode),outra=saved&&saved.author!==data.person,rascunho=store.get(prefix+'rascunho',null)
+ const escolha=(rotulo,k,opcoes,vazio)=><Campo rotulo={rotulo}>{l=><select {...l} value={page[k]} onChange={e=>setPage({...page,[k]:e.target.value})}><option value="">{vazio}</option>{opcoes.map(c=><option key={c}>{c}</option>)}</select>}</Campo>
+ return <section className="estudio">
  <h2>Biblioteca SQL</h2>
- <p role="note"><strong>Ambiente simulação · alias {q.alias||'não definido'} {alias?`(${alias.engine}${alias.real?'':' · somente contrato'})`:''} · dialeto {q.dialect}</strong>{dirty&&' · ● Alterações pendentes'}</p>
- <p>Abrir, formatar e ler documentação não executam SQL. Banco executado neste laboratório: {data.executed.join(' e ')}. Os demais dialetos têm validação estática.</p>
- <nav><label>Tema<select value={theme} onChange={e=>{setTheme(e.target.value);store.set(prefix+'tema',e.target.value)}}><option>Escuro</option><option>Claro</option></select></label>
- <label>Largura do painel<input type="range" min="280" max="900" value={pane} onChange={e=>setPane(+e.target.value)}/></label>
- <button type="button" aria-pressed={full} onClick={()=>setFull(!full)}>{full?'Sair da tela cheia':'Tela cheia'}</button></nav>
- <div className="panes" style={{'--pane':pane+'px'}}>
- <aside aria-label="Consultas" style={{minWidth:0}}>
-  <label>Pesquisar nome, etiqueta ou SQL<input value={search} onChange={e=>setSearch(e.target.value)}/></label>
-  <label>Etiqueta<select value={tag} onChange={e=>setTag(e.target.value)}><option value="">Todas</option>{[...new Set(latest.flatMap(r=>r.tags))].map(t=><option key={t}>{t}</option>)}</select></label>
-  {[['Favoritos',fav],['Recentes',recent]].map(([n,l])=>l.length>0&&<details key={n}><summary>{n}</summary>{l.map(s=>{const r=latest.find(x=>x.slug===s);return r&&<button key={s} type="button" onClick={()=>open(r)}>{r.name}</button>})}</details>)}
-  <div role="tree" aria-label="Pastas de consultas">{[...new Set(visible.map(r=>r.folder))].sort().map(f=><details open key={f} role="treeitem" aria-expanded="true"><summary>📁 {f}</summary><ul role="group">{visible.filter(r=>r.folder===f).map(r=><li key={r.id} role="treeitem" aria-selected={r.slug===q.slug}>
-   <button type="button" onClick={()=>open(r)}>{r.name} · v{r.revision} · {r.status}</button>
-   <button type="button" aria-label={(fav.includes(r.slug)?'Desfavoritar ':'Favoritar ')+r.name} aria-pressed={fav.includes(r.slug)} onClick={()=>{const n=fav.includes(r.slug)?fav.filter(x=>x!==r.slug):[...fav,r.slug];setFav(n);store.set(prefix+'fav',n)}}>{fav.includes(r.slug)?'★':'☆'}</button></li>)}</ul></details>)}</div>
-  {store.get(prefix+'rascunho',null)?.sql&&cur==='novo'&&!q.sql&&<button type="button" onClick={()=>set({...blank,...store.get(prefix+'rascunho',{}),id:undefined,base:0})}>Recuperar rascunho</button>}
-  <details onToggle={async e=>{if(e.currentTarget.open&&!meta&&alias?.real)setMeta(await ask('metadata',{alias:q.alias}))}}><summary>Metadados autorizados</summary>
-   {meta?Object.entries(meta.physical).map(([t,v])=><details key={t}><summary>{t}</summary><ul>{v.columns.map(c=><li key={c.name}>{c.name} · {c.type}{c.pk?' · chave':''}</li>)}</ul><p>Índices: {v.indexes.join(', ')||'nenhum'}</p></details>):<p>Escolha um alias com conexão local.</p>}
-   {data.concept.origin?<h4>Dicionário conceitual · {data.concept.origin}</h4>:<p>Nenhum dicionário conceitual cadastrado.</p>}{Object.entries(data.concept.entities).map(([k,v])=><p key={k}>{k}: {v.join(' · ')}</p>)}<p>Funções: {data.concept.functions.join(', ')}</p>{Object.entries(data.concept.helps).map(([k,v])=><p key={k}>Help {k}: {v}</p>)}</details>
- </aside>
- <div style={{minWidth:0}}>
-  <div role="tablist" aria-label="Abas SQL">{tabs.map(t=><span key={t.key} style={{display:'inline-block'}}><button type="button" role="tab" aria-selected={t.key===cur} onClick={()=>setCur(t.key)}>{t.q.name||'Nova consulta'}{t.q.sql!==t.saved?' ●':''}</button><button type="button" aria-label={'Fechar '+(t.q.name||'Nova consulta')} onClick={()=>close(t.key)}>×</button></span>)}
-   <button type="button" onClick={()=>{setTabs(ts=>[...ts.filter(t=>t.key!=='novo'),{key:'novo',q:blank,saved:''}]);setCur('novo')}}>Nova</button></div>
-  <nav role="group" aria-label="Modo SQL">{MODES.map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>show(m)}>{m}</button>)}</nav>
-  <p role="status">{notice}</p>
-  <label>Alias da execução<select value={q.alias} onChange={e=>{const a=data.aliases.find(x=>x.alias===e.target.value);set({alias:e.target.value,...(a?{dialect:a.engine}:{})});setMeta(null)}}><option value="">Sem conexão (edição offline)</option>{data.aliases.map(a=><option key={a.alias} value={a.alias}>{a.alias} · {a.engine}</option>)}</select></label>
-  <label>Dialeto<select value={q.dialect} disabled={!!alias} onChange={e=>set({dialect:e.target.value})}>{data.dialects.map(d=><option key={d}>{d}</option>)}</select></label>
-  {mode==='Editor'&&<div role="toolbar" aria-label="Ferramentas SQL"><button type="button" onClick={async()=>{const r=await ask('format',{sql:q.sql});if(r)set({sql:r.sql})}}>Formatar</button>
-   <button type="button" onClick={async()=>{const r=await ask('validate',{sql:q.sql,dialect:q.dialect});if(r)warn(r.ok?`Validação estática ${q.dialect}: sem problemas. ${r.warnings.join('. ')}`:r.problems.join('; '))}}>Validar dialeto</button>
-   <button type="button" onClick={current}>Selecionar instrução atual</button><button type="button" onClick={comment}>Comentar linha</button>
-   <label>Modelo<select value="" onChange={e=>set({sql:TEMPLATES[e.target.value]})}><option value="">Inserir</option>{Object.keys(TEMPLATES).map(t=><option key={t}>{t}</option>)}</select></label></div>}
-  <CodeEditor key={cur} label="SQL" lang="sql" hidden={mode!=='Editor'} value={q.sql} onChange={sql=>set({sql})} dark={theme==='Escuro'} viewRef={view} words={words}/>
-  {mode==='Código formatado'&&<CodeEditor label="Código formatado (somente leitura)" lang="sql" readOnly value={text||''} onChange={()=>{}} dark={theme==='Escuro'}/>}
-  {mode==='Documentação'&&<Preview value={text||''} files={{}} label="Documentação da consulta"/>}
-  {mode==='Diagrama'&&<div aria-label="Diagrama"><h4>Relações físicas</h4><div className="evo-cards">{Object.entries(meta?.physical||{}).map(([t,v])=><article className="evo-card" key={t}><div><b>{t}</b>{v.columns.map(c=><p key={c.name}>{c.pk?'🔑 ':''}{c.name}: {c.type}</p>)}{v.links.map(l=><p key={l}>{l}</p>)}</div></article>)}</div>{!meta&&<p>Sem conexão para metadados.</p>}<p>{Object.values(meta?.physical||{}).some(v=>v.links.length)?'':'Nenhuma chave estrangeira declarada.'}</p><h4>Entidades conceituais associadas</h4><p>{q.entities.join(', ')||'Nenhuma'}</p></div>}
-  {execute&&<div>
-   {names.map(n=><label key={n}>:{n} ({q.params[n]||'texto'})<input value={values[n]??''} onChange={e=>setValues({...values,[n]:e.target.value})}/></label>)}
-   {mode==='Resultados'&&<><label>Linhas<input type="number" min="1" max="200" value={page.limit} onChange={e=>setPage({...page,limit:+e.target.value})}/></label>
-    <label>Ordenar por<select value={page.order} onChange={e=>setPage({...page,order:e.target.value})}><option value="">Ordem da consulta</option>{q.columns.map(c=><option key={c}>{c}</option>)}</select></label>
-    <label><input type="checkbox" checked={page.desc} onChange={e=>setPage({...page,desc:e.target.checked})}/> Decrescente</label>
-    <label>Filtrar coluna<select value={page.filter_column} onChange={e=>setPage({...page,filter_column:e.target.value})}><option value="">Sem filtro</option>{q.columns.filter(c=>!q.masked.includes(c)).map(c=><option key={c}>{c}</option>)}</select></label>
-    <label>Contém<input value={page.filter} onChange={e=>setPage({...page,filter:e.target.value})}/></label></>}
-   <button type="button" disabled={!alias?.real||!data.can.Executar} onClick={()=>start(mode==='Amostra'?'sample':mode==='Plano estimado'?'plan':'run',{offset:0})}>{mode==='Amostra'?'Buscar amostra':mode==='Plano estimado'?'Estimar plano':'Executar consulta'}</button>
-   {res?.state==='Executando'&&<button type="button" onClick={()=>ask('cancel',{ticket:ticket.current})}>Cancelar execução</button>}
-   {res&&<div aria-label="Resultado SQL" role="status"><p>{res.state}{res.ms!==undefined&&` · ${res.ms} ms`}{res.count!==undefined&&` · ${res.count} linhas${res.more?' (há mais)':''}`}{res.error&&` · ${res.error}`}</p>
-    {res.plan&&<Value v={res.plan}/>}
-    {res.rows&&<><label>Largura das colunas<input type="range" min="80" max="500" value={widths} onChange={e=>setWidths(+e.target.value)}/></label>
-     <div style={{overflowX:'auto'}} tabIndex={0} role="region" aria-label="Linhas"><table className="evo-table"><thead><tr>{res.columns.map(c=><th key={c}>{c}{q.masked.includes(c)?' 🔒':''}</th>)}</tr></thead><tbody>{res.rows.map((r,i)=><tr key={i}>{r.map((v,j)=>{const s=v===null?'∅':typeof v==='object'?JSON.stringify(v,null,1):String(v);return <td key={j} style={{maxWidth:widths}}>{s.length>60?<button type="button" onClick={()=>setWide(s)}>{s.slice(0,60)}…</button>:s}</td>})}</tr>)}</tbody></table></div>
-     {wide&&<pre aria-label="Campo completo">{wide}</pre>}
-     <button type="button" onClick={()=>navigator.clipboard?.writeText(res.rows.map(r=>r.join('\t')).join('\n'))}>Copiar linhas</button>
-     <button type="button" disabled={!page.offset} onClick={()=>start('run',{offset:Math.max(0,page.offset-page.limit)})}>Página anterior</button><button type="button" disabled={!res.more} onClick={()=>start('run',{offset:page.offset+page.limit})}>Próxima página</button>
-     {data.can.Exportar&&['CSV','JSON','XLSX'].map(f=><button type="button" key={f} onClick={()=>download(f)}>Exportar {f}</button>)}</>}</div>}
-  </div>}
-  <details open={!q.id}><summary>Cadastro da consulta</summary><form className="decision" onSubmit={save}>
-   {box('Nome','name')}{box('Alias da consulta (identificador)','slug',{pattern:'[a-z0-9-]{3,40}'})}{box('Pasta','folder')}{box('Descrição','description')}{box('Objetivo','goal')}{box('Categoria','category')}{box('Módulo','module')}
-   {names.map(n=><label key={n}>Tipo de :{n}<select value={q.params[n]||'texto'} onChange={e=>set({params:{...q.params,[n]:e.target.value}})}>{data.types.map(t=><option key={t}>{t}</option>)}</select></label>)}
-   {csv('Colunas esperadas (vírgula)','columns')}{csv('Colunas mascaradas (vírgula)','masked')}{csv('Etiquetas SQL (vírgula)','tags')}{csv('Setores (vírgula)','sectors')}
-   <label>Entidades do metamodelo<select multiple value={q.entities} onChange={e=>set({entities:[...e.target.selectedOptions].map(o=>o.value)})}>{Object.keys(data.concept.entities).map(k=><option key={k}>{k}</option>)}</select></label>
-   <label><input type="checkbox" checked={q.rag} onChange={e=>set({rag:e.target.checked})}/> Elegível para RAG após aprovação (sem resultados)</label>
-   <button disabled={!data.can.Editar}>Salvar versão e enviar à revisão</button></form></details>
-  {saved&&<><p>v{saved.revision} · {saved.status} · autoria {saved.author}{saved.reviewer?` · revisão ${saved.reviewer}`:''} · validação {saved.report.ok?'sem problemas':saved.report.problems.join('; ')}</p>
-   {data.reviewer&&saved.author!==data.person&&saved.status==='Em revisão'&&<button type="button" onClick={()=>send('approve',{id:q.id})}>Aprovar e publicar consulta</button>}
-   {data.reviewer&&saved.author!==data.person&&saved.status==='Publicada'&&<button type="button" onClick={()=>{if(confirm('Revogar consulta?'))send('status',{id:q.id,to:'Revogada'})}}>Revogar consulta</button>}
-   {saved.status==='Publicada'&&data.can['Autorizar ferramenta']&&<form onSubmit={e=>{e.preventDefault();send('grant',{id:q.id,agent:new FormData(e.currentTarget).get('agent')})}}><label>Liberar ao agente<select name="agent" required><option value="">Selecione</option>{Object.entries(data.agents).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><button>Liberar versão {saved.revision}</button></form>}
-   {Object.entries(saved.grants).map(([k,g])=><p key={k}>Agente {g.name} · v{g.version} · por {g.by} {data.can['Autorizar ferramenta']&&<button type="button" onClick={()=>send('grant',{id:q.id,agent:k,revoke:true})}>Retirar</button>}</p>)}
-   <details><summary>Histórico da consulta</summary>{data.records.filter(r=>r.slug===q.slug).map(r=><p key={r.id}>v{r.revision} · {r.status} · {r.author} · {r.at} {r.id!==q.id&&<><button type="button" onClick={()=>open(r)}>Abrir v{r.revision}</button><button type="button" onClick={async()=>setDiff((await ask('compare',{id:q.id,other:r.id}))?.diff||'')}>Comparar com v{r.revision}</button></>}</p>)}{diff&&<pre aria-label="Comparação SQL">{diff}</pre>}</details></>}
-  {data.bases.length>0&&<details><summary>Indexação no RAG</summary><p>Bases ativas para SQL aprovado: {data.indexes.join(', ')||'nenhuma'}</p><form onSubmit={e=>{e.preventDefault();send('index',{alias:new FormData(e.currentTarget).get('alias')})}}><label>Base de conhecimento SQL<select name="alias">{data.bases.map(b=><option key={b}>{b}</option>)}</select></label><button>Usar esta base</button></form></details>}
- </div></div></section>
+ <p>Guarde consultas, confira o que elas fazem e libere só as aprovadas aos agentes. Abrir, formatar e ler a documentação não toca no banco. Aqui rodam {data.executed.join(' e ')}. Os outros bancos têm só a conferência do texto.</p>
+ <Bloco titulo="Consultas guardadas" aberto={!q.id}>
+  {[['Favoritas',fav],['Abertas há pouco',recent]].map(([n,l])=>l.length>0&&<Consulta key={n} titulo={`${n} (${l.length})`}><div className="acoes">{l.map(x=><button key={x.slug} type="button" onClick={()=>abre(x.slug)}>{x.name}</button>)}</div></Consulta>)}
+  <Colecao de="records" fixos={{atual:'True'}} nome={['consulta','consultas']} ordem="recentes" filtros={{folder:'Pasta',status:'Situação'}} vazio={['Nenhuma consulta','Escreva a primeira no editor e salve.']} desenha={l=><ul className="ligados" aria-label="Consultas">{l.map(r=>{const f=fav.some(x=>x.slug===r.slug);return <li key={r.id}><button type="button" className="link" aria-current={r.slug===q.slug||undefined} onClick={()=>open(r)}>{r.name} · v{r.revision} · {r.status}</button> <span>{r.folder}{r.tags.length?' · '+r.tags.join(', '):''}</span> <button type="button" aria-label={(f?'Desfavoritar ':'Favoritar ')+r.name} aria-pressed={f} onClick={()=>marca(r)}>{f?'★':'☆'}</button></li>})}</ul>}/></Bloco>
+ <div className="abas" role="group" aria-label="Consultas abertas">{tabs.map(x=><span key={x.key}><button type="button" aria-pressed={x.key===cur} onClick={()=>setCur(x.key)}>{x.q.name||'Nova consulta'}{x.q.sql!==x.saved?' ●':''}</button><button type="button" aria-label={'Fechar '+(x.q.name||'Nova consulta')} onClick={()=>close(x.key)}>×</button></span>)}
+  <button type="button" onClick={()=>{setTabs(ts=>ts.some(x=>x.key==='novo')?ts:[...ts,{key:'novo',q:blank,saved:''}]);setCur('novo')}}>Nova consulta</button>
+  {rascunho?.sql&&cur==='novo'&&!q.sql&&<button type="button" onClick={()=>set({...blank,...rascunho,id:undefined,base:0})}>Recuperar rascunho</button>}</div>
+ <div className="consulta"><Campo rotulo="Alias da execução" ajuda={alias&&!alias.real?'Este banco não tem conexão aqui.':undefined}>{l=><select {...l} value={q.alias} onChange={e=>{const a=bancos.find(x=>x.alias===e.target.value);set({alias:e.target.value,...(a?{dialect:a.engine}:{})});setMeta(null)}}><option value="">Sem conexão, só edição</option>{bancos.map(a=><option key={a.alias} value={a.alias}>{a.alias} · {a.engine}</option>)}</select>}</Campo>
+  {data.cortes?.aliases&&<Campo rotulo="Procurar outro banco" ajuda="A lista ao lado traz só os mais novos.">{l=><Procura liga={l} valor="" mudar={id=>{const a=vistos.current[id];soma(x=>[...x,a]);set({alias:id,dialect:a.engine});setMeta(null)}} procurar={b=>chama(t.session,t.area,'colecao',{caminho:['aliases'],chave:'alias',busca:b.slice(0,80),tamanho:50}).then(r=>r.itens.map(a=>{vistos.current[a.alias]=a;return {id:a.alias,name:a.alias+' · '+a.engine}}))}/>}</Campo>}
+  <Campo rotulo="Dialeto">{l=><select {...l} value={q.dialect} disabled={!!alias} onChange={e=>set({dialect:e.target.value})}>{data.dialects.map(d=><option key={d}>{d}</option>)}</select>}</Campo></div>
+ <div className="conteudo-acoes" role="group" aria-label="Modo SQL">{MODES.map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>show(m)}>{m}</button>)}</div>
+ <p role="status">{notice}{dirty&&' Alterações pendentes.'}</p>
+ {mode==='Editor'&&<div className="conteudo-acoes" role="toolbar" aria-label="Ferramentas SQL"><button type="button" onClick={async()=>{const r=await ask('format',{sql:q.sql});if(r)set({sql:r.sql})}}>Formatar</button>
+  <button type="button" onClick={async()=>{const r=await ask('validate',{sql:q.sql,dialect:q.dialect});if(r)warn(r.ok?`Validação estática ${q.dialect}: sem problemas. ${r.warnings.join('. ')}`:r.problems.join('; '))}}>Validar dialeto</button>
+  <button type="button" onClick={current}>Selecionar instrução atual</button><button type="button" onClick={comment}>Comentar linha</button>
+  <label>Modelo<select value="" onChange={e=>set({sql:TEMPLATES[e.target.value]})}><option value="">Inserir</option>{Object.keys(TEMPLATES).map(x=><option key={x}>{x}</option>)}</select></label></div>}
+ <CodeEditor key={cur} label="SQL" lang="sql" hidden={mode!=='Editor'} value={q.sql} onChange={sql=>set({sql})} viewRef={view} words={words}/>
+ {mode==='Código formatado'&&<CodeEditor label="Código formatado (somente leitura)" lang="sql" readOnly value={text||''} onChange={()=>{}}/>}
+ {mode==='Documentação'&&<Preview value={text||''} files={{}} label="Documentação da consulta"/>}
+ {mode==='Diagrama'&&<div role="group" aria-label="Diagrama">{!meta?<p>Escolha um banco com conexão para ver as tabelas.</p>:<><div className="evo-cards">{Object.entries(meta.physical).map(([k,v])=><article className="item" key={k}><h4>{k}</h4><ul>{v.columns.map(c=><li key={c.name}>{c.name}: {c.type}{c.pk?' · chave':''}</li>)}</ul>{v.links.map(l=><p key={l}>{l}</p>)}</article>)}</div>{!Object.values(meta.physical).some(v=>v.links.length)&&<p>Nenhuma ligação declarada entre as tabelas.</p>}</>}<p>Entidades desta consulta: {q.entities.join(', ')||'nenhuma'}</p></div>}
+ {execute&&<div className="execucao">
+  <div className="consulta">{names.map(n=><Campo key={n} rotulo={`:${n} (${q.params[n]||'texto'})`}>{l=><input {...l} value={values[n]??''} onChange={e=>setValues({...values,[n]:e.target.value})}/>}</Campo>)}
+  {mode==='Resultados'&&<><Campo rotulo="Linhas">{l=><input {...l} type="number" min="1" max="200" value={page.limit} onChange={e=>setPage({...page,limit:+e.target.value})}/>}</Campo>{escolha('Ordenar por','order',q.columns,'Ordem da consulta')}{escolha('Filtrar coluna','filter_column',q.columns.filter(c=>!q.masked.includes(c)),'Sem filtro')}
+   <Campo rotulo="Contém">{l=><input {...l} value={page.filter} onChange={e=>setPage({...page,filter:e.target.value})}/>}</Campo><label><input type="checkbox" checked={page.desc} onChange={e=>setPage({...page,desc:e.target.checked})}/> Decrescente</label></>}</div>
+  {(!alias?.real||!data.can.Executar)&&<p>{alias?.real?'Seu perfil não executa consultas.':'Escolha um banco com conexão para executar.'}</p>}
+  <div className="acoes"><button type="button" className="principal" disabled={!alias?.real||!data.can.Executar} onClick={()=>start(mode==='Amostra'?'sample':mode==='Plano estimado'?'plan':'run',{offset:0})}>{mode==='Amostra'?'Buscar amostra':mode==='Plano estimado'?'Estimar plano':'Executar consulta'}</button>
+  {res?.state==='Executando'&&<button type="button" onClick={()=>ask('cancel',{ticket:ticket.current})}>Cancelar execução</button>}</div>
+  {res&&<div aria-label="Resultado SQL" role="status"><p>{res.state}{res.ms!==undefined&&` · ${res.ms} ms`}{res.count!==undefined&&` · ${res.count} linhas${res.more?' (há mais)':''}`}{res.error&&` · ${res.error}`}</p>
+   {res.plan&&<Valor v={res.plan}/>}
+   {res.rows&&<><div className="rolavel" tabIndex={0} role="region" aria-label="Linhas"><table className="evo-table"><thead><tr>{res.columns.map(c=><th key={c} scope="col">{c}{q.masked.includes(c)?' (mascarada)':''}</th>)}</tr></thead><tbody>{res.rows.map((r,i)=><tr key={i}>{r.map((v,j)=>{const s=v===null?'sem dado':typeof v==='object'?JSON.stringify(v,null,1):String(v);return <td key={j}>{s.length>60?<button type="button" className="link" onClick={()=>setWide(s)}>{s.slice(0,60)}…</button>:s}</td>})}</tr>)}</tbody></table></div>
+    {wide&&<pre aria-label="Campo completo" tabIndex={0}>{wide}</pre>}
+    <div className="acoes"><button type="button" disabled={!page.offset} onClick={()=>start('run',{offset:Math.max(0,page.offset-page.limit)})}>Página anterior</button><button type="button" disabled={!res.more} onClick={()=>start('run',{offset:page.offset+page.limit})}>Próxima página</button>
+    <button type="button" onClick={()=>navigator.clipboard?.writeText(res.rows.map(r=>r.join('\t')).join('\n'))}>Copiar linhas</button>{data.can.Exportar&&['CSV','JSON','XLSX'].map(f=><button type="button" key={f} onClick={()=>download(f)}>Exportar {f}</button>)}</div></>}</div>}
+ </div>}
+ {data.can.Editar&&<Operacao titulo={q.id?'Editar cadastro e salvar versão':'Salvar consulta'} op="save" sobre="Cada vez que você salva, nasce uma versão. Outra pessoa precisa aprovar."><Form key={cur+(q.id||'')+names.join()} op="save" send={send} title="Salvar versão e enviar à revisão" prepara={prepara} depois={salvo}>
+  <Field name="name" label="Nome" value={q.name}/><Field name="slug" label="Alias da consulta (identificador)" value={q.slug} pattern="[a-z0-9\-]{3,40}" ajuda="Letras minúsculas, números e hífen."/><Field name="folder" label="Pasta" value={q.folder}/><Field name="category" label="Categoria" value={q.category}/><Field name="description" label="Descrição" value={q.description}/><Field name="goal" label="Objetivo" value={q.goal}/><Field name="module" label="Módulo" value={q.module}/>
+  {names.map(n=><Field key={n} name={'tipo:'+n} label={'Tipo de :'+n} options={data.types} value={q.params[n]||'texto'}/>)}
+  <Field name="columns" label="Colunas esperadas (vírgula)" value={q.columns.join(', ')} optional/><Field name="masked" label="Colunas mascaradas (vírgula)" value={q.masked.join(', ')} optional ajuda="O conteúdo delas aparece escondido."/><Field name="tags" label="Etiquetas SQL (vírgula)" value={q.tags.join(', ')} optional/><Field name="sectors" label="Setores (vírgula)" value={q.sectors.join(', ')} optional/>
+  <Marcas name="entities" label="Entidades do dicionário" options={Object.keys(data.concept.entities)} value={q.entities}/><Marca name="rag" label="Usar no conhecimento dos agentes depois de aprovada" value={q.rag} ajuda="Entra o texto da consulta, nunca o resultado."/></Form></Operacao>}
+ {saved&&<section aria-label="Situação da consulta"><h3>Situação</h3><p>v{saved.revision} · {saved.status} · autoria {saved.author}{saved.reviewer?` · revisão ${saved.reviewer}`:''} · conferência {saved.report.ok?'sem problemas':saved.report.problems.join('; ')}</p>
+  <div className="acoes">{data.reviewer&&outra&&saved.status==='Em revisão'&&<Ato op="approve" args={{id:q.id}} principal>Aprovar e publicar consulta</Ato>}{data.reviewer&&outra&&saved.status==='Publicada'&&<Ato op="status" args={{id:q.id,to:'Revogada'}} perigo confirma="Os agentes deixam de usar esta consulta agora.">Revogar consulta</Ato>}</div>
+  {saved.status==='Publicada'&&data.can['Autorizar ferramenta']&&<Operacao titulo="Liberar a um agente" op="grant"><Form op="grant" send={send} title={'Liberar versão '+saved.revision} extra={{id:q.id}}><EscolhaDe name="agent" label="Liberar ao agente" de="agents"/></Form></Operacao>}
+  {Object.entries(saved.grants).length>0&&<ul>{Object.entries(saved.grants).map(([k,g])=><li key={k}>{g.name} pode usar a versão {g.version}, por {g.by} {data.can['Autorizar ferramenta']&&<Ato op="grant" args={{id:q.id,agent:k,revoke:true}} confirma="O agente deixa de usar esta consulta agora.">{'Retirar de '+g.name}</Ato>}</li>)}</ul>}
+  <Consulta titulo="Versões desta consulta"><Colecao de="records" fixos={{slug:q.slug}} nome={['versão','versões']} ordem="recentes" desenha={l=><ul className="ligados">{l.map(r=><li key={r.id}><span>v{r.revision} · {r.status} · {r.author} · {dataHora(r.at)}</span>{r.id!==q.id&&<> <button type="button" onClick={()=>open(r)}>Abrir v{r.revision}</button> <button type="button" onClick={async()=>setDiff((await ask('compare',{id:q.id,other:r.id}))?.diff||'')}>Comparar com v{r.revision}</button></>}</li>)}</ul>}/>{diff&&<pre aria-label="Comparação SQL" tabIndex={0}>{diff}</pre>}</Consulta></section>}
+ <details onToggle={e=>{if(e.currentTarget.open)metadados()}}><summary>Tabelas, dicionário e funções</summary>
+  {meta?Object.entries(meta.physical).map(([k,v])=><Consulta key={k} titulo={k}><Tabela titulo={'Colunas de '+k} colunas={['Coluna','Tipo','Chave']} linhas={v.columns.map(c=>[c.name,c.type,!!c.pk])}/><p>Índices: {v.indexes.join(', ')||'nenhum'}</p></Consulta>):<p>Escolha um banco com conexão local para ver as tabelas.</p>}
+  <h4>Dicionário</h4>{Object.keys(data.concept.entities).length?<Dados itens={Object.entries(data.concept.entities).map(([k,v])=>[k,v.join(' · ')])}/>:<p>Nenhum dicionário cadastrado.</p>}<p>Funções: {data.concept.functions.join(', ')||'nenhuma'}</p>{Object.entries(data.concept.helps).map(([k,v])=><p key={k}>{k}: {v}</p>)}</details>
+ {data.bases.length>0&&<Operacao titulo="Levar consultas aprovadas ao conhecimento" op="index" sobre={`Bases que já recebem: ${data.indexes.join(', ')||'nenhuma'}.`}><Form op="index" send={send} title="Usar esta base"><Field name="alias" label="Base de conhecimento SQL" options={data.bases}/></Form></Operacao>}
+ </section>
 }

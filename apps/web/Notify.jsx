@@ -1,36 +1,29 @@
 import React,{useState} from 'react'
+import {Field,Form,Marca} from './campos.jsx'
+import {Campo} from './Pecas.jsx'
+import {Ato,Colecao,Item} from './Colecao.jsx'
+const CENARIOS={normal:'Tudo funcionando',falha:'Canal com falha',incerto:'Entrega sem confirmação',revogada:'Autorização revogada','modelo ausente':'Modelo de mensagem ausente'}
 export default function Notify({data,send}){
- const [scenario,set]=useState('normal')
- const [event,select]=useState(data.events[0])
- const pref=data.records.find(x=>x.event===event)||{}
- function save(e){
-   e.preventDefault()
-   const f=new FormData(e.currentTarget)
-   const d=Object.fromEntries(f)
-   for(const k of ['minutes','start','end','budget'])d[k]=Number(d[k])
-   for(const k of ['consent','summary','reminder'])d[k]=f.has(k)
-   send('save',{...d,event})
- }
- const choices=(name,label,items)=><label>{label}<select name={name} defaultValue={pref[name]}>{items.map(x=><option key={x} value={x}>{x||'Nenhum'}</option>)}</select></label>
+ const [scenario,set]=useState('normal'),[event,select]=useState(data.events[0]),pref=data.records.find(x=>x.event===event)||{}
+ const escolha=(name,label,options,resto={})=><Field {...{name,label,options}} value={pref[name]||options[0]?.id||options[0]} {...resto}/>
  return <section><h2>Notificações</h2>
- <p>{data.sector} · {data.channels.length>1?'Simulação local sem cobranças. O consentimento cobre o canal escolhido e o alternativo. Os avisos externos mostram apenas que há uma atualização.':'Os avisos aparecem aqui no portal. Nenhum canal externo está autorizado.'}</p>
- <label>Evento<select value={event} onChange={e=>select(e.target.value)}>{data.events.map(x=><option key={x}>{x}</option>)}</select></label>
- <form key={event+data.version} onSubmit={save}>
- {choices('channel','Canal',data.channels)}
- <label>Conta local<input name="account" defaultValue={pref.account||'local'} required/></label>
- {choices('fallback','Alternativo autorizado',['',...data.channels])}
- {choices('severity','Severidade',['Todas','Alta','Média','Baixa'])}
- {choices('language','Idioma',['pt-BR','en'])}
- {choices('zone','Fuso',data.zones)}
- {Object.entries({start:'Silêncio a partir da hora',end:'Até a hora',minutes:'Intervalo em minutos',budget:'Orçamento de tentativas'}).map(([k,l],i)=><label key={k}>{l}<input required type="number" name={k} min={i===2?1:0} max={[23,23,1440,100][i]} defaultValue={pref[k]??[22,7,30,10][i]}/></label>)}
- {Object.entries({consent:'Autorizo os canais selecionados',summary:'Agrupar em resumo',reminder:'Lembrar e escalonar aprovações'}).map(([k,l])=><label key={k}><input type="checkbox" name={k} defaultChecked={pref[k]}/>{l}</label>)}
- <button>Salvar preferência</button></form>
- <p>Uso nesta preferência · {pref.used||0} tentativa(s). Para cancelar, desmarque a autorização e salve.</p>
- {data.scenarios.length>1&&<label>Simulador<select value={scenario} onChange={e=>set(e.target.value)}>{data.scenarios.map(x=><option key={x}>{x}</option>)}</select></label>}
- <button onClick={()=>send('process',{scenario})}>Processar fila local</button>
- <h3>Histórico pessoal</h3>
- {data.jobs.map(j=><article key={j.id}>{j.code} · {j.event} · {j.channel||'Pendente'} · {j.state} · {j.reason}
- {j.count>1&&<span> · Resumo de {j.count}</span>}
- {j.state==='Entregue'&&j.channel==='Interna'&&<button onClick={()=>send('read',{id:j.id})}>Confirmar leitura</button>}</article>)}
+ <p>Setor {data.sector}. {data.channels.length>1?'Os canais externos são simulados e não geram cobrança. Fora do portal, o aviso diz só que há uma atualização.':'Os avisos aparecem aqui no portal. Nenhum canal externo está autorizado.'}</p>
+ <h3>Minha preferência</h3>
+ <Campo rotulo="Evento">{l=><select {...l} value={event} onChange={e=>select(e.target.value)}>{data.events.map(x=><option key={x}>{x}</option>)}</select>}</Campo>
+ <Form key={event+data.version} op="save" send={send} title="Salvar preferência" prepara={(f,d)=>({fallback:'',...f,event,...Object.fromEntries(['minutes','start','end','budget'].map(k=>[k,+f[k]])),...Object.fromEntries(['consent','summary','reminder'].map(k=>[k,d.has(k)]))})}>
+  {escolha('channel','Canal',data.channels)}
+  <Field name="account" label="Conta" value={pref.account||'local'} ajuda="Apelido da conta que recebe o aviso."/>
+  <Field name="fallback" label="Canal alternativo" options={data.channels} value={pref.fallback} optional ajuda="Usado quando o canal escolhido falhar."/>
+  {escolha('severity','Severidade',['Todas','Alta','Média','Baixa'])}
+  {escolha('language','Idioma',[{id:'pt-BR',name:'Português'},{id:'en',name:'Inglês'}])}
+  {escolha('zone','Fuso horário',data.zones)}
+  <Field name="start" label="Silêncio a partir da hora" type="number" min="0" max="23" value={pref.start??22}/><Field name="end" label="Silêncio até a hora" type="number" min="0" max="23" value={pref.end??7}/>
+  <Field name="minutes" label="Intervalo em minutos" type="number" min="1" max="1440" value={pref.minutes??30}/><Field name="budget" label="Limite de tentativas" type="number" min="0" max="100" value={pref.budget??10} ajuda={`Usadas até agora: ${pref.used||0}.`}/>
+  <Marca name="consent" value={pref.consent} label="Autorizo os canais selecionados" ajuda="Vale para o canal escolhido e o alternativo. Para cancelar, desmarque e salve."/><Marca name="summary" value={pref.summary} label="Agrupar em resumo"/><Marca name="reminder" value={pref.reminder} label="Lembrar e escalonar aprovações"/>
+ </Form>
+ <div className="conteudo-acoes">{data.scenarios.length>1&&<Campo rotulo="Situação simulada">{l=><select {...l} value={scenario} onChange={e=>set(e.target.value)}>{data.scenarios.map(x=><option key={x} value={x}>{CENARIOS[x]||x}</option>)}</select>}</Campo>}
+ <Ato op="process" args={{scenario}}>Processar fila local</Ato></div>
+ <Colecao de="jobs" nome={['aviso','avisos']} titulo="Meus avisos" ordem="recentes" filtros={{state:'Situação',channel:'Canal'}} vazio={['Nenhum aviso','Quando algo do seu interesse acontecer, o aviso aparece aqui.']}>{j=>
+  <Item key={j.id} titulo={`${j.code} · ${j.event}`} selo={j.state} linhas={[[j.channel||'Canal pendente',j.reason].filter(Boolean).join(' · '),j.count>1&&`Resumo de ${j.count} avisos`]} acoes={j.state==='Entregue'&&j.channel==='Interna'&&<Ato op="read" args={{id:j.id}}>Confirmar leitura</Ato>}/>}</Colecao>
  </section>
 }

@@ -1,57 +1,23 @@
 import React,{useState} from 'react'
-const submit=fn=>e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.currentTarget)))}
-function download(bytes,name){
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([bytes]))
-  a.download=name
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-}
-export default function Studio({data,send}){
-  const [id,select]=useState('')
+import {Field,Form,Marca} from './campos.jsx'
+import {Ato,Colecao,Consulta,Item,Operacao,abreRegistro,baixar} from './Colecao.jsx'
+export default function Studio({data,send,selectedAgent}){
   const [preview,show]=useState(null)
-  const p=data.pieces.find(x=>x.id===id)||data.pieces.at(-1)
-  async function change(op,args){
-    const r=await send(op,args)
-    if(r){select(r.id);show(null)}
-  }
-  async function output(op,args){
-    const r=await send(op,{...args,id:p.id})
-    if(r?.html)download(r.html,args.target+'.html')
-    if(r?.content)download(Uint8Array.from(atob(r.content),c=>c.charCodeAt(0)),'arte-'+r.hash.slice(0,10)+'.'+r.format.toLowerCase())
-  }
-  return <section style={{overflowWrap:'anywhere'}}>
+  const muda={send,depois:r=>{show(null);abreRegistro(r.id)}}
+  return <section>
     <h2>Estúdio de imagem</h2>
-    <p>Composição geométrica local em simulação. Canva e Nano Banana desativados, sem verificação externa.</p>
-    <details><summary>Contratos locais</summary><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(data.vendors,null,2)}</pre></details>
-    <form className="decision" onSubmit={submit(f=>change('create',{brief:f.brief,rights:f.rights,person:!f.noPerson}))}>
-      <label>Briefing da peça<textarea name="brief" required maxLength={512}/></label>
-      <label><input type="checkbox" name="noPerson" required/>Sem pessoas identificáveis</label>
-      <label><input type="checkbox" name="rights" value="Própria" required/>Criação própria sem marcas de terceiros</label>
-      <button>Gerar peça</button>
-    </form>
-    {p&&<article>
-      <label>Peça<select name="piece" value={p.id} onChange={e=>{select(e.target.value);show(null)}}>{data.pieces.map(x=><option key={x.id} value={x.id}>{x.spec.brief.slice(0,40)} · {x.author}</option>)}</select></label>
-      <h3>{p.spec.size} · {p.approved?'Aprovada':'Em revisão'}</h3>
-      <p>{p.label} · {p.spec.palette} · marca {p.spec.brand||'ausente'}</p>
-      <button onClick={async()=>show(await send('preview',{id:p.id}))}>Ver imagem</button>
-      {preview?.hash===p.hash&&<img style={{display:'block',maxWidth:'100%',maxHeight:440}} src={'data:image/png;base64,'+preview.content} alt={p.spec.brief}/>}
-      <form className="decision" onSubmit={submit(f=>change('edit',{...f,id:p.id}))}>
-        <label>Instrução<select name="instruction">{data.edits.map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>Tamanho para redimensionar<select name="size">{data.sizes.map(x=><option key={x}>{x}</option>)}</select></label>
-        <button>Aplicar edição</button>
-      </form>
-      {!p.approved?<button onClick={()=>send('approve',{id:p.id})}>Aprovar peça</button>:<>
-        <form className="decision" onSubmit={submit(f=>output('export',f))}>
-          <label>Formato<select name="format">{data.formats.map(x=><option key={x}>{x}</option>)}</select></label><button>Exportar peça</button>
-        </form>
-        <form className="decision" onSubmit={submit(f=>output('apply',f))}>
-          <label>Aplicação<select name="target"><option>post</option><option>documento</option><option>protótipo</option></select></label>
-          <label>Design para protótipo<select name="design">{Object.entries(data.designs).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-          <button>Inserir imagem</button>
-        </form>
-      </>}
-      <details><summary>Direitos e proveniência</summary><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(p,null,2)}</pre></details>
-    </article>}
+    <p>Compõe peças com formas geométricas, no próprio laboratório. Os serviços externos de imagem estão desativados.</p>
+    <Operacao titulo="Gerar peça" op="create" principal><Form op="create" {...muda} title="Gerar peça" limpa prepara={f=>({brief:f.brief,rights:'Própria',person:false})}>
+      <Field name="brief" label="Descrição da peça" type="longo" maxLength={512} ajuda="Diga o tema e as formas. Por exemplo: círculos no oceano."/>
+      <Marca name="noPerson" label="Sem pessoas identificáveis" obrigatorio/><Marca name="rights" label="Criação própria, sem marcas de terceiros" obrigatorio/></Form></Operacao>
+    <Colecao de="pieces" nome={['peça','peças']} titulo="Peças" ordem="recentes" aberto={selectedAgent} filtros={{author:'Autoria'}} vazio={['Nenhuma peça','Descreva a primeira peça para o estúdio desenhar.']}>{p=>
+      <Item key={p.id} id={p.id} titulo={p.spec.brief.slice(0,60)} selo={p.approved?'Aprovada':'Em revisão'} linhas={[`${p.spec.size} · ${p.label} · ${p.spec.palette} · marca ${p.spec.brand||'ausente'}`,'Autoria: '+p.author]} acoes={<>
+        <Ato op="preview" args={{id:p.id}} depois={r=>show({id:p.id,...r})}>Ver imagem</Ato>{!p.approved&&<Ato op="approve" args={{id:p.id}}>Aprovar peça</Ato>}</>} detalhe={()=><>
+        <Form op="edit" {...muda} title="Aplicar edição" extra={{id:p.id}}><Field name="instruction" label="Mudança" options={data.edits} value={data.edits[0]}/><Field name="size" label="Tamanho para redimensionar" options={data.sizes} value={data.sizes[0]}/></Form>
+        {p.approved&&<><Form op="export" send={send} title="Exportar peça" extra={{id:p.id}} depois={r=>baixar(r.content,'arte-'+r.hash.slice(0,10)+'.'+r.format.toLowerCase())}><Field name="format" label="Formato" options={data.formats} value={data.formats[0]}/></Form>
+          <Form op="apply" send={send} title="Inserir imagem" extra={{id:p.id}} prepara={f=>({design:'',...f})} depois={(r,form)=>baixar(r.html,form.elements.target.value+'.html',false,'text/html')}><Field name="target" label="Onde usar" options={['post','documento','protótipo']} value="post"/><Field name="design" label="Design para protótipo" options={Object.entries(data.designs).map(([id,name])=>({id,name}))} optional/></Form></>}
+        <Consulta titulo="Direitos e proveniência" r={p}/></>}>
+        {preview?.id===p.id&&preview.hash===p.hash&&<img style={{display:'block',maxHeight:440}} src={'data:image/png;base64,'+preview.content} alt={p.spec.brief}/>}</Item>}</Colecao>
+    <Consulta titulo="Serviços externos previstos" r={data.vendors}/>
   </section>
 }

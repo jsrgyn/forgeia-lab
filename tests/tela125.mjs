@@ -4,7 +4,7 @@ import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {abrir,sobra} from './ui.mjs'
+import {abre,abrir,sobra} from './ui.mjs'
 const name=process.argv[2],box='forgeia121-'+name,origin='https://127.0.0.1:'+readFileSync(`.local/share/33/instancias/${name}/porta`,'utf8').trim()
 const docker=(...a)=>execFileSync('docker',a,{encoding:'utf8',timeout:60000}).trim(),sql=q=>docker('exec',box+'-db-1','psql','-XAtq','-U','postgres','-d','lab','-c',q)
 assert.equal(docker('inspect',box+'-api-1','--format','{{index .Config.Labels "forgeia.instancia"}}'),name,'não é instância descartável')
@@ -41,7 +41,7 @@ try{
    await abrir(page,'Pessoas e agentes');await page.getByText('Seu perfil só consulta este módulo.').waitFor();await page.getByText('Agente A').first().waitFor();assert.equal(await page.getByRole('button',{name:'Cadastrar',exact:true}).count(),0);await sizes('monitor')
    await page.goto(origin+'/perfis');await page.getByRole('heading',{name:'Você não tem acesso a esta tela'}).waitFor();assert.equal(new URL(page.url()).pathname,'/cadastros/perfis')
   }
-  if(who==='aud'){await abrir(page,'Trilha de registros');await page.getByRole('region',{name:'Registros do período'}).waitFor();const wait=page.waitForEvent('download');await page.getByText('Exportar CSV').first().click();await press('Exportar CSV');assert.equal((await wait).suggestedFilename(),'trilha.csv');await sizes('trilha')}
+  if(who==='aud'){await abrir(page,'Trilha de registros');await page.getByRole('region',{name:'Registros do período'}).waitFor();const wait=page.waitForEvent('download');await abre(page,'Exportar CSV');await press('Exportar CSV');assert.equal((await wait).suggestedFilename(),'trilha.csv');await sizes('trilha')}
   await page.context().close()
  }
  // 2 · Pessoa sem perfil: diz o que falta e quem concede.

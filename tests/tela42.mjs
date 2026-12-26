@@ -19,6 +19,8 @@ try {
  await page.getByLabel('Buscar por código ou texto').fill(code);await page.locator('tr[data-id='+code+']').waitFor()
  await abrir(page,'Operação')
  await abrir(page,'Fábrica ao vivo')
- await page.locator('.office p').filter({hasText:code}).first().waitFor()
+ // A cena mostra os trabalhos de agora; uma demanda antiga é achada pela busca da lista.
+ await page.getByLabel('Buscar em Demandas').fill(code)
+ await page.locator('.colecao article').filter({hasText:code}).first().waitFor()
  console.log(code,'Recepções, Minha fila, Suporte e escritório em 390 px OK')
 } finally { await browser.close() }

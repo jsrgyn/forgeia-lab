@@ -3,11 +3,13 @@ import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 export const origin='http://127.0.0.1:4232'
 // Vai a uma tela pela busca do topo. O nome é o do módulo na API ou o da página; o rótulo no menu pode mudar.
+// Os roteiros dos módulos usam o formulário direto: cada operação recolhida é aberta uma vez, assim que aparece.
 export async function abrir(page,nome){
  await page.waitForFunction(()=>document.querySelector('#rolagem')&&!document.querySelector('.exemplo select')?.disabled)
  const campo=page.getByRole('combobox',{name:'Buscar telas'}),item=page.locator(`[role=option][data-nome="${nome}"]`)
  await campo.fill(nome);await item.click();await item.waitFor({state:'detached'})
  await page.waitForFunction(n=>{const m=document.querySelector('#rolagem > .modulo');return !m||m.dataset.modulo===n&&m.dataset.pronto==='true'},nome)
+ await page.evaluate(()=>{const ve=()=>document.querySelectorAll('.modulo details:is(.operacao,.bloco):not([data-foi])').forEach(d=>{d.dataset.foi=1;d.open=true});ve();globalThis.abreOperacoes??=new MutationObserver(ve);abreOperacoes.observe(document.body,{childList:true,subtree:true})})
 }
 // Troca de tela por dentro, como um clique. Recarregar tudo a cada tela gastaria o limite de pedidos por minuto.
 export const vai=(page,url)=>page.evaluate(u=>{history.pushState({n:9},'',u);dispatchEvent(new PopStateEvent('popstate',{state:{n:9}}))},url)
@@ -16,6 +18,14 @@ export const vai=(page,url)=>page.evaluate(u=>{history.pushState({n:9},'',u);dis
 export const sobra=page=>page.evaluate(async()=>{await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));const r=document.getElementById('rolagem');return Math.max(document.documentElement.scrollWidth-innerWidth,r?r.scrollWidth-r.clientWidth:0)})
 // Os roteiros antigos confirmam tudo, como faziam com a janela do navegador. O diálogo da plataforma é marcado como confirmação.
 export const aceita=page=>page.addInitScript(()=>{const ve=()=>{const b=document.querySelector('dialog[data-confirma][open] form .principal:not(:disabled)');if(b&&!b.dataset.foi){b.dataset.foi=1;b.click()}};addEventListener('DOMContentLoaded',()=>new MutationObserver(ve).observe(document.body,{childList:true,subtree:true,attributes:true}))})
+// Abre a operação pelo título sem alternar: o roteiro também abre as recolhidas sozinho, e um clique fecharia de novo.
+export const abre=(onde,nome)=>onde.locator('summary').getByText(nome,{exact:true}).first().evaluate(e=>{e.closest('details').open=true})
+// Escolhe num campo curto (lista) ou longo (busca no servidor). `nome` é texto ou expressão; devolve o nome escolhido.
+export const escolhe=async(form,rotulo,nome,busca='')=>{
+ const c=form.getByLabel(rotulo,{exact:true}).first()
+ if(await c.getAttribute('role')!=='combobox'){const l=await c.locator('option').allTextContents(),n=l.filter(o=>typeof nome==='string'?o===nome:nome.test(o)).pop();if(n)await c.selectOption({label:n});return n}
+ await c.fill(busca||(typeof nome==='string'?nome:''));const o=form.getByRole('option',{name:nome,...(typeof nome==='string'?{exact:true}:{})}).first();await o.waitFor();const n=await o.textContent();await o.click();return n
+}
 // Conferência de acessibilidade com o que já existe no laboratório: nome dos controles, ids, referências, títulos, tamanho do alvo e contraste.
 export const acessivel=page=>page.evaluate(()=>{
  const ruins=[],ve=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&!e.closest('[aria-hidden=true],[inert]')&&!(s.clipPath!=='none')},onde=e=>e.outerHTML.slice(0,110)
@@ -68,12 +78,15 @@ export async function start(){
  }
  // Abre a seção e o formulário pelo título, preenche por rótulo e espera a tela liberar.
  async function box(title){const s=page.locator('section.evo > details').filter({has:page.locator(':scope > summary',{hasText:title})}).first();if(!await s.evaluate(e=>e.open))await s.locator(':scope > summary').click();return s}
- async function use(where,name,fields=[],{wait=true}={}){
+ async function use(...a){try{return await usa(...a)}catch(e){console.log('alertas',await page.getByRole('alert').allTextContents());await page.screenshot({path:'.local/tmp/ui-erro.png',fullPage:true}).catch(()=>{});throw e}}
+ async function usa(where,name,fields=[],{wait=true}={}){
   const s=typeof where==='string'?await box(where):where,f=s.getByRole('form',{name,exact:true}).first()
-  if(!await f.isVisible())await s.locator('summary').getByText(name,{exact:true}).first().click()
-  for(const [l,v] of fields){const e=f.getByLabel(new RegExp('^\\s*'+l)).first(),t=await e.evaluate(n=>n.tagName+(n.type||''));if(t.startsWith('SELECT'))await e.selectOption(v);else if(t.endsWith('checkbox'))await e.setChecked(v);else if(t.endsWith('file'))await e.setInputFiles(v);else await e.fill(String(v))}
+  if(!await f.isVisible())await abre(s,name)
+  for(const [l,v] of fields){const e=f.getByLabel(new RegExp('^\\s*'+l)).first();if(await e.getAttribute('role')==='combobox'){const n=typeof v==='string'?v:v.label;if(n)await e.fill(n);else await e.click();await (n?f.getByRole('option',{name:n}).first():f.locator('[role=option]').nth(v.index-1)).click();continue};const t=await e.evaluate(n=>n.tagName+(n.type||''));if(t.startsWith('SELECT'))await e.selectOption(v);else if(t.endsWith('checkbox'))await e.setChecked(v);else if(t.endsWith('file'))await e.setInputFiles(v);else await e.fill(String(v))}
   await f.locator('button').last().click();if(wait)await page.locator('fieldset[disabled]').waitFor({state:'detached'})
  }
+ // Lista com mais de uma página: o registro é achado pela busca da própria seção.
+ async function procura(title,texto){const s=await box(title),c=s.getByLabel(/^Buscar em/).first();if(await c.count()){await c.fill(texto);await page.waitForTimeout(500);await s.locator('.colecao[aria-busy=true]').waitFor({state:'detached'})}return s}
  async function done(name){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(name+' OK')}
- return {browser,ctx,page,open,sizes,box,use,done,assert}
+ return {browser,ctx,page,open,sizes,box,use,procura,done,assert}
 }

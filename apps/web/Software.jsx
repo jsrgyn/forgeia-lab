@@ -1,26 +1,14 @@
 import React from 'react'
-import {Form} from './campos.jsx'
-export default function Software({data,send}){
- return <>
+import {Ato,Colecao,Consulta,Item,Leitura} from './Colecao.jsx'
+export default function Software({data}){
+ return <section>
   <h2>Fábrica de Software</h2>
-  <p>{data.steps.map(n=>n.queue).join(' → ')}</p>
-  <Form op="install" send={send} title="Criar simulação no Designer" confirm/>
-  <h3>Backlog atual</h3>
-  {data.cards.map(r=><details key={r.code}><summary>{r.code} · {r.state} · v{r.version}</summary>
-   <p>{r.criteria} · {r.reason} · Dependências {r.deps.join(', ')||'nenhuma'}</p><code>{r.hash}</code>
-  </details>)}
-  <h3>Janela e suporte · ensaios isolados</h3>
-  {!data.records.length&&<p>Sem evidências verificadas.</p>}
-  {data.records.map(r=><details key={r.run}><summary>{Object.keys(r.manifest.demandas).join(', ')} · {r.auth.janela} · retorno concluído</summary>
-   <p>Base {r.manifest.base} · Patch {r.patch} · Revisão {r.review.pessoa} · SHA {r.manifest.sha}</p>
-   <p>QA {r.qa.pessoa} · Prova {r.qa.prova} · Autorização simulada {r.auth.pessoa} · Digest {r.digest}</p>
-   <p>DNA {r.rules.join(' · ')}</p>
-   <p>Migrações {JSON.stringify(r.migration)} · Preservar leitura anterior até concluir o preenchimento.</p>
-   <pre>{r.manual}</pre>
-   <p>Treinamento · Busque Lua, alterne Ativo, Inativo e Todos. Confirme que a busca e as permissões permanecem.</p>
-   <p>{r.incident} · Hotfix {r.hotfix}</p>
-   <p>Aguardando revisão de reconciliação · {r.branches.join(', ')}</p>
-   <p>Retorno ao pacote {r.rollback}</p>
-  </details>)}
- </>
+  <p>Acompanha o caminho de uma mudança, do pedido à volta segura. Etapas: {data.steps.map(n=>n.queue).join(' → ')}.</p>
+  <Ato op="install" confirma="Cria no Designer um processo de simulação com estas etapas, para você editar.">Criar simulação no Designer</Ato>
+  <Colecao de="cards" chave="code" nome={['demanda','demandas']} titulo="Demandas atuais" ordem="recentes" filtros={{state:'Situação'}} vazio={['Nenhuma demanda','As demandas da fábrica aparecem aqui.']}>{r=>
+   <Item key={r.code} titulo={r.code+' · '+r.state} selo={'Versão '+r.version} linhas={[r.criteria,r.reason,'Depende de: '+(r.deps.join(', ')||'nenhuma')]} tecnico={{Impressão:r.hash}}/>}</Colecao>
+  <Colecao de="records" chave="run" nome={['ensaio','ensaios']} titulo="Janela e suporte" ordem="recentes" vazio={['Sem evidências verificadas','Os ensaios de publicação com volta segura aparecem aqui.']}>{r=>
+   <Item key={r.run} titulo={Object.keys(r.manifest.demandas).join(', ')+' · retorno concluído'} linhas={['Janela: '+r.auth.janela,`Revisão ${r.review.pessoa} · QA ${r.qa.pessoa} · autorização simulada ${r.auth.pessoa}`,r.incident+' · correção '+r.hotfix,'Retorno ao pacote '+r.rollback]} tecnico={{Execução:r.run,Base:r.manifest.base,Mudança:r.patch,Versão:r.manifest.sha,Pacote:r.digest,Prova:r.qa.prova}}>
+    <Consulta titulo="Regras, migrações e manual"><p>Regras conferidas: {r.rules.join(' · ')}</p><h5>Migrações</h5><Leitura r={r.migration}/><p>Mantenha a leitura anterior até concluir o preenchimento.</p><pre tabIndex={0}>{r.manual}</pre><p>Aguardando conciliação: {r.branches.join(', ')||'nada'}</p></Consulta></Item>}</Colecao>
+ </section>
 }

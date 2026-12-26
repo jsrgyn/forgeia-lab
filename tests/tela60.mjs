@@ -14,15 +14,16 @@ try {
   await page.locator('select[name=mode]').selectOption('build')
   await page.getByLabel('Nome do servidor').fill(name)
   await click('Criar rascunho')
-  await page.getByRole('heading',{name:name+' · Rascunho'}).waitFor()
-  await page.getByText('Manifesto do Builder').click()
+  const card=page.getByRole('article',{name:name+' · Rascunho'})
+  await card.waitFor()
+  await card.locator('.tecnico summary').click()
   for(const width of [390,1280]){
     await page.setViewportSize({width,height:844})
-    await page.getByText('Manifesto do Builder').scrollIntoViewIfNeeded()
+    await card.locator('.tecnico summary').scrollIntoViewIfNeeded()
     assert(await sobra(page)<=0)
     await page.screenshot({path:'.local/tmp/tela60-'+width+'.png'})
   }
-  await click('Revisar, testar e conectar')
+  await card.getByRole('button',{name:'Revisar, testar e conectar'}).click()
   await page.getByText(/Autoaprovação recusada/).waitFor()
   console.log('MCP Builder OK',name)
 }finally{await browser.close()}

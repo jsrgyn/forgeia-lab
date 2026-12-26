@@ -20,8 +20,8 @@ METRICS={
         zero='Denominador zero resulta em indefinido, nunca 0%'),
     'Tempo de aprovação':dict(numerator='Soma das horas entre submitted_at e approved_at',denominator='Demandas concluídas e aprovadas no período',
         filter='Setor permitido ao perfil. Última linha por demanda',period='approved_at no intervalo [início, fim)',zero='Sem aprovações resulta em indefinido')}
-PROVENANCE=dict(source='Alias PostgreSQL da etapa 48 · tabela sintética work_items',refresh='Consulta somente leitura sob demanda',
-    rows='Por setor conforme o papel',columns='responsible sem GRANT para o leitor e nunca selecionada')
+PROVENANCE=dict(source='Banco do setor (PostgreSQL) · tabela sintética work_items',refresh='Consulta somente leitura, feita quando você pede',
+    rows='Por setor conforme o papel',columns='a coluna do responsável é vedada à leitura e nunca é consultada')
 SQL="""WITH d AS (SELECT DISTINCT ON (demand) id,demand,returns,submitted_at,approved_at,state FROM work_items
       WHERE sector=%(sector)s ORDER BY demand,id DESC),
  p AS (SELECT * FROM d WHERE state='Concluída' AND approved_at>=%(start)s AND approved_at<%(end)s)
@@ -117,7 +117,7 @@ def manage(c,org,project,actor,cmd,version,log):
         team=[dict(name=r['name'],function=r['function'],status=r['status']) for r in roster.roster(c,org,project).values()
               if r['function'] in ('Analista de dados','Revisor de dados')]
         return dict(version=version,role=role,self=actor,sectors=ROW_POLICY.get(role,()),metrics=METRICS,provenance=PROVENANCE,platforms=PLATFORMS,
-            runtimes=RUNTIMES,operations=OPERATIONS,team=team,reports=list(s['report'].values()),consents=list(s['consent'].values()),
+            runtimes=RUNTIMES,operations=OPERATIONS,team=team,reports=[dict(x,review=next((r for r in s['review'].values() if r['report']==x['id']),None)) for x in s['report'].values()],consents=list(s['consent'].values()),
             reviews=list(s['review'].values()),
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
     op,a=cmd.op,cmd.args

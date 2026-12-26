@@ -79,7 +79,7 @@ Não há “salvar/ativar” separado: o acesso vale desde **Emitir acesso** at�
 
 | Método | URL | Autenticação |
 |---|---|---|
-| GET | `http://127.0.0.1:4232/api/v1/openapi.json` | Não exige; contrato OpenAPI (também pelo link **Contrato OpenAPI** na tela) |
+| GET | `http://127.0.0.1:4232/api/v1/openapi.json` | Não exige; contrato OpenAPI (também pelo link **Ver o contrato da API** na tela) |
 | GET | `/api/v1/{projeto}/capabilities` | `read` |
 | GET | `/api/v1/{projeto}/resources/{tipo}?q=&cursor=&limit=` | `read` |
 | POST | `/api/v1/{projeto}/graphql` | `read` para `resources`; escopo da criação para `change` |
@@ -185,7 +185,7 @@ A resposta é `Pendente`. A proposta aparece em **Propostas para revisão**; o r
 
 ## Verificar resultado
 
-- Setor em **Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura**; agente em **Pessoas e agentes**; skill em **Skills**; tarefa em **Minhas atividades** (o teste compara os três canais: portal, REST, GraphQL).
+- Setor em **Cadastros da fábrica → Fábrica, escritórios e setores → aba Estrutura**; agente em **Pessoas e agentes**; habilidade em **Habilidades**; tarefa em **Minhas atividades** (o teste compara os três canais: portal, REST, GraphQL).
 - Toda resposta de `/api/v1/` traz `X-Request-ID`. Guarde-o para diagnóstico.
 
 ## Logs e auditoria

@@ -306,7 +306,10 @@ def metadata(x):
 def view(x):
     import rag81,roster
     qs=list(x.items('consulta').values())
-    return dict(records=qs[::-1],dialects=text.DIALECTS,types=TYPES,concept=concept(),module=access.module(x.project),executed=list(EXECUTED),
+    # `atual` marca a versão mais nova de cada consulta: é ela que a biblioteca mostra.
+    top={}
+    for q in qs:top[q['slug']]=max(top.get(q['slug'],0),q['revision'])
+    return dict(records=[dict(q,atual=q['revision']==top[q['slug']]) for q in qs[::-1]],dialects=text.DIALECTS,types=TYPES,concept=concept(),module=access.module(x.project),executed=list(EXECUTED),
         aliases=[dict(alias=k,engine=v['engine'],env=v['env'],real=v['engine'] in databases48.REAL) for k,v in profiles(x).items()],
         agents={k:r['name'] for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'},
         mine=[k for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo' and r['human']==x.actor],

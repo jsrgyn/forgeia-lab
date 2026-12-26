@@ -1,6 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,sobra} from './ui.mjs'
+import {abrir,aceita,escolhe,sobra} from './ui.mjs'
 // Etapa 57: Ana atribui pela tela a persona do último ensaio (kits57.py) a Maria, confere as
 // ferramentas efetivas, remove a atribuição e confere o painel em 390 px e em desktop.
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
@@ -8,22 +8,23 @@ try {
  for(const [width,height] of [[390,844],[1280,900]]){
   const page=await browser.newPage({viewport:{width,height}})
   page.setDefaultTimeout(8000)
+  await aceita(page)
   await page.goto('http://127.0.0.1:4232/')
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
   await abrir(page,'Personas e kits')
+  await page.locator('summary',{hasText:'Manutenção'}).click()
   await page.getByText(/Módulo ativado neste ambiente · migração aplicada/).waitFor()
   const assign=page.locator('form',{has:page.getByRole('button',{name:'Atribuir persona ao agente'})})
-  const options=await assign.getByLabel('Persona').locator('option').allTextContents()
-  const persona=options.filter(o=>/^Rui [0-9a-f]{6} · Marketing$/.test(o)).pop()
-  assert.ok(persona,'persona do ensaio kits57 ausente: rode tests/kits57.py antes')
+  await escolhe(assign,'Agente','Maria')
+  // Sem persona do ensaio, rode tests/kits57.py antes.
+  const persona=await escolhe(assign,'Persona',/^Rui [0-9a-f]{6} · Marketing$/,'Rui ')
   const tag=persona.slice(4,10)
-  await assign.getByLabel('Agente').selectOption({label:'Maria'})
-  await assign.getByLabel('Persona').selectOption({label:persona})
   await assign.getByRole('button',{name:'Atribuir persona ao agente'}).click()
   const binding=page.getByRole('list',{name:'Atribuições ativas'}).getByRole('listitem').filter({hasText:'Maria → '+persona.split(' · ')[0]})
   await binding.waitFor()
-  const effective=page.locator('label',{hasText:'Agente'}).filter({has:page.locator('select:not([name])')}).locator('select')
-  await effective.selectOption({label:'Maria'})
+  const effective=page.getByRole('form',{name:'Conferir permissões'})
+  await escolhe(effective,'Conferir agente','Maria')
+  await effective.getByRole('button').click()
   const panel=page.getByLabel('Permissões efetivas')
   await panel.getByText('Persona: Rui '+tag).waitFor()
   const tools=await panel.getByRole('list',{name:'Ferramentas permitidas'}).getByRole('listitem').allTextContents()

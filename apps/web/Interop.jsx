@@ -1,30 +1,19 @@
 import React,{useState} from 'react'
-
+import {Field,Form} from './campos.jsx'
+import {Ato,Colecao,Item,Operacao,Resultado,baixar} from './Colecao.jsx'
+const ler=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>no(Error('Não foi possível ler o arquivo.'));r.readAsDataURL(f)})
 export default function Interop({data,send}){
   const [pack,set]=useState()
-  async function receive(e){
-    e.preventDefault()
-    const file=new FormData(e.currentTarget).get('file')
-    if(file.size>2000000)return set({error:'Limite de 2 MB'})
-    const reader=new FileReader()
-    reader.onload=async()=>set(await send('import',{archive:reader.result.split(',')[1],binding:'staging-local'}))
-    reader.readAsDataURL(file)
-  }
-  return <section style={{overflowWrap:'anywhere'}}>
+  return <section>
     <h2>Interoperabilidade</h2>
-    <p>Contrato {data.contract} · pacotes assinados · apenas laboratório. Os conectores externos ficam nas centrais de APIs e MCP.</p>
-    {data.env==='staging'&&<form onSubmit={receive}>
-      <p>Destino do webhook · staging-local. Habilite Personas e kits e cadastre a área antes de importar. A ativação exige aprovação.</p>
-      <label>Pacote ZIP<input type="file" accept=".zip" name="file" required/></label>
-      <button>Validar e importar</button>
-    </form>}
-    {pack&&<article><p>{pack.error||pack.fingerprint}</p>
-      {pack.archive?<a download="kit.zip" href={'data:application/zip;base64,'+pack.archive}>Baixar pacote assinado</a>:pack.refs&&<p>Importado para revisão · {pack.binding}</p>}</article>}
-    {data.packages.map(k=><article key={k.id}>
-      <h3>{k.name} · {k.version}</h3>
-      <p>{k.license} · compatível com {k.compatible}</p>
-      <details><summary>Dependências</summary><ul>{k.dependencies.map(x=><li key={x}>{x}</li>)}</ul></details>
-      {data.env==='simulation'&&k.personas.map(p=><button key={p.id} onClick={async()=>set(await send('export',{kit:k.id,persona:p.id}))}>Exportar {k.name} com {p.name}</button>)}
-    </article>)}
+    <p>Leva um kit com sua persona de um ambiente para outro, em pacote assinado. Contrato {data.contract}. Conectores externos ficam na Central de APIs e na Central MCP.</p>
+    {data.env==='staging'&&<Operacao titulo="Importar pacote" op="import" principal sobre="Antes, habilite Personas e kits e cadastre a área. O kit chega para revisão: ativar exige aprovação.">
+      <Form op="import" send={send} title="Validar e importar" prepara={async(f,d)=>{const x=d.get('file');if(x.size>2000000)throw Error('O arquivo passa de 2 MB.');return {file:undefined,archive:await ler(x),binding:'staging-local'}}} depois={set}>
+      <Field name="file" label="Pacote ZIP" type="file" accept=".zip"/></Form></Operacao>}
+    {pack&&<Resultado titulo={pack.archive?'Pacote pronto':'Pacote importado para revisão'} r={{impressao_digital:pack.fingerprint}} fechar={()=>set()}>
+      {pack.archive&&<button type="button" className="principal" onClick={()=>baixar(pack.archive,'kit.zip',true,'application/zip')}>Baixar pacote assinado</button>}</Resultado>}
+    <Colecao de="packages" nome={['kit','kits']} titulo="Kits disponíveis" vazio={['Nenhum kit disponível','Os kits instalados aparecem aqui para exportação.']}>{k=>
+      <Item key={k.id} titulo={k.name} selo={'Versão '+k.version} linhas={['Licença '+k.license+' · compatível com '+k.compatible]} rotulo="Ver dependências" detalhe={()=><ul>{k.dependencies.map(x=><li key={x}>{x}</li>)}</ul>}
+       acoes={data.env==='simulation'&&k.personas.map(p=><Ato key={p.id} op="export" args={{kit:k.id,persona:p.id}} depois={set} nome="Exportar">{`Exportar ${k.name} com ${p.name}`}</Ato>)}/>}</Colecao>
   </section>
 }

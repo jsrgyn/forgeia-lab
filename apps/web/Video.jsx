@@ -1,54 +1,25 @@
 import React,{useState} from 'react'
-export function saveLocal(value,name,binary=false){
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([binary?Uint8Array.from(atob(value),c=>c.charCodeAt(0)):value]))
-  a.download=name
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-}
+import {Field,Form} from './campos.jsx'
+import {Ato,Colecao,Consulta,Item,Operacao,baixar} from './Colecao.jsx'
 export default function Video({data,send}){
-  const [id,select]=useState('')
-  const [preview,set]=useState()
-  const job=data.jobs.find(j=>j.id===id)||data.jobs[0]
-  async function create(e){
-    e.preventDefault()
-    const f=Object.fromEntries(new FormData(e.currentTarget))
-    const r=await send('submit',{...f,seconds:+f.seconds,budget:+f.budget,scenes:f.script.split('\n').filter(Boolean)})
-    if(r){select(r.id);set(null)}
-  }
-  async function download(){
-    const r=await send('download',{id:job.id})
-    if(r)saveLocal(r.content,job.id+'.mp4',true)
-  }
-  return <section style={{overflowWrap:'anywhere'}}>
+  const [ver,set]=useState(null)
+  return <section>
     <h2>Vídeo local</h2>
-    <p>Cartões de imagem com legendas e narração tonal simulada, sem fala. Até 30 segundos. Sem publicação.</p>
-    <form className="decision" onSubmit={create}>
-      <label>Roteiro · uma cena por linha, até 65 caracteres<textarea name="script" required/></label>
-      <label>Formato<select name="profile">{Object.keys(data.profiles).map(k=><option key={k}>{k}</option>)}</select></label>
-      <label>Segundos por cena<input name="seconds" type="number" min="1" max="10" defaultValue="3"/></label>
-      <label>Orçamento fictício · um crédito por segundo<input name="budget" type="number" min="1" defaultValue="30"/></label>
-      <label>Montagem<select name="adapter"><option value="local">FFmpeg local</option><option value="contrato">Simular contrato Gemini Omni · serviço desativado</option></select></label>
-      <button>Montar vídeo</button>
-    </form>
-    {job&&<article>
-      <label>Montagens<select name="montagem" value={job.id} onChange={e=>{select(e.target.value);set(null)}}>{data.jobs.map(j=><option key={j.id} value={j.id}>{j.id.slice(0,7)} · {j.profile} · {j.status}</option>)}</select></label>
-      <h3>{job.status} · {job.duration} s</h3>
-      <p>{job.label} · {job.profile} · {job.author}</p>
-      <ol>{job.storyboard.map(s=><li key={s.start}>{s.start}–{s.end} s · {s.text}</li>)}</ol>
-      <button onClick={()=>send()}>Atualizar montagem</button>
-      {job.status==='Na fila'&&<button onClick={()=>send('cancel',{id:job.id})}>Cancelar montagem</button>}
-      {['Cancelado','Falha','Na fila'].includes(job.status)&&<button onClick={()=>send('resume',{id:job.id})}>Retomar montagem</button>}
-      {['Concluído','Aprovado'].includes(job.status)&&<button onClick={async()=>set(await send('preview',{id:job.id}))}>Ver miniatura e legendas</button>}
-      {preview&&<>
-        <img alt={job.scenes[0]} style={{maxWidth:'100%'}} src={'data:image/png;base64,'+preview.thumbnail}/>
-        <pre style={{whiteSpace:'pre-wrap'}}>{preview.vtt}</pre>
-        <button onClick={()=>saveLocal(preview.srt,'legenda.srt')}>Salvar SRT</button>
-        <button onClick={()=>saveLocal(preview.vtt,'legenda.vtt')}>Salvar WebVTT</button>
-      </>}
-      {job.status==='Concluído'&&<button onClick={()=>send('approve',{id:job.id})}>Aprovar vídeo</button>}
-      {job.status==='Aprovado'&&<button onClick={download}>Baixar MP4</button>}
-      <details><summary>Acessibilidade e proveniência</summary><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(job,null,2)}</pre></details>
-    </article>}
+    <p>Monta um vídeo de até 30 segundos com cartões de imagem, legendas e som de marcação, sem fala. Nada é publicado.</p>
+    <Operacao titulo="Montar vídeo" op="submit" principal><Form op="submit" send={send} title="Montar vídeo" prepara={f=>({...f,seconds:+f.seconds,budget:+f.budget,scenes:f.script.split('\n').filter(Boolean)})} depois={()=>set(null)}>
+      <Field name="script" label="Roteiro" type="longo" ajuda="Uma cena por linha, com até 65 caracteres."/>
+      <Field name="profile" label="Formato" options={Object.keys(data.profiles)} value={Object.keys(data.profiles)[0]}/>
+      <Field name="seconds" label="Segundos por cena" type="number" min="1" max="10" value="3"/>
+      <Field name="budget" label="Orçamento em créditos" type="number" min="1" value="30" ajuda="Um crédito fictício por segundo."/>
+      <Field name="adapter" label="Montagem" options={[{id:'local',name:'Programa local (FFmpeg)'},{id:'contrato',name:'Simular serviço externo, desativado'}]} value="local"/></Form></Operacao>
+    <Colecao de="jobs" nome={['montagem','montagens']} titulo="Montagens" ordem="recentes" filtros={{status:'Situação',profile:'Formato'}} vazio={['Nenhuma montagem','Escreva um roteiro curto e monte o primeiro vídeo.']}>{j=>
+      <Item key={j.id} titulo={`${j.scenes[0]} · ${j.status} · ${j.duration} s`} selo={j.status} linhas={[`${j.label} · formato ${j.profile} · ${j.author}`]} rotulo="Ver cenas" detalhe={()=><><ol>{j.storyboard.map(s=><li key={s.start}>{s.start}–{s.end} s · {s.text}</li>)}</ol><Consulta titulo="Acessibilidade e proveniência" r={j}/></>} acoes={<>
+        {j.status==='Na fila'&&<><button type="button" onClick={()=>send()}>Atualizar montagem</button><Ato op="cancel" args={{id:j.id}} confirma="A montagem sai da fila. Você pode retomar depois.">Cancelar montagem</Ato></>}
+        {['Cancelado','Falha','Na fila'].includes(j.status)&&<Ato op="resume" args={{id:j.id}}>Retomar montagem</Ato>}
+        {['Concluído','Aprovado'].includes(j.status)&&<Ato op="preview" args={{id:j.id}} depois={r=>set({id:j.id,...r})}>Ver miniatura e legendas</Ato>}
+        {j.status==='Concluído'&&<Ato op="approve" args={{id:j.id}}>Aprovar vídeo</Ato>}
+        {j.status==='Aprovado'&&<Ato op="download" args={{id:j.id}} depois={r=>baixar(r.content,j.id+'.mp4')}>Baixar MP4</Ato>}</>}>
+        {ver?.id===j.id&&<><img alt={j.scenes[0]} src={'data:image/png;base64,'+ver.thumbnail}/><pre tabIndex={0} aria-label="Legendas">{ver.vtt}</pre>
+          <div className="acoes"><button type="button" onClick={()=>baixar(ver.srt,'legenda.srt',false)}>Salvar SRT</button><button type="button" onClick={()=>baixar(ver.vtt,'legenda.vtt',false)}>Salvar WebVTT</button></div></>}</Item>}</Colecao>
   </section>
 }

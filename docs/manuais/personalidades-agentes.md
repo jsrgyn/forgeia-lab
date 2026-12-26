@@ -9,8 +9,8 @@
 1. Na primeira vez, clique em **Criar dados iniciais**. A operação pode ser repetida sem duplicar perfis.
 2. Clique em **Novo perfil**, escolha o tipo **Personalidade** e informe nome, alias e responsável humano.
 3. Descreva objetivo, estilo de comunicação, metodologia, limites e nível de autonomia. Use **Editar Markdown** para as instruções.
-4. Marque os **Comportamentos combináveis** e clique em **Criar rascunho**.
-5. Confira **Configuração efetiva e origem** e clique em **Ativar**.
+4. Marque os **Comportamentos** e clique em **Criar rascunho**.
+5. Confira **O que vale e de onde vem** e clique em **Ativar**.
 
 Personalidade e nível nunca concedem acesso. As permissões continuam em [Personas e kits](17-personas.md).
 

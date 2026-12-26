@@ -41,7 +41,7 @@ BRIEFING=dict(titulo='Mutirão de cuidado da Clínica Aurora',objetivo='Organiza
               publico='Equipe de cuidado e voluntários',tom=['acolhedor','saúde','cuidado'],
               entregas=['Confirmar voluntários','Separar materiais de triagem','Montar cartaz da recepção'],semente=6907)
 CANVA=dict(adapter='Canva Connect API',level='Contrato local',enabled=False,source='https://www.canva.dev/docs/connect/',
-           status='Integração externa não verificada e desativada: exige integração registrada, OAuth 2 com PKCE e autorização em docs/decisoes.md')
+           status='Integração externa não verificada e desativada: exige integração registrada, OAuth 2 com PKCE e autorização registrada')
 
 
 # --- Contraste, temas e guia ----------------------------------------------------------------------
@@ -528,9 +528,9 @@ def piece63(c,org,project,actor,version,log,pid):
     if not pid:return None,None
     view=image63.manage(c,org,project,actor,SimpleNamespace(op='list',args={},expected=version),version,log)
     p=next((x for x in view['pieces'] if x['id']==pid),None)
-    require(p and p.get('approved') and p.get('approved_hash')==p.get('hash'),403,'Imagem da etapa 63 sem aprovação vigente')
+    require(p and p.get('approved') and p.get('approved_hash')==p.get('hash'),403,'Imagem do Estúdio sem aprovação vigente')
     out=image63.export(p['spec'],'PNG')
-    require(out['hash']==p['approved_hash'],409,'Imagem da etapa 63 divergente da aprovada')
+    require(out['hash']==p['approved_hash'],409,'Imagem do Estúdio divergente da aprovada')
     return out['content'],dict(id=pid,hash=out['hash'],label=p['label'])
 
 
@@ -549,7 +549,7 @@ def manage(c,org,project,actor,cmd,version,log):
         audits=[audit_theme(t) for t in CATALOG['temas']]
         return dict(version=version,audit=audit,enabled=ambiente.describe(AREA)['open'],briefing=BRIEFING,stages=STAGES,
             status=skills68.status(c,org,project,'Design',KIT,AGENT),reviewer=skills68.status(c,org,project,'Design',REVIEW_KIT,REVIEWER),
-            deliveries=[x for x in rows.values() if x.get('kind')=='delivery'][::-1][:10],
+            deliveries=[x for x in rows.values() if x.get('kind')=='delivery'][::-1][:500],
             themes=[dict(a,cores=THEMES[a['id']]['cores'],tipografia=THEMES[a['id']]['tipografia']) for a in audits],
             fonts=FONTS,guide=dict({k:GUIDE[k] for k in ('nome','versao','origem','contagem_declarada','categorias')},contagem=len(GUIDE['entradas']),entradas=GUIDE['entradas']),
             portal=cur and {k:cur[k] for k in ('theme','name','actor')},canva=CANVA,
@@ -676,7 +676,7 @@ def manage(c,org,project,actor,cmd,version,log):
         require(access.jobs(project).get(actor)=='Produto' and actor not in (d['author'],d['generator'],d['review']['human']),403,'Aprovação por Produto, diferente da autoria e da revisão')
         d.update(stage='Aprovada',approval=dict(actor=actor,reason=str(a.get('reason','Entrega conferida'))[:200]))
     elif op=='handoff49':
-        require(d['stage']=='Aprovada',403,'Somente entrega aprovada vai ao fluxo da 49')
+        require(d['stage']=='Aprovada',403,'Somente entrega aprovada segue para o fluxo de Design e UX')
         require(actor==d['author'],403,'Envio ao fluxo da 49 pela autoria')
         b=d['briefing']
         q=lambda op,**args:design49.manage(c,org,project,actor,SimpleNamespace(op=op,args=args,expected=version),version,log)

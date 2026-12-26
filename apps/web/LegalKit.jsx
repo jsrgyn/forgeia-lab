@@ -1,37 +1,20 @@
-import React,{useState} from 'react'
+import React from 'react'
 import {AreaKit} from './AreaKit.jsx'
-function Review({d,controls,send}){
-  const [files,show]=useState()
-  return <article>
-    <h3>{d.id} · {d.stage}</h3>
-    <h4>Matriz de riscos · probabilidade × impacto</h4>
-    {d.lines.map(x=><section key={x.number}>
-      <p>{x.number}. {x.text}</p>
-      <p>{x.reason} · {x.probability} × {x.impact} = {x.score}</p>
-      {!!x.score&&<p>Sugestão · {x.suggestion}</p>}
-    </section>)}
-    <h4>Confidencialidade</h4>
-    <p>Exclusividade gera alerta vermelho. Acima de {d.limit} meses, amarelo. Demais casos, verde.</p>
-    {d.ndas.map(n=><p key={n.id}>NDA {n.id} · {n.months} meses · {n.exclusive?'exclusivo':'sem exclusividade'} · {n.colour}</p>)}
-    <button onClick={async()=>show(await send('files',{id:d.id}))}>Abrir documentos</button>
-    {files&&Object.entries(files).map(([ext,item])=><p key={ext}><a download={'revisao.'+ext.toLowerCase()} href={'data:application/octet-stream;base64,'+item.content}>Baixar {ext}</a></p>)}
-    <h4>Controles de lançamento · v{d.version}</h4>
-    <p>Responsável pela aprovação · {d.designated}</p>
-    <form onSubmit={e=>{e.preventDefault();send('check',{id:d.id,checked:new FormData(e.currentTarget).getAll('control')})}}>
-      {Object.entries(controls).map(([k,v])=><label key={k}><input type="checkbox" name="control" value={k} defaultChecked={!d.pending.includes(k)} disabled={d.approved}/>{k} · {v}</label>)}
-      {!d.approved&&<button>Registrar conferência</button>}
-    </form>
-    {!!d.pending.length&&<p>Lançamento bloqueado · {d.pending.join(', ')}</p>}
-    {!d.pending.length&&!d.approved&&<button onClick={()=>send('approve',{id:d.id})}>Aprovar em simulação</button>}
-  </article>
-}
+import {Field,Form} from './campos.jsx'
+import {Tabela} from './Pecas.jsx'
+import {Ato,Colecao,Item,Operacao,baixar} from './Colecao.jsx'
 export default function LegalKit({data,send}){
-  return <AreaKit title="Kit Jurídico" data={data} send={send}>
+  return <AreaKit title="Kit Jurídico" data={data}>
     <p>{data.label}</p>
-    <form onSubmit={e=>{e.preventDefault();send('review',{limit:Number(new FormData(e.currentTarget).get('limit'))})}}>
-      <label>Prazo de alerta em meses<input type="number" min="1" max="60" name="limit" defaultValue="24" required/></label>
-      <button>Revisar contrato fictício</button>
-    </form>
-    {data.cases.map(d=><Review key={d.id} d={d} controls={data.controls} send={send}/>)}
+    <Operacao titulo="Revisar contrato" op="review" principal><Form op="review" send={send} title="Revisar contrato fictício" prepara={f=>({limit:+f.limit})}>
+      <Field name="limit" label="Prazo de alerta em meses" type="number" min="1" max="60" value="24" ajuda="Confidencialidade acima deste prazo fica amarela."/></Form></Operacao>
+    <Colecao de="cases" nome={['revisão','revisões']} titulo="Revisões" ordem="recentes" filtros={{stage:'Etapa'}} vazio={['Nenhuma revisão','Peça a primeira revisão para ver os riscos do contrato.']}>{d=>
+      <Item key={d.id} titulo={d.id} selo={d.stage} linhas={['Quem aprova: '+d.designated,d.pending.length>0&&'Lançamento bloqueado · falta conferir '+d.pending.join(', ')]} acoes={<>
+        {!d.pending.length&&!d.approved&&<Ato op="approve" args={{id:d.id}} principal>Aprovar em simulação</Ato>}
+        <Ato op="files" args={{id:d.id}} depois={f=>Object.entries(f).forEach(([ext,x])=>x?.content&&baixar(x.content,'revisao.'+ext.toLowerCase()))}>Baixar documentos</Ato></>} detalhe={()=><>
+        <h5>Riscos do contrato</h5><Tabela titulo="Probabilidade vezes impacto" colunas={['Cláusula','Texto','Por quê','Nota','Sugestão']} linhas={d.lines.map(x=>[x.number,x.text,x.reason,`${x.probability} × ${x.impact} = ${x.score}`,x.score?x.suggestion:'—'])}/>
+        <h5>Confidencialidade</h5><p>Exclusividade gera alerta vermelho. Acima de {d.limit} meses, amarelo. Nos demais casos, verde.</p><Tabela titulo="Acordos" colunas={['Acordo','Meses','Exclusividade','Alerta']} linhas={d.ndas.map(n=>[n.id,n.months,n.exclusive?'exclusivo':'sem exclusividade',n.colour])}/>
+        <h5>Controles de lançamento · versão {d.version}</h5>
+        {d.approved?<ul>{Object.entries(data.controls).map(([k,v])=><li key={k}>{k} · {v}</li>)}</ul>:<Form op="check" send={send} title="Registrar conferência" extra={{id:d.id}} prepara={(f,x)=>({control:undefined,checked:x.getAll('control')})}><fieldset className="varios"><legend>O que já foi conferido</legend><div className="marcas">{Object.entries(data.controls).map(([k,v])=><label key={k}><input type="checkbox" name="control" value={k} defaultChecked={!d.pending.includes(k)}/> {k} · {v}</label>)}</div></fieldset></Form>}</>}/>}</Colecao>
   </AreaKit>
 }

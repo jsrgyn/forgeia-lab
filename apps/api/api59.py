@@ -40,7 +40,7 @@ ADAPTERS = {
     'OpenAPI 3.0 e 3.1': 'Importação implementada (JSON)',
     'Coleção Postman 2.1': 'Importação implementada (JSON)',
     'GraphQL': 'Operação POST com consulta fixa por ferramenta; sem introspecção',
-    'Webhook de saída': 'Reaproveita a etapa 41 (assinatura HMAC Standard Webhooks)',
+    'Webhook de saída': 'Pelo módulo Webhooks (assinatura HMAC, Standard Webhooks)',
     'Serviço real de terceiros': 'Não verificado: sem conta externa autorizada'}
 
 _rate, _cache, _tokens, _pkce = {}, {}, {}, {}

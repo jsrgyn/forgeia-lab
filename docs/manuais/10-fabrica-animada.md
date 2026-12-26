@@ -86,7 +86,7 @@ Abra **Legenda** para ver a cor de cada estado. Quando um agente é inativado, a
 | **Demonstração** | 100 agentes fictícios criados pela API | Não |
 | **Reprodução histórica** | Eventos já recebidos; controle deslizante **Evento** mostra data, código e resumo | Não |
 
-O relógio usa o horário do servidor; **Fuso IANA** muda apenas a exibição.
+O relógio usa o horário do servidor; **Fuso horário** muda apenas a exibição.
 
 ## Modo TV
 

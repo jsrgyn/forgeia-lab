@@ -1,29 +1,26 @@
 import React,{useState} from 'react'
+import {Field,Form} from './campos.jsx'
+import {Dados} from './Pecas.jsx'
+import {Ato,Colecao,Item,Operacao,dataHora} from './Colecao.jsx'
+const AMOSTRA={code:'D00',state:'Teste',version:1}
 export default function Webhooks({data,send}){
  const [fields,choose]=useState(['code'])
- function subscribe(e){
-   e.preventDefault()
-   send('subscribe',{...Object.fromEntries(new FormData(e.currentTarget)),sector:data.sector,fields,destination:'local:reference'})
- }
  return <section><h2>Webhooks de saída</h2>
- <p>Receptor de referência local · {data.sector} · CloudEvents v1</p>
- <form onSubmit={subscribe}>
- <label>Evento<select name="action">{data.events.map(x=><option key={x}>{x}</option>)}</select></label>
- <label>Prioridade<select name="priority">{['*','Alta','Média','Baixa'].map(x=><option key={x}>{x}</option>)}</select></label>
- {Object.entries(data.fields).map(([k,v])=><label key={k}><input type="checkbox" checked={fields.includes(k)} onChange={e=>choose(e.target.checked?[...fields,k]:fields.filter(x=>x!==k))}/>{v}</label>)}
- <p>Prévia dos dados · {JSON.stringify(Object.fromEntries(fields.map(k=>[data.fields[k],{code:'D00',state:'Teste',version:1}[k]])))}</p>
- <button disabled={!fields.length}>Criar assinatura</button></form>
- {!data.records.some(x=>x.active)&&<p>Nenhuma assinatura.</p>}
- {data.records.filter(x=>x.active).map(x=><article key={x.id}>{x.action} · {x.priority} · {x.id.slice(0,8)}
- <button onClick={()=>send('test',{id:x.id})}>Enfileirar teste</button>
- <button onClick={()=>send('rotate',{id:x.id})}>Rotacionar segredo</button>
- <button onClick={()=>send('pause',{id:x.id})}>Encerrar assinatura</button></article>)}
- <h3>Entregas e falhas</h3>
- {!data.jobs.length&&<p>Nenhuma entrega.</p>}
- {data.jobs.map(x=><article key={x.id}>{x.sub.slice(0,8)} · {x.event.action} · {x.status} · {x.tries} tentativa(s) · {x.code??'—'}
- <details><summary>Envelope</summary><pre>{JSON.stringify(x.event,null,2)}</pre></details>
- {x.status!=='Entregue'&&data.records.some(s=>s.active&&s.id===x.sub)&&<>
- {x.due>0&&<p>Disponível a partir de {new Date(x.due*1000).toLocaleTimeString('pt-BR')}</p>}
- <button onClick={()=>send(x.status==='Falha'?'retry':'dispatch',{id:x.id})}>{x.status==='Falha'?'Reenfileirar':'Enviar agora'}</button></>}</article>)}
+ <p>Avisa outro programa quando algo acontece no setor {data.sector}. Neste ambiente os avisos vão para um receptor local, no formato CloudEvents v1.</p>
+ <Operacao titulo="Criar assinatura" op="subscribe" principal sobre="Escolha o acontecimento e quais dados podem sair.">
+  <Form op="subscribe" send={send} title="Criar assinatura" prepara={f=>{if(!fields.length)throw Error('Marque pelo menos um dado para enviar.');return {action:f.action,priority:f.priority,sector:data.sector,fields,destination:'local:reference'}}}>
+   <Field name="action" label="Evento" options={data.events} value={data.events[0]}/>
+   <Field name="priority" label="Prioridade" options={[{id:'*',name:'Todas'},'Alta','Média','Baixa']} value="*"/>
+   <fieldset className="varios"><legend>Dados enviados</legend><div className="marcas">{Object.entries(data.fields).map(([k,v])=><label key={k}><input type="checkbox" checked={fields.includes(k)} onChange={e=>choose(e.target.checked?[...fields,k]:fields.filter(x=>x!==k))}/> {v}</label>)}</div></fieldset>
+   <section><h3>Prévia dos dados</h3><Dados itens={fields.map(k=>[data.fields[k],AMOSTRA[k]])}/></section>
+  </Form></Operacao>
+ <Colecao de="records" nome={['assinatura','assinaturas']} titulo="Assinaturas ativas" ordem="recentes" fixos={{active:'True'}} vazio={['Nenhuma assinatura','Crie uma para começar a avisar outro programa.']}>{x=>
+  <Item key={x.id} titulo={x.action} selo="Ativa" linhas={['Prioridade: '+(x.priority==='*'?'todas':x.priority)]} tecnico={{Assinatura:x.id}} acoes={<>
+   <Ato op="test" args={{id:x.id}}>Enfileirar teste</Ato>
+   <Ato op="rotate" args={{id:x.id}} confirma="O segredo que assina os avisos muda agora. Quem recebe precisa usar o novo.">Rotacionar segredo</Ato>
+   <Ato op="pause" args={{id:x.id}} perigo confirma="Os próximos acontecimentos deixam de ser enviados por esta assinatura.">Encerrar assinatura</Ato></>}/>}</Colecao>
+ <Colecao de="jobs" nome={['entrega','entregas']} titulo="Entregas e falhas" ordem="recentes" filtros={{status:'Situação'}} vazio={['Nenhuma entrega','Cada aviso enviado, com o resultado, aparece aqui.']}>{x=>
+  <Item key={x.id} titulo={`${x.event.action} · ${x.status}`} selo={x.status} linhas={[`${x.tries} tentativa(s) · resposta ${x.code??'ainda não recebida'}`,x.status!=='Entregue'&&x.due>0&&'Disponível a partir de '+dataHora(x.due)]} tecnico={{Assinatura:x.sub,'Conteúdo enviado':x.event}}
+   acoes={x.status!=='Entregue'&&!data.records.some(s=>!s.active&&s.id===x.sub)&&<Ato op={x.status==='Falha'?'retry':'dispatch'} args={{id:x.id}}>{x.status==='Falha'?'Reenfileirar':'Enviar agora'}</Ato>}/>}</Colecao>
  </section>
 }

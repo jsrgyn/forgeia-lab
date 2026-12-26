@@ -1,63 +1,28 @@
-import React,{useState} from 'react'
-import {AreaKit} from './AreaKit.jsx'
-
-const money=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
-const values=e=>{e.preventDefault();return Object.fromEntries(new FormData(e.currentTarget))}
-function Deal({d,send,data}){
-  const [files,show]=useState()
-  const run=(op,a)=>send(op,{id:d.id,...a})
-  return <article aria-label={d.account}>
-    <h3>{d.account} · {d.stage}</h3>
-    <p>{d.segment} · {d.size} pessoas · {money(d.value)} · {d.fit?'Perfil ideal':'Fora do perfil'}</p>
-    <p>{d.consent?d.contact:'Sem consentimento para contato'}</p>
-    {d.lines?.map(line=><p key={line}>{line}</p>)}
-    {d.lines&&<button onClick={async()=>show(await run('files'))}>Abrir proposta</button>}
-    {files&&Object.entries(files).map(([ext,f])=><p key={ext}><a download={d.id+'.'+ext.toLowerCase()} href={'data:application/octet-stream;base64,'+f.content}>Baixar {ext}</a></p>)}
-    {d.consent&&<>
-      {d.stage==='Lead'&&d.fit&&<form onSubmit={e=>{const a=values(e);run('qualify',{...a,budget:Math.round(Number(a.budget)*100),deadline:Number(a.deadline),decision:!!a.decision})}}>
-        <label>{data.questions[0]}<select name="need"><option>Agendamento</option><option>Relatórios</option></select></label>
-        <label><input name="decision" type="checkbox" required/>Responsável pela compra identificado</label>
-        <label>{data.questions[2]} (R$)<input name="budget" type="number" min="1" step=".01" required/></label>
-        <label>Prazo em dias<select name="deadline"><option>30</option><option>60</option><option>90</option></select></label>
-        <button>Qualificar</button>
-      </form>}
-      {d.stage==='Qualificada'&&<button onClick={()=>run('proposal')}>Gerar proposta</button>}
-      {d.stage==='Proposta'&&<button onClick={()=>run('review')}>Confirmar revisão</button>}
-      {d.stage==='Revisada'&&<button onClick={()=>run('approve')}>Aprovar proposta</button>}
-      {d.stage==='Aprovada'&&<>
-        <form onSubmit={e=>{const a=values(e);run('follow',{...a,days:Number(a.days)})}}>
-          <label>Objeção<select name="objection">{Object.keys(data.guide).map(k=><option key={k}>{k}</option>)}</select></label>
-          <label>Retornar em quantos dias?<input type="number" name="days" min="1" max="30" defaultValue="3"/></label>
-          <button>Agendar retorno simulado</button>
-        </form>
-        {d.follow&&<p>Retorno em {d.follow.day} · {d.follow.message} · sem envio</p>}
-        <button onClick={()=>run('win')}>Registrar venda</button><button onClick={()=>run('lose')}>Registrar perda</button>
-      </>}
-      <button onClick={()=>run('revoke')}>Revogar consentimento</button>
-    </>}
-  </article>
-}
-
+import React from 'react'
+import {AreaKit,reais} from './AreaKit.jsx'
+import {Field,Form,Marca} from './campos.jsx'
+import {Dados,Tabela} from './Pecas.jsx'
+import {Ato,Colecao,Consulta,Item,Operacao,baixar} from './Colecao.jsx'
+const centavos=v=>Math.round(+v*100)
 export default function SalesKit({data,send}){
   const m=data.metrics
-  return <AreaKit title="Kit de Vendas" data={data} send={send}>
-    <h3>Funil de vendas</h3>
-    <p>{m.count} oportunidades · {money(m.total)} · conversão {m.conversion}%</p>
-    <strong>Previsão ponderada de {money(m.forecast)}</strong>
-    <ul>{Object.entries(m.counts).map(([s,n])=><li key={s}>{s} · {n} oportunidades com peso de {data.weights[s]}%</li>)}</ul>
-    <details><summary>Roteiro de descoberta e objeções</summary>
-      <ol>{data.questions.map(q=><li key={q}>{q}</li>)}</ol>
-      {Object.entries(data.guide).map(([k,v])=><p key={k}><b>{k}</b> · {v}</p>)}
-    </details>
-    <h3>Prospectar conta fictícia</h3>
-    <p>Perfil ideal de 10 a 200 pessoas em Serviços ou Educação.</p>
-    <form onSubmit={e=>{const a=values(e);send('lead',{...a,value:Math.round(Number(a.value)*100),size:Number(a.size),consent:!!a.consent})}}>
-      <label>Segmento<select name="segment"><option>Serviços</option><option>Educação</option><option>Varejo</option></select></label>
-      <label>Pessoas<input type="number" min="1" max="5000" required name="size"/></label>
-      <label>Valor em reais<input type="number" name="value" step=".01" min=".01" max="1000000" required/></label>
-      <label><input type="checkbox" name="consent"/>Contato fictício autorizou a abordagem</label>
-      <button>Criar oportunidade</button>
-    </form>
-    {data.deals.map(d=><Deal key={d.id} d={d} data={data} send={send}/>)}
+  return <AreaKit title="Kit de Vendas" data={data}>
+    <Dados itens={[['Oportunidades',m.count],['Valor em aberto',reais(m.total)],['Conversão',m.conversion+'%'],['Previsão de venda',reais(m.forecast)]]}/>
+    <Consulta titulo="Como a previsão é calculada"><Tabela titulo="Cada etapa pesa conforme a chance de fechar" colunas={['Etapa','Oportunidades','Peso']} linhas={Object.entries(m.counts).map(([s,n])=>[s,n,data.weights[s]+'%'])}/></Consulta>
+    <Operacao titulo="Criar oportunidade" op="lead" principal sobre="O perfil ideal tem de 10 a 200 pessoas, em Serviços ou Educação.">
+     <Form op="lead" send={send} title="Criar oportunidade" limpa prepara={f=>({...f,value:centavos(f.value),size:+f.size,consent:!!f.consent})}>
+      <Field name="segment" label="Segmento" options={['Serviços','Educação','Varejo']} value="Serviços"/><Field name="size" label="Pessoas" type="number" min="1" max="5000"/><Field name="value" label="Valor em reais" type="number" step=".01" min=".01" max="1000000"/>
+      <Marca name="consent" label="Contato fictício autorizou a abordagem" ajuda="Sem autorização, a oportunidade não avança."/></Form></Operacao>
+    <Colecao de="deals" nome={['oportunidade','oportunidades']} titulo="Funil de vendas" ordem="recentes" filtros={{stage:'Etapa',segment:'Segmento'}} vazio={['Nenhuma oportunidade','Crie a primeira conta fictícia para trabalhar o funil.']}>{d=>{const a=(op,mais={})=>({op,args:{id:d.id,...mais}}),form=(op,title)=>({op,title,send,extra:{id:d.id}})
+      return <Item key={d.id} titulo={d.account} selo={d.stage} linhas={[`${d.segment} · ${d.size} pessoas · ${reais(d.value)} · ${d.fit?'perfil ideal':'fora do perfil'}`,d.consent?d.contact:'Sem consentimento para contato',d.follow&&`Retorno em ${d.follow.day} · ${d.follow.message} · sem envio`]} acoes={<>
+        {d.consent&&d.stage==='Qualificada'&&<Ato {...a('proposal')} principal>Gerar proposta</Ato>}{d.consent&&d.stage==='Proposta'&&<Ato {...a('review')} principal>Confirmar revisão</Ato>}{d.consent&&d.stage==='Revisada'&&<Ato {...a('approve')} principal>Aprovar proposta</Ato>}
+        {d.consent&&d.stage==='Aprovada'&&<><Ato {...a('win')} principal>Registrar venda</Ato><Ato {...a('lose')} confirma="A oportunidade sai do funil como perdida.">Registrar perda</Ato></>}
+        {d.lines&&<Ato {...a('files')} depois={f=>Object.entries(f).forEach(([ext,x])=>x?.content&&baixar(x.content,d.id+'.'+ext.toLowerCase()))}>Baixar proposta</Ato>}
+        {d.consent&&<Ato {...a('revoke')} perigo confirma="O contato não pode mais ser abordado e os dados dele deixam de aparecer.">Revogar consentimento</Ato>}</>}>
+        {d.lines&&<Consulta titulo="Ler proposta"><ul>{d.lines.map(l=><li key={l}>{l}</li>)}</ul></Consulta>}
+        {d.consent&&d.stage==='Lead'&&d.fit&&<Operacao titulo="Qualificar" op="qualify"><Form {...form('qualify','Qualificar')} prepara={f=>({...f,budget:centavos(f.budget),deadline:+f.deadline,decision:!!f.decision})}>
+          <Field name="need" label={data.questions[0]} options={['Agendamento','Relatórios']}/><Field name="budget" label={data.questions[2]+' (R$)'} type="number" min="1" step=".01"/><Field name="deadline" label="Prazo em dias" options={['30','60','90']} value="30"/><Marca name="decision" label="Responsável pela compra identificado" obrigatorio/></Form></Operacao>}
+        {d.consent&&d.stage==='Aprovada'&&<Operacao titulo="Agendar retorno" op="follow"><Form {...form('follow','Agendar retorno simulado')} prepara={f=>({...f,days:+f.days})}><Field name="objection" label="Objeção" options={Object.keys(data.guide)}/><Field name="days" label="Retornar em quantos dias?" type="number" min="1" max="30" value="3"/></Form></Operacao>}</Item>}}</Colecao>
+    <Consulta titulo="Roteiro de descoberta e objeções"><ol>{data.questions.map(q=><li key={q}>{q}</li>)}</ol><Dados itens={Object.entries(data.guide)}/></Consulta>
   </AreaKit>
 }

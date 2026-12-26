@@ -159,7 +159,7 @@ Os passos com Ana, Lia, Carla e Davi valem para uma homologação que já tinha 
     sh qa50 api v2     # imprime o caminho do JSON em .local/share/33/qa
     ```
 
-    Como Carla, **Qualidade → Qualidade e evidências → aba Casos e provas**: salvar caso com requisito `D05` e Evidência obrigatória, **Importar resultado** (Runner isolado JSON), conferir **Liberação por SHA** e usar **Aprovar como QA humano** só com evidência completa ([etapa 50](../ciclo-3/etapa-50.md)).
+    Como Carla, **Qualidade → Qualidade e evidências → aba Casos e provas**: salvar caso com requisito `D05` e Evidência obrigatória, **Importar resultado** (Runner isolado JSON), conferir **Liberação por versão** e usar **Aprovar como QA humano** só com evidência completa ([etapa 50](../ciclo-3/etapa-50.md)).
 12. Promoção de configuração vinda da simulação: **Sistema → Exportar e importar → Importar e comparar ZIP**, prévia, revisão humana e aprovação ([etapa 37](../ciclo-3/etapa-37.md)). Sem login, só por `sh transfer37` com chave de aprovador (ver [Produção](03-producao.md)).
 
 ## Salvar e ativar

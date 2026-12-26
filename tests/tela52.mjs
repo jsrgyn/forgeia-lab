@@ -1,10 +1,11 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,sobra} from './ui.mjs'
+import {abrir,aceita,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
  const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true})
  page.setDefaultTimeout(8000)
+ await aceita(page)
  await page.goto('http://127.0.0.1:4232/')
  const button=name=>page.getByRole('button',{name,exact:true})
  const go=async(who,area)=>{
@@ -21,7 +22,7 @@ try {
  await button('Registrar perfil').click()
  await page.locator('article').filter({hasText:alias}).waitFor()
  await go('Ana','Analistas e BI')
- await page.getByLabel('Alias PostgreSQL do setor').fill(alias)
+ await page.getByLabel('Banco do setor (PostgreSQL)').fill(alias)
  await button('Calcular').click()
  const result=page.getByRole('article',{name:'Resultado'})
  await result.getByRole('row',{name:/Técnico 0\.6667 0\.6667 12 12 sim/}).waitFor()
@@ -33,7 +34,7 @@ try {
  await page.getByText(/Modelo externo desativado no laboratório; nada foi enviado/).first().waitFor()
  await button('Gerar relatório reprodutível').click();await page.getByRole('status').filter({hasText:'Registro salvo'}).waitFor()
  const report=page.locator('article').filter({hasText:'autoria Ana · sem revisão'}).first()
- const [download]=await Promise.all([page.waitForEvent('download'),report.getByRole('link',{name:'Baixar relatório Markdown'}).click()])
+ const [download]=await Promise.all([page.waitForEvent('download'),report.getByRole('button',{name:'Baixar relatório Markdown'}).click()])
  const text=await (await download.createReadStream()).toArray().then(x=>Buffer.concat(x).toString())
  assert.match(text,/\| Técnico \| 0\.6667 \| 2 \| 3 \| 12\.0000 \| 1 \|/)
  await report.getByRole('button',{name:'Consentir publicação no Power BI'}).click();await page.getByRole('status').filter({hasText:'Registro salvo'}).waitFor()
@@ -46,7 +47,7 @@ try {
  await page.locator('article').filter({hasText:'autoria Ana · sem revisão'}).nth(pending-1).waitFor({state:'detached'})
  await go('Ana','Analistas e BI')
  await page.locator('article').filter({hasText:'Aprovado por Carla'}).first().getByRole('button',{name:'Montar publicação Power BI'}).click()
- await page.locator('pre').filter({hasText:'/imports'}).waitFor()
+ await page.getByRole('status',{name:'Resposta'}).getByText('/imports').first().waitFor()
  await go('Ana','Bancos de dados')
  await button('Revogar '+alias).click()
  await page.locator('article').filter({hasText:alias}).waitFor({state:'detached'})

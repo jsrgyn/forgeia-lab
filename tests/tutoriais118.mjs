@@ -1,6 +1,6 @@
 // Etapa 118 · percorre os tutoriais 7 a 17 pela tela, com os mesmos menus, campos e botões do texto.
 // Uso: node tests/tutoriais118.mjs [7 8 ...]   (portal da simulação aberto em 127.0.0.1:4232)
-import {start} from './ui.mjs'
+import {abre,escolhe,start} from './ui.mjs'
 import {readFileSync} from 'node:fs'
 const {browser,page,open,box,use,done,assert}=await start(),n=Date.now().toString(36).slice(-5),pick=process.argv.slice(2)
 const card=t=>page.locator('section.evo article').filter({hasText:t}).first(),result=page.getByRole('status',{name:'Resultado'})
@@ -42,15 +42,14 @@ const T={
   await press(card(k),'Sincronizar');await result.getByText('novos').waitFor();await shut()
   await open('Davi','Central de atendimento');await box('Chamados');await use(card(s),'Registrar diagnóstico',[['O que foi conferido','Fila de impressão parada']])
   await use(card(s),'Resolver',[['Solução','Fila reiniciada pelo atendente']]);await card(s).getByText('Resolvido').first().waitFor()
-  await open('Davi',A);const f=page.getByRole('form',{name:'Comentar',exact:true});await box('Ferramentas do chamado');await page.locator('summary').getByText('Comentar',{exact:true}).click()
-  const v=async(l,t)=>f.getByLabel(l).selectOption(await f.getByLabel(l).locator('option').filter({hasText:t}).first().getAttribute('value'));await v('Conexão',k);await v('Chamado',s);await f.getByLabel('Visibilidade').selectOption('Pública');await f.getByLabel('Texto').fill('Pode imprimir novamente');await f.locator('button').last().click();await idle()
+  await open('Davi',A);const f=page.getByRole('form',{name:'Comentar',exact:true});await box('Ferramentas do chamado');await abre(page,'Comentar')
+  const v=(l,t)=>escolhe(f,l,new RegExp(t),t);await v('Conexão',k);await v('Chamado',s);await f.getByLabel('Visibilidade').selectOption('Pública');await f.getByLabel('Texto').fill('Pode imprimir novamente');await f.locator('button').last().click();await idle()
   await shut();await box('Conexões GLPI');await press(card(k),'Enviar pendentes');await shut();await press(card(k),'Desativar');await card(k).getByText(/Inativa/).waitFor()
   await open('Lia','Portal do solicitante');await box('Minhas solicitações');const mine=page.locator('section.evo article').filter({hasText:s}).last();await mine.getByText(/Fila reiniciada pelo atendente/).first().waitFor();await mine.getByText(/Pode imprimir novamente/).first().waitFor();assert.ok(!/Fila de impressão parada/.test(await mine.innerText()))
  },
  async 10(){
   const A='Engenharia de prompts',p='Recepção '+n;await open('Lia',A)
-  const s=await page.locator('section.evo select[name=suite] option').last().getAttribute('value')
-  await use('Prompts','Criar prompt',[['Nome',p],['Finalidade','Responder dúvidas da recepção'],['Suíte de avaliação',s]]);await use(card(p),'Nova versão');await card(p).getByRole('cell',{name:'Em revisão'}).waitFor()
+  await use('Prompts','Criar prompt',[['Nome',p],['Finalidade','Responder dúvidas da recepção'],['Suíte de avaliação',{label:'Comparação'}]]);await use(card(p),'Nova versão');await card(p).getByRole('cell',{name:'Em revisão'}).waitFor()
   await open('Rui',A);await use(card(p),'Revisar versão',[['Versão',{index:1}],['Decisão','aprovar'],['Comentário','Texto claro']])
   await use(card(p),'Avaliar com a suíte',[['Versão',{index:1}]]);await result.getByText(/^aprovado$/).first().waitFor();await shut()
   await use(card(p),'Promover',[['Versão',{index:1}],['Ambiente','laboratório']]);await shut()
@@ -58,7 +57,7 @@ const T={
   await open('Rui',A);await use(card(p),'Revisar versão',[['Versão',{index:1}],['Decisão','aprovar'],['Comentário','Parece bom']]);const last=async()=>{const e=card(p).getByRole('form',{name:'Avaliar com a suíte'}).getByLabel('Versão').locator('option');const L=await e.allTextContents(),V=await e.evaluateAll(a=>a.map(x=>x.value));const i=L.findIndex(t=>/^v?\s*2\b|vers[ãa]o 2/i.test(t.trim()));if(i<0)throw Error('opções: '+L.join('|'));return V[i]}
   const v2=await last();await use(card(p),'Avaliar com a suíte',[['Versão',v2]]);await result.getByText(/^reprovado$/).first().waitFor();await shut()
   await use(card(p),'Promover',[['Versão',v2],['Ambiente','laboratório']]);await page.getByRole('alert').getByText(/Reprovado/i).first().waitFor()
-  await use(card(p),'Ver por que está bloqueada',[['Versão',v2]]);await result.getByText('Situacao').waitFor()
+  await use(card(p),'Ver por que está bloqueada',[['Versão',v2]]);await result.getByText('Situação',{exact:true}).first().waitFor()
  },
  async 16(){
   const A='Relatórios e painéis',r='Chamados '+n,c=()=>page.locator('section.evo article').filter({has:page.locator('h4',{hasText:r})}).first()
@@ -71,10 +70,10 @@ const T={
  },
  async 11(){ // depois de: sh tests/suite.sh fluxoA117 fluxoD117
   const P='Publicações',A='Engenharia de prompts',O='Observabilidade de IA'
-  await open('Rui',A);const c=page.locator('section.evo article').filter({hasText:'Clínica '}).first();await use(c,'Ver por que está bloqueada',[['Versão',{index:1}]]);await result.getByText('Situacao').waitFor();await shut()
+  await open('Rui',A);const c=page.locator('section.evo article').filter({hasText:'Clínica '}).first();await use(c,'Ver por que está bloqueada',[['Versão',{index:1}]]);await result.getByText('Situação',{exact:true}).first().waitFor();await shut()
   await open('Davi',P);const s=await box('Mudanças de IA'),r=s.getByRole('article',{name:/^clinica-/}).last();await r.getByText(/efeito\(s\) recusado/).waitFor();await r.getByText('revertido').waitFor()
   await page.locator('section.evo article').filter({hasText:'Retorno:'}).filter({hasText:/1\.1\.0/}).first().waitFor({state:'attached'})
-  await open('Rui',O);await press(page.locator('section.evo article').filter({has:page.locator('.cascata')}).first(),'Ver detalhes');const id=(await result.innerText()).match(/\b[a-f0-9]{32}\b/)[0];await shut();await use('Seguir uma história','Seguir',[['Identificador',id]]);await result.waitFor()
+  await open('Rui',O);await press(page.locator('section.evo article').filter({has:page.locator('.cascata')}).first(),'Ver detalhes');const id=(await result.innerHTML()).match(/\b[a-f0-9]{32}\b/)[0];await shut();await use('Seguir uma história','Seguir',[['Identificador',id]]);await result.waitFor()
  },
  async 12(){
   const A='Observabilidade de IA';await open('Davi',A);await use('Conectores e política','Coletor de ensaio',[['Modo','disponível']]);await shut()

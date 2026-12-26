@@ -47,7 +47,7 @@ def manage(c,org,project,actor,cmd,version,log):
     def workflow(rows,person,op,a,me):
         require(me.job in ('Produto','Autoria'),403,'Acesso de planejamento restrito')
         if op=='list':
-            return dict(board=board(c,org,project),plans=list(rows.values())[::-1][:4])
+            return dict(board=board(c,org,project),plans=list(rows.values())[::-1][:500])
         if op=='plan':
             require(me.job=='Autoria',403,'Planejamento pela autoria')
             q=a.get('quarter')

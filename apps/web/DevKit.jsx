@@ -1,82 +1,33 @@
 import React,{useState} from 'react'
-
-const form=e=>Object.fromEntries(new FormData(e.currentTarget))
-
-function Status({title,s,send}){
-  return <article aria-label={title}>
-    <h3>{title}</h3>
-    <p>Kit: {s.kit?`${s.kit.name} v${s.kit.version} · ${s.kit.status}`:'não preparado'} · Agente: {s.agent?.name||'—'} · Persona efetiva: {s.agent?.effective?.persona_name||'nenhuma'}</p>
-    {s.skills.length>0&&<ul aria-label={'Skills de '+title}>{s.skills.map(k=><li key={k.id}>
-      {k.name} v{k.version} · {k.status} · avaliação {k.evaluation?`${Math.round(k.evaluation.score*100)}% (${k.evaluation.tests} testes, ${k.evaluation.ms} ms)`:'pendente'}
-      {' '}<button type="button" onClick={()=>send('evaluate',{id:k.id})}>Avaliar {k.name}</button></li>)}</ul>}
-    {s.tools.length>0&&<p>Ferramentas: {s.tools.map(t=>`${t.name} (${t.risk}, ${t.status})`).join(' · ')}</p>}
-  </article>
-}
-
-function Demand({d,send}){
-  const act=(op,args={})=>send(op,{id:d.id,...args})
-  return <article aria-label={'Demanda '+d.id}>
-    <h3>{d.id} · {d.title} · {d.stage}</h3>
-    <p>Pedido (dado, não instrução): {d.request}</p>
-    <p>Documentação: aurora-sdk {d.docs.versao} · {d.docs.entradas.join(', ')} · memórias usadas: {d.memory.length}</p>
-    <ol aria-label="Plano">{d.plan.etapas.map(x=><li key={x}>{x}</li>)}</ol>
-    {d.red&&<p>Vermelho {d.red.sha.slice(0,10)} · {d.red.cases.filter(x=>x.status==='falhou').length}/{d.red.cases.length} falharam</p>}
-    {d.debug&&<p>Depuração · {d.debug.failed.join(', ')} · hipótese: {d.debug.hypothesis}</p>}
-    {d.green&&<p>Verde {d.green.sha.slice(0,10)} · {d.green.cases.length} testes · {d.green.artifact.slice(0,19)}</p>}
-    {d.review&&<p>Revisão: {d.review.human} com a persona {d.review.persona}</p>}
-    {d.qa&&<p>QA: {d.qa.actor} · {d.qa.release}</p>}
-    <div className="actions">
-      {d.stage==='Plano aguardando aprovação'&&<button onClick={()=>act('approve_plan')}>Aprovar plano</button>}
-      {d.stage==='Plano aprovado'&&<button onClick={()=>act('red')}>Rodar teste vermelho</button>}
-      {['Teste vermelho','Depuração'].includes(d.stage)&&<>
-        <button onClick={()=>act('implement',{candidate:'primeira'})}>Implementar primeira versão</button>
-        <button onClick={()=>act('implement',{candidate:'corrigida'})}>Implementar correção</button></>}
-      {d.stage==='Teste verde'&&<button onClick={()=>act('review',{verdict:'aprovar',note:'Critérios atendidos'})}>Aprovar revisão</button>}
-      {d.stage==='Revisado'&&<button onClick={()=>act('qa')}>Executar QA da etapa 50</button>}
-    </div>
-  </article>
-}
-
+import {Field,Form} from './campos.jsx'
+import {Preparo,Status} from './AreaKit.jsx'
+import {Ato,Colecao,Item,Leitura,Operacao} from './Colecao.jsx'
+const NOMES={setup:'Rascunhos do kit',agents:'Agentes criados',evaluate:'Avaliação da habilidade',docs:'Documentação',webtest:'Teste de navegador',memory_search:'Memórias encontradas'}
 export default function DevKit({data,send}){
-  const [out,setOut]=useState()
-  const run=async(op,args)=>{const r=await send(op,args);setOut({op,r});return r}
-  return <section style={{overflowWrap:'anywhere'}}>
+  const [out,setOut]=useState(),mostra=op=>r=>setOut({op,r}),ato=(op,args={})=>({op,args,depois:NOMES[op]?mostra(op):()=>setOut()})
+  return <section>
     <h2>Kit de Programação</h2>
-    <p>Persona Téo: explorar, planejar com testes primeiro, depurar e revisar; documentação pela versão fixada; memória aprovada entre conversas. Executor simulado (arquivos do laboratório, sem modelo); testes, commit, navegador e QA executam de fato no serviço isolado. Rascunhos seguem a aprovação de Personas e kits.</p>
+    <p>O agente Téo explora, planeja começando pelos testes, corrige e revisa. Ada confere. As respostas são simuladas, mas os testes, o navegador e a conferência de QA rodam de verdade em um serviço isolado.</p>
     {!data.enabled&&<p role="status">Disponível somente no perfil de simulação.</p>}
-    <div className="actions"><button onClick={()=>run('setup',{})}>Preparar rascunhos do kit</button><button onClick={()=>run('agents',{})}>Criar agentes Téo e Ada</button></div>
-    <Status title="Téo" s={data.status} send={run}/>
-    <Status title="Ada" s={data.reviewer} send={run}/>
-    <h3>Demandas</h3>
-    <button onClick={()=>run('demand',{})}>Nova demanda: {data.demand.title}</button>
-    {data.demands.map(d=><Demand key={d.id} d={d} send={run}/>)}
+    {out&&<article aria-label="Resultado" className="resultado"><h3>{NOMES[out.op]}</h3>
+      {out.r.screenshot&&<img alt="Captura do teste de navegador" src={'data:image/png;base64,'+out.r.screenshot}/>}<Leitura r={{...out.r,screenshot:undefined}}/><button type="button" onClick={()=>setOut()}>Fechar resultado</button></article>}
+    <Colecao de="demands" nome={['demanda','demandas']} titulo="Demandas" ordem="recentes" filtros={{stage:'Etapa'}} vazio={['Nenhuma demanda','Crie a demanda de exemplo para acompanhar o caminho completo.']}>{d=>{const a=(op,mais={})=>ato(op,{id:d.id,...mais})
+      return <Item key={d.id} titulo={`${d.id} · ${d.title}`} selo={d.stage} linhas={['Pedido: '+d.request,d.red&&`Primeiro teste: ${d.red.cases.filter(x=>x.status==='falhou').length} de ${d.red.cases.length} falharam, como esperado`,d.debug&&`Correção: ${d.debug.failed.join(', ')} · hipótese: ${d.debug.hypothesis}`,d.green&&`Teste depois da mudança: ${d.green.cases.length} aprovados`,d.review&&`Revisão: ${d.review.human} com a persona ${d.review.persona}`,d.qa&&`QA: ${d.qa.actor} · ${d.qa.release}`]} tecnico={{'Versão com falha':d.red?.sha,'Versão aprovada':d.green?.sha,Pacote:d.green?.artifact}}
+        rotulo="Ver plano" detalhe={()=><><ol aria-label="Plano">{d.plan.etapas.map(x=><li key={x}>{x}</li>)}</ol><p>Documentação usada: aurora-sdk {d.docs.versao} · {d.docs.entradas.join(', ')} · memórias usadas: {d.memory.length}</p></>} acoes={<>
+        {d.stage==='Plano aguardando aprovação'&&<Ato {...a('approve_plan')} principal>Aprovar plano</Ato>}{d.stage==='Plano aprovado'&&<Ato {...a('red')} principal>Rodar teste vermelho</Ato>}
+        {['Teste vermelho','Depuração'].includes(d.stage)&&<><Ato {...a('implement',{candidate:'primeira'})}>Implementar primeira versão</Ato><Ato {...a('implement',{candidate:'corrigida'})}>Implementar correção</Ato></>}
+        {d.stage==='Teste verde'&&<Ato {...a('review',{verdict:'aprovar',note:'Critérios atendidos'})} principal>Aprovar revisão</Ato>}{d.stage==='Revisado'&&<Ato {...a('qa')} principal>Executar QA</Ato>}</>}/>}}</Colecao>
+    <div className="conteudo-acoes"><Ato {...ato('demand')} principal={!data.demands.length}>{'Nova demanda: '+data.demand.title}</Ato>{data.demands[0]&&<Ato {...ato('webtest',{id:data.demands[0].id})}>Testar página no navegador isolado</Ato>}</div>
     <h3>Documentação por versão</h3>
-    <form className="decision" onSubmit={e=>{e.preventDefault();run('docs',form(e))}}>
-      <label>Pacote<select name="pacote">{['aurora-sdk','boreal-ui'].map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>Consulta<input name="consulta" defaultValue="buscar cliente"/></label>
-      <label>Lock<textarea name="lock" defaultValue={data.lock}/></label>
-      <button>Consultar documentação</button>
-    </form>
-    <p>Índice local: {data.packages.join(' · ')}. Context7 oficial: {data.context7.status}.</p>
-    <h3>Teste de navegador</h3>
-    {data.demands[0]&&<button onClick={()=>run('webtest',{id:data.demands[0].id})}>Testar página no navegador isolado</button>}
+    <Operacao titulo="Consultar documentação" op="docs" sobre="Busca só na versão que o projeto usa."><Form op="docs" send={send} title="Consultar documentação" prepara={f=>({consulta:'',...f})} depois={mostra('docs')}>
+      <Field name="pacote" label="Pacote" options={['aurora-sdk','boreal-ui']} value="aurora-sdk"/><Field name="consulta" label="Consulta" value="buscar cliente"/><Field name="lock" label="Arquivo de versões do projeto" type="longo" value={data.lock}/></Form></Operacao>
+    <p>Pacotes disponíveis: {data.packages.join(' · ')}. Serviço externo de documentação: {data.context7.status}.</p>
     <h3>Memória entre conversas</h3>
-    <form className="decision" onSubmit={e=>{e.preventDefault();const f=form(e);run('memory_propose',{eventos:f.eventos.split('\n'),session:f.session,ttl_minutes:Number(f.ttl)*1440})}}>
-      <label>Eventos da sessão<textarea name="eventos" defaultValue={'plano aprovado\nteste verde do código de cliente'}/></label>
-      <label>Sessão<input name="session" defaultValue="sessão 1"/></label>
-      <label>Validade (dias)<input name="ttl" type="number" min="1" max="365" defaultValue="30"/></label>
-      <button>Propor memória</button>
-    </form>
-    <ul aria-label="Memórias">{data.memories.map(m=><li key={m.id}>{m.session} · {m.status} · proposta por {m.proposer}{m.approver?` · aprovada por ${m.approver}`:''}
-      {m.status==='Proposta'&&<button onClick={()=>run('memory_approve',{id:m.id})}>Aprovar memória</button>}
-      {m.status!=='Esquecida'&&<button onClick={()=>run('memory_forget',{id:m.id})}>Esquecer</button>}</li>)}</ul>
-    <form className="decision" onSubmit={e=>{e.preventDefault();run('memory_search',{query:form(e).query,session:'nova sessão'})}}>
-      <label>Buscar na memória<input name="query" defaultValue="código cliente"/></label><button>Buscar memória</button>
-    </form>
-    {out&&<article aria-label="Resultado">
-      <h3>Resultado · {out.op}</h3>
-      {out.r?.screenshot&&<img alt="Captura do teste de navegador" style={{maxWidth:'100%'}} src={'data:image/png;base64,'+out.r.screenshot}/>}
-      <pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(out.r,(k,v)=>k==='screenshot'?`${v.length} caracteres base64`:v,2)}</pre>
-    </article>}
+    <Operacao titulo="Propor memória" op="memory_propose"><Form op="memory_propose" send={send} title="Propor memória" depois={()=>setOut()} prepara={f=>({eventos:f.eventos.split('\n'),session:f.session,ttl_minutes:+f.ttl*1440,ttl:undefined})}>
+      <Field name="eventos" label="O que aconteceu, uma linha por fato" type="longo" value={'plano aprovado\nteste verde do código de cliente'}/><Field name="session" label="Sessão" value="sessão 1"/><Field name="ttl" label="Validade em dias" type="number" min="1" max="365" value="30"/></Form></Operacao>
+    <Operacao titulo="Buscar na memória" op="memory_search"><Form op="memory_search" send={send} title="Buscar memória" extra={{session:'nova sessão'}} depois={mostra('memory_search')}><Field name="query" label="Buscar na memória" value="código cliente"/></Form></Operacao>
+    <Colecao de="memories" nome={['memória','memórias']} ordem="recentes" filtros={{status:'Situação'}} vazio={['Nenhuma memória','Proponha um resumo do que foi aprendido.']}>{m=>
+      <Item key={m.id} titulo={m.session} selo={m.status} linhas={[`Proposta por ${m.proposer}${m.approver?' · aprovada por '+m.approver:''}`]} acoes={<>{m.status==='Proposta'&&<Ato {...ato('memory_approve',{id:m.id})}>Aprovar memória</Ato>}{m.status!=='Esquecida'&&<Ato {...ato('memory_forget',{id:m.id})} perigo confirma="Os agentes deixam de usar esta memória nas próximas conversas.">Esquecer</Ato>}</>}/>}</Colecao>
+    <Preparo ativo={data.status.kit?.status==='Ativo'&&data.reviewer.kit?.status==='Ativo'}><Status title="Téo" s={data.status}/><Status title="Ada" s={data.reviewer}/></Preparo>
   </section>
 }

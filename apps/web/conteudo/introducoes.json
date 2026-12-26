@@ -1,11 +1,1650 @@
 {
- "Usuários":{"o_que":"O cadastro de quem entra na plataforma.","para_que":"Dizer quem é a pessoa, em que fábricas trabalha, o que ela abre e em que etapas decide.","quando":"Quando alguém começa, muda de trabalho, sai de férias ou deixa a equipe.","como":["Clique em Novo usuário e preencha nome e e-mail.","Escolha a fábrica, a função no processo e pelo menos um perfil.","Entregue a senha provisória por um meio seguro. Ela aparece uma vez."],"exemplo":{"Nome completo":"Iara Souza","E-mail":"iara@example.invalid","Login":"iara.souza","Função no processo":"QA","Perfil":"Operador"}},
- "Estrutura":{"o_que":"O desenho da fábrica: escritórios, setores, áreas, equipes e projetos.","para_que":"Mostrar onde cada trabalho acontece e quem responde por ele. O alcance dos perfis usa estes lugares.","quando":"Antes de cadastrar agentes e sempre que a organização mudar.","como":["Crie a unidade, que é o escritório.","Crie os setores dentro dela e escolha quem responde.","Se precisar, crie equipes e inclua pessoas em Vínculos."],"exemplo":{"Tipo":"Setor","Nome":"Atendimento ao cliente","Fica em":"Escritório Central","Responsável":"Iara Souza"}},
- "Demandas":{"o_que":"A lista de tudo o que foi pedido à fábrica e em que etapa está.","para_que":"Acompanhar cada pedido, do problema à publicação, com o motivo e a prova de cada decisão.","quando":"Para abrir um pedido, ver o andamento ou tomar a decisão da sua etapa.","como":["Clique em Nova demanda e conte o problema e o objetivo.","Escreva as regras. Sem elas a demanda fica bloqueada.","Abra a demanda para ver as ações da sua função."],"exemplo":{"Problema":"A busca mostra clientes inativos","Objetivo":"Mostrar só clientes ativos por padrão","Quem usa":"Atendimento","Regras":"A opção Todos continua mostrando ativos e inativos","Prioridade":"Alta"}},
- "Roteiro":{"o_que":"A lista do que uma fábrica precisa para funcionar, na ordem certa.","para_que":"Saber sempre qual é o próximo passo, sem procurar pelo menu.","quando":"Ao implantar a fábrica e sempre que algo essencial for inativado.","como":["Siga o passo marcado como próximo.","Use o botão do passo: ele abre o cadastro e traz você de volta.","Volte aqui. O passo muda para Feito quando o registro existe."],"exemplo":{"Passo":"Cadastrar o orquestrador do setor","Precisa antes":"Um setor e uma pessoa responsável","Situação":"Pendente"}},
- "Prontidão":{"o_que":"Uma conferência do que está errado agora na fábrica.","para_que":"Achar a causa quando o trabalho não anda.","quando":"Antes de começar a usar a fábrica e quando uma etapa ficar parada.","como":["Leia cada problema e o motivo.","Abra o item pelo nome.","Corrija e use Conferir de novo."],"exemplo":{"Problema":"Setor sem responsável ativo","Item":"Setor Atendimento ao cliente","Onde resolver":"Fábrica, escritórios e setores"}},
- "Modelos prontos":{"o_que":"Conjuntos de setores, agentes e processo para um tipo de fábrica.","para_que":"Começar com uma estrutura pronta e ajustar, em vez de criar um por um.","quando":"No início, depois de cadastrar as pessoas.","como":["Escolha um modelo e veja o que será criado.","Confirme. Tudo nasce como rascunho, em seu nome.","Ajuste, ative os agentes e publique o processo."],"exemplo":{"Modelo":"Fábrica de software","Cria":"5 setores, 5 agentes inativos e 1 processo em rascunho","Não cria":"Pessoas"}},
- "Pessoas e agentes":{"o_que":"Os profissionais virtuais da fábrica: o que fazem, onde trabalham e quem responde por eles.","para_que":"Os agentes preparam o trabalho de cada etapa para uma pessoa decidir.","quando":"Depois de criar os setores e as pessoas. Comece pelo orquestrador.","como":["Cadastre o orquestrador do setor.","Cadastre os agentes que respondem a ele.","Deixe ativo quando puder receber trabalho."],"exemplo":{"Nome":"Analista de pedidos","Função":"Analista","Setor":"Atendimento ao cliente","Orquestrador":"Orquestrador do atendimento","Responsável":"Iara Souza"}},
- "Designer":{"o_que":"O caminho que o trabalho percorre: etapas, ordem e quem decide cada uma.","para_que":"Garantir que nada seja aprovado por quem fez e que toda etapa tenha dono.","quando":"Depois de cadastrar agentes e pessoas, e sempre que o jeito de trabalhar mudar.","como":["Inclua as etapas e escolha quem decide cada uma.","Confira o desenho.","Publique e ative. A partir daí ele pode ser usado."],"exemplo":{"Nome":"Atender pedido de mudança","Etapa 1":"Triagem, decide Iara Souza","Etapa 2":"Aprovar, decide Davi Nunes","Prazo":"24 horas por etapa"}},
- "Regras":{"o_que":"O que os agentes precisam respeitar, em versões aprovadas.","para_que":"Todo trabalho de agente parte destas regras. Sem elas, ele não começa.","quando":"Antes da primeira demanda e quando uma regra mudar.","como":["Quem tem a função Produto ou Autoria escreve.","Outra pessoa, de Engenharia ou QA, aprova.","Para mudar, proponha uma nova versão."],"exemplo":{"Regra":"Regras globais","Conteúdo":"Responder em português. Citar a fonte.","Escrita por":"Iara Souza","Aprovada por":"Davi Nunes"}}
+ "Visão geral": {
+  "o_que": "Os números da fábrica e as execuções dos agentes, atualizados sozinhos.",
+  "para_que": "Ver de relance o que anda, o que está parado e onde a qualidade caiu.",
+  "quando": "No começo do dia ou quando algo parecer atrasado.",
+  "como": [
+   "Escolha o período.",
+   "Olhe primeiro o que está bloqueado.",
+   "Abra a execução para ver quem fez e quanto levou."
+  ],
+  "exemplo": {
+   "De": "20/12/2026",
+   "Até": "26/12/2026",
+   "Prioridade": "Alta",
+   "Buscar": "relatório"
+  }
+ },
+ "Roteiro": {
+  "o_que": "A lista do que uma fábrica precisa para funcionar, na ordem certa.",
+  "para_que": "Saber sempre qual é o próximo passo, sem procurar pelo menu.",
+  "quando": "Ao implantar a fábrica e sempre que algo essencial for inativado.",
+  "como": [
+   "Siga o passo marcado como próximo.",
+   "Use o botão do passo: ele abre o cadastro e traz você de volta.",
+   "Volte aqui. O passo muda para Feito quando o registro existe."
+  ],
+  "exemplo": {
+   "Passo": "Cadastrar o orquestrador do setor",
+   "Precisa antes": "Um setor e uma pessoa responsável",
+   "Situação": "Pendente"
+  }
+ },
+ "Prontidão": {
+  "o_que": "Uma conferência do que está errado agora na fábrica.",
+  "para_que": "Achar a causa quando o trabalho não anda.",
+  "quando": "Antes de começar a usar a fábrica e quando uma etapa ficar parada.",
+  "como": [
+   "Leia cada problema e o motivo.",
+   "Abra o item pelo nome.",
+   "Corrija e use Conferir de novo."
+  ],
+  "exemplo": {
+   "Problema": "Setor sem responsável ativo",
+   "Item": "Setor Atendimento ao cliente",
+   "Onde resolver": "Fábrica, escritórios e setores"
+  }
+ },
+ "Modelos prontos": {
+  "o_que": "Conjuntos de setores, agentes e processo para um tipo de fábrica.",
+  "para_que": "Começar com uma estrutura pronta e ajustar, em vez de criar um por um.",
+  "quando": "No início, depois de cadastrar as pessoas.",
+  "como": [
+   "Escolha um modelo e veja o que será criado.",
+   "Confirme. Tudo nasce como rascunho, em seu nome.",
+   "Ajuste, ative os agentes e publique o processo."
+  ],
+  "exemplo": {
+   "Modelo": "Fábrica de software",
+   "Cria": "5 setores, 5 agentes inativos e 1 processo em rascunho",
+   "Não cria": "Pessoas"
+  }
+ },
+ "Minha fila": {
+  "o_que": "A lista do que depende de você agora.",
+  "para_que": "Juntar em um lugar as decisões e tarefas espalhadas pelas telas.",
+  "quando": "Ao entrar na plataforma e depois de cada decisão.",
+  "como": [
+   "Comece pelo item mais antigo.",
+   "Abra o item e leia o que se pede.",
+   "Decida ali mesmo. O item sai da lista."
+  ],
+  "exemplo": {
+   "O que chegou": "Aprovar a análise da busca de clientes",
+   "Sua resposta": "Aprovar"
+  }
+ },
+ "Demandas": {
+  "o_que": "A lista de tudo o que foi pedido à fábrica e em que etapa está.",
+  "para_que": "Acompanhar cada pedido, do problema à publicação, com o motivo e a prova de cada decisão.",
+  "quando": "Para abrir um pedido, ver o andamento ou tomar a decisão da sua etapa.",
+  "como": [
+   "Clique em Nova demanda e conte o problema e o objetivo.",
+   "Escreva as regras. Sem elas a demanda fica bloqueada.",
+   "Abra a demanda para ver as ações da sua função."
+  ],
+  "exemplo": {
+   "Problema": "A busca mostra clientes inativos",
+   "Objetivo": "Mostrar só clientes ativos por padrão",
+   "Quem usa": "Atendimento",
+   "Regras": "A opção Todos continua mostrando ativos e inativos",
+   "Prioridade": "Alta"
+  }
+ },
+ "Versões": {
+  "o_que": "As demandas que já passaram pela qualidade e podem virar versão.",
+  "para_que": "Fechar o conteúdo de uma versão, conferir e publicar com aprovação.",
+  "quando": "Quando uma demanda estiver pronta para sair.",
+  "como": [
+   "Abra a demanda.",
+   "Congele a versão. Depois disso o conteúdo não muda.",
+   "Peça a validação e a aprovação de quem responde.",
+   "Publique."
+  ],
+  "exemplo": {
+   "Demanda": "Filtro de clientes ativos",
+   "Versão": "1.4.0"
+  }
+ },
+ "Conversas": {
+  "o_que": "Salas em que pessoas e agentes conversam sobre um assunto.",
+  "para_que": "Pedir ajuda, comparar alternativas e guardar a decisão com o motivo.",
+  "quando": "Quando uma dúvida envolve mais de uma pessoa ou agente.",
+  "como": [
+   "Abra uma sala.",
+   "Escreva a mensagem e chame alguém com @nome.",
+   "Registre a decisão para ela entrar no histórico."
+  ],
+  "exemplo": {
+   "Mensagem. Use @nome para chamar": "@Revisor pode conferir a regra de desconto?",
+   "Especialidade": "Banco de dados",
+   "O que é preciso": "Confirmar se o índice é usado"
+  }
+ },
+ "Portal do solicitante": {
+  "o_que": "O lugar de quem pede um serviço ou uma melhoria.",
+  "para_que": "Pedir, acompanhar e avaliar sem conhecer as telas internas.",
+  "quando": "Quando você precisa de algo da fábrica.",
+  "como": [
+   "Procure antes se já existe solução pronta.",
+   "Escolha o serviço e conte o que precisa.",
+   "Acompanhe em Minhas solicitações e avalie a entrega."
+  ],
+  "exemplo": {
+   "Assunto": "Relatório de vendas por região",
+   "Detalhes": "Preciso dos últimos três meses, em planilha",
+   "Resultado esperado, para demanda": "Total por região e por mês"
+  }
+ },
+ "Operação": {
+  "o_que": "A lista de acontecimentos da fábrica, na ordem em que ocorreram.",
+  "para_que": "Entender o que aconteceu e em que sequência.",
+  "quando": "Durante o trabalho, para acompanhar, ou depois, para reconstituir.",
+  "como": [
+   "Escolha o setor.",
+   "Leia do mais novo para o mais antigo.",
+   "Abra o acontecimento para ver o pedido ligado a ele."
+  ],
+  "exemplo": {
+   "Setor observado": "Desenvolvimento"
+  }
+ },
+ "Fábrica ao vivo": {
+  "o_que": "Um desenho do escritório com cada agente em sua mesa.",
+  "para_que": "Ver quem trabalha, quem espera e quem parou por erro.",
+  "quando": "Quando quiser uma visão rápida da equipe virtual.",
+  "como": [
+   "Escolha o setor.",
+   "Toque em um agente para abrir a ficha.",
+   "Use as setas do teclado para andar pelo mapa."
+  ],
+  "exemplo": {
+   "Setor observado": "Qualidade",
+   "Buscar agente": "Triagem"
+  }
+ },
+ "Agentes": {
+  "o_que": "As execuções dos agentes, com tempo, tentativas e falhas.",
+  "para_que": "Descobrir por que um trabalho demorou ou falhou.",
+  "quando": "Quando um agente parar ou repetir a mesma tarefa.",
+  "como": [
+   "Filtre por situação.",
+   "Abra a execução.",
+   "Leia o motivo da falha antes de tentar de novo."
+  ],
+  "exemplo": {
+   "Situação": "Falhou",
+   "Buscar execuções": "Triagem"
+  }
+ },
+ "Métricas e capacidade": {
+  "o_que": "Medidas de prazo, vazão e qualidade, com simulação de equipes.",
+  "para_que": "Saber quanto a fábrica entrega e o que muda com mais ou menos gente.",
+  "quando": "Ao planejar um período ou explicar um atraso.",
+  "como": [
+   "Escolha a janela em dias.",
+   "Leia a definição da medida antes de comparar.",
+   "Simule equipes para ver o efeito no prazo."
+  ],
+  "exemplo": {
+   "Dias": "30",
+   "Demandas por dia": "4",
+   "Pessoas no desenvolvimento": "3",
+   "Horas por demanda no desenvolvimento": "6"
+  }
+ },
+ "Relatórios e painéis": {
+  "o_que": "Painéis e relatórios montados com os dados desta fábrica.",
+  "para_que": "Mostrar os números certos para cada pessoa e enviar na data combinada.",
+  "quando": "Quando alguém pedir o mesmo número toda semana.",
+  "como": [
+   "Crie um painel ou use um dos modelos.",
+   "Inclua os quadros e confira os números.",
+   "Escolha quem recebe e com que frequência."
+  ],
+  "exemplo": {
+   "Bloco": "Prazo de entrega",
+   "Largura de 1 a 3": "2",
+   "Frequência": "semanal",
+   "Formato": "PDF"
+  }
+ },
+ "Analistas e BI": {
+  "o_que": "Relatórios sobre um banco de dados à parte, somente para leitura.",
+  "para_que": "Responder perguntas do negócio com a consulta e o período à mostra.",
+  "quando": "Quando os dados não estão nas demandas, e sim em outro sistema.",
+  "como": [
+   "Escolha o banco.",
+   "Marque o período e os setores.",
+   "Gere o relatório e confira a consulta usada."
+  ],
+  "exemplo": {
+   "Banco do setor": "Vendas de exemplo",
+   "Início": "01/11/2026",
+   "Fim, sem contar este dia": "01/12/2026",
+   "Setores": "Comercial"
+  }
+ },
+ "Observabilidade de IA": {
+  "o_que": "O registro de cada pergunta feita a um modelo de IA.",
+  "para_que": "Saber quanto tempo levou, quanto custou e para onde os dados foram.",
+  "quando": "Quando uma resposta vier errada, lenta ou cara.",
+  "como": [
+   "Filtre pela situação ou pelo modelo.",
+   "Abra um rastro para ver cada passo.",
+   "Avalie a resposta com um motivo."
+  ],
+  "exemplo": {
+   "Situação": "falhou",
+   "Modelo": "local-extrativo-p",
+   "Resultado": "incorreta",
+   "Motivo": "Citou uma regra que não existe"
+  }
+ },
+ "Estrutura": {
+  "o_que": "O desenho da fábrica: escritórios, setores, áreas, equipes e projetos.",
+  "para_que": "Mostrar onde cada trabalho acontece e quem responde por ele. O alcance dos perfis usa estes lugares.",
+  "quando": "Antes de cadastrar agentes e sempre que a organização mudar.",
+  "como": [
+   "Crie a unidade, que é o escritório.",
+   "Crie os setores dentro dela e escolha quem responde.",
+   "Se precisar, crie equipes e inclua pessoas em Vínculos."
+  ],
+  "exemplo": {
+   "Tipo": "Setor",
+   "Nome": "Atendimento ao cliente",
+   "Fica em": "Escritório Central",
+   "Responsável": "Iara Souza"
+  }
+ },
+ "Nova unidade": {
+  "o_que": "A criação de uma unidade a partir de um modelo, com um processo de simulação.",
+  "para_que": "Não repetir à mão uma estrutura que já funciona.",
+  "quando": "Quando abrir uma equipe ou fábrica parecida com outra.",
+  "como": [
+   "Escolha o modelo.",
+   "Confira a prévia do que será criado.",
+   "Importe. Dá para reverter depois."
+  ],
+  "exemplo": {
+   "Modelo de unidade": "Fábrica de Software"
+  }
+ },
+ "Usuários": {
+  "o_que": "O cadastro de quem entra na plataforma.",
+  "para_que": "Dizer quem é a pessoa, em que fábricas trabalha, o que ela abre e em que etapas decide.",
+  "quando": "Quando alguém começa, muda de trabalho, sai de férias ou deixa a equipe.",
+  "como": [
+   "Clique em Novo usuário e preencha nome e e-mail.",
+   "Escolha a fábrica, a função no processo e pelo menos um perfil.",
+   "Entregue a senha provisória por um meio seguro. Ela aparece uma vez."
+  ],
+  "exemplo": {
+   "Nome completo": "Iara Souza",
+   "E-mail": "iara@example.invalid",
+   "Login": "iara.souza",
+   "Função no processo": "QA",
+   "Perfil": "Operador"
+  }
+ },
+ "Perfis": {
+  "o_que": "Os perfis de acesso e o que cada um pode fazer.",
+  "para_que": "Dar às pessoas só o acesso de que elas precisam.",
+  "quando": "Quando uma função nova surgir ou um acesso estiver largo demais.",
+  "como": [
+   "Crie o perfil ou copie um pronto.",
+   "Marque as ações permitidas.",
+   "Confira quem usa o perfil antes de salvar."
+  ],
+  "exemplo": {
+   "Nome do perfil": "Atendente de plantão",
+   "Para que serve": "Abrir e responder chamados fora do horário"
+  }
+ },
+ "Pessoas e acesso": {
+  "o_que": "As exceções de acesso que valem só nesta fábrica.",
+  "para_que": "Liberar ou bloquear um caso sem mudar o perfil de todos.",
+  "quando": "Quando uma pessoa precisar de algo diferente do perfil dela.",
+  "como": [
+   "Escolha a pessoa ou o perfil.",
+   "Marque a ação e onde ela vale.",
+   "Escolha permitir ou negar. Negar sempre vence."
+  ],
+  "exemplo": {
+   "Pessoa ou perfil": "Lia",
+   "Ação": "Ver documentos",
+   "Setor": "Financeiro",
+   "Efeito": "Negar"
+  }
+ },
+ "Pessoas e agentes": {
+  "o_que": "Os profissionais virtuais da fábrica: o que fazem, onde trabalham e quem responde por eles.",
+  "para_que": "Os agentes preparam o trabalho de cada etapa para uma pessoa decidir.",
+  "quando": "Depois de criar os setores e as pessoas. Comece pelo orquestrador.",
+  "como": [
+   "Cadastre o orquestrador do setor.",
+   "Cadastre os agentes que respondem a ele.",
+   "Deixe ativo quando puder receber trabalho."
+  ],
+  "exemplo": {
+   "Nome": "Analista de pedidos",
+   "Função": "Analista",
+   "Setor": "Atendimento ao cliente",
+   "Orquestrador": "Orquestrador do atendimento",
+   "Responsável": "Iara Souza"
+  }
+ },
+ "Biblioteca de personas": {
+  "o_que": "Personas prontas, cada uma com provas do que sabe fazer.",
+  "para_que": "Começar com um profissional virtual já testado.",
+  "quando": "Antes de criar uma persona do zero.",
+  "como": [
+   "Instale o pacote.",
+   "Leia as provas e a avaliação.",
+   "Atribua a persona a um agente."
+  ],
+  "exemplo": {
+   "Pacote": "Atendimento",
+   "Persona": "Atendente de primeiro nível",
+   "Agente": "Triagem"
+  }
+ },
+ "Personalidades e especializações": {
+  "o_que": "O jeito de trabalhar de um agente: tom, nível e assunto que domina.",
+  "para_que": "Fazer agentes da mesma função trabalharem de forma previsível.",
+  "quando": "Quando o agente precisar de um tom, um limite ou um saber próprio.",
+  "como": [
+   "Escolha o tipo e o responsável.",
+   "Escreva as instruções ou herde de outro perfil.",
+   "Teste, peça revisão e publique."
+  ],
+  "exemplo": {
+   "Tipo": "Especialização",
+   "Nome": "Revisor de contratos",
+   "Nível de autonomia": "Sugere e espera",
+   "Herda de": "Revisor geral"
+  }
+ },
+ "Personas e kits": {
+  "o_que": "Pacotes que juntam persona, ferramentas e regras.",
+  "para_que": "Dar a um agente tudo o que a função exige de uma vez.",
+  "quando": "Ao preparar um agente novo ou trocar a função dele.",
+  "como": [
+   "Crie a persona.",
+   "Monte o kit com habilidades e ferramentas.",
+   "Aprove e ligue o kit ao agente."
+  ],
+  "exemplo": {
+   "Nome": "Kit de atendimento",
+   "Papel": "Atendente",
+   "Tom": "Direto e gentil",
+   "Limites": "Não promete prazo"
+  }
+ },
+ "Orquestração": {
+  "o_que": "Planos que dividem um pedido entre áreas e juntam as entregas.",
+  "para_que": "Fazer várias áreas trabalharem no mesmo pedido, na ordem certa.",
+  "quando": "Quando o pedido não cabe em um agente só.",
+  "como": [
+   "Escreva o pedido e escolha as áreas.",
+   "Confira o plano e aprove.",
+   "Acompanhe cada tarefa e devolva o que não servir."
+  ],
+  "exemplo": {
+   "Título": "Lançar o novo filtro",
+   "Pedido": "Texto de ajuda, imagem e teste do filtro",
+   "Áreas": "Design e Qualidade"
+  }
+ },
+ "Coordenação": {
+  "o_que": "A passagem de uma tarefa de um agente para outro.",
+  "para_que": "Escolher quem tem a competência e vaga, com prazo e prova.",
+  "quando": "Quando um agente precisar da ajuda de outro.",
+  "como": [
+   "Escolha a demanda e a competência.",
+   "Defina prioridade e prazo.",
+   "Acompanhe as mensagens e confira a evidência."
+  ],
+  "exemplo": {
+   "Demanda": "Filtro de clientes ativos",
+   "Competência": "Revisão de código",
+   "Prioridade": "Alta",
+   "Prazo em minutos": "60"
+  }
+ },
+ "Biblioteca": {
+  "o_que": "As ferramentas, regras e integrações que os agentes podem usar.",
+  "para_que": "Deixar claro o que cada item faz e quem pode acioná-lo.",
+  "quando": "Antes de dar uma capacidade nova a um agente.",
+  "como": [
+   "Crie o item e descreva o que entra e o que sai.",
+   "Teste com dados inventados.",
+   "Peça aprovação para publicar."
+  ],
+  "exemplo": {
+   "Tipo de item": "Ferramenta",
+   "Nome do item": "Consultar prazo",
+   "Prioridade de 0 a 10": "5"
+  }
+ },
+ "Skills": {
+  "o_que": "Instruções reutilizáveis que ensinam uma tarefa ao agente.",
+  "para_que": "Escrever uma vez e usar em vários agentes, com versão.",
+  "quando": "Quando a mesma orientação aparecer em mais de um agente.",
+  "como": [
+   "Escreva a instrução.",
+   "Escolha onde ela vale e as ferramentas de que precisa.",
+   "Compare com a versão anterior e publique."
+  ],
+  "exemplo": {
+   "Nome": "Resumir chamado",
+   "Vale para": "Setor de Atendimento",
+   "Ferramenta pedida": "Ler chamado"
+  }
+ },
+ "Catálogo de recursos": {
+  "o_que": "Os recursos prontos para ativar em um projeto.",
+  "para_que": "Reaproveitar o que outra equipe já publicou.",
+  "quando": "Antes de criar algo do zero.",
+  "como": [
+   "Busque pelo que você precisa.",
+   "Leia a versão e o que ela exige.",
+   "Escolha onde ativar."
+  ],
+  "exemplo": {
+   "Texto": "resumo de chamado",
+   "Tipo": "Skill",
+   "Escopo": "Operações"
+  }
+ },
+ "Conhecimento · RAG": {
+  "o_que": "As bases que os agentes consultam para responder com fonte.",
+  "para_que": "Fazer o agente citar os seus documentos em vez de supor.",
+  "quando": "Quando houver manuais ou regras que o agente deva seguir.",
+  "como": [
+   "Crie a base e a coleção.",
+   "Envie os documentos.",
+   "Teste uma pergunta e confira os trechos encontrados."
+  ],
+  "exemplo": {
+   "Nome": "Manual de atendimento",
+   "Alias único": "manual-atendimento",
+   "Coleção": "Procedimentos",
+   "Busca padrão": "Significado e palavras"
+  }
+ },
+ "Conhecimento e RAG": {
+  "o_que": "A ligação entre um agente e as bases que ele pode consultar.",
+  "para_que": "Dar a cada agente só o conhecimento da função dele.",
+  "quando": "Depois de criar a base e antes de pôr o agente para trabalhar.",
+  "como": [
+   "Escolha o agente e a base.",
+   "Diga quando buscar e quanto texto usar.",
+   "Teste uma pergunta e veja a origem."
+  ],
+  "exemplo": {
+   "Escopo": "Agente",
+   "Qual": "Triagem",
+   "Modo": "Sempre buscar",
+   "Limite de texto, em bytes": "8000"
+  }
+ },
+ "Biblioteca editorial": {
+  "o_que": "Os documentos escritos, revisados e publicados aqui.",
+  "para_que": "Manter manuais e textos com versão, revisão e aprovação.",
+  "quando": "Quando um texto for lido por mais gente ou usado por agentes.",
+  "como": [
+   "Crie o documento e escreva.",
+   "Peça revisão a outra pessoa.",
+   "Publique e exporte no formato necessário."
+  ],
+  "exemplo": {
+   "Título editorial": "Como abrir um chamado",
+   "Pasta editorial": "Manuais",
+   "Tipo documental": "Procedimento"
+  }
+ },
+ "Biblioteca de arquivos": {
+  "o_que": "Os arquivos recebidos, com o texto que foi lido de cada um.",
+  "para_que": "Achar, conferir e usar o conteúdo de arquivos, inclusive digitalizados.",
+  "quando": "Quando receber um contrato, uma planilha ou uma imagem com texto.",
+  "como": [
+   "Envie o arquivo.",
+   "Confira o texto lido.",
+   "Corrija o que veio errado e aprove."
+  ],
+  "exemplo": {
+   "O que você quer fazer": "Ler o texto",
+   "Tipo": "Contrato",
+   "Texto para revisão humana": "Prazo de 12 meses a partir da assinatura"
+  }
+ },
+ "Regras": {
+  "o_que": "O que os agentes precisam respeitar, em versões aprovadas.",
+  "para_que": "Todo trabalho de agente parte destas regras. Sem elas, ele não começa.",
+  "quando": "Antes da primeira demanda e quando uma regra mudar.",
+  "como": [
+   "Quem tem a função Produto ou Autoria escreve.",
+   "Outra pessoa, de Engenharia ou QA, aprova.",
+   "Para mudar, proponha uma nova versão."
+  ],
+  "exemplo": {
+   "Regra": "Regras globais",
+   "Conteúdo": "Responder em português. Citar a fonte.",
+   "Escrita por": "Iara Souza",
+   "Aprovada por": "Davi Nunes"
+  }
+ },
+ "Memória e provas": {
+  "o_que": "Os fatos que os agentes aprenderam, com a origem de cada um.",
+  "para_que": "Saber de onde veio uma afirmação, contestar e fazer esquecer.",
+  "quando": "Quando um agente usar um fato antigo, errado ou sem prova.",
+  "como": [
+   "Busque o fato.",
+   "Leia a prova.",
+   "Conteste com um motivo ou proponha um novo."
+  ],
+  "exemplo": {
+   "Tipo": "projeto",
+   "Assunto": "Horário de atendimento",
+   "Texto": "O atendimento funciona das 8h às 18h",
+   "Origem": "Manual de atendimento"
+  }
+ },
+ "Memórias": {
+  "o_que": "A busca no que os agentes já fizeram e o prazo de guarda.",
+  "para_que": "Reaproveitar trabalho feito e apagar no prazo o que não serve mais.",
+  "quando": "Antes de repetir uma análise ou ao definir por quanto tempo guardar.",
+  "como": [
+   "Escreva a pergunta.",
+   "Escolha o alcance.",
+   "Abra a fonte para conferir."
+  ],
+  "exemplo": {
+   "Pergunta": "Como resolvemos a lentidão da busca?",
+   "Escopo": "Esta fábrica",
+   "Modo": "Significado e palavras"
+  }
+ },
+ "Grafo de conhecimento": {
+  "o_que": "O mapa das ligações entre demandas, documentos, agentes e sistemas.",
+  "para_que": "Ver o que será afetado e quem depende de quê.",
+  "quando": "Antes de mudar ou retirar alguma coisa.",
+  "como": [
+   "Escolha um ponto do mapa.",
+   "Defina até que distância olhar.",
+   "Leia as ligações também em lista."
+  ],
+  "exemplo": {
+   "Nó": "Cadastro de clientes",
+   "Sentido": "Quem o usa",
+   "Distância": "2"
+  }
+ },
+ "Transferência de conhecimento": {
+  "o_que": "A cópia de documentos e bases de um ambiente para outro.",
+  "para_que": "Levar o que foi aprovado sem refazer cadastro.",
+  "quando": "Ao preparar outro ambiente ou outra fábrica.",
+  "como": [
+   "Marque o que vai no pacote e gere.",
+   "No destino, veja a prévia do pacote.",
+   "Importe um tipo por vez."
+  ],
+  "exemplo": {
+   "Documentos": "Manual de atendimento",
+   "Tipo": "bases",
+   "Agente de destino (bases)": "Triagem"
+  }
+ },
+ "Designer": {
+  "o_que": "O caminho que o trabalho percorre: etapas, ordem e quem decide cada uma.",
+  "para_que": "Garantir que nada seja aprovado por quem fez e que toda etapa tenha dono.",
+  "quando": "Depois de cadastrar agentes e pessoas, e sempre que o jeito de trabalhar mudar.",
+  "como": [
+   "Inclua as etapas e escolha quem decide cada uma.",
+   "Confira o desenho.",
+   "Publique e ative. A partir daí ele pode ser usado."
+  ],
+  "exemplo": {
+   "Nome": "Atender pedido de mudança",
+   "Etapa 1": "Triagem, decide Iara Souza",
+   "Etapa 2": "Aprovar, decide Davi Nunes",
+   "Prazo": "24 horas por etapa"
+  }
+ },
+ "Fábrica de Software": {
+  "o_que": "Um processo pronto para desenvolver software, do pedido à publicação.",
+  "para_que": "Trabalhar com etapas, funções e aprovações já ligadas.",
+  "quando": "Quando a sua fábrica cria ou mantém sistemas.",
+  "como": [
+   "Leia as etapas e quem responde por cada uma.",
+   "Acompanhe as demandas atuais.",
+   "Confira regras, migrações e manual antes da janela."
+  ],
+  "exemplo": {
+   "Demanda": "Filtro de clientes ativos",
+   "Etapa": "Revisão de código"
+  }
+ },
+ "Produto e planejamento": {
+  "o_que": "Os planos de trabalho, com quadro, sprint e cronograma.",
+  "para_que": "Decidir a ordem do trabalho e ver se o prazo cabe.",
+  "quando": "Ao planejar uma entrega com várias partes.",
+  "como": [
+   "Crie ou abra um plano.",
+   "Inclua os itens e as dependências.",
+   "Guarde a linha de base para comparar depois."
+  ],
+  "exemplo": {
+   "Plano": "Melhorias da busca",
+   "Título": "Filtro de ativos",
+   "Duração em dias úteis": "5"
+  }
+ },
+ "Execução durável": {
+  "o_que": "Os trabalhos longos e como voltam depois de uma parada.",
+  "para_que": "Não perder nem repetir trabalho quando algo cai no meio.",
+  "quando": "Quando um trabalho ficar parado ou precisar ser cancelado.",
+  "como": [
+   "Abra a execução.",
+   "Veja em que ponto ela está.",
+   "Pause, retome ou cancele, com um motivo."
+  ],
+  "exemplo": {
+   "Motivo": "Aguardar a janela de manutenção"
+  }
+ },
+ "Kit de Direção": {
+  "o_que": "O planejamento do trimestre com metas, orçamento e cenários.",
+  "para_que": "Comparar caminhos e guardar a decisão com o motivo.",
+  "quando": "No começo do trimestre ou antes de uma decisão grande.",
+  "como": [
+   "Planeje o trimestre com um orçamento.",
+   "Abra o plano e compare os cenários.",
+   "Registre a decisão com o motivo."
+  ],
+  "exemplo": {
+   "Trimestre": "2027-T1",
+   "Orçamento em reais": "50000",
+   "Motivo da decisão": "Reforçar o atendimento"
+  }
+ },
+ "Kit Jurídico": {
+  "o_que": "A revisão de um contrato inventado, cláusula por cláusula.",
+  "para_que": "Mostrar os riscos por cor para uma pessoa conferir.",
+  "quando": "Quando quiser treinar a revisão de um acordo.",
+  "como": [
+   "Diga a partir de quantos meses o prazo preocupa.",
+   "Peça a revisão e leia os riscos.",
+   "Registre a conferência humana. O resultado não vale como parecer."
+  ],
+  "exemplo": {
+   "Prazo de alerta em meses": "24"
+  }
+ },
+ "Kit de Operações": {
+  "o_que": "Os incidentes de exemplo, com procedimento e roteiro de retorno.",
+  "para_que": "Seguir um passo a passo e saber como voltar atrás.",
+  "quando": "Durante um incidente ou um treino.",
+  "como": [
+   "Abra o incidente.",
+   "Leia o procedimento.",
+   "Confira o roteiro de retorno antes de agir."
+  ],
+  "exemplo": {
+   "Incidente": "Fila de pedidos parada"
+  }
+ },
+ "Kit de Finanças": {
+  "o_que": "Um fechamento mensal inventado, com resultado, caixa e balanço.",
+  "para_que": "Conferir as contas e achar diferenças no extrato.",
+  "quando": "No fechamento do mês ou ao comparar preços.",
+  "como": [
+   "Preencha receita, custos e despesas.",
+   "Calcule o fechamento.",
+   "Abra e confira as diferenças do extrato."
+  ],
+  "exemplo": {
+   "Receita (R$)": "10000",
+   "Custos (R$)": "4000",
+   "Despesas (R$)": "2500",
+   "Tom de cobrança": "Cordial"
+  }
+ },
+ "Kit de Dados": {
+  "o_que": "Roteiros prontos para analisar dados e criar amostras.",
+  "para_que": "Entender um conjunto de dados sem alterar o banco.",
+  "quando": "Antes de um relatório ou quando os números parecerem estranhos.",
+  "como": [
+   "Escolha o banco de leitura.",
+   "Escolha a análise ou gere dados inventados.",
+   "Leia o resultado com os avisos."
+  ],
+  "exemplo": {
+   "Banco de leitura": "Vendas de exemplo",
+   "Quantidade de linhas": "200",
+   "Semente": "42"
+  }
+ },
+ "Kit de Vendas": {
+  "o_que": "Um funil de vendas com contatos inventados.",
+  "para_que": "Qualificar o contato, tratar objeções e prever a receita.",
+  "quando": "Quando surgir uma oportunidade.",
+  "como": [
+   "Crie a oportunidade.",
+   "Qualifique com prazo e quem decide a compra.",
+   "Agende o retorno."
+  ],
+  "exemplo": {
+   "Segmento": "Serviços",
+   "Pessoas": "25",
+   "Valor em reais": "12000",
+   "Prazo em dias": "30"
+  }
+ },
+ "Kit de Social & Conteúdo": {
+  "o_que": "Uma pauta que vira carrossel, vídeo, e-book e e-mails.",
+  "para_que": "Produzir um conjunto de peças com a mesma mensagem.",
+  "quando": "Ao planejar a semana de conteúdo.",
+  "como": [
+   "Crie a pauta.",
+   "Produza as peças com imagens aprovadas.",
+   "Revise e aprove. Os envios são simulados."
+  ],
+  "exemplo": {
+   "Título": "Como abrir um bom chamado",
+   "Objetivo": "Reduzir chamados incompletos",
+   "Público": "Clientes atuais",
+   "Mensagem principal": "Conte o que você tentou fazer"
+  }
+ },
+ "Kit de Marketing": {
+  "o_que": "Campanhas com textos, anúncios e relatórios de busca e conversão.",
+  "para_que": "Preparar o material e barrar promessas sem fonte.",
+  "quando": "Ao preparar uma campanha.",
+  "como": [
+   "Crie o briefing.",
+   "Leia os relatórios da entrega.",
+   "Verifique o texto antes de aprovar."
+  ],
+  "exemplo": {
+   "Título": "Lançamento do filtro",
+   "Objetivo": "Explicar a novidade",
+   "Público": "Clientes atuais"
+  }
+ },
+ "Kit de Design": {
+  "o_que": "Propostas visuais e guia de estilos a partir de um briefing.",
+  "para_que": "Ter um ponto de partida coerente para uma pessoa escolher.",
+  "quando": "Quando uma tela ou marca precisar de direção visual.",
+  "como": [
+   "Crie o briefing.",
+   "Compare a entrega com o guia de estilos.",
+   "Escreva a justificativa e aprove."
+  ],
+  "exemplo": {
+   "Título": "Tela de busca",
+   "Objetivo": "Achar um cliente em dois toques",
+   "Público": "Atendimento",
+   "Tom": "Sóbrio"
+  }
+ },
+ "Kit de Programação": {
+  "o_que": "Planos de código, consulta à documentação e memória do projeto.",
+  "para_que": "Trabalhar com a versão certa da biblioteca e lembrar do que já aconteceu.",
+  "quando": "Ao começar uma mudança ou investigar um erro.",
+  "como": [
+   "Abra o plano da demanda.",
+   "Consulte a documentação da versão usada.",
+   "Guarde os fatos na memória, com validade."
+  ],
+  "exemplo": {
+   "Pacote": "aurora-sdk",
+   "Consulta": "buscar cliente",
+   "O que aconteceu, uma linha por fato": "A busca ficou lenta depois da versão 1.3",
+   "Validade em dias": "30"
+  }
+ },
+ "Revisão de texto": {
+  "o_que": "Uma revisão de texto com sugestões que você aceita ou recusa.",
+  "para_que": "Corrigir, encurtar ou mudar o tom sem perder o original.",
+  "quando": "Antes de publicar ou enviar um texto.",
+  "como": [
+   "Cole o texto.",
+   "Escolha tom, canal e termos proibidos.",
+   "Decida e escreva a justificativa."
+  ],
+  "exemplo": {
+   "Texto": "Prezados, informamos que o sistema estará fora do ar.",
+   "Tom": "Simples",
+   "Canal": "E-mail",
+   "Termos proibidos": "gratuito"
+  }
+ },
+ "Estúdio de imagem": {
+  "o_que": "A criação e o ajuste de imagens nesta máquina.",
+  "para_que": "Produzir figuras para telas, manuais e posts.",
+  "quando": "Quando uma peça precisar de imagem própria.",
+  "como": [
+   "Descreva a peça.",
+   "Confirme que não há pessoas identificáveis nem marcas de terceiros.",
+   "Ajuste o tamanho e exporte."
+  ],
+  "exemplo": {
+   "Descrição da peça": "Mesa de trabalho com um computador, traço simples",
+   "Tamanho para redimensionar": "1080 × 1080",
+   "Formato": "PNG"
+  }
+ },
+ "Áudio local": {
+  "o_que": "A narração e o tratamento de áudio nesta máquina.",
+  "para_que": "Transformar um roteiro curto em voz e cuidar do som.",
+  "quando": "Para um aviso falado, um tutorial ou a trilha de um vídeo.",
+  "como": [
+   "Escreva o roteiro.",
+   "Escolha o idioma.",
+   "Ouça antes de aprovar."
+  ],
+  "exemplo": {
+   "Roteiro curto": "Bem-vindo. Veja como abrir um pedido.",
+   "Idioma": "Português"
+  }
+ },
+ "Vídeo local": {
+  "o_que": "A montagem de vídeos curtos com legenda.",
+  "para_que": "Explicar algo em poucos segundos com cenas e texto.",
+  "quando": "Quando um passo a passo ficar mais claro em movimento.",
+  "como": [
+   "Escreva uma cena por linha.",
+   "Escolha o formato e os segundos por cena.",
+   "Confira as legendas e exporte."
+  ],
+  "exemplo": {
+   "Roteiro": "Abra Demandas. Clique em Nova demanda.",
+   "Formato": "Vertical",
+   "Segundos por cena": "3"
+  }
+ },
+ "Documentos locais": {
+  "o_que": "A criação e a conferência de documentos, planilhas e apresentações.",
+  "para_que": "Gerar arquivos comuns e propor mudanças com marcas de revisão.",
+  "quando": "Quando alguém precisar do arquivo fora da plataforma.",
+  "como": [
+   "Escolha o formato.",
+   "Preencha o conteúdo.",
+   "Abra a conferência antes de entregar."
+  ],
+  "exemplo": {
+   "Título": "Resumo da versão 1.4",
+   "Formato do documento": "DOCX"
+  }
+ },
+ "Design e UX": {
+  "o_que": "Jornadas, telas, protótipos e medidas visuais.",
+  "para_que": "Combinar como a tela funciona antes de programar.",
+  "quando": "No início de uma tela nova ou de uma mudança grande.",
+  "como": [
+   "Escreva a jornada, um passo por linha.",
+   "Monte o protótipo e teste.",
+   "Envie as imagens com origem e licença."
+  ],
+  "exemplo": {
+   "Jornada": "Abrir a busca, digitar o nome, escolher o cliente",
+   "Licença": "Criação própria",
+   "Texto alternativo": "Lista com três clientes"
+  }
+ },
+ "Engenharia e tecnologias": {
+  "o_que": "Os projetos de software, suas tecnologias e as decisões técnicas.",
+  "para_que": "Escolher quem atende cada projeto e guardar o motivo das decisões.",
+  "quando": "Ao receber um projeto ou escolher uma tecnologia.",
+  "como": [
+   "Informe o nome e a lista de arquivos.",
+   "Confira a tecnologia reconhecida.",
+   "Registre a decisão com o contexto."
+  ],
+  "exemplo": {
+   "Nome": "Portal de pedidos",
+   "Lista de arquivos, um caminho por linha": "package.json, src/app.js",
+   "Título": "Usar PostgreSQL"
+  }
+ },
+ "Ferramentas técnicas": {
+  "o_que": "Verificadores de código que rodam isolados, sem alterar o projeto.",
+  "para_que": "Achar erros de estilo, segurança e consulta lenta.",
+  "quando": "Antes de pedir revisão ou ao comparar duas versões.",
+  "como": [
+   "Escolha a ferramenta.",
+   "Cole o código ou a consulta.",
+   "Leia os apontamentos e guarde a prova."
+  ],
+  "exemplo": {
+   "Ferramenta": "Analisar Python",
+   "Entrada": "def soma(a, b): return a + b"
+  }
+ },
+ "Runtimes e formatos": {
+  "o_que": "As linguagens e os arquivos que cada agente aceita.",
+  "para_que": "Garantir que o agente só execute o que está previsto e com versão fixa.",
+  "quando": "Quando um projeto usar uma linguagem ou formato novo.",
+  "como": [
+   "Escolha a linguagem e a versão.",
+   "Informe os comandos.",
+   "Rode os casos e peça aprovação."
+  ],
+  "exemplo": {
+   "Runtime": "Python",
+   "Versão": "3.13",
+   "Formato": "CSV",
+   "Comandos": "python -m unittest"
+  }
+ },
+ "Programação": {
+  "o_que": "O que o agente que programa propôs e o resultado dos testes.",
+  "para_que": "Conferir a mudança antes de aceitar.",
+  "quando": "Quando uma demanda chegar à etapa de desenvolvimento.",
+  "como": [
+   "Abra a proposta.",
+   "Leia a mudança no código.",
+   "Confira o resultado dos testes antes de aprovar."
+  ],
+  "exemplo": {
+   "Proposta": "Filtro de clientes ativos",
+   "Resultado dos testes": "12 passaram"
+  }
+ },
+ "Integração e entrega contínuas": {
+  "o_que": "As verificações que rodam a cada mudança de código.",
+  "para_que": "Barrar erro antes de ele chegar à versão.",
+  "quando": "Ao cadastrar um projeto ou investigar uma verificação que falhou.",
+  "como": [
+   "Cadastre o projeto e a cobertura mínima.",
+   "Simule uma mudança.",
+   "Abra a execução para ver o que falhou."
+  ],
+  "exemplo": {
+   "Nome": "Portal de pedidos",
+   "Módulo de teste": "tests",
+   "Ramificações aceitas": "main",
+   "Cobertura mínima do projeto (%)": "80"
+  }
+ },
+ "Pipelines": {
+  "o_que": "As etapas automáticas de um projeto, em texto ou desenho.",
+  "para_que": "Definir o que roda, em que ordem e quem autoriza.",
+  "quando": "Quando a sequência automática precisar mudar.",
+  "como": [
+   "Escolha um modelo.",
+   "Mude o texto e veja o desenho.",
+   "Compare com a versão anterior antes de usar."
+  ],
+  "exemplo": {
+   "Quando (commit, pr ou vazio)": "commit",
+   "De": "1",
+   "Até": "2"
+  }
+ },
+ "Ambientes temporários": {
+  "o_que": "Ambientes de teste que acabam sozinhos no prazo.",
+  "para_que": "Testar uma mudança sem ocupar a máquina para sempre.",
+  "quando": "Quando alguém precisar ver a mudança funcionando.",
+  "como": [
+   "Escolha a revisão.",
+   "Defina o prazo.",
+   "Encerre antes se já tiver terminado."
+  ],
+  "exemplo": {
+   "Revisão": "Filtro de clientes ativos",
+   "Prazo em minutos": "60"
+  }
+ },
+ "Artefatos e versões": {
+  "o_que": "Os pacotes gerados, que não mudam depois de prontos.",
+  "para_que": "Saber exatamente o que foi testado e entregue.",
+  "quando": "Depois que uma execução for aprovada.",
+  "como": [
+   "Escolha a execução aprovada.",
+   "Dê nome e versão.",
+   "Compare com a versão anterior."
+  ],
+  "exemplo": {
+   "Nome": "portal-pedidos",
+   "Versão semântica": "1.4.0"
+  }
+ },
+ "Publicações": {
+  "o_que": "A liberação de uma versão, aos poucos, com volta à anterior.",
+  "para_que": "Reduzir o risco de uma mudança chegar a todos de uma vez.",
+  "quando": "Quando houver um pacote aprovado para publicar.",
+  "como": [
+   "Escolha o pacote e o ambiente.",
+   "Escolha como liberar.",
+   "Peça aprovação e acompanhe a saúde da versão."
+  ],
+  "exemplo": {
+   "Artefato": "portal-pedidos 1.4.0",
+   "Ambiente": "homologação",
+   "Estratégia": "canário"
+  }
+ },
+ "Infraestrutura": {
+  "o_que": "As mudanças de servidores e serviços, sempre com plano antes.",
+  "para_que": "Ver o que será criado, mudado ou removido e autorizar.",
+  "quando": "Antes de mexer em um serviço.",
+  "como": [
+   "Cole a descrição do serviço.",
+   "Leia o plano.",
+   "Peça autorização. Nada muda antes disso."
+  ],
+  "exemplo": {
+   "Pilha": "portal",
+   "Destino": "Laboratório",
+   "Compose": "services: portal: image: exemplo:1.4.0"
+  }
+ },
+ "Biblioteca SQL": {
+  "o_que": "As consultas guardadas, com revisão e versão.",
+  "para_que": "Reutilizar consultas conferidas sem risco de alterar dados.",
+  "quando": "Quando a mesma pergunta ao banco se repetir.",
+  "como": [
+   "Escreva a consulta.",
+   "Rode em um banco de leitura.",
+   "Peça revisão e publique com um nome."
+  ],
+  "exemplo": {
+   "Alias da execução": "clientes-ativos",
+   "Dialeto": "PostgreSQL",
+   "SQL": "select nome from clientes where ativo"
+  }
+ },
+ "Bancos de dados": {
+  "o_que": "As conexões de leitura com bancos de dados.",
+  "para_que": "Permitir consultas com limite de linhas, tempo e agentes.",
+  "quando": "Quando um relatório ou agente precisar de dados de um banco.",
+  "como": [
+   "Escolha o motor e dê um nome.",
+   "Defina o prazo e quem pode consultar.",
+   "Teste a conexão."
+  ],
+  "exemplo": {
+   "Motor": "PostgreSQL",
+   "Nome de uso": "vendas-exemplo",
+   "Prazo em segundos": "5"
+  }
+ },
+ "Impacto no ERP": {
+  "o_que": "O que uma mudança em campo ou tabela pode afetar no ERP.",
+  "para_que": "Achar telas, relatórios e integrações que usam o campo.",
+  "quando": "Antes de alterar, renomear ou remover um campo.",
+  "como": [
+   "Escolha sistema, tabela e campo.",
+   "Diga qual é a mudança.",
+   "Leia a lista e confira com quem conhece o sistema."
+  ],
+  "exemplo": {
+   "Sistema": "ERP de exemplo",
+   "Tabela": "pedidos",
+   "Campo": "desconto",
+   "Mudança": "tamanho",
+   "Valor novo": "10"
+  }
+ },
+ "Central de qualidade": {
+  "o_que": "Os requisitos, testes e defeitos de cada versão.",
+  "para_que": "Decidir se a versão pode sair, com prova para cada requisito.",
+  "quando": "Durante os testes e antes de aprovar uma versão.",
+  "como": [
+   "Registre o requisito e os critérios.",
+   "Ligue os casos e execute.",
+   "Classifique os defeitos e decida."
+  ],
+  "exemplo": {
+   "Título": "Buscar só clientes ativos",
+   "Critérios, um por linha": "A lista não mostra inativos",
+   "Severidade": "Alta",
+   "Prioridade": "Alta"
+  }
+ },
+ "QA e evidências": {
+  "o_que": "Os casos de teste executados e o arquivo que prova cada um.",
+  "para_que": "Mostrar o que foi testado, em que versão e com que resultado.",
+  "quando": "Ao testar uma demanda.",
+  "como": [
+   "Crie o caso e diga que prova ele exige.",
+   "Execute e anexe o arquivo.",
+   "Aprove ou registre o defeito."
+  ],
+  "exemplo": {
+   "Nome do caso": "Busca sem inativos",
+   "Requisito (demanda)": "Filtro de clientes ativos",
+   "Tipo": "Funcional",
+   "Evidência obrigatória": "Imagem"
+  }
+ },
+ "Avaliações de IA": {
+  "o_que": "A nota das respostas da IA em casos com resposta conhecida.",
+  "para_que": "Perceber quando uma mudança piora as respostas.",
+  "quando": "Antes de trocar modelo, instrução ou base.",
+  "como": [
+   "Rode os casos.",
+   "Compare com a execução anterior.",
+   "Confira à mão uma parte das respostas."
+  ],
+  "exemplo": {
+   "Caso": "critico",
+   "Sua avaliação": "correta",
+   "Motivo": "Citou o manual certo"
+  }
+ },
+ "Central de atendimento": {
+  "o_que": "As filas de chamados, do primeiro ao terceiro nível.",
+  "para_que": "Responder no prazo e passar adiante só o que precisa.",
+  "quando": "Quando alguém relatar um problema ou uma dúvida.",
+  "como": [
+   "Abra o chamado.",
+   "Classifique impacto e urgência.",
+   "Responda ou passe ao próximo nível com um resumo."
+  ],
+  "exemplo": {
+   "Assunto": "Busca não abre",
+   "O que aconteceu": "A tela fica em branco desde as 9h",
+   "Impacto": "Média",
+   "Urgência": "Alta"
+  }
+ },
+ "Suporte e logs": {
+  "o_que": "A busca nos registros técnicos dos sistemas.",
+  "para_que": "Achar a causa de um erro sem pedir acesso ao servidor.",
+  "quando": "Ao investigar um chamado.",
+  "como": [
+   "Escolha as últimas horas e o nível.",
+   "Filtre pelo código do erro ou pela demanda.",
+   "Abra o registro para ver a sequência."
+  ],
+  "exemplo": {
+   "Últimas horas": "24",
+   "Nível": "Erro",
+   "Código do erro": "E-1042",
+   "Texto": "tempo esgotado"
+  }
+ },
+ "Suporte": {
+  "o_que": "Os defeitos relatados em versões já publicadas.",
+  "para_que": "Levar o defeito até uma demanda de correção, com quem aprova.",
+  "quando": "Quando um problema for confirmado como defeito.",
+  "como": [
+   "Abra o relato.",
+   "Junte a prova e a versão.",
+   "Encaminhe para virar demanda. Nada é corrigido sozinho."
+  ],
+  "exemplo": {
+   "Versão": "1.4.0",
+   "O que aconteceu": "Total errado com desconto",
+   "Setor": "Desenvolvimento"
+  }
+ },
+ "Entrada de incidentes": {
+  "o_que": "O endereço que recebe avisos de outros sistemas.",
+  "para_que": "Transformar um alerta de fora em chamado, sem repetir.",
+  "quando": "Quando um sistema de monitoramento precisar avisar a fábrica.",
+  "como": [
+   "Confira o endereço e a assinatura exigida.",
+   "Escolha o responsável.",
+   "Decida se códigos conhecidos abrem demanda."
+  ],
+  "exemplo": {
+   "Responsável": "Rui",
+   "Abrir demanda de baixa prioridade para códigos de erro reconhecidos": "Sim"
+  }
+ },
+ "Incidentes e problemas": {
+  "o_que": "Os incidentes ligados ao GLPI e a análise da causa.",
+  "para_que": "Resolver a causa, e não só o sintoma, e reaproveitar soluções.",
+  "quando": "Quando incidentes parecidos se repetirem.",
+  "como": [
+   "Agrupe os incidentes em um problema.",
+   "Registre a causa e a prova.",
+   "Guarde a solução para a próxima vez."
+  ],
+  "exemplo": {
+   "O que aconteceu": "Lentidão às segundas, no horário do relatório pesado"
+  }
+ },
+ "Prazos, serviços e mudanças": {
+  "o_que": "Os prazos combinados, os serviços e as mudanças autorizadas.",
+  "para_que": "Saber o que vence primeiro e o que pode mudar.",
+  "quando": "Ao combinar um prazo ou planejar uma mudança.",
+  "como": [
+   "Defina o prazo por serviço e prioridade.",
+   "Cadastre o serviço e o que ele usa.",
+   "Peça autorização para a mudança."
+  ],
+  "exemplo": {
+   "Nome": "Prazo do portal de pedidos",
+   "Serviço, se específico": "Portal de pedidos",
+   "Alta: solução (min)": "480"
+  }
+ },
+ "IA · Conexões": {
+  "o_que": "Onde cada modelo de IA está e como a chave é localizada.",
+  "para_que": "Ligar um provedor sem gravar a chave aqui.",
+  "quando": "Antes de cadastrar um modelo.",
+  "como": [
+   "Escolha o provedor e dê um apelido.",
+   "Informe a referência da chave no cofre, nunca a chave.",
+   "Teste e peça aprovação."
+  ],
+  "exemplo": {
+   "Provedor": "Local",
+   "Apelido": "ia-local",
+   "Região": "Nesta máquina",
+   "Cota de testes": "10"
+  }
+ },
+ "IA · Local": {
+  "o_que": "Os modelos que rodam nesta máquina.",
+  "para_que": "Usar IA sem enviar dados para fora.",
+  "quando": "Quando os dados não puderem sair daqui.",
+  "como": [
+   "Escolha o servidor autorizado.",
+   "Cadastre modelo, origem e licença.",
+   "Teste a resposta e o tempo."
+  ],
+  "exemplo": {
+   "Modelo": "modelo-local",
+   "Licença": "Apache-2.0",
+   "Quantização": "4 bits"
+  }
+ },
+ "IA · Modelos e perfis": {
+  "o_que": "Os modelos e o perfil de uso de cada um.",
+  "para_que": "Trocar o modelo por trás do perfil sem mexer nos agentes.",
+  "quando": "Depois de aprovar uma conexão.",
+  "como": [
+   "Escolha a conexão e o modelo.",
+   "Informe contexto e saída.",
+   "Crie o perfil que os agentes usam."
+  ],
+  "exemplo": {
+   "Perfil": "Respostas rápidas",
+   "Conexão": "ia-local",
+   "Nome do modelo": "modelo-local",
+   "Contexto": "8192"
+  }
+ },
+ "Gateway de IA": {
+  "o_que": "A fila de pedidos de imagem, áudio e vídeo aos provedores.",
+  "para_que": "Limitar gasto e evitar pedido repetido.",
+  "quando": "Ao ligar um provedor de mídia ou acompanhar um pedido.",
+  "como": [
+   "Cadastre o provedor e o orçamento.",
+   "Defina uma alternativa.",
+   "Acompanhe o pedido até o resultado."
+  ],
+  "exemplo": {
+   "Modalidade": "Imagem",
+   "Nome do provedor": "Simulado",
+   "Orçamento em créditos": "100"
+  }
+ },
+ "IA · Políticas de seleção": {
+  "o_que": "As regras que escolhem o modelo de cada atividade.",
+  "para_que": "Usar o modelo certo com limite de gasto e uma alternativa.",
+  "quando": "Quando houver mais de um modelo aprovado.",
+  "como": [
+   "Escolha a ordem dos modelos.",
+   "Diga onde a regra vale.",
+   "Simule antes de publicar."
+  ],
+  "exemplo": {
+   "Nome": "Triagem econômica",
+   "Primeiro modelo": "modelo-local",
+   "Atividade": "Triagem",
+   "Dados": "Internos"
+  }
+ },
+ "Comparação e roteamento": {
+  "o_que": "A comparação de modelos com os mesmos casos.",
+  "para_que": "Escolher pelo resultado medido, pelo tempo e pelo custo.",
+  "quando": "Antes de habilitar um modelo ou mudar a regra de escolha.",
+  "como": [
+   "Escolha os casos e os modelos.",
+   "Rode a comparação.",
+   "Peça a habilitação do que passou."
+  ],
+  "exemplo": {
+   "Suíte": "Triagem",
+   "Repetições": "3",
+   "Qualidade mínima": "0,8",
+   "Teto em BRL": "0,05"
+  }
+ },
+ "Engenharia de prompts": {
+  "o_que": "As instruções dadas à IA, com versão e teste.",
+  "para_que": "Melhorar uma instrução sem perder a que funcionava.",
+  "quando": "Quando a resposta precisar mudar de forma ou de conteúdo.",
+  "como": [
+   "Crie uma versão.",
+   "Compare os textos e rode os testes.",
+   "Publique ou volte à anterior."
+  ],
+  "exemplo": {
+   "Texto": "Resuma o chamado em três frases",
+   "Modelo": "local-extrativo-p",
+   "Saída": "texto com fonte"
+  }
+ },
+ "Custos e orçamento": {
+  "o_que": "O gasto com IA e serviços, com limites e reservas.",
+  "para_que": "Ver quem gasta, em quê, e parar antes de estourar.",
+  "quando": "Ao definir o orçamento ou investigar um gasto alto.",
+  "como": [
+   "Escolha como agrupar o gasto.",
+   "Defina o limite e o período.",
+   "Confira os preços cadastrados."
+  ],
+  "exemplo": {
+   "Alcance": "Setor",
+   "Nome, ou * para cada um": "Atendimento",
+   "Período": "mês",
+   "Valor": "200",
+   "Moeda": "BRL"
+  }
+ },
+ "Central de APIs": {
+  "o_que": "As APIs cadastradas e as operações liberadas de cada uma.",
+  "para_que": "Deixar agentes usarem um sistema só no que foi autorizado.",
+  "quando": "Quando um agente precisar de outro sistema.",
+  "como": [
+   "Informe a conexão e o contrato da API.",
+   "Marque o que ela pode fazer.",
+   "Teste e peça aprovação."
+  ],
+  "exemplo": {
+   "Nome da conexão": "Pedidos de exemplo",
+   "Tipo": "REST",
+   "Autenticação": "Chave no cofre",
+   "O que a conexão pode fazer": "Consultar pedido"
+  }
+ },
+ "Central de integrações": {
+  "o_que": "Os conectores prontos para outros sistemas.",
+  "para_que": "Ligar um sistema a partir de um modelo, com cota e setor.",
+  "quando": "Quando existir um conector para o que você precisa.",
+  "como": [
+   "Escolha o modelo.",
+   "Dê um apelido e autorize o setor.",
+   "Teste com a conta de exemplo."
+  ],
+  "exemplo": {
+   "Modelo pronto": "Agenda",
+   "Alias da instância": "agenda-atendimento",
+   "Cota por versão": "100"
+  }
+ },
+ "Serviços e Git": {
+  "o_que": "As tarefas e os repositórios consultados em outros serviços.",
+  "para_que": "Ligar uma demanda ao código e à tarefa de origem.",
+  "quando": "Quando o trabalho começar ou terminar em outro sistema.",
+  "como": [
+   "Escolha o serviço.",
+   "Busque a tarefa ou o repositório.",
+   "Ligue o resultado à demanda."
+  ],
+  "exemplo": {
+   "Serviço": "Repositório de exemplo",
+   "Busca": "filtro de clientes",
+   "Demanda": "Filtro de clientes ativos"
+  }
+ },
+ "Integrações · Google Workspace": {
+  "o_que": "A ligação com Drive, Docs e Planilhas.",
+  "para_que": "Ler e criar arquivos em uma pasta autorizada.",
+  "quando": "Quando a equipe trabalhar com arquivos do Google.",
+  "como": [
+   "Informe o projeto e a pasta raiz.",
+   "Guarde o segredo no cofre e informe a referência.",
+   "Teste no servidor simulado."
+  ],
+  "exemplo": {
+   "Nome": "Pasta do atendimento",
+   "ID da pasta raiz": "pasta-exemplo",
+   "Referência do segredo no cofre": "cofre://google-exemplo"
+  }
+ },
+ "Clientes da API": {
+  "o_que": "Os sistemas que podem chamar a API desta plataforma.",
+  "para_que": "Dar a cada sistema uma credencial própria, com prazo e permissões.",
+  "quando": "Quando outro sistema precisar ler ou enviar dados.",
+  "como": [
+   "Dê um nome e o destino.",
+   "Marque só as permissões necessárias.",
+   "Gere a credencial e copie na hora. Ela aparece uma vez."
+  ],
+  "exemplo": {
+   "Nome do cliente": "Painel do atendimento",
+   "Validade em segundos": "3600",
+   "Permissões": "Consultar demandas"
+  }
+ },
+ "Central MCP": {
+  "o_que": "As ferramentas trocadas com outros sistemas pelo protocolo MCP.",
+  "para_que": "Oferecer ou usar ferramentas com aprovação e registro.",
+  "quando": "Quando um agente usar um servidor MCP ou um programa usar os nossos.",
+  "como": [
+   "Cadastre o servidor.",
+   "Revise cada ferramenta oferecida.",
+   "Autorize por agente."
+  ],
+  "exemplo": {
+   "Nome do servidor": "documentos-exemplo",
+   "Transporte": "HTTP",
+   "Agente": "Triagem",
+   "Ferramenta MCP": "buscar_documento"
+  }
+ },
+ "Agentes externos (A2A)": {
+  "o_que": "Os agentes de parceiros que trocam tarefas com os nossos.",
+  "para_que": "Delegar com limite de dados, prazo e quantidade.",
+  "quando": "Quando um parceiro tiver uma competência que falta aqui.",
+  "como": [
+   "Revise o parceiro e as competências.",
+   "Defina classe de dados e prazo.",
+   "Delegue e confira a resposta."
+  ],
+  "exemplo": {
+   "Agente": "Tradutor de exemplo",
+   "Competência": "Traduzir texto",
+   "Classe dos dados": "Pública",
+   "Prazo (min)": "30"
+  }
+ },
+ "Interoperabilidade": {
+  "o_que": "Os pacotes de habilidades e ferramentas para trocar com outros programas.",
+  "para_que": "Trazer ou levar um pacote sabendo do que ele depende.",
+  "quando": "Ao receber um pacote de outra equipe.",
+  "como": [
+   "Envie o arquivo.",
+   "Leia as dependências e os avisos.",
+   "Importe como rascunho."
+  ],
+  "exemplo": {
+   "Pacote ZIP": "resumir-chamado.zip"
+  }
+ },
+ "Webhooks de saída": {
+  "o_que": "Os avisos que esta plataforma envia a outros sistemas.",
+  "para_que": "Informar um acontecimento sem que o outro sistema fique perguntando.",
+  "quando": "Quando outro sistema precisar reagir a algo daqui.",
+  "como": [
+   "Escolha o evento.",
+   "Informe o endereço de destino autorizado.",
+   "Teste e acompanhe as entregas."
+  ],
+  "exemplo": {
+   "Evento": "Demanda concluída",
+   "Prioridade": "5"
+  }
+ },
+ "Notificações": {
+  "o_que": "Os avisos que você recebe, por qual canal e em que horário.",
+  "para_que": "Saber do que importa sem ser interrompido à toa.",
+  "quando": "Quando estiver recebendo avisos demais ou de menos.",
+  "como": [
+   "Escolha o evento e os canais.",
+   "Defina o horário de silêncio.",
+   "Junte avisos em um resumo, se preferir."
+  ],
+  "exemplo": {
+   "Evento": "Aprovação pendente",
+   "Silêncio a partir da hora": "20",
+   "Silêncio até a hora": "8",
+   "Agrupar em resumo": "Sim"
+  }
+ },
+ "E-mail": {
+  "o_que": "As contas e os modelos de e-mail da fábrica.",
+  "para_que": "Ler e enviar mensagens por uma conta autorizada, com limite.",
+  "quando": "Quando um setor receber ou responder por e-mail.",
+  "como": [
+   "Cadastre a conta e a pasta.",
+   "Defina leitura, envio e limite.",
+   "Teste antes de liberar."
+  ],
+  "exemplo": {
+   "Remetente": "atendimento@example.invalid",
+   "Setor": "Atendimento",
+   "Limite de operações": "50"
+  }
+ },
+ "Governança e emergência": {
+  "o_que": "Até onde cada agente decide sozinho e como parar tudo.",
+  "para_que": "Evitar uma ação sem autorização e interromper em um clique.",
+  "quando": "Ao dar autonomia a um agente ou quando algo sair do controle.",
+  "como": [
+   "Escolha o alvo e o que ele pode fazer.",
+   "Dê exceção só com prazo.",
+   "Na emergência, veja o alcance e escreva o motivo."
+  ],
+  "exemplo": {
+   "Escopo": "Setor",
+   "Alvo (vazio no global)": "Atendimento",
+   "Modo": "drenar",
+   "Motivo": "Respostas erradas em série"
+  }
+ },
+ "Segurança e privacidade": {
+  "o_que": "O controle de dados pessoais, fornecedores, segredos e alertas.",
+  "para_que": "Saber para onde os dados podem ir e tratar cada risco.",
+  "quando": "Ao autorizar um fornecedor ou receber um alerta.",
+  "como": [
+   "Comece pelos alertas.",
+   "Teste a saída com conteúdo inventado.",
+   "Decida e escreva o motivo."
+  ],
+  "exemplo": {
+   "Nome do destino": "Tradutor de exemplo",
+   "Finalidades": "avaliação",
+   "Classe máxima": "Pública"
+  }
+ },
+ "Segurança e operação": {
+  "o_que": "Os eventos de segurança e as ações reservadas a pessoas.",
+  "para_que": "Planejar a resposta com retorno e provar o que cada um pode.",
+  "quando": "Quando ocorrer um evento suspeito ou uma manutenção.",
+  "como": [
+   "Registre o que foi observado.",
+   "Proponha o plano com o retorno.",
+   "Peça autorização a outra pessoa."
+  ],
+  "exemplo": {
+   "Evento": "Serviço degradado",
+   "O que foi observado": "A busca leva 8 segundos desde as 9h",
+   "Ambiente": "simulation"
+  }
+ },
+ "Trilha de registros": {
+  "o_que": "O registro de tudo o que foi feito, que ninguém altera.",
+  "para_que": "Responder quem fez, o quê e quando.",
+  "quando": "Em uma conferência, uma dúvida ou um incidente.",
+  "como": [
+   "Escolha o período.",
+   "Filtre por pessoa ou módulo.",
+   "Exporte se precisar guardar."
+  ],
+  "exemplo": {
+   "De": "01/12/2026",
+   "Até": "15/12/2026",
+   "Pessoa": "Ana",
+   "Módulo": "Bancos de dados"
+  }
+ },
+ "Recuperação": {
+  "o_que": "A situação da cópia de segurança.",
+  "para_que": "Saber se dá para voltar atrás em caso de perda.",
+  "quando": "Toda semana e antes de uma mudança grande.",
+  "como": [
+   "Veja a data da última cópia.",
+   "Confira se ela já foi restaurada em teste.",
+   "Siga o manual para copiar ou restaurar pelo terminal."
+  ],
+  "exemplo": {
+   "Última cópia": "Hoje, 02:00",
+   "Restauração testada": "Sim"
+  }
+ },
+ "Padrões": {
+  "o_que": "O que a plataforma já traz pronto e ninguém altera.",
+  "para_que": "Conhecer perfis, funções, tipos e etapas antes de criar os seus.",
+  "quando": "Quando quiser saber se algo já existe.",
+  "como": [
+   "Escolha o assunto.",
+   "Leia o item.",
+   "Use uma cópia se precisar mudar."
+  ],
+  "exemplo": {
+   "Assunto": "Perfis",
+   "Item": "Administrador"
+  }
+ },
+ "Telas": {
+  "o_que": "A lista de todas as telas, com categoria e natureza.",
+  "para_que": "Saber onde fica cada coisa e se a tela cadastra, opera ou só mostra.",
+  "quando": "Quando não achar algo no menu.",
+  "como": [
+   "Busque pelo nome ou assunto.",
+   "Leia a natureza.",
+   "Abra a tela."
+  ],
+  "exemplo": {
+   "Buscar": "chamado"
+  }
+ },
+ "Portabilidade": {
+  "o_que": "A saída e a entrada da configuração da fábrica em um arquivo.",
+  "para_que": "Levar cadastros para outro ambiente, sem senhas nem segredos.",
+  "quando": "Ao preparar outro ambiente.",
+  "como": [
+   "Gere o pacote.",
+   "No destino, veja a conferência.",
+   "Escolha criar, ligar ou renomear cada item."
+  ],
+  "exemplo": {
+   "Ação": "Criar com outro nome",
+   "Novo nome": "Atendimento Sul"
+  }
+ },
+ "Peças da interface": {
+  "o_que": "As peças que formam todas as telas, em cada estado.",
+  "para_que": "Conferir aparência e uso das peças com dados inventados.",
+  "quando": "Ao mudar ou criar uma tela.",
+  "como": [
+   "Escolha a peça.",
+   "Teste com o teclado.",
+   "Nada do que você fizer aqui é gravado."
+  ],
+  "exemplo": {
+   "Nova amostra": "Exemplo"
+  }
+ }
 }

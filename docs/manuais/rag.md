@@ -8,8 +8,8 @@
 
 1. Entre como Ana e abra o menu acima. Em **Assistente de configuração**, informe nome `Manual da horta`, alias `horta-teste` e o agente autorizado.
 2. Clique em **Criar e testar base**. O assistente indexa a fonte fictícia Mudas e só publica a base se conseguir recuperá-la.
-3. Em **Fontes, documentos e biblioteca SQL**, cadastre uma fonte, marque a autorização e clique em **Indexar fonte**.
-4. Em **Teste de recuperação**, escolha o agente, escreva a pergunta e clique em **Buscar trechos**.
+3. Em **Indexar fonte**, cadastre uma fonte, marque a autorização e clique em **Indexar fonte**.
+4. Em **Buscar nesta base**, escolha o agente, escreva a pergunta e clique em **Buscar trechos**.
 5. Para um agente usar a base durante o trabalho, [crie e aprove um vínculo](vinculacao-rag-agentes.md). A base sozinha não chega à execução.
 
 ## Conferir

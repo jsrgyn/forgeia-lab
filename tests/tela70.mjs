@@ -1,6 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,sobra} from './ui.mjs'
+import {abrir,aceita,sobra} from './ui.mjs'
 // Etapa 70 pela tela (depois de tests/marketing70.py): kit ativo, entrega aprovada, relatório, anúncios, recusa ética e responsividade.
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
@@ -8,6 +8,7 @@ try {
   const external=[]
   await page.route('**/*',r=>{if(new URL(r.request().url()).origin==='http://127.0.0.1:4232')return r.continue();external.push(r.request().url());return r.abort()})
   page.setDefaultTimeout(90000)
+  await aceita(page)
   const click=name=>page.getByRole('button',{name,exact:true}).click()
   const login=async who=>{await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who);await page.getByRole('button',{name:'Conta de '+who.split('@')[0],exact:true}).waitFor()}
   await page.goto('http://127.0.0.1:4232/')
@@ -22,6 +23,8 @@ try {
   await done.getByRole('button',{name:/^Ver arquivos de MKT-/}).click()
   const files=page.getByRole('article',{name:'Arquivos da entrega'})
   await files.getByText(/regenerados e idênticos ao registro: sim/).waitFor()
+  await files.locator('summary',{hasText:'Relatório de conversão'}).click()
+  assert((await files.getByLabel('Relatório CRO').textContent()).length>200,'relatório de conversão vazio')
   const seo=await files.getByLabel('Relatório SEO').textContent()
   for(const rule of ['Página do sitemap bloqueada pelo robots.txt','Página linkada com noindex','Canonical aponta para outra página','Link interno quebrado','Página sem title',
     'Meta description repetida','Página sem h1','Mais de um h1','html sem atributo lang','Imagem sem texto alternativo','Imagem acima do limiar de peso',
@@ -36,7 +39,7 @@ try {
   assert.equal(await width('Captura do artigo citável no navegador isolado'),390)
   // Recusa de padrão manipulativo pela tela
   await page.getByLabel('Texto do material').fill('Não, prefiro pagar mais caro')
-  await click('Verificar texto')
+  await page.getByRole('form',{name:'Verificar texto'}).getByRole('button').click()
   await page.getByLabel('Resultado da verificação ética').getByText(/Recusado \(422\): Recusado: PP-03 Confirmshaming \(praticas-proibidas v1\.0\.0\)/).waitFor()
   await page.getByLabel('Recusas registradas').getByText(/verificação ética · Recusado: PP-03/).first().waitFor()
   await page.getByText(/Não reconferido online nesta etapa/).first().waitFor()

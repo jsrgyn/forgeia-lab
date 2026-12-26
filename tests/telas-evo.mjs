@@ -12,7 +12,7 @@ try{
   await page.locator('section.evo h2').filter({hasText:a}).waitFor()
   assert.ok(await page.locator('section.evo details').count()>0,a+' sem seções')
   // Todo campo tem nome acessível.
-  const bare=await page.locator('section.evo :is(input,select,textarea)').evaluateAll(x=>x.filter(i=>!i.labels?.length&&!i.getAttribute('aria-label')).length)
+  const bare=await page.locator('section.evo :is(input:not([type=hidden]),select,textarea)').evaluateAll(x=>x.filter(i=>!i.labels?.length&&!i.getAttribute('aria-label')).length)
   assert.equal(bare,0,a+' com campo sem rótulo')
   await sizes('evo-'+a.normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase())
  }

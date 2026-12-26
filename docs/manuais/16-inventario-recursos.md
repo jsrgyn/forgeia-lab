@@ -80,7 +80,7 @@ Módulo sem manual próprio na lista 01–15. Fica documentado aqui.
 2. Abra Processos e projetos → Execuções. A frase "Novas tarefas usam …" mostra o motor atual.
 3. Em **Alterar para novas tarefas**, escolha o Motor e preencha o Motivo.
 4. Confirme a janela "Alterar para novas tarefas · Confirmar no laboratório?".
-5. **Verificar:** a frase passa a citar o novo motor. Em **Drenagem e falhas** aparecem as contagens por motor e estado. Tarefas anteriores terminam no motor original.
+5. **Verificar:** a frase passa a citar o novo motor. Em **Tarefas por situação** aparecem as contagens por motor e estado. Tarefas anteriores terminam no motor original.
 6. **Auditoria:** cada troca fica registrada no diário administrativo com pessoa, motor e motivo.
 
 | Erro | Causa | Correção |

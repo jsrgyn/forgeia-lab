@@ -42,7 +42,7 @@ def host(command,**a):
 
 def view(x):
     F=evo.field;R=[r for r in sorted(x.items('execucao',ci93.AREA).values(),key=lambda r:r['created'],reverse=True) if r['stages'].get('compilar',{}).get('status')=='passou'][:20];cards=[]
-    for e in sorted(x.items('ambiente').values(),key=lambda e:e['created'],reverse=True)[:20]:
+    for e in sorted(x.items('ambiente').values(),key=lambda e:e['created'],reverse=True)[:500]:
         left=round((e['expires']-time.time())/60);v=e['evidence'];act=[]
         if e['state'] in OPEN and x.can('Executar'):act=[evo.action('end','Encerrar',True,id=e['id'])]+([evo.action('expire','Antecipar expiração',True,id=e['id'])] if ambiente.trial() and x.job in ('QA','Operações') else [])
         cards.append(evo.card(e['name'],f"{e['purpose']} em {e['branch']} · revisão {e['sha'][:12]}",e['state'] in OPEN and (f'Expira em {left} min' if left>0 else 'Prazo vencido: aguarda o operador'),e.get('url') and 'Endereço '+e['url']+' · o código de acesso fica no terminal do operador',*[f'{k}: {str(val)[-300:]}' for k,val in v.items()],badge='Vencido' if due(e) else e['state'],key=e['id'],actions=act,forms=[evo.form('renew','Renovar',F('minutes','Minutos','number',value=60),extra=dict(id=e['id']))] if e['state']=='Ativo' and not due(e) else []))

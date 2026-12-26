@@ -52,7 +52,7 @@ with connect() as db:
 try{
  const {page,api}=await entra(login);await page.waitForFunction(f=>document.body.innerText.includes(f),'Fábrica Sem Nada')
  const confere=async(k,url,itens,pedido)=>{
-  await vai(page,url);const caixa=page.locator('.falta');await caixa.waitFor().catch(e=>{throw Error(k+': '+e.message)})
+  await vai(page,url);const caixa=page.locator('.falta');await caixa.waitFor({state:'attached'}).catch(()=>{});await page.locator('details.operacao').evaluateAll(l=>l.forEach(d=>{d.open=true}));await caixa.waitFor().catch(e=>{throw Error(k+': '+e.message)})
   assert.deepEqual(await caixa.locator('li').evaluateAll(l=>l.map(x=>x.dataset.item)),itens,k)
   const textos=await caixa.locator('li > p:first-child').allInnerTexts(),[status,corpo]=await api(...pedido);assert.equal(status,409,k+' '+JSON.stringify(corpo));assert.equal(corpo.detail,textos.join(' '),k)
   assert.equal(await caixa.getByRole('button',{name:/^(Criar|Montar)/}).count(),itens.length,k+': atalho para cada falta')

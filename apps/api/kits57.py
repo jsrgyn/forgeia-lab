@@ -144,14 +144,14 @@ def effective(s, agent_id, agents):
     agent = agents.get(agent_id)
     if not agent or agent.get('status') != 'Ativo':
         return dict(agent=agent_id, agent_name=(agent or {}).get('name', ''), persona=None, persona_name='', kits=[],
-                    tools=[], skills=[], tool_names=[], reason='Agente inexistente ou inativo')
+                    tools=[], skills=[], tool_names=[], kit_names=[], skill_names=[], reason='Agente inexistente ou inativo')
     items = s['items']
     persona_binding = next((b for b in sorted(s['bindings'].values(), key=lambda b: b['seq'], reverse=True)
                             if b['type'] == 'agent' and b['agent'] == agent_id and b['active']), None)
     persona = items['persona'].get(persona_binding['persona']) if persona_binding else None
     if not persona or persona['status'] != 'Ativo':
         return dict(agent=agent_id, agent_name=agent['name'], persona=None, persona_name='', kits=[], tools=[],
-                    skills=[], tool_names=[], reason='Sem persona ativa')
+                    skills=[], tool_names=[], kit_names=[], skill_names=[], reason='Sem persona ativa')
     sector = agent.get('area') or ''
     rank = {k: i for i, k in enumerate(SCOPES)}
     grants = sorted((b for b in s['bindings'].values() if b['type'] == 'kit' and b['persona'] == persona['id']
@@ -165,7 +165,8 @@ def effective(s, agent_id, agents):
     skills = sorted({x for k in kits for x in k['skills'] if items['skill'].get(x, {}).get('status') == 'Ativo'})
     return dict(agent=agent_id, agent_name=agent['name'], persona=persona['id'], persona_name=persona['name'],
                 kits=sorted(k['id'] for k in kits), tools=tools, skills=skills,
-                tool_names=[items['tool'][t]['name'] for t in tools], reason='')
+                tool_names=[items['tool'][t]['name'] for t in tools], kit_names=sorted(k['name'] for k in kits),
+                skill_names=[items['skill'][x]['name'] for x in skills], reason='')
 
 
 def authorize(c, org, project, agent_id, tool_id):
@@ -215,9 +216,25 @@ def manage(c, org, project, actor, cmd, version, log):
         return d
 
     if op == 'list':
+        # A tela recebe só parte de cada lista: os nomes ligados vão junto de cada registro, e as opções já filtradas.
+        def called(kind, ids):
+            return [items[kind][i]['name'] for i in ids if i in items[kind]]
+
+        def option(kind, keep, extra=''):
+            return [dict(id=x['id'], name=x['name'] + (' · ' + x[extra] if extra else '')) for x in items[kind].values() if keep(x)]
+        on = lambda x: x['status'] == 'Ativo'
+        choices = dict(agente=[dict(id=k, name=v['name']) for k, v in agents.items() if v['status'] == 'Ativo'],
+                       persona=option('persona', on, 'area'), kit=option('kit', on), skill=option('skill', on), tool=option('tool', on),
+                       ferramenta=option('tool', lambda x: x['status'] != 'Revogado', 'status'),
+                       area=[dict(id=x['name'], name=x['name']) for x in items['area'].values() if x['status'] != 'Revogado'],
+                       versoes=[dict(id=x['id'], name=f"{x['name']} · v{x['version']}") for v in items.values() for x in v.values()
+                                if x.get('version', 1) > 1])
+        shown = {k: list(v.values()) for k, v in items.items()}
+        shown['kit'] = [dict(x, skill_names=called('skill', x['skills']), tool_names=called('tool', x['tools'])) for x in shown['kit']]
+        links = [dict(b, agent_name=agents.get(b.get('agent'), {}).get('name', ''), persona_name=''.join(called('persona', [b['persona']])),
+                      kit_name=''.join(called('kit', [b.get('kit')]))) for b in s['bindings'].values() if b['active']]
         return dict(version=version, enabled=s['enabled'], migration=s['migration'], states=STATES, risks=RISKS,
-                    executors=EXECUTORS, scopes=SCOPES, items={k: list(v.values()) for k, v in items.items()},
-                    bindings=[b for b in s['bindings'].values() if b['active']],
+                    executors=EXECUTORS, scopes=SCOPES, items=shown, bindings=links, choices=choices,
                     agents={k: dict(name=v['name'], status=v['status']) for k, v in agents.items()},
                     people=people(project),
                     effective={k: effective(s, k, agents) for k in agents},
@@ -263,7 +280,7 @@ def manage(c, org, project, actor, cmd, version, log):
                     t.get('library') == x['id'] for t in items['tool'].values()):
                 created.append(save('tool', dict(id=str(uuid4()), name=x['name'][:60], risk='leitura', executor='interno',
                     input={'type': 'object'}, output={'type': 'object'}, scopes=['read'],
-                    limits={'calls_per_minute': 30, 'timeout_s': 10}, cost='sem custo', origin='Biblioteca (etapa 15)',
+                    limits={'calls_per_minute': 30, 'timeout_s': 10}, cost='sem custo', origin='Biblioteca',
                     license='interna', library=x['id'], version=1, status='Rascunho', author=actor, origin_migration=MIGRATION))['id'])
                 reused += 1
         save('migration', dict(id=MIGRATION, state='aplicada', created=created))

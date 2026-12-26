@@ -15,7 +15,7 @@ DOC=['Definir responsáveis, entradas e controles do POP','Triar e conter o inci
 def plan(i,x):
     n=x['count']
     require(type(n)==int and n>=0,422)
-    return [dict(steps=POP,owner='Nina',input='Incidente da 42',output='Triagem conferida',control='Verificação por Ivo',cases=n),
+    return [dict(steps=POP,owner='Nina',input='Incidente recebido',output='Triagem conferida',control='Verificação por Ivo',cases=n),
             dict(priority='Alta' if n>=3 else 'Normal',auto=False),
             dict(steps=RUN,rollback='Restaurar o estado inicial da fila simulada',cases=n),
             dict(total=n,risk='Acúmulo' if n>=3 else 'Monitorar recorrência'),
@@ -39,7 +39,7 @@ kit=area_kit.Kit('Operações','Nina','analista de operações',[skill(i) for i 
 
 def manage(c,org,project,person,cmd,version,log):
     def workflow(rows,actor,op,a,me):
-        if op=='list':return dict(cases=[{k:v for k,v in r.items() if k!='file'} for r in list(rows.values())[::-1][:6]])
+        if op=='list':return dict(cases=[{k:v for k,v in r.items() if k!='file'} for r in list(rows.values())[::-1][:500]])
         if op=='files':return rows[a['id']]['file']
         if op=='open':
             require(me.job=='Autoria',403,'Abertura pela autoria')

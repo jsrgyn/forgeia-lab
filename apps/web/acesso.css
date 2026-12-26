@@ -2,6 +2,7 @@
 :where(.acesso,.janela) button.principal{background:var(--destaque);color:var(--sobre-destaque);border-color:var(--destaque)}
 :where(.acesso,.janela) :is(input:not([type=checkbox],[type=radio]),select,textarea){min-height:var(--alvo);padding:9px var(--e3);background:var(--campo);color:var(--texto);border:1px solid var(--borda-forte);border-radius:var(--raio)}
 .acesso{width:min(560px,92%);margin:5vh auto}
+.acesso.fora>header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--e2);margin-top:var(--e3)}
 .acesso h1{font-size:clamp(26px,5vw,36px);margin:28px 0 12px;outline:none}
 .acesso p{line-height:1.55;color:var(--suave);font-size:16px}
 .ficha{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin:22px 0}
@@ -50,7 +51,7 @@ form .principal.perigo{background:var(--aviso);color:var(--sobre-destaque)}
 .matriz th,.matriz td{padding:9px 10px;border-top:1px solid var(--borda);text-align:center;vertical-align:top}
 .matriz th[scope=row]{text-align:left;min-width:190px}
 .matriz thead th{font-size:13px;vertical-align:bottom;position:sticky;top:0;background:var(--superficie);z-index:1}
-.matriz .sim{color:var(--ligacao);font-weight:650;display:inline;margin:0}.matriz .nao{color:var(--borda-forte);display:inline;margin:0}
+.matriz .sim{color:var(--ligacao);font-weight:650;display:inline;margin:0}.matriz .nao{color:var(--suave);display:inline;margin:0}
 .matriz input,.escolha input{width:24px;height:24px;min-width:24px}
 .escolha{border:1px solid var(--borda);border-radius:10px;padding:12px 16px;display:grid;gap:10px;margin:12px 0}
 .escolha label{display:flex;align-items:center;gap:8px;font:600 16px system-ui;letter-spacing:0;color:var(--texto)}

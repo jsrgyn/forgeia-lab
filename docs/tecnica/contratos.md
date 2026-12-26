@@ -17,6 +17,25 @@ Uma rota com limite maior recusa áreas que não são dela. Cada módulo aplica 
 
 `/api/users/{operação}` e `/api/profiles/{operação}` valem para a instância toda e recebem os campos direto no corpo. `users/escolher` e `profiles/meu` atendem qualquer pessoa da fábrica; as demais operações, só o administrador.
 
+### Listas dos módulos
+
+Nenhuma leitura devolve lista sem limite. O corte é único, em `apps/api/vistas.py`, e `tests/limites131.py` percorre todas as rotas para provar.
+
+| O que | Limite | Quando passa |
+|---|---|---|
+| Lista ou mapa de um módulo, opções de um campo | 100 | os mais novos primeiro; o total vem em `cortes`, pelo caminho da lista |
+| Fichas de uma seção descrita pelo servidor | 10 | idem |
+| Linhas de tabela | 25 | idem |
+| Nós, ligações e blocos de um desenho | 400 | idem |
+| Tarefas, histórico de promoção e biblioteca do portal | 100 | só os mais novos |
+| `Consultar` de Demandas | 500 | os mais novos, com `total` |
+
+A operação **`colecao`** funciona em qualquer módulo e serve o resto por página. `args`: `caminho` (lista de chaves até a lista), `pagina`, `tamanho` (até 100), `busca`, `ordem`, `filtros`, `facetas` e, para um só registro, `id` com `chave`. Resposta: `itens`, `total`, `pagina`, `paginas`, `opcoes`.
+
+Outros campos comuns da leitura: `nomes` traduz identificador de pessoa e agente; `prontas` diz quais listas o módulo já entrega da mais nova à mais antiga; `choices`, em Personas e kits, traz as opções dos campos.
+
+A rota de filas aceita, além de `lista`, `ver` e `novo`: `inicio` (resumo do Início), `painel` (números e dez itens por setor) e `execucoes` (trabalhos dos agentes por página). O campo `quem` traz o nome de quem responde.
+
 ## Entradas de outros sistemas
 
 | Rota | Uso | Autenticação |
@@ -68,7 +87,7 @@ A API pública fica em `/api/v1/` e o MCP em `/mcp/`. Os módulos 81 a 118 **nã
 | 402 | limite de gasto atingido |
 | 409 | versão mudou, conflito ou pré-requisito ausente |
 | 413 | conteúdo acima do limite |
-| 422 | campo inválido |
+| 422 | campo inválido. Sem mensagem própria, a resposta é "Confira os campos preenchidos" |
 | 423 | fornecedor revogado ou parada de emergência |
 | 429 | mais de 30 acessos de sessão ou 600 gravações por minuto |
 

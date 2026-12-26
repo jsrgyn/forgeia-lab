@@ -8,7 +8,7 @@ run30(){
 run30 sh lab-ciclo status
 run30 sh lab-ciclo test check12
 run30 sh lab-ciclo test checkcore
-run30 node tests/metrics.mjs
+run30 sh lab-ciclo test painel131
 for suite in rls backlog jobs structure13 access14 roster17 local19 critical22 wait25; do
  run30 sh lab-ciclo test "$suite"
 done

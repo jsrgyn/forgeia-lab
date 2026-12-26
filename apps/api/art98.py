@@ -69,7 +69,7 @@ def contract(x):n=x.pick('connector',list(CONNECTORS));t=x.pick('type',TYPES);f=
 
 
 def view(x):
-    F=evo.field;A=sorted((a for a in x.items('artefato').values() if not a['archived']),key=lambda a:a['created'],reverse=True)[:40];runs=[r for r in x.items('execucao',ci93.AREA).values() if r['state']=='Pacote aprovado'][-20:];sel=[dict(id=a['id'],name=a['name']+' '+a['version']) for a in A];cards=[]
+    F=evo.field;A=sorted((a for a in x.items('artefato').values() if not a['archived']),key=lambda a:a['created'],reverse=True)[:500];runs=[r for r in x.items('execucao',ci93.AREA).values() if r['state']=='Pacote aprovado'][-20:];sel=[dict(id=a['id'],name=a['name']+' '+a['version']) for a in A];cards=[]
     for a in A:
         e=dict(id=a['id']);signed=any(s['digest']==a['digest'] for s in x.items('assinatura',sec97.AREA).values());forms=[evo.form('compare','Comparar',F('other','Com','text',sel),extra=e)]
         if a['channel']==CHANNELS[0] and x.job in ('QA','Operações') and a['author']!=x.actor:forms.append(evo.form('promote','Promover para homologação',F('demands','Demandas, separadas por vírgula'),extra=e))

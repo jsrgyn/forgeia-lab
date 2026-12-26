@@ -14,7 +14,7 @@
 | Página de status e a consulta que a alimenta | [Status.jsx](../../apps/web/Status.jsx), [situacao.py](../../apps/api/situacao.py) |
 | Módulo baixado só quando a tela abre | [carga.js](../../apps/web/carga.js), [Modulo.jsx](../../apps/web/Modulo.jsx) |
 | Cor, espaço, letra e foco em um lugar, temas claro e escuro | [tokens.css](../../apps/web/tokens.css) |
-| Estilo das telas ainda não migradas, contido em `.legado` | [legado.css](../../apps/web/legado.css) |
+| Estilo das telas ainda não migradas, contido em `.legado` | [legado.css](../../apps/web/conteudo.css) |
 | 404 para caminho desconhecido e política de segurança de conteúdo | [server.js](../../apps/web/server.js) |
 | O que cada módulo pede além de ler. O menu e a prévia do perfil usam a mesma tabela | [matriz.py](../../apps/api/matriz.py) |
 | Ponte do portal com um só processo no contêiner | [ponte.py](../../ponte.py) |

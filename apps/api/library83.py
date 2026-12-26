@@ -15,13 +15,13 @@ CAPABILITIES={
  'TSV':dict(ler='codificação, cabeçalho e tipos',editar='mapeamento de colunas',criar='sim',converter='CSV protegido',exportar='CSV sem fórmulas ativas'),
  'JSON':dict(ler='estrutura',editar='—',criar='—',converter='—',exportar='—'),
  'YAML':dict(ler='safe_load, sem objetos',editar='—',criar='—',converter='—',exportar='—'),
- 'DOCX':dict(ler='inspeção da 66',editar='revisão da 66',criar='geração da 66',converter='PDF',exportar='DOCX, PDF'),
- 'XLSX':dict(ler='inspeção da 66',editar='fórmulas preservadas',criar='geração da 66',converter='CSV',exportar='XLSX, CSV'),
- 'PPTX':dict(ler='inspeção da 66',editar='—',criar='geração da 66',converter='—',exportar='PPTX'),
+ 'DOCX':dict(ler='inspeção do arquivo',editar='revisão com marcas',criar='geração local',converter='PDF',exportar='DOCX, PDF'),
+ 'XLSX':dict(ler='inspeção do arquivo',editar='fórmulas preservadas',criar='geração local',converter='CSV',exportar='XLSX, CSV'),
+ 'PPTX':dict(ler='inspeção do arquivo',editar='—',criar='geração local',converter='—',exportar='PPTX'),
  'DOC':dict(ler='conversão isolada para DOCX',editar='na cópia DOCX',criar='indisponível: formato legado',converter='DOCX',exportar='DOCX'),
  'XLS':dict(ler='conversão isolada para XLSX',editar='na cópia XLSX',criar='indisponível: formato legado',converter='XLSX',exportar='XLSX'),
  'PPT':dict(ler='indisponível: LibreOffice Impress não instalado (exigiria atualizar o LibreOffice validado)',editar='indisponível',criar='indisponível',converter='indisponível',exportar='indisponível'),
- 'PDF':dict(ler='texto nativo e OCR por página',editar='—',criar='geração da 66',converter='TXT, Markdown, JSON',exportar='PDF pesquisável indisponível nesta etapa'),
+ 'PDF':dict(ler='texto nativo e OCR por página',editar='—',criar='geração local',converter='TXT, Markdown, JSON',exportar='PDF pesquisável indisponível'),
  'PNG':dict(ler='OCR',editar='—',criar='—',converter='TXT, Markdown, JSON',exportar='—'),
  'JPEG':dict(ler='OCR',editar='—',criar='—',converter='TXT, Markdown, JSON',exportar='—'),
  'TIFF':dict(ler='OCR',editar='—',criar='—',converter='TXT, Markdown, JSON',exportar='—'),
@@ -134,7 +134,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return d
     if op=='list':
         visible=[{k:v for k,v in x.items() if k not in ('content','data','html')} for x in items.values()]
-        return dict(version=version,capabilities=CAPABILITIES,items=visible[-60:],
+        return dict(version=version,capabilities=CAPABILITIES,items=visible[-500:],
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
     require(cmd.expected==version,409,'Atualize a biblioteca')
     access.check(c,project,actor,'Usar conexão')

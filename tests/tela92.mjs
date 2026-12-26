@@ -1,9 +1,9 @@
 // Etapa 92 · quadro por teclado e mouse, limite visível, cronograma e fluxograma editado e salvo.
-import {start} from './ui.mjs'
+import {abre,start} from './ui.mjs'
 import {readFileSync} from 'node:fs'
 const {browser,page,open,sizes,done,assert}=await start(),A='Produto e planejamento',tag=Date.now().toString(36)
 const box=async t=>{const s=page.locator('section.evo > details').filter({has:page.locator(':scope > summary',{hasText:t})});if(!await s.evaluate(e=>e.open))await s.locator(':scope > summary').click();return s}
-const use=async(where,name,fields)=>{const s=await box(where),f=s.getByRole('form',{name,exact:true});if(!await f.isVisible())await s.locator('summary').filter({hasText:new RegExp('^'+name+'$')}).first().click()
+const use=async(where,name,fields)=>{const s=await box(where),f=s.getByRole('form',{name,exact:true});if(!await f.isVisible())await abre(s,name)
  for(const [l,v] of fields){const e=f.getByLabel(new RegExp('^'+l)).first();await e.evaluate(n=>n.tagName)==='SELECT'?await e.selectOption(v):await e.fill(v)}
  await f.locator('button').click();await page.locator('fieldset[disabled]').waitFor({state:'detached'})}
 try{

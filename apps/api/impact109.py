@@ -147,7 +147,7 @@ def decide(x):
 
 def view(x):
     F=evo.field;S=[dict(id=s['id'],name=s['name']) for s in x.items('sistema').values()];team=x.job in ('Engenharia','Produto','QA');cards=[]
-    for p in sorted(x.items('plano').values(),key=lambda p:p['created'],reverse=True)[:15]:
+    for p in sorted(x.items('plano').values(),key=lambda p:p['created'],reverse=True)[:500]:
         f=[]
         if p['state']=='Em revisão':
             if team:f.append(evo.form('compare','Conferir com gabarito',F('expected','Consumidores esperados, separados por vírgula','textarea'),extra=dict(id=p['id'])))

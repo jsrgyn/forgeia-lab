@@ -425,7 +425,7 @@ def manage(c,org,project,actor,cmd,version,log):
     agents={k:v for k,v in roster.roster(c,org,project).items()}
     op,a=cmd.op,cmd.args
     if op=='list':
-        return dict(version=version,people=list(access.jobs(project)),levels=list(s['level'].values()),profiles=[dict(p,effective=safe_effective(s,p['id'])) for p in s['profile'].values()],
+        return dict(version=version,people=list(access.jobs(project)),levels=list(s['level'].values()),profiles=[dict(p,effective=safe_effective(s,p['id']),parent_names=[dict(id=k,name=s['profile'][k]['name']) for k in p.get('parents',[]) if k in s['profile']]) for p in s['profile'].values()],
             collections=list(s['collection'].values()),assignments=list(s['assignment'].values()),
             matrix=matrix(s,agents),vendors=VENDORS,tested={f'{k[0]} {k[1]}':v for k,v in TESTED.items()},
             lifecycle=LIFECYCLE_SOURCES,competences=COMPETENCES,behaviors=BEHAVIORS,professions=PROFESSIONS,

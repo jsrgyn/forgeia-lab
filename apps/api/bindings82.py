@@ -192,7 +192,7 @@ def manage(c,org,project,actor,cmd,version,log,session):
         for s in bases.values():
             if not rag81.allowed(actor,s,s['agent'],pool) and access.jobs(project)[actor]!='Operações':continue
             ctx=context(pool[s['agent']],project,'prévia',dict(session=session)) if s['agent'] in pool else {}
-            visible.append(dict(alias=s['alias'],agent=s['agent'],collection=s['collection'],active=s['active'],
+            visible.append(dict(alias=s['alias'],agent=s['agent'],collection=s['collection'],active=s['active'],created=rag81.created(s),
                 documents=list(rag81.current(s)),bindings=[{k:v for k,v in b.items() if k not in ('target','fixed')} for b in s.get('bindings',[])],effective=effective(s,ctx),
                 proposals=s.get('proposals',[])))
         audit=c.execute("SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30",(AREA,actor)).fetchall()

@@ -1,10 +1,11 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,sobra} from './ui.mjs'
+import {abrir,aceita,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}})
  page.setDefaultTimeout(8000)
+ await aceita(page)
  await page.goto('http://127.0.0.1:4232/')
  const as=async who=>{
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(who)
@@ -31,7 +32,7 @@ try {
  await page.screenshot({path:'.local/tmp/tela51.png'})
  await as('Davi')
  await page.getByLabel('Trace ID').fill(trace)
- await page.getByRole('button',{name:'Buscar registros'}).click()
+ await page.getByRole('form',{name:'Buscar registros'}).getByRole('button').click()
  await page.getByText(/5 registro\(s\)/).waitFor()
  await page.getByRole('button',{name:'Proposta de correção'}).click()
  await box.getByLabel('Motivo da autorização').fill('Reproduzir em simulação')
@@ -40,7 +41,7 @@ try {
  await secretFree()
  await as('Carla')
  await page.getByLabel('Trace ID').fill(trace)
- await page.getByRole('button',{name:'Buscar registros'}).click()
+ await page.getByRole('form',{name:'Buscar registros'}).getByRole('button').click()
  await page.getByText(/0 registro\(s\)/).waitFor()
  console.log('Falha sintética, segredo oculto, instrução ignorada, proposta sem execução, autorização por Operações e escopo de QA em 390 px OK')
 } finally { await browser.close() }

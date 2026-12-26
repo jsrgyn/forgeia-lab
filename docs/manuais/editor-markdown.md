@@ -8,14 +8,14 @@
 
 1. Como Ana, clique em **Novo documento**. Escolha pasta, tipo e, se quiser, **Inserir modelo**.
 2. Escreva no modo **Editar**, **Prévia** ou **Lado a lado**. A barra insere título, lista, tabela, código e fluxograma Mermaid.
-3. Em **RAG e uso por agentes**, escolha a base e a classificação, se o texto deve ser recuperado.
+3. Em **Uso pelos agentes**, escolha a base e a classificação, se o texto deve ser recuperado.
 4. Clique em **Enviar para revisão**.
 5. Outra pessoa da revisão clica em **Aprovar e publicar**.
 6. Use **Testar recuperação** para confirmar a citação `md:<identificador>`.
 
 ## Conferir
 
-Só a versão publicada entra no índice. **Ver fragmentos indexados** mostra a versão usada.
+Só a versão publicada entra no índice. **Ver trechos guardados** mostra a versão usada.
 
 ## Se algo falhar
 
@@ -28,6 +28,6 @@ Só a versão publicada entra no índice. **Ver fragmentos indexados** mostra a 
 
 ## Desativar e desfazer
 
-**Arquivar** tira a versão do índice. **Recuperar como nova versão** traz um texto antigo de volta à revisão.
+**Arquivar** tira a versão do índice. **Recuperar v1 como nova versão** traz um texto antigo de volta à revisão.
 
 Veja também: [exercício](../tutoriais/03-markdown-ate-recuperacao.md)

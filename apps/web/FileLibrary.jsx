@@ -1,94 +1,50 @@
 import React,{useState} from 'react'
-const KINDS={'Texto e dados':['CSV','TSV','JSON','YAML','TXT','MD'],'PDF e imagens (OCR)':['PDF','PNG','JPEG','TIFF'],'XML, XSD e WSDL':['XML','WSDL'],
-  'OpenAPI':['OpenAPI'],'Legados':['DOC','XLS']}
+import {Field,Form,Marcas} from './campos.jsx'
+import {Campo,Tabela} from './Pecas.jsx'
+import {Ato,Bloco,Colecao,Consulta,Item,baixar,dataHora} from './Colecao.jsx'
+const KINDS={'Texto e dados':['CSV','TSV','JSON','YAML','TXT','MD'],'PDF e imagens':['PDF','PNG','JPEG','TIFF'],'XML e WSDL':['XML','WSDL'],'OpenAPI':['OpenAPI'],'Arquivos antigos':['DOC','XLS']}
+const SOBRE={'Texto e dados':'Confere o arquivo e entrega uma cópia segura para abrir em planilha.','PDF e imagens':'Lê o texto do documento ou da foto. Confira a leitura antes de usar.','XML e WSDL':'Diz se o arquivo está correto e explica o que ele traz.',OpenAPI:'Lê a descrição de um serviço e cria ferramentas em rascunho.','Arquivos antigos':'Converte DOC e XLS em uma cópia de formato atual.','Página de divulgação':'Monta uma página simples, sem publicar nada.'}
 const read=file=>new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=fail;r.readAsDataURL(file)})
-const download=(name,b64,type)=>{const a=document.createElement('a');a.href=`data:${type};base64,${b64}`;a.download=name;a.click()}
-
+async function pedido(f,d){
+  const file=d.get('file'),kind=f.kind;if(!file?.size)throw Error('Escolha um arquivo.')
+  if(file.size>200000)throw Error('O arquivo passa do limite de 200 KB.')
+  const a={name:file.name,data:await read(file)}
+  if(['PDF','PNG','JPEG','TIFF'].includes(kind))return {op:'ocr',...a,rotate:+(f.rotate||0),languages:d.getAll('lang')}
+  if(['XML','WSDL'].includes(kind)){const x=d.get('xsd');return {op:'xml',...a,...(x?.size?{xsd:await read(x)}:{})}}
+  return kind==='OpenAPI'?{op:'openapi',...a}:{op:['DOC','XLS'].includes(kind)?'legacy':'inspect',...a,kind}
+}
+function Leitura({r,send,fechar}){
+  const [edited,setEdited]=useState(r.markdown||''),[width,setWidth]=useState(390),avisos=(r.warnings||[]).map(w=><p key={w} role="note">{w}</p>)
+  return <article className="resultado" aria-label="Resultado">
+   {r.op==='inspect'&&<><h3>{r.format} · {r.encoding} · {r.rows??r.lines} linhas</h3>{r.columns&&<p>Separador “{r.delimiter}” · {r.header?'com':'sem'} cabeçalho · colunas {r.columns.join(', ')}</p>}{r.types&&<Tabela titulo="Tipos encontrados" colunas={['Coluna','Tipos']} linhas={Object.entries(r.types).map(([k,v])=>[k,v.join(', ')])}/>}{avisos}
+    {r.export&&<button type="button" onClick={()=>baixar(r.export,'copia-protegida.csv',true,'text/csv')}>Baixar CSV protegido</button>}</>}
+   {r.op==='ocr'&&<><h3>{r.engine} · {r.status}</h3><ul>{r.pages.map(p=><li key={p.page}>Página {p.page} · {p.origin} · certeza {p.confidence??'texto do próprio arquivo'}{p.review?' · confira':''}</li>)}</ul><Campo rotulo="Texto para revisão humana" ajuda="Corrija o que a leitura errou. Outra pessoa aprova.">{l=><textarea {...l} rows="10" value={edited} onChange={e=>setEdited(e.target.value)}/>}</Campo><Ato op="approve-ocr" args={{id:r.id,markdown:edited}} principal>Aprovar como outra pessoa</Ato></>}
+   {r.op==='xml'&&<><h3>{r.valid?'Válido':'Inválido'}{r.root?' · raiz '+r.root:''}</h3>{r.errors?.map((e,i)=><p key={i} role="alert">Linha {e.line}, coluna {e.column}: {e.message}</p>)}{r.wsdl&&<><p>Operações: {r.wsdl.operations.map(o=>o.name).join(', ')} · {r.wsdl.calls}</p><Consulta titulo="Documentação"><pre tabIndex={0}>{r.documentation}</pre></Consulta></>}{r.pretty&&<Consulta titulo="XML organizado"><pre tabIndex={0}>{r.pretty}</pre></Consulta>}</>}
+   {r.op==='openapi'&&<><h3>{r.title} · {r.valid?'válido':'inválido'} · {r.calls}</h3>{r.errors.map(e=><p key={e} role="alert">{e}</p>)}
+    <Form op="tools" send={send} title="Criar ferramentas em rascunho" prepara={(f,d)=>({id:r.id,operations:d.getAll('op'),hosts:[f.host],credential:f.credential})}><Marcas name="op" label="Operações" options={r.operations.map(o=>({id:o.id,name:`${o.method} ${o.path} · ${o.mutation?'grava, exige aprovação':'só consulta'}`}))}/><Field name="host" label="Destino permitido (domínio de teste)" placeholder="servico.invalid"/><Field name="credential" label="Referência da credencial no cofre" placeholder="cofre/servico" ajuda="Só o nome. Nunca escreva a senha."/></Form>
+    <Consulta titulo="Documentação gerada"><pre tabIndex={0}>{r.documentation}</pre></Consulta></>}
+   {r.op==='legacy'&&<><h3>Cópia em {r.format}</h3><p>O original não foi alterado.</p>{avisos}<button type="button" onClick={()=>baixar(r.content,'copia.'+r.format.toLowerCase())}>Baixar cópia</button></>}
+   {r.op==='landing'&&<><h3>Versão {r.version} · contraste {r.checks.contrast_text}:1 · {r.checks.scripts} scripts · {r.checks.external} recursos externos</h3><div role="group" aria-label="Largura da prévia" className="acoes">{[390,800,1280].map(w=><button type="button" key={w} aria-pressed={w===width} onClick={()=>setWidth(w)}>{w} px</button>)}</div>
+    <div className="rolavel" tabIndex={0} role="region" aria-label="Prévia da página"><iframe title="Prévia isolada da landing page" sandbox="" srcDoc={r.html} style={{width,height:480}}/></div><Ato op="export-landing" args={{id:r.id}} depois={z=>baixar(z.content,z.name,true,'application/zip')}>Exportar ZIP</Ato></>}
+   <button type="button" onClick={fechar}>Fechar resultado</button></article>
+}
 export default function FileLibrary({data,send}){
-  const [group,setGroup]=useState('Texto e dados')
-  const [result,show]=useState()
-  const [error,setError]=useState('')
-  const [width,setWidth]=useState(390)
-  const [edited,setEdited]=useState('')
-  async function run(e){
-    e.preventDefault();setError('');show(null)
-    const f=new FormData(e.currentTarget),file=f.get('file'),kind=f.get('kind')
-    if(!file?.size)return setError('Escolha um arquivo')
-    if(file.size>200000)return setError('Arquivo acima de 200 KB')
-    const args={name:file.name,data:await read(file)}
-    let op='inspect'
-    if(['PDF','PNG','JPEG','TIFF'].includes(kind)){op='ocr';args.rotate=Number(f.get('rotate')||0);args.languages=f.getAll('lang')}
-    else if(['XML','WSDL'].includes(kind)){op='xml';const x=f.get('xsd');if(x?.size)args.xsd=await read(x)}
-    else if(kind==='OpenAPI')op='openapi'
-    else if(['DOC','XLS'].includes(kind)){op='legacy';args.kind=kind}
-    else args.kind=kind
-    const r=await send(op,args)
-    if(r){show({...r,op});setEdited(r.markdown||'')}
-  }
-  async function landing(e){
-    e.preventDefault()
-    const f=Object.fromEntries(new FormData(e.currentTarget))
-    const sections=[1,2,3].map(i=>({title:f['s'+i+'t'],text:f['s'+i]})).filter(x=>x.title&&x.text)
-    const r=await send('landing',{name:f.name,title:f.title,subtitle:f.subtitle,description:f.description,cta:f.cta,contact:f.contact,
-      briefing:f.briefing,sections,fg:f.fg,bg:f.bg,accent:f.accent})
-    if(r)show({...r,op:'landing'})
-  }
-  return <section style={{overflowWrap:'anywhere'}}>
+  const [group,setGroup]=useState('Texto e dados'),[r,show]=useState(),grupos=[...Object.keys(KINDS),'Página de divulgação']
+  return <section>
    <h2>Biblioteca de arquivos</h2>
-   <p>Leitura, OCR, validação e conversão no serviço isolado sem rede. O original nunca é alterado: cada resultado é uma cópia com relatório. Limite de 200 KB.</p>
-   <details><summary>Matriz de capacidades</summary><div style={{overflowX:'auto'}}><table><thead><tr><th>Formato</th><th>Ler</th><th>Editar</th><th>Criar</th><th>Converter</th><th>Exportar</th></tr></thead>
-    <tbody>{Object.entries(data.capabilities).map(([k,v])=><tr key={k}><td>{k}</td>{['ler','editar','criar','converter','exportar'].map(c=><td key={c}>{v[c]}</td>)}</tr>)}</tbody></table></div></details>
-   <div role="tablist">{[...Object.keys(KINDS),'Landing page'].map(g=><button key={g} role="tab" aria-selected={g===group} onClick={()=>{setGroup(g);show(null)}}>{g}</button>)}</div>
-   {group!=='Landing page'&&<form onSubmit={run} className="decision">
-    <label>Tipo<select name="kind">{KINDS[group].map(k=><option key={k}>{k}</option>)}</select></label>
-    <label>Arquivo<input type="file" name="file" required/></label>
-    {group==='PDF e imagens (OCR)'&&<><label>Rotação<select name="rotate">{[0,90,180,270].map(x=><option key={x}>{x}</option>)}</select></label>
-     <fieldset><legend>Idiomas</legend><label><input type="checkbox" name="lang" value="por" defaultChecked/>Português</label><label><input type="checkbox" name="lang" value="eng" defaultChecked/>Inglês</label></fieldset></>}
-    {group==='XML, XSD e WSDL'&&<label>XSD para validar (opcional)<input type="file" name="xsd"/></label>}
-    <button>Processar cópia</button></form>}
-   {error&&<p role="alert">{error}</p>}
-   {result?.op==='inspect'&&<article><h3>{result.format} · {result.encoding} · {result.rows??result.lines} linhas</h3>
-    {result.columns&&<p>Delimitador “{result.delimiter}” · cabeçalho {result.header?'sim':'não'} · colunas {result.columns.join(', ')}</p>}
-    {result.types&&Object.entries(result.types).map(([k,v])=><p key={k}>{k} · {v.join(', ')}</p>)}
-    {result.warnings.map(w=><p key={w} role="note">{w}</p>)}
-    {result.export&&<button onClick={()=>download('copia-protegida.csv',result.export,'text/csv')}>Baixar CSV protegido</button>}</article>}
-   {result?.op==='ocr'&&<article><h3>{result.engine} · {result.status}</h3>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(16rem,1fr))',gap:'1rem'}}>
-     <div>{result.pages.map(p=><p key={p.page}>Página {p.page} · {p.origin} · confiança {p.confidence??'texto nativo'}{p.review?' · revisar':''}</p>)}</div>
-     <label>Texto para revisão humana<textarea rows="10" value={edited} onChange={e=>setEdited(e.target.value)}/></label></div>
-    <button onClick={()=>send('approve-ocr',{id:result.id,markdown:edited})}>Aprovar como outra pessoa</button>
-    <p>Leitura incerta nunca vira regra aprovada sem revisão.</p></article>}
-   {result?.op==='xml'&&<article><h3>{result.valid?'Válido':'Inválido'}{result.root?' · raiz '+result.root:''}</h3>
-    {result.errors?.map((e,i)=><p key={i} role="alert">Linha {e.line}, coluna {e.column}: {e.message}</p>)}
-    {result.wsdl&&<><p>Operações: {result.wsdl.operations.map(o=>o.name).join(', ')} · {result.wsdl.calls}</p><pre style={{whiteSpace:'pre-wrap'}}>{result.documentation}</pre></>}
-    {result.pretty&&<details><summary>XML formatado</summary><pre style={{whiteSpace:'pre-wrap'}}>{result.pretty}</pre></details>}</article>}
-   {result?.op==='openapi'&&<article><h3>{result.title} · {result.valid?'válido':'inválido'} · {result.calls}</h3>
-    {result.errors.map(e=><p key={e} role="alert">{e}</p>)}
-    <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);send('tools',{id:result.id,operations:f.getAll('op'),hosts:[f.get('host')],credential:f.get('credential')})}}>
-     {result.operations.map(o=><label key={o.id}><input type="checkbox" name="op" value={o.id}/>{o.method} {o.path} · {o.mutation?'mutação, exige aprovação':'consulta'}</label>)}
-     <label>Destino permitido (domínio de teste)<input name="host" required placeholder="servico.invalid"/></label>
-     <label>Referência da credencial no cofre<input name="credential" required placeholder="cofre/servico"/></label>
-     <button>Criar ferramentas em rascunho</button></form>
-    <details><summary>Documentação gerada</summary><pre style={{whiteSpace:'pre-wrap'}}>{result.documentation}</pre></details></article>}
-   {result?.op==='legacy'&&<article><h3>Cópia {result.format} · original preservado {result.original.slice(0,12)}</h3>
-    {result.warnings.map(w=><p key={w} role="note">{w}</p>)}
-    <button onClick={()=>download('copia.'+result.format.toLowerCase(),result.content,'application/octet-stream')}>Baixar cópia</button></article>}
-   {group==='Landing page'&&<form onSubmit={landing} className="decision">
-    <label>Identificador<input name="name" required pattern="[a-z0-9\-]{3,40}" placeholder="minha-pagina"/></label>
-    <label>Briefing<textarea name="briefing"/></label>
-    <label>Título<input name="title" required/></label>
-    <label>Subtítulo<input name="subtitle"/></label>
-    <label>Descrição (metadados)<input name="description"/></label>
-    <label>Chamada<input name="cta" defaultValue="Fale conosco"/></label><label>Contato<input name="contact"/></label>
-    {[1,2,3].map(i=><fieldset key={i}><legend>Seção {i}</legend><label>Título<input name={'s'+i+'t'}/></label>
-     <label>Texto<textarea name={'s'+i}/></label></fieldset>)}
-    <label>Texto<input type="color" name="fg" defaultValue="#1b1f24"/></label><label>Fundo<input type="color" name="bg" defaultValue="#ffffff"/></label>
-    <label>Destaque<input type="color" name="accent" defaultValue="#0b5cad"/></label>
-    <button>Gerar nova versão</button><p>Formulário, rastreamento e publicação ficam desligados.</p></form>}
-   {result?.op==='landing'&&<article><h3>Versão {result.version} · contraste {result.checks.contrast_text}:1 · {result.checks.scripts} scripts · {result.checks.external} recursos externos</h3>
-    <div role="group" aria-label="Largura da prévia">{[390,800,1280].map(w=><button key={w} aria-pressed={w===width} onClick={()=>setWidth(w)}>{w} px</button>)}</div>
-    <div style={{overflowX:'auto'}}><iframe title="Prévia isolada da landing page" sandbox="" srcDoc={result.html} style={{width:width,maxWidth:'none',height:480,border:'1px solid'}}/></div>
-    <button onClick={async()=>{const z=await send('export-landing',{id:result.id});if(z)download(z.name,z.content,'application/zip')}}>Exportar ZIP</button></article>}
-   <details><summary>Cópias e relatórios recentes</summary>{data.items.slice().reverse().map(x=><p key={x.id+x.at}>{x.kind} · {x.name} · {x.state||x.target||x.source||''}</p>)}</details>
+   <p>Lê, confere e converte arquivos de até 200 KB, sem acesso à internet. O original nunca muda: cada resultado é uma cópia.</p>
+   <div role="group" aria-label="O que você quer fazer" className="conteudo-acoes">{grupos.map(g=><button type="button" key={g} aria-pressed={g===group} onClick={()=>{setGroup(g);show(null)}}>{g}</button>)}</div>
+   <p>{SOBRE[group]}</p>
+   {KINDS[group]?<Form key={group} send={send} title="Processar cópia" prepara={pedido} fazer={async({op,kind,...a})=>{show(null);const x=await send(op,kind?{...a,kind}:a);if(x)show({...x,op});return x}}>
+    <Field name="kind" label="Tipo" options={KINDS[group]} value={KINDS[group][0]}/><Field name="file" label="Arquivo" type="file"/>
+    {group==='PDF e imagens'&&<><Field name="rotate" label="Girar a imagem" options={['0','90','180','270'].map(id=>({id,name:id+' graus'}))} value="0"/><Marcas name="lang" label="Idiomas do texto" options={[{id:'por',name:'Português'},{id:'eng',name:'Inglês'}]} value={['por','eng']}/></>}
+    {group==='XML e WSDL'&&<Field name="xsd" label="Arquivo XSD para conferir" type="file" optional ajuda="O XSD diz como o XML deve ser."/>}</Form>
+   :<Form op="landing" send={send} title="Gerar nova versão" prepara={f=>({name:f.name,title:f.title,...Object.fromEntries(['subtitle','description','cta','contact','briefing'].map(k=>[k,f[k]||''])),sections:[1,2,3].map(i=>({title:f['s'+i+'t'],text:f['s'+i]})).filter(x=>x.title&&x.text),fg:f.fg,bg:f.bg,accent:f.accent})} fazer={async a=>{const x=await send('landing',a);if(x)show({...x,op:'landing'});return x}}>
+    <Field name="name" label="Identificador" pattern="[a-z0-9\-]{3,40}" placeholder="minha-pagina" ajuda="Letras minúsculas, números e hífen."/><Field name="title" label="Título"/><Field name="subtitle" label="Subtítulo" optional/><Field name="description" label="Descrição (metadados)" optional ajuda="O texto que aparece em um buscador."/><Field name="cta" label="Chamada" value="Fale conosco" optional/><Field name="contact" label="Contato" optional/><Field name="briefing" label="Para que serve a página" type="longo" optional/>
+    {[1,2,3].map(i=><fieldset key={i}><legend>Seção {i}</legend><Field name={'s'+i+'t'} label="Título da seção" optional/><Field name={'s'+i} label="Texto da seção" type="longo" optional/></fieldset>)}
+    <Field name="fg" label="Cor do texto" type="color" value="#1b1f24"/><Field name="bg" label="Cor do fundo" type="color" value="#ffffff"/><Field name="accent" label="Cor de destaque" type="color" value="#0b5cad"/></Form>}
+   {r&&<Leitura key={r.id||r.version} r={r} send={send} fechar={()=>show(null)}/>}
+   <Colecao de="items" nome={['cópia','cópias']} titulo="Cópias e relatórios recentes" ordem="recentes" filtros={{kind:'Tipo'}} chave="at" vazio={['Nenhuma cópia','Processe um arquivo para ver o relatório aqui.']}>{x=><Item key={x.id+x.at} titulo={x.name} selo={x.kind} linhas={[[x.state||x.target||x.source,x.actor,dataHora(x.at)].filter(Boolean).join(' · ')]}/>}</Colecao>
+   <Bloco titulo="O que cada formato permite" aberto={false}><Tabela titulo="Formatos" colunas={['Formato','Ler','Editar','Criar','Converter','Exportar']} linhas={Object.entries(data.capabilities).map(([k,v])=>[k,...['ler','editar','criar','converter','exportar'].map(c=>v[c])])}/></Bloco>
   </section>
 }

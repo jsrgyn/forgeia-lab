@@ -16,7 +16,7 @@ PPT antigo não é aceito. DOC e XLS são convertidos em cópias DOCX e XLSX, se
 
 ## Ler PDF digitalizado ou imagem (OCR)
 
-1. Abra **PDF e imagens (OCR)**, escolha idiomas e rotação e clique em **Processar cópia**. São aceitas até 12 páginas.
+1. Abra **PDF e imagens**, escolha idiomas e rotação e clique em **Processar cópia**. São aceitas até 12 páginas.
 2. Compare o texto com o original, principalmente nas páginas marcadas com **revisar**. A confiança é uma estimativa do Tesseract, não garantia.
 3. Outra pessoa, com permissão de aprovar entrega (Davi), confirma em **Aprovar como outra pessoa**.
 4. Leve o texto aprovado para a [Biblioteca editorial](editor-markdown.md) e publique. Só então ele pode ser citado pelo RAG.
@@ -30,7 +30,7 @@ PPT antigo não é aceito. DOC e XLS são convertidos em cópias DOCX e XLSX, se
 
 ## Contrato SOAP (XML, XSD e WSDL)
 
-1. Abra **XML, XSD e WSDL**, escolha o arquivo e, se houver, o XSD.
+1. Abra **XML e WSDL**, escolha o arquivo e, se houver, o XSD.
 2. Leia operações, mensagens, tipos e endereços. Nenhum endereço é chamado.
 3. Em erro de validação, use a linha e a coluna indicadas. Entidade externa e inclusão remota são recusadas.
 

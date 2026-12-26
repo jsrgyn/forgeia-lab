@@ -162,7 +162,7 @@ def promote(project:str,body:dict,request:Request):
                 return dict(zip=b64encode(blob).decode())
             if action=='history':
                 return dict(history=[dict(seq=r['seq'],date=r['created'],action=r['action'],
-                     count=len(r['info']['objects']),approval=digest([scope,r['seq']])) for r in rows])
+                     count=len(r['info']['objects']),approval=digest([scope,r['seq']])) for r in rows[-100:]])
             if action=='restore':
                 old=next((r for r in rows if r['seq']==body['seq']),None)
                 require(old and body['approval']==digest([scope,old['seq']]),409,'Histórico mudou')

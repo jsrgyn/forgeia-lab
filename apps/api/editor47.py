@@ -199,9 +199,11 @@ def manage(c,org,project,actor,cmd,version,log):
             for pin in activity['citations']:
                 pin['blocked']=docs.get(pin['id'],{}).get('critical',True)
         notes=[x for x in rows(c) if x.get('comment')]
+        top={}
+        for x in docs.values():top[x['slug']]=max(top.get(x['slug'],0),x['revision'])
         return dict(role=role,person=actor,project=project,version=version,kinds=KINDS,classes=CLASSES,activities=activities,
             templates={k:template(k) for k in KINDS},bases=bases(c,org,project),
-            records=[{k:v for k,v in x.items() if k not in ('files','markdown')}|dict(comments=sum(n['doc']==x['id'] for n in notes)) for x in docs.values()],
+            records=[{k:v for k,v in x.items() if k not in ('files','markdown')}|dict(comments=sum(n['doc']==x['id'] for n in notes),atual=x['revision']==top[x['slug']]) for x in docs.values()],
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
     if op=='find':
         q=str(d.get('q',''))[:80].casefold()

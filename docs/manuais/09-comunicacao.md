@@ -100,7 +100,7 @@ Os botões só aparecem para contas com envio. Conta desativada bloqueia a rota 
 
 ## 5. Notificações pessoais
 
-- **Perfil e permissão:** qualquer perfil com **Ler** nos projetos habilitados. Cada pessoa vê e configura apenas as próprias preferências e o **Histórico pessoal**.
+- **Perfil e permissão:** qualquer perfil com **Ler** nos projetos habilitados. Cada pessoa vê e configura apenas as próprias preferências e o **Meus avisos**.
 - **Caminho:** Integrações → Mensagens → aba Meus avisos.
 
 ### Campos
@@ -126,7 +126,7 @@ Os botões só aparecem para contas com envio. Conta desativada bloqueia a rota 
 1. Escolha o **Evento**, preencha e marque **Autorizo os canais selecionados**. Clique em **Salvar preferência**.
 2. Gere um evento real da fila (ex.: Lia cadastra e especifica uma demanda; Produto deve revisar).
 3. Volte à Ana, escolha **Simulador** `normal` e clique em **Processar fila local**.
-4. Confira o **Histórico pessoal**: `código · evento · canal · estado · motivo`. Estados: Enviado, Aceito, Entregue, Lido; também Fila, Omitido, Cancelado, Falha, Incerto.
+4. Confira o **Meus avisos**: `código · evento · canal · estado · motivo`. Estados: Enviado, Aceito, Entregue, Lido; também Fila, Omitido, Cancelado, Falha, Incerto.
 5. Para canal Interna entregue, clique em **Confirmar leitura** (único que recebe Lido).
 6. Após o intervalo, processe de novo para emitir o **lembrete**; sem decisão, o seguinte escalona ao alternativo. Aprovar ou devolver na fila cancela avisos pendentes.
 

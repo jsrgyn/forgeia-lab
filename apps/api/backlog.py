@@ -77,6 +77,7 @@ class Command(BaseModel,extra='forbid'):
 def context(c,project,user):
     return people.enter(c,project,user)
 
+RECENTES=500
 def history(c):
     items={}
     for row in c.execute('SELECT event FROM demand_events ORDER BY code,version'):
@@ -94,7 +95,9 @@ def execute(c,project,user,cmd):
         require(role=='Operações')
         return selection.toggle(c,items,project,user,cmd)
     if cmd.action=='Consultar':
-        view=selection.read(c,items)
+        # As telas usam `filas`. Aqui sai no máximo o que mudou por último, com o total.
+        view=selection.read(c,items);total=len(items)
+        if total>RECENTES:items={k:items[k] for k in sorted(items,key=lambda k:items[k][-1]['utc'])[-RECENTES:]}
         options={}
         for code,events in items.items():
             last=events[-1]
@@ -111,10 +114,10 @@ def execute(c,project,user,cmd):
             octet_length((result->'saida')::text) AS output_bytes,
             ARRAY(SELECT entry->>'erro' FROM jsonb_array_elements(audit) entry
                   WHERE entry->>'erro' IS NOT NULL) AS errors
-            FROM jobs WHERE project=%s ORDER BY id DESC""",(project,)).fetchall()
+            FROM jobs WHERE project=%s ORDER BY id DESC LIMIT %s""",(project,RECENTES)).fetchall()
         defects=c.execute("""SELECT code,version,actor,symptom,utc FROM defects
-            WHERE project=%s ORDER BY utc DESC""",(project,)).fetchall()
-        return dict(items=items,options=options,role=role,targets=targets,jobs=jobs,defects=defects,selection=view)
+            WHERE project=%s ORDER BY utc DESC LIMIT %s""",(project,RECENTES)).fetchall()
+        return dict(items=items,total=total,options=options,role=role,targets=targets,jobs=jobs,defects=defects,selection=view)
     if cmd.action not in ('Cancelar','Bloquear'):
         import gov116
         gov116.stop(c,project,user)

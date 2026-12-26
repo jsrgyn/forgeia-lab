@@ -64,7 +64,7 @@ Fonte: [etapa 39](../ciclo-3/etapa-39.md), `apps/api/connectors.py`, `apps/web/I
 
 **Passo a passo**
 
-1. Expanda **Manifesto JSON Schema** para ver o formato aceito.
+1. Expanda **Regras da definição** para ver o formato aceito.
 2. Clique em **Modelo OpenAPI** (ou **Modelo GraphQL** / **Modelo AsyncAPI**) para carregar o exemplo.
 3. Preencha os campos e clique em **Instalar desativada**. O destino é definido pelo servidor (`local:simulation` ou `local:staging`).
 4. Na operação `listProjects`, clique em **Testar conexão**. O estado passa a *Testada* e a saúde mostra “OK local”.
@@ -128,7 +128,7 @@ Fonte: [etapa 48](../ciclo-3/etapa-48.md), `apps/api/databases48.py`, `apps/web/
 3. Clique em **Registrar perfil**.
 4. No cartão do alias, clique em **Testar conexão** (confere destino, login, TLS, versão, `SELECT 1` e privilégios; não mostra linhas). Resultado esperado contém “Somente leitura”.
 5. (SQLite/PostgreSQL) **Ver metadados** mostra tabela e colunas.
-6. (SQLite/PostgreSQL) **Consultar amostra** com **Após ID** e **Linhas** (1 a 20). Valores aparecem mascarados (ex.: `A***`).
+6. (SQLite/PostgreSQL) **Consultar amostra** com **Depois do registro número** e **Linhas** (1 a 20). Valores aparecem mascarados (ex.: `A***`).
 
 - **Logs/auditoria:** **Auditoria** do módulo (filtrada pelo próprio perfil).
 - **Desativar/desfazer:** **Revogar *alias*** encerra a resolução imediatamente.
@@ -172,11 +172,11 @@ Fonte: [etapa 46](../ciclo-3/etapa-46.md), `apps/api/adapters46.py`, `git46.py`,
 
 - **Perfil e permissão:** consultar exige **Usar conexão**. **Sincronizar**, **Buscar revisão 2**, **Registrar retorno** e **Manter local/externo** só para o papel Autoria (Lia, Eva) com **Editar**. **Propor PR local** exige **Editar**. Artigo privado da Wiki exige **Acesso** em classificação Restrita (Ana vê; Lia não).
 - **Caminho:** Integrações → Sistemas e APIs → aba Serviços e Git.
-- **Campos:** **Serviço** (Trello, GLPI, Google Ads, Meta Ads, Wiki, GitHub, Forgejo); **Fonte** (Wiki: `manual` ou `operacao`); **Busca** (até 60 caracteres); para GitHub/Forgejo: **Demanda** e **SHA do ensaio** (40 hexadecimais).
+- **Campos:** **Serviço** (Trello, GLPI, Google Ads, Meta Ads, Wiki, GitHub, Forgejo); **Fonte** (Wiki: `manual` ou `operacao`); **Busca** (até 60 caracteres); para GitHub/Forgejo: **Demanda** e **Identificador do código testado (SHA)** (40 hexadecimais).
 
 **Passo a passo — chamados e cartões (Lia)**
 
-1. Selecione **GLPI** ou **Trello** e clique em **Consultar contrato** (duas linhas por página; **Próxima página** avança).
+1. Selecione **GLPI** ou **Trello** e clique em **Consultar** (duas linhas por página; **Próxima página** avança).
 2. Clique em **Sincronizar *ID*** — cria uma demanda (código D8xxxxx) na fila.
 3. Clique em **Registrar retorno** (comentário apenas no contrato local).
 4. Clique em **Buscar revisão 2**. Se a ficha local mudou, aparecem **Manter local** e **Manter externo**; a escolha não sobrescreve a ficha.
@@ -184,7 +184,7 @@ Fonte: [etapa 46](../ciclo-3/etapa-46.md), `apps/api/adapters46.py`, `git46.py`,
 **Passo a passo — Git local e PR (terminal + portal)**
 
 1. Na raiz: `python3 -B git46.py D01`. Cria commit e faz **git push** somente para um bare novo em `.local/bare46` (destino `file`, ramo `tarefa/D01`, main protegida, prazo 120 s). Anote o SHA impresso.
-2. No portal, escolha **GitHub** ou **Forgejo**, informe **Demanda** `D01` e **SHA do ensaio**, clique em **Propor PR local**. Status esperado: “Proposta de PR local”. Nenhuma PR é aberta.
+2. No portal, escolha **GitHub** ou **Forgejo**, informe **Demanda** `D01` e **Identificador do código testado (SHA)**, clique em **Propor PR local**. Status esperado: “Proposta de PR local”. Nenhuma PR é aberta.
 
 - **Verificar:** Wiki mostra `Artigo privado · local:manual?curid=2` só para quem tem acesso; Ads mostram “Cliques”.
 - **Logs/auditoria:** **Auditoria** do módulo (próprio perfil); demandas criadas aparecem na fila.
@@ -269,7 +269,7 @@ Fonte: [etapa 50](../ciclo-3/etapa-50.md), `apps/api/qa50.py`, `apps/web/QA.jsx`
 - **Perfis:** casos, importações, retestes e **Aprovar como QA humano** só QA (Carla/Ivo); **Marcar corrigido** por Autoria ou Engenharia; **Ferramentas por agente** por Produto (Autorizar ferramenta).
 - **Caminho:** Qualidade → Qualidade e evidências → aba Casos e provas → **Ferramentas, edições e limites**.
 - **Campos de importação:** **Arquivo**, **Formato** (Runner isolado (JSON), JUnit XML, k6 resumo JSON, JMeter JTL CSV, Jenkins testReport JSON, Coleção Postman ou Insomnia), **Ferramenta**, **SHA**, **Artefato**, **Ambiente**, **Versão dos testes**, **Pipeline** (Externo, qa50-api, qa50-perf, tela50, runtimes53), **Resultado sintético**.
-- **Passo a passo:** terminal `sh qa50 api v1` → Carla **Salvar caso** → **Importar resultado** (abre defeito) → Lia **Marcar corrigido** com SHA → Carla **Registrar reteste** → **Liberação por SHA** → **Aprovar como QA humano**. Para ferramentas externas, marque **Resultado sintético**. Para ver o contrato, **Montar requisição *edição***.
+- **Passo a passo:** terminal `sh qa50 api v1` → Carla **Salvar caso** → **Importar resultado** (abre defeito) → Lia **Marcar corrigido** com SHA → Carla **Registrar reteste** → **Liberação por versão** → **Aprovar como QA humano**. Para ferramentas externas, marque **Resultado sintético**. Para ver o contrato, **Montar requisição *edição***.
 - **Desfazer:** execuções não são removidas; desativar o caso salvando-o de novo pela Qualidade.
 
 ### Fichas
@@ -308,7 +308,7 @@ Fonte: [etapa 50](../ciclo-3/etapa-50.md), `apps/api/qa50.py`, `apps/web/QA.jsx`
 Fonte: [etapa 51](../ciclo-3/etapa-51.md), `apps/api/support51.py`, `apps/web/Support.jsx`.
 
 - **Perfis:** exige **Usar conexão**. Operações (Davi) vê todos os setores; os demais, o próprio setor e Suporte. **Injetar falha sintética** para Autoria e Operações. **Autorizar execução humana** só Operações.
-- **Caminho:** Atendimento → Chamados → aba Registros técnicos → **Integrações** (fichas) e **Consultas equivalentes Loki e OpenSearch**.
+- **Caminho:** Atendimento → Chamados → aba Registros técnicos → **Integrações** (fichas) e **Consultas equivalentes em outras ferramentas**.
 - **Campos de busca:** Últimas horas (1–24), Setor, Nível (INFO, WARN, ERROR), Erro, Demanda, Trace ID, Versão, Agente, Texto → **Buscar registros**.
 - **Logs:** cada consulta grava hash dos filtros no diário (sem conteúdo). Segredos são mascarados antes de indexar.
 - **Desfazer:** o expurgo é por Operações; **não há botão de expurgo na tela** (operação `purge` da API). Reiniciar a API limpa o buffer.
@@ -336,7 +336,7 @@ Fonte: [etapa 52](../ciclo-3/etapa-52.md), `apps/api/bi52.py`, `apps/web/BI.jsx`
 - **Pré-requisito:** alias PostgreSQL registrado em Bancos de dados (seção 2) pelo mesmo setor.
 - **Perfis:** ler exige **Usar conexão**; atualizar **Executar** + consentimento; publicar **Autorizar ferramenta** + consentimento + revisão aprovada. Relatório por Produto, Operações, Autoria ou Engenharia; revisão por QA (nunca o autor); consentimento só Produto.
 - **Caminho:** Acompanhar → Relatórios → aba Análise de base.
-- **Campos:** **Alias PostgreSQL do setor**, **Início**, **Fim (exclusivo)** (até 92 dias), **Setores** → **Calcular**.
+- **Campos:** **Banco do setor (PostgreSQL)**, **Início**, **Fim, sem contar este dia** (até 92 dias), **Setores** → **Calcular**.
 - **Exemplo:** alias `amostra`, 2026-11-01 a 2026-12-01, Técnico e QA. Esperado: Técnico 0,6667 e 12 h; QA 0,5 e 15 h.
 - **Passo a passo:** **Calcular** → **Gerar relatório reprodutível** → **Baixar relatório Markdown** → Carla **Aprovar relatório** → Ana **Consentir publicação no Power BI** → **Montar publicação Power BI** (nada é enviado). **Enviar somente agregados ao modelo**: modelo externo desativado.
 - **Erros:** `403` setor fora da restrição de linha; `409` alias de outro setor ou projeto; período > 92 dias recusado.
@@ -361,7 +361,7 @@ Fonte: [etapa 53](../ciclo-3/etapa-53.md), `apps/api/registry53.py`, `apps/web/R
 
 - **Perfis:** ver exige **Ler**; **Declarar runtime** só Engenharia (Rui/Bruno); **Importar relatório** Engenharia ou QA.
 - **Caminho:** Engenharia → Código e tecnologias → aba Formatos.
-- **Passo a passo:** terminal `sh lab53 check` (12 condições) e `sh lab53 run` → no portal **Importar relatório** (`.local/share/53/report-*.json`) → **Encaminhar relatório** ao agente → **Declaração do projeto** (Runtime, Versão, SHA-256 do lock, comandos build/lint/test/run) → **Declarar runtime**. **Validar formato** aceita arquivo até 64 KiB (XML, TXT, CSV, JSON, YAML; utf-8, latin-1, utf-16).
+- **Passo a passo:** terminal `sh lab53 check` (12 condições) e `sh lab53 run` → no portal **Importar relatório** (`.local/share/53/report-*.json`) → **Encaminhar relatório** ao agente → **Declarar runtime do projeto** (Runtime, Versão, SHA-256 do lock, comandos build/lint/test/run) → **Declarar runtime**. **Validar formato** aceita arquivo até 64 KiB (XML, TXT, CSV, JSON, YAML; utf-8, latin-1, utf-16).
 - **Erros:** relatório sem isolamento confirmado recusado; comando fora de build/lint/test/run recusado; lock alterado bloqueia.
 - **Desfazer:** editar a declaração pela Engenharia; relatórios permanecem no diário.
 

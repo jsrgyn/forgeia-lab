@@ -38,9 +38,13 @@ Enquanto falta algo para a fábrica funcionar, o Início mostra o próximo passo
 
 ## Listas e registros
 
-As telas de cadastro funcionam do mesmo jeito. **Usuários**, **Estrutura**, **Agentes**, **Processos**, **Regras** e **Demandas** já seguem este padrão.
+Todas as telas funcionam do mesmo jeito.
 
 - **Buscar:** escreva parte do nome, com ou sem acento. O filtro e a página ficam no endereço, e você pode mandar a lista filtrada a um colega.
+- **Mais itens:** a lista traz os mais novos. Use as páginas ou a busca para chegar aos outros.
+- **Criar ou agir:** a operação fica recolhida, com o nome do que ela faz. Abra, preencha e confirme. Quando o efeito é difícil de desfazer, a tela diz o que vai acontecer antes.
+- **Escolher em lista longa:** o campo vira busca. Escreva parte do nome.
+- **Detalhes técnicos:** código, impressão e dados para suporte ficam ali, com botão de copiar.
 - **Filtrar e ordenar:** use **Filtros** e clique no título da coluna. **Limpar** volta ao começo.
 - **Abrir:** clique no nome. O registro abre ao lado da lista, com abas. Na janela estreita, ocupa a tela toda.
 - **Salvar:** o erro aparece junto do campo. Se você sair com texto por salvar, a tela pergunta antes.

@@ -1,67 +1,39 @@
 import React,{useState} from 'react'
-const opts=xs=>xs.map(x=><option key={x}>{x}</option>)
+import {quem} from './nomes.js'
+import {Field,Form,Marcas} from './campos.jsx'
+import {Campo} from './Pecas.jsx'
+import {Ato,Colecao,Consulta,Item,Operacao,Resultado} from './Colecao.jsx'
 const STEPS=['Cadastrada','Conectada','Testada','Ativa']
 export default function Google({data,send,trial}){
-  const [out,show]=useState()
-  const [agent,setAgent]=useState('')
-  const register=e=>{e.preventDefault();const f=new FormData(e.currentTarget),a=Object.fromEntries(f)
-    send('register',{...a,operations:f.getAll('operations'),shared_drives:[],delegation:false})}
-  return <section style={{overflowWrap:'anywhere'}}>
+  const [out,show]=useState(),[agent,setAgent]=useState(''),agentes=Object.entries(data.agents).map(([id,name])=>({id,name}))
+  const retorno=f=>{let q;try{q=new URL(f.back).searchParams}catch{throw Error('Cole o endereço completo, começando por http.')}
+    if(q.get('error')||!q.get('code'))throw Error(q.get('error')?'Consentimento recusado: '+q.get('error').slice(0,60):'O endereço não contém o código de autorização.')
+    return {back:undefined,code:q.get('code'),state:q.get('state')||''}}
+  return <section>
    <h2>Google Drive e Workspace</h2>
-   <p>Ambiente {data.env}. Tokens ficam cifrados no servidor e nunca aparecem aqui, em logs, exportações, API ou MCP. Sem conta autorizada, a prova externa está pendente{trial?'; em simulação use o servidor simulado.':'.'}</p>
-   <details><summary>Nova conexão</summary><form onSubmit={register} className="decision">
-    <label>Nome<input name="name" required defaultValue="Drive do laboratório"/></label>
-    <label>Alias<input name="alias" required pattern="[a-z][a-z0-9\-]{2,30}"/></label>
-    <label>Projeto Google Cloud<input name="gcp_project" placeholder="projeto-ficticio"/></label>
-    <label>Autenticação<select name="auth">{opts(['OAuth de usuário','Conta de serviço'])}</select></label>
-    <label>Client ID OAuth<input name="client_id" required placeholder="000000-laboratorio.apps.googleusercontent.com"/></label>
-    <label>Referência do segredo no cofre<input name="client_secret_ref" required placeholder="cofre/google"/></label>
-    <label>URI de retorno (HTTPS)<input name="redirect_uri" required/></label>
-    <label>ID da pasta raiz<input name="root" required/></label>
-    {trial&&<label>Servidor simulado (somente simulação, loopback)<input name="endpoint" placeholder="http://127.0.0.1:porta"/></label>}
-    <fieldset><legend>Operações permitidas</legend>{Object.entries(data.operations).map(([k,v])=>
-     <label key={k}><input type="checkbox" name="operations" value={k}/>{k} · {v.risk}{v.authorization?' · exige autorização específica':''}</label>)}</fieldset>
-    <p>Delegação administrativa não é habilitada.</p><button>Cadastrar</button></form></details>
-   {data.connections.map(c=><article key={c.id} aria-label={'Conexão '+c.alias}>
-    <h3>{c.name} · {c.alias} · {c.status}</h3>
-    <ol aria-label="Etapas">{STEPS.map(s=><li key={s} aria-current={s===c.status?'step':undefined}>{s}</li>)}</ol>
-    <p>APIs {c.apis.join(', ')} · escopos mínimos {c.scopes.map(s=>s.split('/').pop()).join(', ')}{c.missing?.length?' · faltam '+c.missing.join(', '):''}</p>
-    {c.capabilities&&<p>Capacidades verificadas: {Object.entries(c.capabilities).map(([k,v])=>k+(v?' ✔':' ✘')).join(' · ')}</p>}
-    <div className="actions">
-     {['Cadastrada','Desconectada'].includes(c.status)&&<button onClick={async()=>show({...await send('authorize',{connection:c.id}),id:c.id})}>Conectar (consentimento)</button>}
-     {['Conectada','Testada','Ativa'].includes(c.status)&&<button onClick={async()=>show(await send('test',{connection:c.id}))}>Testar sem alterar</button>}
-     {c.status==='Testada'&&<button onClick={()=>send('activate',{connection:c.id})}>Ativar</button>}
-     {c.status!=='Revogada'&&<><button onClick={()=>send('disconnect',{connection:c.id})}>Desconectar</button><button onClick={()=>send('revoke',{connection:c.id})}>Revogar</button></>}
-    </div>
-    {out?.url&&out.id===c.id&&<p>Abra o consentimento: <a href={out.url} target="_blank" rel="noreferrer">{new URL(out.url).host}</a></p>}
-    {['Cadastrada','Desconectada'].includes(c.status)&&<form className="decision" aria-label={'Concluir retorno '+c.alias} onSubmit={async e=>{
-      e.preventDefault();const form=e.currentTarget;let q
-      try{q=new URL(new FormData(form).get('back')).searchParams}catch{return show({id:c.id,problem:'Cole o endereço completo, começando por http'})}
-      if(q.get('error')||!q.get('code'))return show({id:c.id,problem:q.get('error')?'Consentimento recusado: '+q.get('error').slice(0,60):'O endereço não contém o código de autorização'})
-      if(await send('callback',{connection:c.id,code:q.get('code'),state:q.get('state')||''})){form.reset();show(null)}
-     }}><label>Endereço de retorno após o consentimento<input name="back" required autoComplete="off" placeholder={c.redirect_uri+'?code=…'}/></label><button>Concluir conexão</button>
-     {out?.id===c.id&&out.problem&&<p role="alert">{out.problem}</p>}</form>}
-    {out?.capabilities&&<p>Teste: {out.ok?'aprovado':'pendente'} · pasta {out.root} · {out.changes} alterações</p>}
-    <details><summary>Atribuir a agente, setor, líder, orquestrador, processo, atividade ou sessão</summary>
-     <form className="decision" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),a=Object.fromEntries(f)
-       send('assign',{connection:c.id,target:a.target,value:a.value,mode:a.mode,persona:a.persona,actions:f.getAll('actions'),
-         folders:a.folders?a.folders.split(',').map(x=>x.trim()):[],formats:[],skills:a.persona?[a.persona]:[]})}}>
-      <label>Destino<select name="target">{opts(data.targets)}</select></label>
-      <label>Identificador (agente ou valor)<input name="value" list={'ag-'+c.id} required/></label>
-      <datalist id={'ag-'+c.id}>{Object.entries(data.agents).map(([k,v])=><option key={k} value={k}>{v}</option>)}</datalist>
-      <label>Modo<select name="mode">{opts(data.modes)}</select></label>
-      <label>Persona<select name="persona"><option value="">Nenhuma</option>{data.personas.map(p=><option key={p.alias}>{p.name}</option>)}</select></label>
-      <label>Pastas (IDs separados por vírgula)<input name="folders"/></label>
-      <fieldset><legend>Ações</legend>{c.operations.map(o=><label key={o}><input type="checkbox" name="actions" value={o}/>{o}</label>)}</fieldset>
-      <button>Atribuir</button></form>
-     {data.assignments.filter(x=>x.connection===c.id&&x.active).map(x=><p key={x.id}>{x.target} {data.agents[x.value]||x.value} · {x.mode} · {x.persona||'sem persona'} · {x.actions.join(', ')}
-      <button onClick={()=>send('unassign',{connection:c.id,assignment:x.id})}>Remover</button></p>)}
-     <label>Acesso efetivo do agente<select value={agent} onChange={async e=>{setAgent(e.target.value);show(await send('effective',{connection:c.id,agent:e.target.value}))}}>
-      <option value="">Escolha</option>{Object.entries(data.agents).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-     {out?.allowed&&<p>{out.mode} · {out.allowed.join(', ')||'nenhuma operação'} · origem {out.origins.join(', ')||'—'} {out.reason}</p>}
-    </details>
-   </article>)}
-   <details><summary>Personas sugeridas</summary>{data.personas.map(p=><p key={p.alias}>{p.name} · {p.operations.join(', ')}</p>)}
-    <p>Edite-as em Personalidades e especializações. Persona nunca concede acesso.</p></details>
+   <p>Deixa os agentes usarem arquivos do Google, só nas pastas e operações que você liberar. As credenciais ficam cifradas no servidor e nunca aparecem na tela. {trial?'Nesta simulação, use o servidor simulado.':'Sem uma conta autorizada, a conexão real ainda não foi testada.'}</p>
+   <Operacao titulo="Nova conexão" op="register" principal><Form op="register" send={send} title="Cadastrar" prepara={(f,d)=>({gcp_project:'',...f,operations:d.getAll('operations'),shared_drives:[],delegation:false})}>
+    <Field name="name" label="Nome" value="Drive do laboratório"/><Field name="alias" label="Alias" pattern="[a-z][a-z0-9\-]{2,30}" ajuda="Letras minúsculas, números e hífen."/><Field name="gcp_project" label="Projeto Google Cloud" placeholder="projeto-ficticio" optional/>
+    <Field name="auth" label="Autenticação" options={['OAuth de usuário','Conta de serviço']} value="OAuth de usuário"/><Field name="client_id" label="Client ID OAuth" placeholder="000000-laboratorio.apps.googleusercontent.com" ajuda="Copie do cadastro do aplicativo no Google."/>
+    <Field name="client_secret_ref" label="Referência do segredo no cofre" placeholder="cofre/google" ajuda="Só o nome. Nunca cole o segredo."/><Field name="redirect_uri" label="URI de retorno (HTTPS)" ajuda="Para onde o Google volta depois do consentimento."/><Field name="root" label="ID da pasta raiz" ajuda="Os agentes só enxergam esta pasta e o que está dentro dela."/>
+    {trial&&<Field name="endpoint" label="Servidor simulado" placeholder="http://127.0.0.1:porta" optional/>}
+    <Marcas name="operations" label="Operações permitidas" options={Object.entries(data.operations).map(([id,v])=>({id,name:`${id} · ${v.risk}${v.authorization?' · exige autorização específica':''}`}))}/></Form></Operacao>
+   <Colecao de="connections" nome={['conexão','conexões']} titulo="Conexões" ordem="recentes" filtros={{status:'Situação'}} vazio={['Nenhuma conexão','Cadastre a primeira para liberar uma pasta aos agentes.']}>{c=>{const x={connection:c.id},fora=['Cadastrada','Desconectada'].includes(c.status)
+    return <Item key={c.id} nome={'Conexão '+c.alias} titulo={`${c.name} · ${c.alias} · ${c.status}`} selo={c.status} linhas={[`Serviços: ${c.apis.join(', ')||'nenhum'}`,`Permissões pedidas: ${c.scopes.map(s=>s.split('/').pop()).join(', ')}${c.missing?.length?' · faltam '+c.missing.join(', '):''}`,c.capabilities&&'Verificado: '+Object.entries(c.capabilities).map(([k,v])=>k+(v?' funciona':' não funciona')).join(', ')]} acoes={<>
+      {fora&&<Ato op="authorize" args={x} principal depois={r=>show({...r,id:c.id})}>Conectar (consentimento)</Ato>}
+      {STEPS.slice(1).includes(c.status)&&<Ato op="test" args={x} depois={r=>show({...r,id:c.id})}>Testar sem alterar</Ato>}{c.status==='Testada'&&<Ato op="activate" args={x} principal>Ativar</Ato>}
+      {c.status!=='Revogada'&&<><Ato op="disconnect" args={x} confirma="A credencial guardada é apagada. Para voltar, faça o consentimento de novo.">Desconectar</Ato><Ato op="revoke" args={x} perigo confirma="A conexão e as atribuições dela deixam de valer de vez.">Revogar</Ato></>}</>}>
+     <ol className="trilha-etapas" aria-label="Etapas">{STEPS.map(s=><li key={s} aria-current={s===c.status?'step':undefined}>{s}</li>)}</ol>
+     {out?.id===c.id&&out.url&&<p>Abra o consentimento: <a href={out.url} target="_blank" rel="noreferrer">{new URL(out.url).host}</a></p>}
+     {out?.id===c.id&&out.capabilities&&<Resultado titulo="Teste da conexão" r={{situacao:out.ok?'aprovado':'pendente',pasta:out.root,alteracoes:out.changes}} fechar={()=>show()}/>}
+     {fora&&<Form op="callback" send={send} title="Concluir conexão" nome={'Concluir retorno '+c.alias} extra={x} prepara={retorno} limpa depois={()=>show()}><Field name="back" label="Endereço de retorno após o consentimento" placeholder={c.redirect_uri+'?code=…'} ajuda="Copie o endereço inteiro da página que o Google abriu no fim."/></Form>}
+     <Operacao titulo="Quem pode usar esta conexão">
+      <Campo rotulo="Acesso efetivo do agente">{l=><select {...l} value={agent} onChange={async e=>{setAgent(e.target.value);const r=e.target.value&&await send('effective',{...x,agent:e.target.value});show(r&&{...r,id:c.id})}}><option value="">Escolha</option>{agentes.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Campo>
+      {out?.id===c.id&&out.allowed&&<p role="status">{out.mode} · {out.allowed.join(', ')||'nenhuma operação'} · origem {out.origins.join(', ')||'—'} {out.reason}</p>}
+      <Form op="assign" send={send} title="Atribuir" nome={'Atribuir '+c.alias} extra={x} prepara={(f,d)=>({target:f.target,value:f.value,mode:f.mode,persona:f.persona||'',actions:d.getAll('actions'),folders:f.folders?f.folders.split(',').map(y=>y.trim()):[],formats:[],skills:f.persona?[f.persona]:[]})}>
+       <Field name="target" label="Vale para" options={data.targets} value={data.targets[0]}/><Field name="value" label="Qual" list={'ag-'+c.id} ajuda="O agente ou o nome do setor, processo, atividade ou sessão."/><datalist id={'ag-'+c.id}>{agentes.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</datalist>
+       <Field name="mode" label="Modo" options={data.modes} value={data.modes[0]}/><Field name="persona" label="Persona" options={data.personas.map(p=>({id:p.name,name:p.name}))} optional vazio="Nenhuma"/><Field name="folders" label="Pastas" optional ajuda="IDs separados por vírgula. Vazio usa a pasta raiz."/><Marcas name="actions" label="Ações" options={c.operations}/></Form>
+      <ul>{data.assignments.filter(y=>y.connection===c.id&&y.active).map(y=><li key={y.id}>{y.target} {data.agents[y.value]||quem(y.value)} · {y.mode} · {y.persona||'sem persona'} · {y.actions.join(', ')} <Ato op="unassign" args={{...x,assignment:y.id}} confirma="O acesso dado por esta atribuição termina agora.">Remover</Ato></li>)}</ul></Operacao></Item>}}</Colecao>
+   <Consulta titulo="Personas sugeridas">{data.personas.map(p=><p key={p.alias}>{p.name} · {p.operations.join(', ')}</p>)}<p>Edite em Personalidades e especializações. Uma persona nunca dá acesso sozinha.</p></Consulta>
   </section>
 }

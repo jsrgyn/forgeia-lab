@@ -17,7 +17,7 @@ O escopo mais específico define modo e parâmetros; em empate vale a prioridade
 
 ## Conferir
 
-**Configuração efetiva e origem** mostra cada valor e o escopo que o definiu. O teste devolve impressão digital e contagem, sem expor o texto.
+**O que vale agora e de onde veio** mostra cada valor e o escopo que o definiu. O teste devolve impressão digital e contagem, sem expor o texto.
 
 ## Se algo falhar
 

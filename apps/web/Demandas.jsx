@@ -5,7 +5,7 @@ import {rotaDe} from './telas.js'
 import {local,duration} from './metrics.mjs'
 import {Acoes} from './Acoes.jsx'
 import {Dados,Detalhes,Estado} from './Pecas.jsx'
-import {avisar,confirmar,Dialog} from './Dialogo.jsx'
+import {avisar,Dialog} from './Dialogo.jsx'
 import Lista,{Quadro} from './Lista.jsx'
 import Formulario from './Formulario.jsx'
 import Ficha,{useRegistro} from './Ficha.jsx'
@@ -25,7 +25,7 @@ export default function Demandas({session,rights,page,registro,consulta}){
   const filas=(op,args={})=>post('filas/'+session.project,{op,...args},session.csrf),visao=VISAO[page]||''
   const [vez,recarrega]=useState(0),[cria,podeCriar]=useState(false),mudou=()=>recarrega(n=>n+1),novo=registro==='novo'
   const lista=<Lista nome={['demanda','demandas']} busca="Buscar por código ou texto" ler={p=>filas('lista',{...p,...(visao?{visao}:{})}).then(x=>{podeCriar(x.pode.criar);return x})} aberto={registro} vez={vez} atualiza={30000} padrao={{ordem:'-movimento'}}
-    colunas={[{chave:'id',nome:'Demanda',ordem:'codigo',abaixo:x=>x.problema},{chave:'estado',nome:'Situação',ordem:true,mostra:x=><>{x.estado}{x.avisos.map(a=><span key={a} className="alerta">Atenção: {a}</span>)}</>},{chave:'desde',nome:'Nesta etapa há',mostra:x=>duration(Math.max(0,Date.now()-Date.parse(x.desde)))},{chave:'prioridade',nome:'Prioridade',ordem:true},{chave:'responsavel',nome:'Responsável',ordem:true},{chave:'movimento',nome:'Última mudança',ordem:true,mostra:x=>local(x.movimento)}]}
+    colunas={[{chave:'id',nome:'Demanda',ordem:'codigo',abaixo:x=>x.problema},{chave:'estado',nome:'Situação',ordem:true,mostra:x=><>{x.estado}{x.avisos.map(a=><span key={a} className="alerta">Atenção: {a}</span>)}</>},{chave:'desde',nome:'Nesta etapa há',mostra:x=>duration(Math.max(0,Date.now()-Date.parse(x.desde)))},{chave:'prioridade',nome:'Prioridade',ordem:true},{chave:'responsavel',nome:'Responsável',ordem:true,mostra:x=>x.quem},{chave:'movimento',nome:'Última mudança',ordem:true,mostra:x=>local(x.movimento)}]}
     filtros={[{chave:'estado',nome:'Situação',todos:'Todas'},{chave:'prioridade',nome:'Prioridade',todos:'Todas'},{chave:'responsavel',nome:'Responsável'},{chave:'corte',nome:'Mostrar só',todos:'Tudo'},{chave:'de',nome:'Com atividade de',tipo:'data'},{chave:'ate',nome:'Até',tipo:'data'}]}
     topo={d=>visao==='versoes'&&d?.selecao&&<Selecao {...{s:d.selecao,session,mudou}} opera={d.funcao==='Operações'}/>}
     vazio={visao==='minhas'?{titulo:'Nada espera por você agora',texto:session.job?'Quando uma demanda chegar à sua etapa, ela aparece aqui.':'Você não tem função no processo, por isso nenhuma etapa espera por você.'}:visao==='versoes'?{titulo:'Nenhuma versão pronta',texto:'Aparecem aqui as demandas já documentadas, prontas para congelar.'}:visao==='suporte'?{titulo:'Nada para acompanhar',texto:'Aparecem aqui as versões publicadas e as demandas de suporte.'}:{titulo:'Nenhuma demanda ainda',texto:cria?'Crie a primeira com o botão Nova demanda.':'Quem tem a função Autoria cria as demandas.'}}/>
@@ -61,7 +61,7 @@ function Registro({session,filas,mudou,codigo}){
   const reler=async()=>{const x=await filas('ver',{codigo});if(!(acao in x.acoes)){r.reler();throw Error()}return {valores:acao==='Editar'?daFicha(x.conteudo):{},versao:x.versao}}
   const efeito=acao&&d&&[`${acao} leva de ${d.estado} para ${d.destinos[acao]}${acao==='Editar'?', ou Bloqueada se faltarem regras ou dependências':''}.`,EFEITO[acao],DESFAZ.includes(acao)&&'As aprovações desta versão deixam de valer.',d.destinos[acao]==='Publicada em laboratório'&&'Registra a publicação na janela semanal, sem implantação real.'].filter(Boolean).join(' ')
   const doPasso=[{campos:[{nome:'motivo',rotulo:'Motivo',obrigatorio:true,max:350,largo:true},{nome:'evidencia',rotulo:'Evidência',obrigatorio:true,max:500,largo:true,ajuda:'O que comprova: '+(d?.acoes[acao]||'').toLowerCase()+'.'}]}]
-  const abas=d&&!acao?{dados:{nome:'Dados',mostra:()=><Dados itens={[...Object.entries(CAMPOS).map(([k,n])=>[n,diz(d.conteudo[k])||(k==='regras'?'Regra ausente':'')]),['Escrita por',d.autor]]}/>},
+  const abas=d&&!acao?{dados:{nome:'Dados',mostra:()=><Dados itens={[...Object.entries(CAMPOS).map(([k,n])=>[n,diz(k==='responsavel'?d.nomes[d.conteudo[k]]||d.conteudo[k]:d.conteudo[k])||(k==='regras'?'Regra ausente':'')]),['Escrita por',d.autor]]}/>},
     andamento:{nome:'Andamento',mostra:()=><Andamento d={d}/>},trabalhos:{nome:'Trabalhos dos agentes',mostra:()=><Jobs key={d.versao} {...{session}} item={{code:codigo,version:d.versao}} edit={'Editar' in d.acoes?()=>faz('Editar'):null}/>},
     vinculos:{nome:'Vínculos',mostra:()=><Vinculos d={d}/>},versoes:{nome:'Comparar versões',mostra:()=><Comparar d={d}/>}}:{}
   return <Ficha {...r} titulo={codigo+(d?' · '+d.conteudo.problema:'')} resumo={d&&`Versão ${d.versao} · nesta etapa há ${duration(Math.max(0,Date.now()-Date.parse(d.desde)))}`} situacao={d?.estado} abas={abas}
@@ -81,7 +81,7 @@ function Comparar({d}){
   const n=d.eventos.length,[a,mudaA]=useState(Math.max(0,n-2)),[b,mudaB]=useState(n-1),v=[d.eventos[a],d.eventos[b]]
   if(n<2)return <p>Há uma versão só. A comparação aparece depois da primeira mudança.</p>
   return <div className="versoes">{v.map((e,i)=><div key={i}><div className="campo"><label htmlFor={'versao-'+i}>{i?'Com a versão':'Versão'}</label><select id={'versao-'+i} value={i?b:a} onChange={x=>(i?mudaB:mudaA)(+x.target.value)}>{d.eventos.map((x,k)=><option key={k} value={k}>{x.version} · {x.action} · {x.state}</option>)}</select></div>
-    <dl className="dados">{Object.entries(CAMPOS).map(([k,r])=>{const m=JSON.stringify(v[0].content[k])!==JSON.stringify(v[1].content[k]);return <div key={k} data-mudou={m||undefined}><dt>{r}{m?' · mudou':''}</dt><dd>{diz(e.content[k])||'—'}</dd></div>})}</dl></div>)}</div>
+    <dl className="dados">{Object.entries(CAMPOS).map(([k,r])=>{const m=JSON.stringify(v[0].content[k])!==JSON.stringify(v[1].content[k]);return <div key={k} data-mudou={m||undefined}><dt>{r}{m?' · mudou':''}</dt><dd>{diz(k==='responsavel'?d.nomes[e.content[k]]||e.content[k]:e.content[k])||'—'}</dd></div>})}</dl></div>)}</div>
 }
 // Seleção por organização: quando ligada, só o que tem todas as provas aparece para congelar.
 function Selecao({s,session,opera,mudou}){

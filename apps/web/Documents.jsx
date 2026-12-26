@@ -1,55 +1,23 @@
 import React,{useState} from 'react'
-import {saveLocal} from './Video.jsx'
-const form=fn=>e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.currentTarget)))}
-export default function Documents({data,send}){
-  const [id,select]=useState('')
-  const [check,status]=useState('')
-  const doc=data.documents.find(d=>d.id===id)||data.documents[0]
-  async function inspect({file}){
-    if(!file.size||file.size>300000)return status('Informe até 300 kB.')
-    const reader=new FileReader()
-    reader.onload=async()=>{
-      const r=await send('inspect',{content:reader.result.split(',')[1]})
-      status(r?r.format+' · original preservado · '+r.hash:'Arquivo recusado')
-    }
-    reader.readAsDataURL(file)
-  }
-  async function generate(f){
-    const r=await send('generate',{...f,values:f.values.split(',').map(Number)})
-    if(r)select(r.id)
-  }
-  async function get(split){
-    const r=await send('download',{id:doc.id})
-    if(r)saveLocal(split?r.checks.split:r.content,(split?'pagina-2-':'documento-')+r.id+'.'+r.format.toLowerCase(),true)
-  }
-  return <section style={{overflowWrap:'anywhere'}}>
+import {Field,Form} from './campos.jsx'
+import {Detalhes} from './Pecas.jsx'
+import {Ato,Colecao,Item,Leitura,Operacao,Resultado,abreRegistro,baixar} from './Colecao.jsx'
+const ler=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>no(Error('Não foi possível ler o arquivo.'));r.readAsDataURL(f)})
+export default function Documents({data,send,selectedAgent}){
+  const [check,status]=useState(null)
+  const nome=(d,parte)=>(parte?'pagina-2-':'documento-')+d.id+'.'+d.format.toLowerCase()
+  return <section>
     <h2>Documentos locais</h2>
-    <p>Modelo v{data.template.version} · {data.template.title}</p>
-    <details><summary>Modelo da organização</summary>
-      <form className="decision" onSubmit={form(f=>send('template',f))}>
-        <label>Título<input name="title" defaultValue={data.template.title} required/></label>
-        <button>Salvar nova versão</button>
-      </form>
-    </details>
-    <details><summary>Inspecionar original Office</summary>
-      <form className="decision" onSubmit={form(inspect)}>
-        <label>DOCX, XLSX ou PPTX<input type="file" name="file" required/></label>
-        <button>Inspecionar sem alterar</button><p>{check}</p>
-      </form>
-    </details>
-    <form className="decision" onSubmit={form(generate)}>
-      <label>Formato do documento<select name="format">{data.formats.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>Texto anterior para revisão DOCX<input name="old" required/></label>
-      <label>Texto proposto<textarea name="text" required/></label>
-      <label>Quantidades separadas por vírgula · preço unitário 2<input name="values" required placeholder="10,20"/></label>
-      <button>Gerar documento</button>
-    </form>
-    {doc&&<article>
-      <label>Histórico de documentos<select value={doc.id} onChange={e=>select(e.target.value)}>{data.documents.map(d=><option key={d.id} value={d.id}>{d.format} · {d.id.slice(0,8)} · {d.author}</option>)}</select></label>
-      <h3>{doc.format} · {doc.approved?'Aprovado':'Aguardando revisão'}</h3>
-      <p>SHA-256 · {doc.hash}</p>
-      <pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(doc.checks,null,2)}</pre>
-      {doc.approved?<><button onClick={()=>get(false)}>Baixar arquivo</button>{doc.format==='PDF'&&<button onClick={()=>get(true)}>Baixar segunda página</button>}</>:<button onClick={()=>send('approve',{id:doc.id})}>Aprovar documento</button>}
-    </article>}
+    <p>Gera documentos do Office e PDF com o modelo da organização: {data.template.title}, versão {data.template.version}.</p>
+    <Operacao titulo="Gerar documento" op="generate" principal><Form op="generate" send={send} title="Gerar documento" prepara={f=>{const v=f.values.split(',').map(Number);if(v.some(isNaN))throw Error('Nas quantidades, use só números separados por vírgula.');return {...f,values:v}}} depois={r=>abreRegistro(r.id)}>
+      <Field name="format" label="Formato do documento" options={data.formats} value={data.formats[0]}/>
+      <Field name="old" label="Texto anterior para revisão DOCX" ajuda="Aparece como trecho substituído na revisão."/><Field name="text" label="Texto proposto" type="longo"/>
+      <Field name="values" label="Quantidades" placeholder="10,20" ajuda="Separe por vírgula. O preço de cada unidade é 2."/></Form></Operacao>
+    <Colecao de="documents" nome={['documento','documentos']} titulo="Documentos" ordem="recentes" aberto={selectedAgent} filtros={{format:'Formato'}} vazio={['Nenhum documento','Gere o primeiro com o modelo da organização.']}>{d=>
+      <Item key={d.id} id={d.id} titulo={`${d.format} · ${d.approved?'Aprovado':'Aguardando revisão'}`} selo={d.approved?'Aprovado':'Em revisão'} linhas={['Autoria: '+d.author]} rotulo="Ver conferência" detalhe={()=><><h5>Conferência do arquivo</h5><Leitura r={{...d.checks,split:undefined}}/><Detalhes itens={{'SHA-256':d.hash,Documento:d.id}}/></>} acoes={d.approved?<>
+        <Ato op="download" args={{id:d.id}} depois={r=>baixar(r.content,nome(r))}>Baixar arquivo</Ato>{d.format==='PDF'&&<Ato op="download" args={{id:d.id}} depois={r=>baixar(r.checks.split,nome(r,true))}>Baixar segunda página</Ato>}</>:<Ato op="approve" args={{id:d.id}}>Aprovar documento</Ato>}/>}</Colecao>
+    <Operacao titulo="Inspecionar original Office" op="inspect" sobre="Confere o arquivo sem alterar nada."><Form op="inspect" send={send} title="Inspecionar sem alterar" prepara={async(f,d)=>{const x=d.get('file');if(x.size>300000)throw Error('O arquivo passa de 300 kB.');return {file:undefined,content:await ler(x)}}} depois={status}>
+      <Field name="file" label="Arquivo DOCX, XLSX ou PPTX" type="file" accept=".docx,.xlsx,.pptx"/></Form><Resultado titulo="Original preservado" r={check} fechar={()=>status(null)}/></Operacao>
+    <Operacao titulo="Modelo da organização" op="template"><Form op="template" send={send} title="Salvar nova versão"><Field name="title" label="Título" value={data.template.title}/></Form></Operacao>
   </section>
 }

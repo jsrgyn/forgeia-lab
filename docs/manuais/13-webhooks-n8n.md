@@ -45,7 +45,7 @@ Somente **Lia** (Aurora) e **Eva** (Boreal), papéis de Autoria com permissão E
 2. Selecione **Responsável** = `Suporte humano`, marque a caixa de abertura automática e clique em **Registrar origem**.
 3. Anote o ID público exibido (`a` + 32 hexadecimais). Ele forma a URL `POST http://127.0.0.1:4232/api/inbox/v1/<ORIGEM>/events`.
 4. Envie o evento assinado (o emissor de laboratório faz isto; veja “Teste local”).
-5. Clique em **Atualizar módulo** e confira **Recepções**: `painel · ERR_LOCAL · Encaminhado · 1 recebimento(s) · D900000`. Expanda **Rastreio** para ver o tracking e a origem.
+5. Clique em **Atualizar módulo** e confira **Recepções**: `painel · ERR_LOCAL · Encaminhado · 1 recebimento(s) · D900000`. Expanda **Detalhes técnicos** para ver o tracking e a origem.
 
 ### Contrato de entrada
 
@@ -175,7 +175,7 @@ Dados fictícios de Aurora. Cada passo foi ensaiado nos testes indicados; a liga
 4. **Suporte** (Lia): em **Suporte e logs**, **Trace ID** = trace, **Buscar registros**. Em **Chamados e fila técnica** aparece `Chamado D9xxxxx · … · Técnico · Análise`. Segredos aparecem como `[oculto]`; a instrução hostil é marcada como `instrução ignorada`. Rode uma skill de investigação e confira `Execução pelo agente · não`.
 5. **Autorização** (Davi, Operações): busca o mesmo trace, abre a proposta e usa **Motivo da autorização** + **Autorizar execução humana**. Nada é executado automaticamente.
 6. **Técnico**: a demanda segue a fila ([etapa 42](../ciclo-3/etapa-42.md), item 5): Produto (Ana) autoriza, Autoria (Lia) planeja, Engenharia (Rui) aprova o plano, Lia programa, Rui revisa, Lia integra.
-7. **QA** (Carla): **Qualidade → Qualidade e evidências → aba Casos e provas**, **Salvar caso** ligado à demanda, **Importar resultado**; falha abre defeito. Lia informa **SHA da correção** e **Marcar corrigido**; Carla **Registrar reteste** e, com evidência completa em **Liberação por SHA**, **Aprovar como QA humano** ([etapa 50](../ciclo-3/etapa-50.md)).
+7. **QA** (Carla): **Qualidade → Qualidade e evidências → aba Casos e provas**, **Salvar caso** ligado à demanda, **Importar resultado**; falha abre defeito. Lia informa **SHA da correção** e **Marcar corrigido**; Carla **Registrar reteste** e, com evidência completa em **Liberação por versão**, **Aprovar como QA humano** ([etapa 50](../ciclo-3/etapa-50.md)).
 8. **Versão** (Davi): Operações congela a próxima versão, QA valida e Operações confirma a janela humana simulada. Nenhuma implantação em produção.
 9. **Aviso de saída** (opcional): assinatura de Lia com Evento `Publicar` gera envelope no receptor local.
 

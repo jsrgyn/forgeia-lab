@@ -1,57 +1,29 @@
-import React,{useState} from 'react'
-const submit=fn=>e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.currentTarget)))}
-export default function TextReview({data,send,navigate}){
-  const [id,select]=useState('')
-  const [error,warn]=useState('')
-  const doc=data.documents.find(x=>x.id===id)||data.documents.at(-1)
+import React from 'react'
+import {Field,Form} from './campos.jsx'
+import {Acoes} from './Acoes.jsx'
+import {Colecao,Consulta,Item,Operacao,abreRegistro} from './Colecao.jsx'
+const pares=t=>Object.fromEntries(t.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf('=');if(i<1)throw Error('No glossário, escreva um termo por linha: errado = certo.');return [x.slice(0,i).trim(),x.slice(i+1).trim()]}))
+export default function TextReview({data,send,navigate,selectedAgent}){
   const g=data.guide
-  async function review(f){
-    const r=await send('review',f)
-    if(r)select(r.id)
-  }
-  function guide(f){
-    try{
-      warn('')
-      send('guide',{language:f.language,glossary:JSON.parse(f.glossary),forbidden:f.forbidden.split(',').map(x=>x.trim()).filter(Boolean)})
-    }catch{warn('Informe um glossário JSON válido.')}
-  }
-  return <section style={{overflowWrap:'anywhere'}}>
+  return <section>
     <h2>Revisão de texto</h2>
-    <p>Corretor local por regras · {g.language} · guia v{g.version}. Confira cada sugestão antes de usar.</p>
-    <details><summary>Guia de estilo da organização</summary>
-      <form className="decision" onSubmit={submit(guide)}>
-        <label>Idioma<select name="language" defaultValue={g.language}>{data.languages.map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>Glossário (JSON)<textarea name="glossary" defaultValue={JSON.stringify(g.glossary)}/></label>
-        <label>Termos proibidos separados por vírgula<input name="forbidden" defaultValue={g.forbidden.join(', ')}/></label>
-        <button>Salvar versão</button>
-      </form>
-      {error&&<p role="alert">{error}</p>}
-    </details>
-    <button onClick={()=>navigate('Gateway de IA')}>Gerar no gateway</button>
-    <form className="decision" onSubmit={submit(review)}>
-      <label>Origem<select name="source"><option value="">Texto digitado</option>{Object.entries(data.sources).map(([k,v])=><option key={k} value={k}>{v.slice(0,45)}</option>)}</select></label>
-      <label>Texto<textarea name="text" maxLength={512}/></label>
-      <button>Revisar texto</button>
-    </form>
-    {doc&&<article key={doc.id}>
-      <label>Revisão<select name="document" value={doc.id} onChange={e=>select(e.target.value)}>{data.documents.map(x=><option key={x.id} value={x.id}>{x.original.slice(0,45)}</option>)}</select></label>
-      <h3>Texto atual · guia v{doc.guide}</h3>
-      <p>{doc.current}</p><p>{doc.label}</p>
-      {doc.suggestions.length===0&&<p>Sem ocorrências nas regras configuradas.</p>}
-      {doc.suggestions.map((x,index)=><section key={index}>
-        <h4>{x.category}</h4><p><del>{x.before}</del> → <ins>{x.after}</ins> · {x.why}</p>
-        {x.decision?<p>{x.decision} · {x.reason}</p>:<form className="decision" onSubmit={submit(f=>send('decide',{...f,id:doc.id,index}))}>
-          <label>Decisão<select name="decision"><option>aceitar</option><option>rejeitar</option></select></label>
-          <label>Justificativa<input name="reason" required/></label><button>Registrar decisão</button>
-        </form>}
-      </section>)}
-      <form className="decision" onSubmit={submit(f=>send('rewrite',{...f,id:doc.id}))}>
-        <label>Tom<select name="tone">{data.tones.map(t=><option key={t}>{t}</option>)}</select></label>
-        <label>Canal<select name="channel">{data.channels.map(t=><option key={t}>{t}</option>)}</select></label>
-        <button>Gerar versão</button>
-      </form>
-      {doc.variants.map((v,i)=><blockquote key={i} style={{whiteSpace:'pre-wrap'}}>{v.text}</blockquote>)}
-      <details><summary>Histórico de decisões</summary>{doc.history.map(h=><p key={h.index}>{h.actor} · {h.decision} · {h.reason}</p>)}</details>
-    </article>}
+    <p>Aponta erros e termos fora do guia da organização ({g.language}, versão {g.version}). Você decide cada sugestão.</p>
+    <Acoes><button type="button" onClick={()=>navigate('Gateway de IA')}>Gerar no gateway</button></Acoes>
+    <Operacao titulo="Revisar texto" op="review" principal><Form op="review" send={send} title="Revisar texto" prepara={f=>({source:'',text:'',...f})} depois={r=>abreRegistro(r.id)}>
+      <Field name="source" label="Origem" optional vazio="Texto digitado" options={Object.entries(data.sources).map(([id,v])=>({id,name:v.slice(0,45)}))} ajuda="Um resultado do gateway ou o texto que você digitar."/>
+      <Field name="text" label="Texto" type="longo" maxLength={512} optional/></Form></Operacao>
+    <Colecao de="documents" nome={['revisão','revisões']} titulo="Revisões" ordem="recentes" aberto={selectedAgent} vazio={['Nenhuma revisão','Cole um texto e peça a primeira revisão.']}>{doc=>{const falta=doc.suggestions.filter(x=>!x.decision).length
+      return <Item key={doc.id} id={doc.id} titulo={doc.original.slice(0,60)} selo={falta?`${falta} para decidir`:'Revisado'} linhas={[doc.label+' · guia versão '+doc.guide]} detalhe={()=><>
+        <h5>Texto atual</h5><p>{doc.current}</p>
+        {!doc.suggestions.length&&<p>Sem ocorrências nas regras configuradas.</p>}
+        {doc.suggestions.map((x,index)=><section key={index} aria-label={'Sugestão '+(index+1)}><h5>{x.category}</h5><p><del>{x.before}</del> → <ins>{x.after}</ins> · {x.why}</p>
+          {x.decision?<p>{x.decision} · {x.reason}</p>:<Form op="decide" send={send} title="Registrar decisão" extra={{id:doc.id,index}}><Field name="decision" label="Decisão" options={[{id:'aceitar',name:'Aceitar'},{id:'rejeitar',name:'Rejeitar'}]} value="aceitar"/><Field name="reason" label="Justificativa"/></Form>}</section>)}
+        <Form op="rewrite" send={send} title="Gerar versão" extra={{id:doc.id}}><Field name="tone" label="Tom" options={data.tones} value={data.tones[0]}/><Field name="channel" label="Canal" options={data.channels} value={data.channels[0]}/></Form>
+        {doc.variants.map((v,i)=><blockquote key={i} style={{whiteSpace:'pre-wrap'}}>{v.text}</blockquote>)}
+        <Consulta titulo="Histórico de decisões">{doc.history.length?doc.history.map((h,i)=><p key={i}>{h.actor} · {h.decision} · {h.reason}</p>):<p>Nenhuma decisão ainda.</p>}</Consulta></>}/>}}</Colecao>
+    <Operacao titulo="Guia de estilo da organização" op="guide" sobre="Vale para as próximas revisões. As anteriores guardam a versão que usaram."><Form op="guide" send={send} title="Salvar versão" prepara={f=>({language:f.language,glossary:pares(f.glossary||''),forbidden:(f.forbidden||'').split(',').map(x=>x.trim()).filter(Boolean)})}>
+      <Field name="language" label="Idioma" options={data.languages} value={g.language}/>
+      <Field name="forbidden" label="Termos proibidos" optional value={g.forbidden.join(', ')} ajuda="Separe por vírgula."/>
+      <Field name="glossary" label="Glossário" type="longo" optional value={Object.entries(g.glossary).map(([a,b])=>a+' = '+b).join('\n')} ajuda="Um termo por linha: errado = certo."/></Form></Operacao>
   </section>
 }

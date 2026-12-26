@@ -1,5 +1,5 @@
 // Etapa 115 · publicar, revisar, exportar, prever, importar em outra organização, mapear e ativar pela tela.
-import {start} from './ui.mjs'
+import {abre,start} from './ui.mjs'
 const {browser,page,open,sizes,box,use,done,assert}=await start()
 const A='Catálogo de recursos',card=(n,s)=>page.locator('section.evo > details').filter({has:page.locator(':scope > summary',{hasText:s})}).locator('article').filter({has:page.locator('h4',{hasText:n})}).first()
 const shut=()=>page.getByRole('button',{name:'Fechar resultado'}).click().catch(()=>{}),tag=Date.now().toString(36).slice(-5)
@@ -9,7 +9,7 @@ try{
  await open('Ana',A);await box('Publicar');await use('Publicar','Publicar no catálogo',[['Recurso aprovado',{label:'Processo · '+name}],['Para que serve','Conferir a entrega com evidência'],['Licença','MIT'],['O que mudou','Primeira versão']]);await shut()
  await box('Recursos');await card(name,'Recursos').getByText('v1 · Em revisão').waitFor();assert.equal(await card(name,'Recursos').getByText('Revisar versão').count(),0)
  await open('Carla',A);await box('Recursos');await use(card(name,'Recursos'),'Revisar versão 1',[['Decisão','aprovar'],['Observação','Conferido']]);await shut()
- await open('Ana',A);const s=await box('Pacote');await s.getByText('Exportar pacote',{exact:true}).first().click();await s.getByRole('checkbox',{name,exact:true}).check()
+ await open('Ana',A);const s=await box('Pacote');await abre(s,'Exportar pacote');await s.getByRole('checkbox',{name,exact:true}).check()
  const [d]=await Promise.all([page.waitForEvent('download'),s.getByRole('form',{name:'Exportar pacote'}).locator('button').last().click()]);const zip=await d.path();assert.match(d.suggestedFilename(),/\.zip$/);await shut()
  const file={name:'catalogo.zip',mimeType:'application/zip',buffer:(await import('node:fs')).readFileSync(zip)}
  await open('Bia',A);await use('Pacote','Prévia do pacote',[['Arquivo ZIP',file]]);await page.getByText('criar em revisão').first().waitFor();await page.screenshot({path:'.local/tmp/tela115-previa.png'});await shut()

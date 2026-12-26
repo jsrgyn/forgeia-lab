@@ -1,5 +1,6 @@
-// Componentes visuais das etapas 85+ acionados por nome a partir da descrição do servidor.
-import React,{useEffect,useMemo,useRef,useState} from 'react'
+// Componentes visuais acionados por nome a partir da descrição do servidor.
+import React,{useEffect,useId,useMemo,useRef,useState} from 'react'
+import {confirmar} from './Dialogo.jsx'
 
 // ---------- Kanban: arrastar com o mouse ou usar os botões; a regra de limite fica no servidor ----------
 function Kanban({columns,lanes,cards,can,run,op='move'}){
@@ -47,7 +48,7 @@ function shape(n){
 }
 function lines(s){const out=[''];for(const w of String(s).split(' ')){if((out.at(-1)+' '+w).trim().length>17&&out.at(-1))out.push('');out[out.length-1]=(out.at(-1)+' '+w).trim()}return out.length>2?[out[0],out[1].slice(0,15)+'…']:out.map(l=>l.length>18?l.slice(0,17)+'…':l)}
 export function Fluxo({title,diagram,types,fields=[{name:'owner',label:'Responsável'}],op,extra,slug,run,readOnly,states=['Rascunho','Publicado'],back=true}){
- const [d,set]=useState(diagram),[pick,choose]=useState(null),[name,rename]=useState(''),drag=useRef(null),svg=useRef(null)
+ const [d,set]=useState(diagram),[pick,choose]=useState(null),[name,rename]=useState(''),ponta='seta'+useId().replace(/\W/g,''),drag=useRef(null),svg=useRef(null)
  useEffect(()=>{set(diagram)},[JSON.stringify(diagram)])
  const by=useMemo(()=>Object.fromEntries(d.nodes.map(n=>[n.id,n])),[d]),sel=by[pick],dirty=JSON.stringify(d)!==JSON.stringify(diagram)
  const W=Math.max(420,...d.nodes.map(n=>n.x+NW+30)),H=Math.max(180,...d.nodes.map(n=>n.y+NH+50))
@@ -57,10 +58,10 @@ export function Fluxo({title,diagram,types,fields=[{name:'owner',label:'Respons�
  const link=e=>{e.preventDefault();const f=new FormData(e.currentTarget),v={from:f.get('from'),to:f.get('to'),label:f.get('label')||'',back:f.has('back')};if(v.from!==v.to&&!d.edges.some(x=>x.from===v.from&&x.to===v.to&&x.label===v.label))set(o=>({...o,edges:[...o.edges,v]}));e.currentTarget.reset()}
  return <div className="fluxo"><div className="fluxo-scroll" role="region" tabIndex={0} aria-label={'Diagrama '+title}><svg ref={svg} width={W} height={H} viewBox={`0 0 ${W} ${H}`}
    onPointerMove={e=>{const g=drag.current;if(g)change(g.id,{x:Math.max(0,Math.round(g.x+e.clientX-g.px)),y:Math.max(0,Math.round(g.y+e.clientY-g.py))})}} onPointerUp={()=>{drag.current=null}} onPointerLeave={()=>{drag.current=null}}>
-   <defs><marker id="seta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9fb4cf"/></marker></defs>
+   <defs><marker id={ponta} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9fb4cf"/></marker></defs>
    {d.edges.map((e,i)=>{const a=by[e.from],b=by[e.to];if(!a||!b)return null
     const ret=e.back||b.x<=a.x,x1=ret?a.x+NW/2:a.x+NW,y1=ret?a.y+NH:a.y+NH/2,x2=ret?b.x+NW/2:b.x,y2=ret?b.y+NH:b.y+NH/2,low=Math.max(y1,y2)+28,m=(x1+x2)/2
-    return <g key={i} className={e.back?'back':''}><path className="edge" markerEnd="url(#seta)" d={ret?`M${x1} ${y1}V${low}H${x2}V${y2+2}`:`M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`}/><text x={m} y={ret?low-5:(y1+y2)/2-7} textAnchor="middle">{e.label}</text></g>})}
+    return <g key={i} className={e.back?'back':''}><path className="edge" markerEnd={`url(#${ponta})`} d={ret?`M${x1} ${y1}V${low}H${x2}V${y2+2}`:`M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`}/><text x={m} y={ret?low-5:(y1+y2)/2-7} textAnchor="middle">{e.label}</text></g>})}
    {d.nodes.map(n=><g key={n.id} className="node" data-on={pick===n.id?'':undefined} transform={`translate(${n.x} ${n.y})`} tabIndex={0} role="button" aria-label={`${n.type}: ${n.label}`} aria-pressed={pick===n.id} onKeyDown={e=>step(e,n)} onClick={()=>choose(n.id)}
      onPointerDown={e=>{if(!readOnly)drag.current={id:n.id,x:n.x,y:n.y,px:e.clientX,py:e.clientY}}}><title>{n.type}: {n.label}</title>{shape(n)}<text x={NW/2} y={lines(n.label).length>1?23:31} textAnchor="middle">{lines(n.label).map((l,i)=><tspan key={i} x={NW/2} dy={i?16:0}>{l}</tspan>)}</text></g>)}
   </svg></div>
@@ -82,7 +83,7 @@ function Cascata({spans,total}){
 // ---------- Grafo: vizinhança em colunas pela distância; clicar ou usar Enter leva o nó ao centro; a tabela repete as relações ----------
 function Grafo({nodes,edges}){
  const deg=useMemo(()=>{const m={};for(const e of edges){m[e.from]=(m[e.from]||0)+1;m[e.to]=(m[e.to]||0)+1}return m},[edges])
- const [at,go]=useState(''),[text,find]=useState(''),[kind,only]=useState(''),[depth,reach]=useState(1),[sure,strict]=useState(false)
+ const [at,go]=useState(''),ponta='seta'+useId().replace(/\W/g,''),[text,find]=useState(''),[kind,only]=useState(''),[depth,reach]=useState(1),[sure,strict]=useState(false)
  if(!nodes.length)return <p>Nenhum nó visível. Carregue um arquivo ou leia os registros do projeto.</p>
  const by=Object.fromEntries(nodes.map(n=>[n.id,n])),center=by[at]?at:nodes[0].id,E=edges.filter(e=>!sure||e.how==='observada'),level={[center]:0};let front=[center]
  for(let d=1;d<=depth;d++){const next=[];for(const e of E)for(const [a,b,s] of [[e.from,e.to,1],[e.to,e.from,-1]])if(front.includes(a)&&!(b in level)){level[b]=(level[a]===0?s:Math.sign(level[a]))*d;next.push(b)}front=next}
@@ -96,9 +97,9 @@ function Grafo({nodes,edges}){
   {hit.length>0&&<nav aria-label="Nós encontrados">{hit.map(n=><button type="button" key={n.id} onClick={()=>{go(n.id);find('')}}>{n.kind} · {n.name}</button>)}</nav>}
   {found.length>hit.length&&<p>Mais {found.length-hit.length} resultados. Escolha o tipo ou escreva mais.</p>}
   <p role="status">No centro: <b>{by[center].name}</b> ({by[center].kind}). Origem {by[center].origin}, revisão {by[center].revision}.{hidden>0&&` ${hidden} nós fora do desenho; use os filtros.`}</p>
-  <div className="fluxo-scroll" role="region" tabIndex={0} aria-label="Mapa de relações"><svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}><defs><marker id="seta-g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9fb4cf"/></marker></defs>
+  <div className="fluxo-scroll" role="region" tabIndex={0} aria-label="Mapa de relações"><svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}><defs><marker id={ponta} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9fb4cf"/></marker></defs>
    {keys.map((k,c)=><text key={k} x={16+c*210} y={20}>{k===0?'Centro':k<0?`Quem usa${k<-1?` · ${-k}`:''}`:`Usa${k>1?` · ${k}`:''}`}</text>)}
-   {seen.map(e=>{const a=pos[e.from],b=pos[e.to],r=b.x>a.x,x1=r?a.x+170:a.x,x2=r?b.x:b.x+170,m=(x1+x2)/2;return <g key={e.id} className={e.how==='inferida'?'back':''}><title>{by[e.from].name} {e.rel} {by[e.to].name}</title><path className="edge" markerEnd="url(#seta-g)" d={a.x===b.x?`M${a.x+170} ${a.y+20}h16V${b.y+28}h-14`:`M${x1} ${a.y+23}C${m} ${a.y+23} ${m} ${b.y+23} ${x2} ${b.y+23}`}/></g>})}
+   {seen.map(e=>{const a=pos[e.from],b=pos[e.to],r=b.x>a.x,x1=r?a.x+170:a.x,x2=r?b.x:b.x+170,m=(x1+x2)/2;return <g key={e.id} className={e.how==='inferida'?'back':''}><title>{by[e.from].name} {e.rel} {by[e.to].name}</title><path className="edge" markerEnd={`url(#${ponta})`} d={a.x===b.x?`M${a.x+170} ${a.y+20}h16V${b.y+28}h-14`:`M${x1} ${a.y+23}C${m} ${a.y+23} ${m} ${b.y+23} ${x2} ${b.y+23}`}/></g>})}
    {show.filter(n=>pos[n.id]).map(n=><g key={n.id} className="node" data-on={n.id===center?'':undefined} transform={`translate(${pos[n.id].x} ${pos[n.id].y})`} tabIndex={0} role="button" aria-label={`${n.kind}: ${n.name}. Levar ao centro`} onClick={()=>go(n.id)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(n.id)}}}><title>{n.kind}: {n.name}</title><rect width={170} height={46} rx={7}/><text x={10} y={19} className="kind">{n.kind}</text><text x={10} y={36}>{n.name.length>22?n.name.slice(0,21)+'…':n.name}</text></g>)}</svg></div>
   <p className="legend">Linha contínua: relação observada. Linha tracejada: relação inferida.</p>
   <details><summary>Relações em lista ({seen.length})</summary><div style={{overflowX:'auto'}} tabIndex={0} role="region" aria-label="Relações em lista"><table className="evo-table"><thead><tr>{['De','Relação','Para','Tipo','Confiança','Origem'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
@@ -109,7 +110,7 @@ function Grafo({nodes,edges}){
 function Conversa({messages,run}){
  const end=useRef(null);useEffect(()=>{if(end.current)end.current.scrollTop=end.current.scrollHeight},[messages.length])
  if(!messages.length)return <p>Nenhuma mensagem ainda.</p>
- return <ol className="conversa" ref={end} tabIndex={0} aria-label="Mensagens">{messages.map(m=><li key={m.id} data-kind={m.kind}><header><b>{m.by==='sistema'?'Aviso':m.by}</b> <span>{m.kind==='agente'?'agente · ':''}{m.at.slice(11,16)}</span></header><p>{m.gone?<em>{m.text}</em>:m.text}</p>{m.note&&<small>{m.note}</small>}{m.mine&&!m.gone&&<button type="button" onClick={()=>{if(confirm('Apagar o texto desta mensagem?'))run('remove',{id:m.id})}}>Apagar</button>}</li>)}</ol>
+ return <ol className="conversa" ref={end} tabIndex={0} aria-label="Mensagens">{messages.map(m=><li key={m.id} data-kind={m.kind}><header><b>{m.by==='sistema'?'Aviso':m.by}</b> <span>{m.kind==='agente'?'agente · ':''}{m.at.slice(11,16)}</span></header><p>{m.gone?<em>{m.text}</em>:m.text}</p>{m.note&&<small>{m.note}</small>}{m.mine&&!m.gone&&<button type="button" onClick={async()=>{if(await confirmar({titulo:'Apagar a mensagem?',texto:'O texto some para todo mundo. Fica só o aviso de que havia uma mensagem.',botao:'Apagar mensagem',perigo:true}))run('remove',{id:m.id})}}>Apagar</button>}</li>)}</ol>
 }
 // ---------- Gráfico: barras ou linha com o valor escrito; a tabela traz os mesmos números ----------
 const pt=v=>v===null||v===undefined?'sem dado':typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:2}):String(v)

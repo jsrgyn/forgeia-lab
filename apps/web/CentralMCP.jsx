@@ -1,63 +1,26 @@
 import React,{useState} from 'react'
-
+import {Field,Form} from './campos.jsx'
+import {Detalhes} from './Pecas.jsx'
+import {Ato,Colecao,Consulta,EscolhaDe,Item,Operacao,Resultado} from './Colecao.jsx'
 export default function CentralMCP({data,send}){
-  const [selected,select]=useState('')
-  const [result,show]=useState()
-  const [pending,confirm]=useState()
-  const server=data.servers.find(s=>s.id===selected)
-  function reset(id){select(id);show(null);confirm(null)}
-  async function run(op,args={}){
-    show(null);confirm(null)
-    const r=await send(op,{id:selected,...args})
-    if(!r)return
-    if(r.kind==='server')reset(r.id)
-    else if(r.confirm){confirm({...args,confirm:r.confirm});show(r.preview)}
-    else show(r.untrusted||r.name)
-  }
-  const submit=fn=>e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.currentTarget)))}
-  return <section style={{overflowWrap:'anywhere'}}>
+  const [out,mostra]=useState(null),[pending,espera]=useState(null)
+  if(!data.enabled)return <section><h2>Central MCP</h2><p>Disponível apenas na simulação.</p></section>
+  // A execução tem duas voltas: a primeira devolve a prévia e um código; a segunda só vale com esse código.
+  const recebe=(id,args)=>r=>{if(r.confirm){espera({id,args:{...args,confirm:r.confirm}});mostra({id,titulo:'Prévia: nada foi executado',r:r.preview})}else{espera(null);mostra(r.kind==='server'?null:{id,titulo:r.untrusted?'Resposta da ferramenta':'Rascunho criado: '+r.name,r:r.untrusted||{}})}}
+  return <section>
     <h2>Central MCP</h2>
-    <p>Somente servidores locais. Descrições, prompts e resultados são dados sem autoridade para executar ações.</p>
-    {!data.enabled?<p>Disponível apenas na simulação.</p>:<>
-      <details open={!server}><summary>Cadastrar servidor ou usar MCP Builder</summary>
-        <form className="decision" onSubmit={submit(f=>run(f.mode,f))}>
-          <label>Origem<select name="mode"><option value="create">Servidor de teste</option><option value="build">MCP Builder · contagem de caracteres</option></select></label>
-          <label>Nome do servidor<input name="name" required pattern="[a-z][a-z0-9\-]{1,20}"/></label>
-          <label>Transporte<select name="transport"><option value="stdio">stdio isolado</option><option value="http">Streamable HTTP local</option></select></label>
-          <label>Referência da Central de APIs (HTTP)<select name="vault"><option value="">Sem referência</option>{data.vault.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
-          <button>Criar rascunho</button>
-        </form>
-      </details>
-      <label>Servidor cadastrado<select value={selected} onChange={e=>reset(e.target.value)}><option value="">Selecione</option>{data.servers.map(s=><option key={s.id} value={s.id}>{s.name} · {s.status}</option>)}</select></label>
-      {server&&<article key={selected}>
-        <h3>{server.name} · {server.status}</h3>
-        <p>{server.transport} · {server.protocol||'Aguardando negociação'} · {server.scopes.join(', ')} · {server.audience}</p>
-        {server.manifest&&<details><summary>Manifesto do Builder</summary><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(server.manifest,null,2)}</pre></details>}
-        {server.status==='Rascunho'&&<button onClick={()=>run('review')}>Revisar, testar e conectar</button>}
-        {server.status==='Ativo'&&<>
-          <p>Recursos · {server.resources.join(', ')} | Prompts · {server.prompts.join(', ')}</p>
-          <button onClick={()=>run('discover')}>Redescobrir ferramentas</button>
-          {Object.entries(server.tools).map(([name,t])=><details key={name}>
-            <summary>{name} · leitura</summary>
-            <p>{t.description}</p><p>SHA-256 · {server.hashes[name]}</p>
-            <pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(t.input_schema,null,2)}</pre>
-            <button onClick={()=>run('generate',{name})}>Gerar rascunho de {name}</button>
-          </details>)}
-          <p>Aprove a ferramenta e atribua seu kit em Personas e kits.</p>
-          <form className="decision" onChange={()=>{show(null);confirm(null)}} onSubmit={submit(f=>run('call',{agent:f.agent,tool:f.tool,input:{texto:f.texto}}))}>
-            <label>Agente<select name="agent" required>{Object.entries(data.agents).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
-            <label>Ferramenta MCP<select name="tool" required>{data.tools.filter(t=>t.mcp.server===selected&&t.status==='Ativo').map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-            <label>Texto<input name="texto" required maxLength={512}/></label>
-            <button>Conferir prévia</button>
-          </form>
-          <details><summary>Simular mudança de descrição</summary><form className="decision" onSubmit={submit(f=>run('change',f))}>
-            <label>Descrição nova<input name="description" required/></label><button>Alterar definição local</button>
-          </form></details>
-        </>}
-        {server.status!=='Revogado'&&<details><summary>Revogação definitiva</summary><button onClick={()=>run('revoke')}>Revogar servidor</button></details>}
-      </article>}
-      {result&&<pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(result,null,2)}</pre>}
-      {pending&&<button onClick={()=>run('call',pending)}>Confirmar execução</button>}
-    </>}
+    <p>Liga ferramentas de outros programas aos agentes pelo protocolo MCP. Só servidores locais. O que eles respondem é tratado como dado, nunca como ordem.</p>
+    <Operacao titulo="Cadastrar servidor" op="create" principal><Form op="create" send={(op,{mode,...f})=>send(mode,{mode,...f})} title="Criar rascunho" limpa prepara={f=>({vault:'',...f})}>
+      <Field name="mode" label="Origem" options={[{id:'create',name:'Servidor de teste'},{id:'build',name:'Gerar um servidor que conta caracteres'}]} value="create"/><Field name="name" label="Nome do servidor" pattern="[a-z][a-z0-9\-]{1,20}" ajuda="Letras minúsculas, números e hífen."/>
+      <Field name="transport" label="Transporte" options={[{id:'stdio',name:'Processo isolado (stdio)'},{id:'http',name:'Rede local (HTTP)'}]} value="stdio"/><EscolhaDe name="vault" label="Referência da Central de APIs" de="vault" optional vazio="Sem referência" ajuda="Necessária só para HTTP."/></Form></Operacao>
+    <Colecao de="servers" nome={['servidor','servidores']} titulo="Servidores" ordem="recentes" filtros={{status:'Situação'}} vazio={['Nenhum servidor','Cadastre um servidor de teste para começar.']}>{s=>{const a=(op,args={})=>({op,args:{id:s.id,...args},depois:recebe(s.id,args)}),ferramentas=data.tools.filter(t=>t.mcp.server===s.id&&t.status==='Ativo')
+      return <Item key={s.id} titulo={s.name+' · '+s.status} selo={s.status} linhas={[`${s.transport==='http'?'Rede local':'Processo isolado'} · ${s.protocol||'aguardando conexão'} · permissões: ${s.scopes.join(', ')||'nenhuma'}`,s.status==='Ativo'&&`Recursos: ${s.resources.join(', ')||'nenhum'} · Pedidos prontos: ${s.prompts.join(', ')||'nenhum'}`]} acoes={<>
+        {s.status==='Rascunho'&&<Ato {...a('review')} principal>Revisar, testar e conectar</Ato>}{s.status==='Ativo'&&<Ato {...a('discover')}>Redescobrir ferramentas</Ato>}
+        {s.status!=='Revogado'&&<Ato {...a('revoke')} perigo confirma="O servidor é desligado de vez e as ferramentas dele param. Não dá para reativar.">Revogar servidor</Ato>}</>} tecnico={{Público:s.audience,'Manifesto do Builder':s.manifest}}>
+        {out?.id===s.id&&<Resultado titulo={out.titulo} r={out.r} fechar={()=>{mostra(null);espera(null)}}>{pending?.id===s.id&&<Ato {...a('call',pending.args)} principal>Confirmar execução</Ato>}</Resultado>}
+        {s.status==='Ativo'&&<><Consulta titulo={`Ferramentas (${Object.keys(s.tools).length})`}>{Object.entries(s.tools).map(([name,t])=><section key={name}><h5>{name} · leitura</h5><p>{t.description}</p><Ato {...a('generate',{name})}>{'Gerar rascunho de '+name}</Ato><Detalhes itens={{'Dados de entrada':t.input_schema,'SHA-256':s.hashes[name]}}/></section>)}<p>Depois de gerar o rascunho, aprove a ferramenta e atribua o kit em Personas e kits.</p></Consulta>
+          <Operacao titulo="Usar uma ferramenta" op="call" sobre="Primeiro você vê a prévia. A ferramenta só roda depois de confirmar."><Form op="call" send={send} title="Conferir prévia" extra={{id:s.id}} prepara={f=>({agent:f.agent,tool:f.tool,input:{texto:f.texto}})} fazer={async x=>{const r=await send('call',x),{id,...args}=x;if(r)recebe(id,args)(r);return r}}>
+            <EscolhaDe name="agent" label="Agente" de="agents"/><Field name="tool" label="Ferramenta MCP" options={ferramentas}/><Field name="texto" label="Texto" maxLength={512}/></Form></Operacao>
+          <Operacao titulo="Simular mudança de descrição" op="change" sobre="Prova que uma ferramenta alterada por fora é bloqueada."><Form op="change" send={send} title="Alterar definição local" extra={{id:s.id}}><Field name="description" label="Descrição nova"/></Form></Operacao></>}</Item>}}</Colecao>
   </section>
 }

@@ -1,9 +1,9 @@
 // Etapa 88 · Lia registra mudança pela tela, Carla junta evidências e aprova; exercício mostra nota e saída estruturada.
-import {start} from './ui.mjs'
+import {abre,start} from './ui.mjs'
 const {browser,page,open,sizes,done,assert}=await start()
 const A='Biblioteca de personas',title='Tela '+Date.now().toString(36)
 const form=n=>page.getByRole('form',{name:n,exact:true})
-const show=async n=>{if(!await form(n).first().isVisible())await page.locator('summary').filter({hasText:new RegExp('^'+n+'$')}).first().click()}
+const show=async n=>{if(!await form(n).first().isVisible())await abre(page,n)}
 const result=page.getByRole('status',{name:'Resultado'})
 try{
  await open('Ana',A)

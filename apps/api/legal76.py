@@ -56,7 +56,7 @@ kit=area_kit.Kit('Jurídico','Dora','analista jurídica',SKILLS,
 kit.panel=AREA
 def workflow(rows,actor,op,a,me):
     if op=='list':
-        return dict(label=LABEL,controls=CHECK,cases=[{k:v for k,v in r.items() if k!='files'} for r in list(rows.values())[::-1][:4]])
+        return dict(label=LABEL,controls=CHECK,cases=[{k:v for k,v in r.items() if k!='files'} for r in list(rows.values())[::-1][:500]])
     if op=='files':return rows[a['id']]['files']
     if op=='review':
         require(me.job=='Autoria',403,'Revisão pela autoria')

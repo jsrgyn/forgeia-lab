@@ -1,12 +1,13 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,sobra} from './ui.mjs'
+import {abrir,aceita,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 const tokens=JSON.stringify({color:{text:{$type:'color',$value:'#1f2937'},background:{$type:'color',$value:'#ffffff'},focus:{$type:'color',$value:'#1a4fd6'}},size:{target:{$type:'dimension',$value:'44px'}}})
 const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onclick="alert(1)"><script>alert(2)</script><circle cx="5" cy="5" r="4" fill="#0b5"/></svg>'
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}})
  page.setDefaultTimeout(8000)
+ await aceita(page)
  page.on('dialog',d=>{throw new Error('Diálogo inesperado '+d.message())})
  await page.goto('http://127.0.0.1:4232/')
  const as=async who=>{
@@ -18,14 +19,14 @@ try {
  const ok=async()=>{await page.getByRole('status').filter({hasText:/Registro salvo|passed/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
  await as('Lia')
  const title='Briefing '+Date.now()
- const brief=page.locator('form').filter({has:page.getByRole('heading',{name:'Novo briefing'})})
+ const brief=page.locator('form').filter({has:page.getByRole('button',{name:'Criar briefing'})})
  await brief.getByLabel('Título',{exact:true}).fill(title)
  await brief.getByLabel('Objetivo').fill('Cadastro sem erros')
  await brief.getByLabel('Público').fill('Atendimento')
  await brief.getByLabel('Restrições').fill('Somente dados fictícios')
  await button('Criar briefing').click();await ok()
- const card=page.locator('article').filter({has:page.getByRole('heading',{name:new RegExp(title)})})
- const edit=async()=>{const det=card.locator('details').first();if(await det.getAttribute('open')===null)await card.getByText('Editar etapas').click()}
+ const card=page.locator('article').filter({has:page.getByRole('heading',{name:new RegExp(title)})}).first()
+ const edit=async()=>{const det=card.locator('details').filter({has:page.locator('summary',{hasText:'Editar etapas'})}).first();if(await det.getAttribute('open')===null)await det.locator('summary').first().click()}
  await edit()
  await card.getByLabel('Jornada, um passo por linha').fill('Abrir\nPreencher\nConfirmar')
  await card.getByRole('button',{name:'Salvar jornada'}).click();await ok()

@@ -81,7 +81,7 @@ Durante o fluxo, a aba **Trabalhos dos agentes → Solicitar · Analista/Program
 2. Carla: **Arquivo** (resultado de `sh qa50 api v1`), **Formato** `Runner isolado (JSON)` → **Importar resultado**. Uma falha abre defeito `Aberto`.
 3. Lia: **SHA da correção** → **Marcar corrigido**.
 4. Carla: importa o resultado da versão corrigida, escolhe **Execução do reteste** → **Registrar reteste** (defeito `Fechado`).
-5. Com evidência completa, Carla: **Aprovar como QA humano** em **Liberação por SHA**. Quem marcou a correção não pode aprovar.
+5. Com evidência completa, Carla: **Aprovar como QA humano** em **Liberação por versão**. Quem marcou a correção não pode aprovar.
 
 ## Função 4 · Pacote semanal
 
@@ -144,7 +144,7 @@ Em **Prazo, substituto e vínculos**:
 - **Pré-requisitos:** nenhuma unidade *Agência de Marketing* ativa na organização.
 - **Perfil e permissão:** **Estrutura** + **Gerenciar modelo** (Bia em Boreal; Ana em Aurora). Eva recebe 403.
 - **Caminho:** **Cadastros da fábrica → Fábrica, escritórios e setores → aba Nova unidade**.
-- **Campos:** **Modelo de unidade** (`Fábrica de Software` ou `Agência de Marketing`); **Arquivo JSON** ou **Configuração declarativa** (não altere: qualquer mudança dá `Configuração incompatível`).
+- **Campos:** **Modelo de unidade** (`Fábrica de Software` ou `Agência de Marketing`); **Arquivo JSON** ou **Conteúdo do modelo** (não altere: qualquer mudança dá `Configuração incompatível`).
 
 Modelo de 5 etapas (papel → pessoa em Boreal):
 
@@ -156,7 +156,7 @@ Modelo de 5 etapas (papel → pessoa em Boreal):
 | Revisão | Decisão | QA → Ivo | Humano |
 | Aprovação final | Decisão | Produto → Bia | Humano |
 
-1. Bia: **Modelo de unidade** `Agência de Marketing`; opcional **Exportar modelo v1** (sem pessoas, IDs ou segredos).
+1. Bia: **Modelo de unidade** `Agência de Marketing`; opcional **Exportar modelo** (sem pessoas, IDs ou segredos).
 2. **Conferir prévia**: mostra `Agência de Marketing · 5 etapas` e o mapeamento `Produto → Bia`, `Autoria → Eva`…
 3. **Importar unidade** e confirme "Criar unidade e simulação local?".
 4. Verifique em **Unidades cadastradas** `Agência de Marketing · Ativa`; em **Estrutura**, a unidade com o setor `Briefing` (Produto e Engenharia como Líder; QA e Autoria como Orquestrador).

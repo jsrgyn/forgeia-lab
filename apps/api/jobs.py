@@ -132,7 +132,7 @@ def manage(c,project,person,order):
           RETURNING id""",(target,order.action,person,order.action,*args,order.id,states)).fetchone()
         require(row,409,'Controle indisponível')
     jobs=c.execute("""SELECT id,version,specialty,emergency,state,attempts,available,beat,lease,
-      result,audit,payload->'contexto' AS contexto FROM jobs WHERE project=%s AND code=%s ORDER BY id DESC""",args[:2]).fetchall()
+      result,audit,payload->'contexto' AS contexto FROM jobs WHERE project=%s AND code=%s ORDER BY id DESC LIMIT 100""",args[:2]).fetchall()
     for j in jobs:
         j['waits']=reason(j)
     return dict(jobs=jobs,choices=choices,blocked=blocked,role=role,engines={k:providers.engine(k) for k in choices})

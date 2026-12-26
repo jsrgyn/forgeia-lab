@@ -1,7 +1,9 @@
 """Núcleo das etapas 85 a 118: entidades em eventos acrescentados, revisão independente e tela descrita pelo servidor.
 Cada módulo declara AREA, view(x) e OPS. Consultas não gravam; mudanças exigem a versão vista pelo cliente."""
 import csv,importlib,io,os,re,time,uuid,zipfile
+from datetime import datetime,timezone
 from xml.sax.saxutils import escape
+from zoneinfo import ZoneInfo
 import access,backlog
 from psycopg.types.json import Jsonb
 from catalog import connect,dict_row,digest,require
@@ -14,8 +16,16 @@ MODULES={'Biblioteca SQL':'sql85','Transferência de conhecimento':'transfer86',
 SECRET=re.compile(r'(?i)(-----BEGIN|\b(?:sk|ghp|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}|(?:password|senha|token|secret)\s*[:=]\s*[^\s*]{6,})')
 
 
+def novos(items):
+    """Do mais novo ao mais antigo pela criação: o que a pessoa acabou de gravar aparece primeiro."""
+    return sorted(items,key=lambda i:i.get('created') or '',reverse=True)
 def now():return time.strftime('%Y-%m-%dT%H:%M:%S%z')
 def new():return uuid.uuid4().hex[:12]
+def hora(v):
+    """Marca de hora do sistema em texto de tela, no fuso da fábrica. Texto sem hora volta como veio."""
+    try:d=datetime.fromisoformat(re.sub(r'([+-]\d\d)(\d\d)$',r'\1:\2',str(v)))
+    except ValueError:return str(v)[:16]
+    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(ZoneInfo('America/Sao_Paulo')).strftime('%d/%m/%Y %H:%M') if len(str(v))>10 else str(v)
 
 
 class Ctx:
@@ -35,8 +45,20 @@ class Ctx:
             x._cache[k]={(i:=r['info'])['id']:i for r in x.c.execute("""SELECT a.info FROM (SELECT info->>'id' id,min(seq) primeiro,max(seq) ultimo FROM admin_log WHERE area=%s AND info@>%s GROUP BY 1) v
                 JOIN admin_log a ON a.seq=v.ultimo AND a.area=%s ORDER BY primeiro""",(k[0],Jsonb(dict(kind=kind,evo=1,project=x.project,env=ENV)),k[0]))}
         return x._cache[k]
+    def ultimos(x,kind,quantos,area=None):
+        """Registros que só nascem e não param de crescer: a tela trabalha com os mais novos. Vale para o resto desta leitura."""
+        k=(area or x.area,kind)
+        if k not in x._cache:
+            rows=x.c.execute('''SELECT info FROM (SELECT DISTINCT ON (info->>'id') info,seq FROM (SELECT info,seq FROM admin_log WHERE area=%s AND info@>%s ORDER BY seq DESC LIMIT %s) a ORDER BY info->>'id',seq DESC) b ORDER BY seq''',(k[0],Jsonb(dict(kind=kind,evo=1,project=x.project,env=ENV)),quantos)).fetchall()
+            x._cache[k]={r['info']['id']:r['info'] for r in rows}
+        return x._cache[k]
+    def alguns(x,kind,ids,area=None):
+        """Só os registros pedidos, sem trazer o resto do histórico."""
+        k=(area or x.area,kind)
+        if k in x._cache:return {i:x._cache[k][i] for i in ids if i in x._cache[k]}
+        return {r['id']:r['info'] for r in x.c.execute("""SELECT DISTINCT ON (info->>'id') info->>'id' id,info FROM admin_log WHERE area=%s AND info->>'kind'=%s AND info->>'project'=%s AND info->>'env'=%s AND info->>'id'=ANY(%s) ORDER BY info->>'id',seq DESC""",(k[0],kind,x.project,ENV,list(ids)))}
     def get(x,kind,ident,area=None):
-        item=x.items(kind,area).get(ident)
+        item=x.alguns(kind,[str(ident)],area).get(str(ident))
         require(item,404,f'{kind} indisponível neste projeto')
         return item
     def save(x,kind,item,action='registrar',area=None):
@@ -143,7 +165,7 @@ def form(op,title,*fields,extra=None,confirm=False):
 def action(op,title,confirm=False,**extra):return dict(op=op,title=title,extra=extra,confirm=confirm)
 def table(columns,rows,caption=''):return dict(columns=columns,rows=rows,caption=caption)
 def card(title,*lines,actions=(),forms=(),table=None,**k):
-    return dict(title=title,lines=[str(l) for l in lines if l not in (None,'',False,0)],actions=list(actions),forms=list(forms),table=table,**k)
+    return dict(title=title,lines=[str(l) for l in lines if l not in (None,'',False,0,[],{},())],actions=list(actions),forms=list(forms),table=table,**k)
 def section(title,text='',cards=None,forms=None,table=None,**k):
     # Lista prevista e sem itens: a tela avisa, salvo se o texto da seção já diz.
     empty=cards is not None and not cards and not table and not re.search(r'\b(nenhum|sem|ainda)',text or '',re.I)

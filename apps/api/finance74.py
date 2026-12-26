@@ -61,7 +61,7 @@ kit=area_kit.Kit('Finanças','Otávio','analista financeiro',[
 
 def workflow(rows,actor,op,a,me):
     if op=='list':
-        return dict(defaults=DEFAULT,label=LABEL,statement=STATEMENT,reports=[{k:v for k,v in r.items() if k!='files'} for r in list(rows.values())[::-1][:4]])
+        return dict(defaults=DEFAULT,label=LABEL,statement=STATEMENT,reports=[{k:v for k,v in r.items() if k!='files'} for r in list(rows.values())[::-1][:500]])
     if op=='files':return rows[a['id']]['files']
     require(me.job in ('Autoria','Produto') and op=='close',403,'Fechamento pela autoria ou produto')
     r=calculate(a)

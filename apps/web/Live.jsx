@@ -1,8 +1,11 @@
-import './legado.css'
+import './conteudo.css'
 import {idle,lost} from './api.js'
 import Office from './Office.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {post} from './api.js'
+import {Acoes} from './Acoes.jsx'
+import {Campo,Estado} from './Pecas.jsx'
+import {Colecao,Tela,baixar} from './Colecao.jsx'
 export default function Live({session,office=false}){
  const [sector,filter]=useState('')
  const [online,toggle]=useState(true)
@@ -45,18 +48,16 @@ export default function Live({session,office=false}){
   poll()
   return ()=>{signal.abort();clearTimeout(timer)}
  },[online,sector,session,hidden])
- return <div className="legado">
-  <button onClick={()=>toggle(!online)}>{online?'Desconectar':'Reconectar'}</button>
-  {office?<Office {...{rows,session,post}} online={online&&!hidden&&!error}/>:<>
-  <label>Setor observado<select disabled={!online} value={sector} onChange={e=>{cursor.current=0;show([]);update(null);warn([]);filter(e.target.value)}}>
-   <option value="">Todos</option>{['Administração','Produto','Engenharia','Operações','Autoria','QA','Qualidade','Suporte'].map(x=><option key={x}>{x}</option>)}
-  </select></label>
-  {error&&<p role="alert">{error}</p>}
-  {!stats?<p>Carregando…</p>:<p role="status">Fila {stats.queue} · Espera máxima {Math.max(0,stats.waiting).toFixed(1)} s · p50 {stats.p50??'—'} s · p95 {stats.p95??'—'} s · Falhas {stats.failures} · Tentativas {stats.attempts} · Devoluções distintas {stats.rework} · Decisões humanas {stats.human} · Tokens e custos indisponíveis</p>}
-  {alerts.map(a=><p role="alert" key={a.seq}>{a.sector} · {a.code} · Falha</p>)}
-  <a download="historico.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(rows))}>Exportar eventos exibidos</a>
-  <p>Histórico de 30 dias · {rows.length} eventos</p>
-  {!rows.length&&<p>Sem eventos.</p>}
-  <ol>{rows.slice().reverse().map(r=><li key={r.seq} data-seq={r.seq}>#{r.seq} · {new Date(r.utc).toLocaleString('pt-BR')} · {r.sector} · {r.code} · {r.kind} · v{r.version} · {r.agent}</li>)}</ol></>}
+ const seg=v=>v==null?'sem dado':v<0?'0 s':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' s'
+ return <div className="conteudo">
+  <Acoes><button type="button" onClick={()=>toggle(!online)}>{online?'Desconectar':'Reconectar'}</button></Acoes>
+  {office?<Office {...{rows,session,post}} online={online&&!hidden&&!error}/>:<Tela.Provider value={{data:{},session}}>
+  <p>O que acontece na fábrica agora, com os últimos 30 dias. A tela se atualiza sozinha{online?'':', mas você a desconectou'}.</p>
+  <Campo rotulo="Setor observado">{l=><select {...l} disabled={!online} value={sector} onChange={e=>{cursor.current=0;show([]);update(null);warn([]);filter(e.target.value)}}><option value="">Todos</option>{['Administração','Produto','Engenharia','Operações','Autoria','QA','Qualidade','Suporte'].map(x=><option key={x}>{x}</option>)}</select>}</Campo>
+  {error&&<Estado tipo="erro" texto={error}/>}
+  {!stats?!error&&<Estado tipo="carregando"/>:<div className="cards" role="group" aria-label="Números de agora">{[['Na fila',stats.queue],['Maior espera',seg(stats.waiting)],['Espera comum',seg(stats.p50),'metade espera menos que isso'],['Espera longa',seg(stats.p95),'só 5 em 100 esperam mais'],['Falhas',stats.failures],['Tentativas',stats.attempts],['Demandas devolvidas',stats.rework],['Decisões de pessoas',stats.human]].map(([n,v,s])=><p key={n} className="numero">{n}<strong>{v}</strong>{s&&<span>{s}</span>}</p>)}</div>}
+  {alerts.length>0&&<section role="alert"><h3>Falhas recentes</h3><ul>{alerts.map(a=><li key={a.seq}>{a.sector} · {a.code}</li>)}</ul></section>}
+  <Colecao de="eventos" itens={[...rows].reverse()} chave="seq" so tamanho={25} nome={['evento','eventos']} titulo="Eventos" filtros={{sector:'Setor',kind:'Tipo'}} vazio={['Sem eventos','Quando algo acontecer em uma demanda, aparece aqui.']} desenha={l=><ol className="ligados">{l.map(r=><li key={r.seq} data-seq={r.seq}><span>{new Date(r.utc).toLocaleString('pt-BR')} · {r.sector} · <strong>{r.code}</strong> v{r.version} · {r.kind}</span><span>{r.agent}</span></li>)}</ol>}/>
+  <button type="button" disabled={!rows.length} onClick={()=>baixar(JSON.stringify(rows),'historico.json',false,'application/json')}>Exportar eventos exibidos</button></Tela.Provider>}
  </div>
 }

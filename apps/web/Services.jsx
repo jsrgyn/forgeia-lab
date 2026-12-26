@@ -1,31 +1,29 @@
 import React,{useState} from 'react'
+import {Field,Form} from './campos.jsx'
+import {Campo} from './Pecas.jsx'
+import {Ato,Colecao,Item,Operacao} from './Colecao.jsx'
 export default function Services({data,send}){
- const [provider,set]=useState('Trello')
- const [page,show]=useState(null)
- const [query,search]=useState('')
- const [wiki,choose]=useState('manual')
- const records=data.records.filter(x=>x.provider===provider)
+ const [provider,set]=useState('Trello'),[page,show]=useState(null),[query,search]=useState(''),[wiki,choose]=useState('manual')
  const browse=async offset=>show(await send('browse',{provider,offset,query,wiki}))
+ const git=['GitHub','Forgejo'].includes(provider)
  return <section><h2>Serviços e Git</h2>
- <p>Contratos locais · sem publicação externa ou gastos. Para testar o Git bare local consulte a etapa 46.</p>
- <label>Serviço<select name="provider" value={provider} onChange={e=>{set(e.target.value);show(null);search('')}}>{data.providers.map(k=><option key={k}>{k}</option>)}</select></label>
- {provider==='Wiki'&&<label>Fonte<select value={wiki} onChange={e=>{choose(e.target.value);show(null)}}><option>manual</option><option>operacao</option></select></label>}
- <label>Busca<input value={query} onChange={e=>search(e.target.value)}/></label>
- <button onClick={()=>browse(0)}>Consultar contrato</button>
- {page&&<><h3>{page.edition} · {page.version}</h3>
- {page.items.map(x=><article key={x.key}>{x.title} · {x.source} · {provider.endsWith('Ads')?'Cliques ':''}{String(x.value)}
- {data.canImport&&['Trello','GLPI'].includes(provider)&&<button onClick={()=>send('sync',{provider,key:x.key})}>Sincronizar {x.key}</button>}</article>)}
- {page.next!==null&&<button onClick={()=>browse(page.next)}>Próxima página</button>}</>}
- {['GitHub','Forgejo'].includes(provider)&&<form onSubmit={e=>{
-   e.preventDefault()
-   const d=Object.fromEntries(new FormData(e.currentTarget))
-   send('link',{...d,provider,branch:'tarefa/'+d.code})
- }}><label>Demanda<input name="code" required/></label><label>SHA do ensaio<input name="sha" required/></label>
- <button>Propor PR local</button></form>}
- {records.map(x=><article key={x.id}>{x.external||x.sha} · {x.code} · {x.status}
- {x.external&&<><button onClick={()=>send('sync',{provider,key:x.external,revision:2})}>Buscar revisão 2</button>
- {x.comment?<p>{x.comment.path} · retorno local registrado</p>:<button onClick={()=>send('comment',{provider,key:x.external})}>Registrar retorno</button>}
- {x.status==='Conflito'&&['local','externo'].map(choice=><button key={choice} onClick={()=>send('resolve',{provider,key:x.external,choice})}>Manter {choice}</button>)}</>}
- </article>)}
+ <p>Consulta e sincroniza serviços de trabalho com as demandas. Neste ambiente as respostas são locais: nada é publicado e nada é cobrado.</p>
+ <form className="decision" aria-label="Consultar serviço" onSubmit={e=>{e.preventDefault();browse(0)}}>
+  <Campo rotulo="Serviço">{l=><select {...l} name="provider" value={provider} onChange={e=>{set(e.target.value);show(null);search('')}}>{data.providers.map(k=><option key={k}>{k}</option>)}</select>}</Campo>
+  {provider==='Wiki'&&<Campo rotulo="Fonte">{l=><select {...l} value={wiki} onChange={e=>{choose(e.target.value);show(null)}}><option value="manual">Manual</option><option value="operacao">Operação</option></select>}</Campo>}
+  <Campo rotulo="Busca">{l=><input {...l} type="search" value={query} onChange={e=>search(e.target.value)}/>}</Campo>
+  <button>Consultar</button></form>
+ {page&&<section className="colecao" aria-label="Resposta do serviço"><h3>{provider} · {page.edition} {page.version}</h3>
+  {!page.items.length&&<p>Nada encontrado.</p>}
+  <div className="fichas">{page.items.map(x=><Item key={x.key} titulo={x.title} linhas={[`${x.title} · ${x.source} · ${provider.endsWith('Ads')?'Cliques ':''}${x.value}`]}
+   acoes={data.canImport&&['Trello','GLPI'].includes(provider)&&<Ato op="sync" args={{provider,key:x.key}}>{'Sincronizar '+x.key}</Ato>}/>)}</div>
+  {page.next!==null&&<button type="button" onClick={()=>browse(page.next)}>Próxima página</button>}</section>}
+ {git&&<Operacao titulo="Propor alteração de código" op="link" sobre="Liga uma demanda ao código testado e cria o pedido de revisão local.">
+  <Form op="link" send={send} title="Propor PR local" prepara={f=>({...f,provider,branch:'tarefa/'+f.code})}>
+   <Field name="code" label="Demanda" placeholder="D01"/><Field name="sha" label="Identificador do código testado (SHA)" ajuda="Copie do resultado do ensaio."/></Form></Operacao>}
+ <Colecao key={provider} de="records" nome={['vínculo','vínculos']} titulo={'Demandas ligadas a '+provider} ordem="recentes" fixos={{provider}} vazio={['Nenhuma demanda ligada a este serviço',git?'Proponha uma alteração de código para criar a ligação.':'Consulte o serviço e sincronize um item.']}>{x=>
+  <Item key={x.id} titulo={x.code+(x.external?' · '+x.external:'')} selo={x.status} linhas={[x.comment&&'Retorno registrado localmente']} tecnico={{SHA:x.sha,Caminho:x.comment?.path}} acoes={x.external&&<>
+   <Ato op="sync" args={{provider,key:x.external,revision:2}}>Buscar revisão 2</Ato>{!x.comment&&<Ato op="comment" args={{provider,key:x.external}}>Registrar retorno</Ato>}
+   {x.status==='Conflito'&&['local','externo'].map(choice=><Ato key={choice} op="resolve" args={{provider,key:x.external,choice}} confirma={`Vale a versão ${choice==='local'?'desta fábrica':'do serviço externo'}. A outra é descartada.`}>{'Manter '+choice}</Ato>)}</>}/>}</Colecao>
  </section>
 }

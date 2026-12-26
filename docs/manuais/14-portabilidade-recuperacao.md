@@ -32,7 +32,7 @@ Três coisas diferentes, que não se substituem: voltar **imagem** troca softwar
 
 ## Caminho de menu
 
-**SIMULAÇÃO · PERFIL LOCAL** → Ana → **Sistema → Exportar e importar**. A exportação fica em **Portabilidade · Exportar**; a importação no painel recolhível **Importar e comparar ZIP**. Recuperação: Davi → **Sistema → Cópia e recuperação**.
+**SIMULAÇÃO · PERFIL LOCAL** → Ana → **Sistema → Exportar e importar**. A exportação fica em **Exportar**; a importação no painel recolhível **Importar e comparar ZIP**. Recuperação: Davi → **Sistema → Cópia e recuperação**.
 
 ---
 
@@ -88,7 +88,7 @@ Confere hashes, assinatura com `.local/share/33/simulation/export_pub` (`Verifie
 1. Exporte em simulação como no item 1.
 2. Entre em homologação (https://127.0.0.1:4233) como Ana → **Sistema → Exportar e importar → Importar e comparar ZIP**.
 3. Em **Pacote assinado** escolha o ZIP e clique em **Prévia sem aplicação**. Confira `simulation / Aurora → Aurora · revisão N` e o hash SHA-256 exibido.
-4. Abra cada item (`tipo · rótulo · Novo/Igual/Diferente · ação`). Ajuste a **Ação**. Nos sensíveis, preencha **Referência local**, por exemplo `equipeQA`. Isto é o **remapeamento de segredos**: o pacote nunca leva segredo; o destino recebe apenas um nome local a validar depois.
+4. Abra cada item (`tipo · rótulo · Novo/Igual/Diferente · ação`). Ajuste a **Ação**. Nos sensíveis, preencha **Nome local**, por exemplo `equipeQA`. Isto é o **remapeamento de segredos**: o pacote nunca leva segredo; o destino recebe apenas um nome local a validar depois.
 5. Após qualquer ajuste a tela mostra `Refaça a prévia`. Repita **Prévia sem aplicação** até `0 mapeamentos pendentes`.
 6. Clique em **Aprovar e registrar versão**. A janela pergunta `Aprovar plano … para Aurora na revisão N?`. **Cancelar** não grava nada; **OK** grava.
 7. Mensagem `Versão armazenada · N objetos inativos`.

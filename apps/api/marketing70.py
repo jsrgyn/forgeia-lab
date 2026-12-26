@@ -42,8 +42,8 @@ BRIEFING=dict(titulo='Campanha de primavera da Horta Aurora',objetivo='Aumentar 
               publico='Moradores de apartamento que nunca plantaram',
               gatilhos=[dict(tecnica='prova_social',texto='1.240 pedidos nos últimos 28 dias',evidencias=dict(fonte_dados='kit70/metricas.csv (sintético)')),
                         dict(tecnica='facilidade',texto='Montagem em casa em menos de uma hora',evidencias={})])
-ADS46=dict(adapter='Google Ads e Meta Ads (etapa 46)',level='Contrato local',enabled=False,
-           status='Integração externa não verificada e desativada: exige conta de anunciante, credencial autorizada e registro em docs/decisoes.md')
+ADS46=dict(adapter='Google Ads e Meta Ads',level='Contrato local',enabled=False,
+           status='Integração externa não verificada e desativada: exige conta de anunciante, credencial e autorização registrada')
 
 
 def read_csv(name):
@@ -704,7 +704,7 @@ def ads_contract(ads):
     return dict(ADS46,google=google,meta=meta,sent=False,
                 metricas46=dict(google=[dict(id=a,campanha=b,cliques=c) for a,b,c in adapters46.detect(G,adapters46.fixture(G))],
                                 meta=[dict(id=a,campanha=b,cliques=c) for a,b,c in adapters46.detect(M,adapters46.fixture(M))],
-                                origem='fixture sintética da etapa 46 (adapters46.fixture), sem rede'))
+                                origem='dados inventados de exemplo, sem rede'))
 
 
 # --- Revisão ------------------------------------------------------------------------------------------
@@ -839,8 +839,8 @@ def manage(c,org,project,actor,cmd,version,log):
         refusals=[x for x in rows.values() if x.get('kind')=='refusal']
         return dict(version=version,audit=audit_rows,enabled=ambiente.describe(AREA)['open'],briefing=BRIEFING,stages=STAGES,label=LABEL,
             status=skills68.status(c,org,project,'Marketing',KIT,AGENT),reviewer=skills68.status(c,org,project,'Marketing',REVIEW_KIT,REVIEWER),
-            deliveries=[x for x in rows.values() if x.get('kind')=='delivery'][::-1][:10],
-            refusals=[{k:x.get(k) for k in ('id','actor','origin','motivo','praticas','lista','texto_sha256','texto_tamanho')} for x in refusals][::-1][:10],
+            deliveries=[x for x in rows.values() if x.get('kind')=='delivery'][::-1][:500],
+            refusals=[{k:x.get(k) for k in ('id','actor','origin','motivo','praticas','lista','texto_sha256','texto_tamanho')} for x in refusals][::-1][:500],
             limits=LIMITS,ethics=dict(id=ETHICS['id'],versao=ETHICS['versao'],aprovacao=ETHICS['aprovacao'],referencias=ETHICS['referencias'],conferencia=ETHICS['conferencia'],
                                        praticas=[{k:x[k] for k in ('id','nome','descricao')} for x in ETHICS['praticas']],tecnicas=ETHICS['tecnicas_eticas']),
             criteria=dict(versao=CRITERIA['versao'],origem=CRITERIA['origem'],limiares=CRITERIA['limiares'],regras=len(RULES)),ads46=ADS46,

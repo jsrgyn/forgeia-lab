@@ -1,148 +1,73 @@
 import React,{useState} from 'react'
 import {CodeEditor,Preview} from './Markdown84.jsx'
-// Etapa 84: as instruções do perfil usam o mesmo editor Markdown (CodeMirror + prévia segura) da biblioteca editorial.
+import {Field,Form,Marcas} from './campos.jsx'
+import {Dados,Tabela} from './Pecas.jsx'
+import {Ato,Colecao,Consulta,EscolhaDe,Item,MarcasDe,Operacao,Paginas,baixar,dataHora,usePagina} from './Colecao.jsx'
+// As instruções do perfil usam o mesmo editor da biblioteca editorial.
 function MdField({name,label,defaultValue}){
-  const [value,setValue]=useState(defaultValue||'')
-  const [show,setShow]=useState(false)
-  return <fieldset><legend>{label}</legend>
-    <input type="hidden" name={name} value={value}/>
-    <button type="button" aria-pressed={show} onClick={()=>setShow(!show)}>{show?'Editar Markdown':'Prévia'}</button>
-    <CodeEditor hidden={show} value={value} onChange={setValue} label={label}/>
-    {show&&<Preview value={value} label={'Prévia · '+label}/>}
-  </fieldset>
+  const [value,setValue]=useState(defaultValue||''),[show,setShow]=useState(false)
+  return <fieldset><legend>{label}</legend><input type="hidden" name={name} value={value}/><button type="button" aria-pressed={show} onClick={()=>setShow(!show)}>{show?'Editar Markdown':'Prévia'}</button>
+    <CodeEditor hidden={show} value={value} onChange={setValue} label={label}/>{show&&<Preview value={value} label={'Prévia · '+label}/>}</fieldset>
 }
-const TABS=['Perfis','Fichas','Matriz','Avaliação e roteamento','Níveis','Catálogo','Coleções DBA','Importar e exportar']
-const opts=xs=>xs.map(x=><option key={x}>{x}</option>)
-const list=v=>String(v||'').split('\n').map(x=>x.trim()).filter(Boolean)
-const when=t=>t?new Date(t*1000).toLocaleString('pt-BR'):'—'
-
-function Editor({data,send,item,done}){
-  const levels=data.levels.map(x=>x.name)
-  const submit=async e=>{
-    e.preventDefault()
-    const f=new FormData(e.currentTarget),a=Object.fromEntries(f)
-    for(const k of ['responsibilities','required','technical','priorities','skills','tools','rag','documents','quality','criteria'])a[k]=list(a[k])
-    a.behaviors=f.getAll('behaviors');a.parents=f.getAll('parents')
-    a.competences=item?.competences||[]
-    const r=await send(item?'edit':'create',item?{...a,id:item.id,version:item.version}:a)
-    if(r)done()
-  }
-  const v=k=>item?.[k]??''
-  const l=k=>(item?.[k]||[]).join('\n')
-  return <form onSubmit={submit} className="decision">
-   <label>Nome<input name="name" required defaultValue={v('name')}/></label>
-   <label>Alias<input name="alias" required pattern="[a-z][a-z0-9\-]{2,39}" defaultValue={v('alias')}/></label>
-   <label>Tipo<select name="type" defaultValue={v('type')||'Especialização'}>{opts(['Personalidade','Especialização'])}</select></label>
-   <label>Responsável humano<select name="owner" defaultValue={v('owner')||data.people[0]}>{opts(data.people)}</select></label>
-   <label>Profissão ou função<input name="function" list="profissoes" defaultValue={v('function')}/></label>
-   <datalist id="profissoes">{data.professions.map(x=><option key={x} value={x}/>)}</datalist>
-   <label>Área<input name="area" defaultValue={v('area')}/></label>
-   <label>Descrição<input name="description" defaultValue={v('description')}/></label>
-   <label>Objetivo<input name="objective" defaultValue={v('objective')}/></label>
-   <label>Estilo de comunicação<input name="communication" defaultValue={v('communication')}/></label>
-   <label>Metodologia<input name="methodology" defaultValue={v('methodology')}/></label>
-   <label>Nível de autonomia<select name="autonomy" defaultValue={v('autonomy')}><option value="">Herdar</option>{opts(levels)}</select></label>
-   <label>Limites<input name="limits" defaultValue={v('limits')}/></label>
-   <fieldset><legend>Herda de</legend>{data.profiles.filter(p=>p.id!==item?.id&&p.state!=='Arquivado').map(p=>
-     <label key={p.id}><input type="checkbox" name="parents" value={p.id} defaultChecked={item?.parents?.includes(p.id)}/>{p.name}</label>)}</fieldset>
-   <fieldset><legend>Comportamentos combináveis</legend>{data.behaviors.map(b=>
-     <label key={b}><input type="checkbox" name="behaviors" value={b} defaultChecked={item?.behaviors?.includes(b)}/>{b}</label>)}</fieldset>
-   {[['responsibilities','Responsabilidades'],['required','Conhecimentos obrigatórios'],['technical','Competências técnicas'],['priorities','Prioridades'],
-     ['skills','Skills'],['tools','Ferramentas recomendadas'],['rag','Coleções RAG'],['documents','Documentos'],['quality','Critérios de qualidade'],['criteria','Critérios de avaliação']]
-     .map(([k,t])=><label key={k}>{t} (uma por linha)<textarea name={k} defaultValue={l(k)}/></label>)}
-   <MdField name="instructions" label="Instruções em Markdown" defaultValue={v('instructions')}/>
-   <button>{item?'Salvar nova versão':'Criar rascunho'}</button>
-  </form>
+const TABS=['Perfis','Fichas','Matriz','Avaliação e escolha','Níveis','Catálogo','Coleções','Importar e exportar']
+const LISTAS=[['responsibilities','Responsabilidades'],['required','Conhecimentos obrigatórios'],['technical','Competências técnicas'],['priorities','Prioridades'],['skills','Habilidades'],['tools','Ferramentas recomendadas'],['rag','Bases de conhecimento'],['documents','Documentos'],['quality','Critérios de qualidade'],['criteria','Critérios de avaliação']]
+const NOMES={name:'Nome',function:'Função',area:'Área',description:'Descrição',objective:'Objetivo',communication:'Estilo de comunicação',methodology:'Metodologia',autonomy:'Nível de autonomia',limits:'Limites',instructions:'Instruções',behaviors:'Comportamentos',...Object.fromEntries(LISTAS)}
+const list=v=>String(v||'').split('\n').map(x=>x.trim()).filter(Boolean),ALIAS='[a-z][a-z0-9\\-]{2,39}'
+function Editor({data,send,item,people}){
+  const v=k=>item?.[k]??'',texto=(k,label,mais={})=><Field name={k} label={label} value={v(k)} optional {...mais}/>
+  const prepara=(f,d)=>({...Object.fromEntries(['function','area','description','objective','communication','methodology','autonomy','limits','instructions'].map(k=>[k,''])),...f,...Object.fromEntries(LISTAS.map(([k])=>[k,list(f[k])])),behaviors:d.getAll('behaviors'),parents:d.getAll('parents'),competences:item?.competences||[]})
+  return <Form op={item?'edit':'create'} send={send} title={item?'Salvar nova versão':'Criar rascunho'} extra={item?{id:item.id,version:item.version}:{}} prepara={prepara}>
+   {texto('name','Nome',{optional:false})}{texto('alias','Alias',{optional:false,pattern:ALIAS,ajuda:'Letras minúsculas, números e hífen.'})}<Field name="type" label="Tipo" options={['Personalidade','Especialização']} value={v('type')||'Especialização'} ajuda="Personalidade é o jeito de trabalhar. Especialização é o que o agente sabe."/><Field name="owner" label="Responsável humano" options={people} value={v('owner')||people[0]}/>
+   {texto('function','Profissão ou função',{list:'profissoes'})}<datalist id="profissoes">{data.professions.map(x=><option key={x} value={x}/>)}</datalist>{texto('area','Área')}{texto('description','Descrição')}{texto('objective','Objetivo')}{texto('communication','Estilo de comunicação')}{texto('methodology','Metodologia')}
+   <Field name="autonomy" label="Nível de autonomia" options={data.levels.map(x=>x.name)} value={v('autonomy')} optional vazio="Herdar"/>{texto('limits','Limites')}
+   <MarcasDe name="parents" label="Herda de" de="profiles" filtro={p=>p.id!==item?.id&&p.state!=='Arquivado'} marcadas={item?.parent_names||[]} ajuda="O que ficar vazio aqui vem dos perfis marcados."/><Marcas name="behaviors" label="Comportamentos" options={data.behaviors} value={item?.behaviors}/>
+   <details><summary>Conhecimentos, ferramentas e critérios</summary>{LISTAS.map(([k,t])=><Field key={k} name={k} label={t} type="longo" value={(item?.[k]||[]).join('\n')} optional ajuda="Um por linha."/>)}</details>
+   <MdField name="instructions" label="Instruções em Markdown" defaultValue={v('instructions')}/></Form>
 }
-
-function Profile({p,data,send}){
-  const [edit,setEdit]=useState(false)
-  const e=p.effective||{}
-  return <article aria-label={'Perfil '+p.name}>
-   <h3>{p.name} · {p.type} · {p.state} · v{p.version}</h3>
-   <p>{p.alias} · {p.function||'sem função'} · responsável {p.owner} · herança {(e.chain||[]).join(' → ')}</p>
-   {e.conflicts?.length>0&&<p role="alert">Conflito: {e.conflicts.join(', ')}. Defina o valor no próprio perfil antes de ativar.</p>}
-   <details><summary>Configuração efetiva e origem</summary>
-    {Object.entries(e.origins||{}).map(([k,o])=><p key={k}>{k} · {String(e[k]).slice(0,120)} · {o}</p>)}
-    <p>Comportamentos · {(e.behaviors||[]).join(', ')||'nenhum'}</p><p>RAG · {(e.rag||[]).join(', ')||'nenhuma'}</p>
-    <pre style={{whiteSpace:'pre-wrap'}}>{e.instructions}</pre></details>
-   <div className="actions">
-    {p.state!=='Arquivado'&&<button onClick={()=>setEdit(!edit)}>{edit?'Fechar edição':'Editar'}</button>}
-    {p.state!=='Ativo'&&p.state!=='Arquivado'&&<button onClick={()=>send('activate',{id:p.id})}>Ativar</button>}
-    {p.state==='Ativo'&&<button onClick={()=>send('inactivate',{id:p.id})}>Inativar</button>}
-    {p.state!=='Arquivado'&&<button onClick={()=>send('archive',{id:p.id})}>Arquivar</button>}
-    <form onSubmit={ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(ev.currentTarget));send('clone',{id:p.id,...f})}}>
-     <label>Nome do clone<input name="name" required/></label><label>Alias do clone<input name="alias" required pattern="[a-z][a-z0-9\-]{2,39}"/></label>
-     <button>Clonar</button></form>
-   </div>
-   {edit&&<Editor data={data} send={send} item={p} done={()=>setEdit(false)}/>}
-  </article>
+function Profile({p,data,send,people}){
+  const e=p.effective||{},x={id:p.id},vivo=p.state!=='Arquivado'
+  return <Item id={p.id} nome={'Perfil '+p.name} titulo={`${p.name} · ${p.type} · ${p.state} · v${p.version}`} selo={p.state} linhas={[`${p.function||'sem função'} · responsável ${p.owner}`,(e.chain||[]).length>1&&'Herda de '+e.chain.join(' → '),p.description]} rotulo="Abrir perfil" acoes={p.state==='Rascunho'||p.state==='Inativo'?<Ato op="activate" args={x} principal>Ativar</Ato>:null} detalhe={()=><>
+   {e.conflicts?.length>0&&<p role="alert">Conflito em {e.conflicts.map(k=>NOMES[k]||k).join(', ')}. Escreva o valor neste perfil antes de ativar.</p>}
+   <div className="acoes">{p.state==='Ativo'&&<Ato op="inactivate" args={x} confirma="Os agentes deixam de usar este perfil.">Inativar</Ato>}{vivo&&<Ato op="archive" args={x} perigo confirma="O perfil sai das listas. O histórico continua guardado.">Arquivar</Ato>}</div>
+   <Consulta titulo="O que vale e de onde vem"><Tabela titulo="Valores do perfil" colunas={['Campo','Valor','Origem']} linhas={Object.entries(e.origins||{}).filter(([k])=>k!=='instructions').map(([k,o])=>[NOMES[k]||k,Array.isArray(e[k])?e[k].join(', '):String(e[k]).slice(0,300),o])}/><p>Comportamentos: {(e.behaviors||[]).join(', ')||'nenhum'} · bases de conhecimento: {(e.rag||[]).join(', ')||'nenhuma'}</p>{e.instructions&&<Preview value={e.instructions} label={'Instruções de '+p.name}/>}</Consulta>
+   {vivo&&<Operacao titulo="Editar perfil" op="edit" sobre="Salvar cria uma versão nova."><Editor {...{data,send,people}} item={p}/></Operacao>}
+   <Operacao titulo="Clonar" op="clone"><Form op="clone" send={send} title="Clonar" extra={x} limpa><Field name="name" label="Nome do clone"/><Field name="alias" label="Alias do clone" pattern={ALIAS}/></Form></Operacao></>}/>
 }
-
-export default function Profiles({data,send,trial}){
+function Matriz(){
+  const l=usePagina({de:'matrix',tamanho:25,facetas:['category','status']}),{p}=l
+  return <><div className="consulta" role="search"><div className="campo procurar"><label htmlFor="matriz-busca">Filtrar por agente, tecnologia, competência ou categoria</label><input id="matriz-busca" type="search" maxLength={80} value={p.busca} onChange={e=>l.muda({busca:e.target.value})}/></div></div>
+   <Tabela titulo="Competências por agente" colunas={['Agente','Categoria','Competência','Tecnologia','Declarado','Avaliado','Amostras','Sucesso','Retrabalho','Estado']} linhas={l.itens.map(m=>[m.name,m.category,m.competence,`${m.vendor} ${m.version}`,m.level||'—',m.evaluated??'—',m.samples,m.success,m.rework,m.status])}/><Paginas {...l} nome={['competência','competências']}/>
+   <p>A nota só aparece depois de uma avaliação com gabarito. O nível declarado é o que o cadastro diz, não uma certificação.</p></>
+}
+function Avaliacao({data,send,trial}){
+  const [r,show]=useState(),ficha=c=>({id:c.agent,name:c.name}),exercicio=<Field name="exercise" label="Exercício" options={Object.entries(data.exercises).map(([id,x])=>({id,name:x.title}))}/>
+  return <><p>Meça o que um agente sabe com um exercício de resposta conhecida, ou deixe o sistema escolher quem é o mais indicado.</p>
+   {trial&&<Operacao titulo="Avaliar um agente" op="evaluate" aberta><Form op="evaluate" send={send} title="Avaliar em base descartável" depois={show}>{exercicio}<EscolhaDe name="agent" label="Agente avaliado" de="cards" opcao={ficha}/></Form></Operacao>}
+   <Operacao titulo="Escolher quem faz" op="route" aberta><Form op="route" send={send} title="Escolher especialista" depois={show}>{exercicio}<Field name="alias" label="Banco de dados exigido" placeholder="pg-dba" optional ajuda="Só entra quem tem acesso a este banco."/><EscolhaDe name="manual" label="Escolher eu mesmo" de="cards" opcao={ficha} optional vazio="Escolha automática"/></Form></Operacao>
+   {r?.checks&&<section className="resultado" role="status"><h3>Nota {r.score}/100 · {r.validation}</h3><ul>{r.checks.map(c=><li key={c.check}>{c.ok?'Certo':'Errado'} · {c.check} · {c.kind}</li>)}</ul><Consulta titulo="Resposta do agente"><pre tabIndex={0}>{r.answer}</pre></Consulta><p>Modelo {r.model} · {r.ms} ms</p></section>}
+   {r?.candidates&&<section className="resultado" role="status"><h3>Escolhido: {r.candidates.find(x=>x.agent===r.chosen)?.name||'nenhum'}{r.manual?' (escolha sua)':''} · revisão {r.review}</h3><p>O que pesa, em ordem: {r.criteria.join(' → ')}</p><ul>{r.candidates.map(x=><li key={x.agent}>{x.name} · {x.eligible?'pode fazer':'fora: '+x.reasons.join(', ')} · nota {x.demonstrated??'sem medida'} · declarado {x.declared?'sim':'não'} · fila {x.queue}</li>)}</ul></section>}</>
+}
+export default function Profiles({data,send,trial,selectedAgent}){
   const [tab,setTab]=useState('Perfis')
-  const [filter,setFilter]=useState('')
-  const [result,show]=useState()
-  const [text,setText]=useState('')
-  const people=[...new Set(data.profiles.map(p=>p.owner).concat(data.people||[]))]
-  const d={...data,people}
-  const matrix=data.matrix.filter(m=>!filter||[m.name,m.vendor,m.competence,m.category].join(' ').toLowerCase().includes(filter.toLowerCase()))
-  return <section style={{overflowWrap:'anywhere'}}>
+  const people=[...new Set([...(data.people||[]),...data.profiles.map(p=>p.owner)])]
+  return <section>
    <h2>Personalidades e especializações</h2>
-   <p>Perfis orientam comportamento e competência. Não concedem acesso: permissões continuam em Personas e kits e em Bancos de dados.</p>
-   <div role="tablist">{TABS.map(t=><button key={t} role="tab" aria-selected={t===tab} onClick={()=>{setTab(t);show(null)}}>{t}</button>)}</div>
-   {!data.profiles.length&&<p>Nenhum perfil cadastrado. <button onClick={()=>send('seed')}>Criar dados iniciais</button></p>}
-   {tab==='Perfis'&&<>
-    <details><summary>Novo perfil</summary><Editor data={d} send={send} done={()=>{}}/></details>
-    {data.profiles.filter(p=>p.state!=='Arquivado').map(p=><Profile key={p.id} p={p} data={d} send={send}/>)}
-    <details><summary>Arquivados</summary>{data.profiles.filter(p=>p.state==='Arquivado').map(p=><p key={p.id}>{p.name} · v{p.version}</p>)}</details>
-   </>}
-   {tab==='Fichas'&&data.cards.map(c=><article key={c.agent} aria-label={'Ficha '+c.name}>
-    <h3>{c.name}</h3><p>Personalidade {c.principal} · Especializações {c.specializations.join(', ')||'nenhuma'}</p>
-    <p>{c.summary}</p><p>{c.permissions}</p>
-    <details><summary>Competências ({c.matrix.length})</summary>{c.matrix.map((m,i)=><p key={i}>{m.competence} · {m.vendor} {m.version} · declarado {m.level||'—'} · avaliado {m.evaluated??'sem nota'}</p>)}</details>
-    <details><summary>Avaliações ({c.evaluations.length})</summary>{c.evaluations.map(e=><p key={e.id}>{when(e.at)} · {e.exercise} · {e.score}/100 · {e.validation}</p>)}</details>
-    <details><summary>Histórico do perfil</summary>{c.history.map(h=><p key={h.version+'-'+h.at}>v{h.version} · {when(h.at)} · {h.actor}</p>)}</details>
-   </article>)}
-   {tab==='Matriz'&&<>
-    <label>Filtrar por agente, tecnologia, competência ou categoria<input value={filter} onChange={e=>setFilter(e.target.value)}/></label>
-    <div style={{overflowX:'auto'}}><table><thead><tr>{['Agente','Categoria','Competência','Tecnologia','Declarado','Avaliado','Amostras','Sucesso','Retrabalho','Estado'].map(h=><th key={h}>{h}</th>)}</tr></thead>
-    <tbody>{matrix.map((m,i)=><tr key={i}><td>{m.name}</td><td>{m.category}</td><td>{m.competence}</td><td>{m.vendor} {m.version}</td><td>{m.level||'—'}</td>
-     <td>{m.evaluated??'—'}</td><td>{m.samples}</td><td>{m.success}</td><td>{m.rework}</td><td>{m.status}</td></tr>)}</tbody></table></div>
-    <p>Notas só aparecem quando medidas por avaliação com gabarito. Nível declarado não é certificação.</p>
-   </>}
-   {tab==='Avaliação e roteamento'&&<>
-    <form className="decision" onSubmit={async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));
-      show(await send(e.nativeEvent.submitter.value,{exercise:f.exercise,agent:f.agent,alias:f.alias||undefined,manual:f.manual||undefined}))}}>
-     <label>Exercício<select name="exercise">{Object.entries(data.exercises).map(([k,x])=><option key={k} value={k}>{x.title}</option>)}</select></label>
-     <label>Agente avaliado<select name="agent">{data.cards.map(c=><option key={c.agent} value={c.agent}>{c.name}</option>)}</select></label>
-     <label>Alias de banco exigido (opcional)<input name="alias" placeholder="pg-dba"/></label>
-     <label>Escolha manual (opcional)<select name="manual"><option value="">Automática</option>{data.cards.map(c=><option key={c.agent} value={c.agent}>{c.name}</option>)}</select></label>
-     {trial&&<button name="op" value="evaluate">Avaliar em base descartável</button>}
-     <button name="op" value="route">Escolher especialista</button>
-    </form>
-    {result?.checks&&<article><h3>Nota {result.score}/100 · {result.validation}</h3>
-     {result.checks.map(c=><p key={c.check}>{c.ok?'✔':'✘'} {c.check} · {c.kind}</p>)}<pre style={{whiteSpace:'pre-wrap'}}>{result.answer}</pre>
-     <p>Modelo {result.model} rev. {result.revision} · {result.bytes} bytes · {result.ms} ms</p></article>}
-    {result?.candidates&&<article><h3>Escolhido: {result.candidates.find(x=>x.agent===result.chosen)?.name||'nenhum'}{result.manual?' (manual)':''} · revisão {result.review}</h3>
-     <p>Critérios em ordem: {result.criteria.join(' → ')}</p>
-     {result.candidates.map(x=><p key={x.agent}>{x.name} · {x.eligible?'elegível':'excluído: '+x.reasons.join(', ')} · nota {x.demonstrated??'sem medida'} · declarado {x.declared?'sim':'não'} · fila {x.queue}</p>)}</article>}
-   </>}
-   {tab==='Níveis'&&<>{data.levels.map(l=><p key={l.id}><strong>{l.name}</strong> · complexidade {l.complexity} · supervisão {l.supervision} · revisão {l.review} · autonomia {l.autonomy} · aprovação humana {l.human} · avaliação mínima {l.minimum}</p>)}
-    <form className="decision" onSubmit={e=>{e.preventDefault();send('level',Object.fromEntries(new FormData(e.currentTarget)))}}>
-     <label>Novo nível<input name="name" required/></label><label>Complexidade 1–5<input type="number" name="complexity" min="1" max="5" defaultValue="3"/></label>
-     <label>Avaliação mínima<input type="number" name="minimum" min="0" max="100" defaultValue="70"/></label><button>Criar nível</button></form>
-    <p>Nível, nota ou senioridade nunca concedem privilégios.</p></>}
-   {tab==='Catálogo'&&<>{Object.entries(data.vendors).map(([v,versions])=><p key={v}><strong>{v}</strong> · {versions.map(x=>data.tested[v+' '+x]?x+' (testado: '+data.tested[v+' '+x]+')':x).join(', ')}
-     {data.lifecycle[v]&&<> · ciclo de vida a conferir em <a href={data.lifecycle[v]} rel="noreferrer">fonte oficial</a></>}</p>)}
-    <p>Catálogo de conhecimento não é suporte por driver. Só PostgreSQL 17 e SQLite 3.46 são executados no laboratório.</p>
-    <details><summary>Competências</summary>{Object.entries(data.competences).map(([k,v])=><p key={k}><strong>{k}</strong> · {v.join(', ')}</p>)}</details></>}
-   {tab==='Coleções DBA'&&data.collections.map(x=><p key={x.id}>{x.name} · {x.state} · {x.sources.length} fontes</p>)}
-   {tab==='Importar e exportar'&&<>
-    <button onClick={async()=>setText(JSON.stringify(await send('export',{}),null,1))}>Exportar todos os perfis</button>
-    <label>JSON de perfis<textarea rows="8" value={text} onChange={e=>setText(e.target.value)}/></label>
-    <button onClick={()=>{try{send('import',JSON.parse(text))}catch{show({error:'JSON inválido'})}}}>Importar como rascunho</button>
-    {result?.error&&<p role="alert">{result.error}</p>}
-    <p>A exportação não inclui segredos, credenciais nem vínculos de acesso.</p></>}
+   <p>Um perfil diz como o agente trabalha e o que ele sabe. Perfil não dá acesso: quem dá é Personas e kits e Bancos de dados.</p>
+   <div role="group" aria-label="O que você quer ver" className="conteudo-acoes">{TABS.map(t=><button type="button" key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</div>
+   {!data.profiles.length&&<p>Nenhum perfil cadastrado. <Ato op="seed" principal>Criar dados iniciais</Ato></p>}
+   {tab==='Perfis'&&<><Operacao titulo="Novo perfil" op="create" principal><Editor {...{data,send,people}}/></Operacao>
+    <Colecao de="profiles" aberto={selectedAgent} nome={['perfil','perfis']} filtros={{state:'Situação',type:'Tipo',area:'Área'}} vazio={['Nenhum perfil','Crie o primeiro ou use os dados iniciais.']}>{p=><Profile key={p.id} {...{p,data,send,people}}/>}</Colecao></>}
+   {tab==='Fichas'&&<Colecao de="cards" chave="agent" nome={['ficha','fichas']} vazio={['Nenhuma ficha','A ficha aparece quando um agente recebe um perfil.']}>{c=><Item key={c.agent} nome={'Ficha '+c.name} titulo={c.name} linhas={[`Personalidade ${c.principal} · Especializações ${c.specializations.join(', ')||'nenhuma'}`,c.summary,typeof c.permissions==='string'?c.permissions:'']} detalhe={()=><>
+     <h5>Competências</h5><Tabela titulo={'Competências de '+c.name} colunas={['Competência','Tecnologia','Declarado','Avaliado']} linhas={c.matrix.map(m=>[m.competence,`${m.vendor} ${m.version}`,m.level||'—',m.evaluated??'sem nota'])}/>
+     <h5>Avaliações</h5>{c.evaluations.length?<ul>{c.evaluations.map(e=><li key={e.id}>{dataHora(e.at)} · {e.exercise} · {e.score}/100 · {e.validation}</li>)}</ul>:<p>Ainda não foi avaliado.</p>}
+     <h5>Versões do perfil</h5><ul>{c.history.map(h=><li key={h.version+'-'+h.at}>v{h.version} · {dataHora(h.at)} · {h.actor}</li>)}</ul></>}/>}</Colecao>}
+   {tab==='Matriz'&&<Matriz/>}{tab==='Avaliação e escolha'&&<Avaliacao {...{data,send,trial}}/>}
+   {tab==='Níveis'&&<><p>O nível diz quanta autonomia o agente tem e quando uma pessoa precisa conferir. Ele nunca dá acesso.</p><Operacao titulo="Novo nível" op="level" principal><Form op="level" send={send} title="Criar nível" prepara={f=>({name:f.name,complexity:+f.complexity,minimum:+f.minimum})} limpa><Field name="name" label="Nome do nível"/><Field name="complexity" label="Dificuldade que aceita" type="number" min="1" max="5" value="3" ajuda="De 1 a 5."/><Field name="minimum" label="Nota mínima na avaliação" type="number" min="0" max="100" value="70"/></Form></Operacao>
+    <Tabela titulo="Níveis" colunas={['Nível','Dificuldade','Supervisão','Revisão','Autonomia','Aprovação humana','Nota mínima']} linhas={data.levels.map(l=>[l.name,l.complexity,l.supervision,l.review,l.autonomy,l.human,l.minimum])}/></>}
+   {tab==='Catálogo'&&<><p>Tecnologias que os perfis conhecem. Conhecer não quer dizer que a plataforma se conecta a elas: só PostgreSQL 17 e SQLite 3.46 rodam aqui.</p>
+    <Tabela titulo="Tecnologias" colunas={['Tecnologia','Versões','Fonte oficial']} linhas={Object.entries(data.vendors).map(([v,l])=>[v,l.map(x=>data.tested[v+' '+x]?`${x} (testado: ${data.tested[v+' '+x]})`:x).join(', '),data.lifecycle[v]||'—'])}/><Consulta titulo="Competências"><Dados itens={Object.entries(data.competences).map(([k,v])=>[k,v.join(', ')])}/></Consulta></>}
+   {tab==='Coleções'&&<Colecao de="collections" nome={['coleção','coleções']} vazio={['Nenhuma coleção','As coleções chegam com os dados iniciais.']}>{x=><Item key={x.id} titulo={x.name} selo={x.state} linhas={[x.sources.length+' fontes']}/>}</Colecao>}
+   {tab==='Importar e exportar'&&<><p>O arquivo leva os perfis, sem senhas nem acessos.</p><Ato op="export" fazer={async()=>{const r=await send('export',{});if(r)baixar(JSON.stringify(r,null,1),'perfis.json',false,'application/json')}}>Exportar todos os perfis</Ato>
+    <Operacao titulo="Importar perfis" op="import" aberta><Form op="import" send={send} title="Importar como rascunho" limpa prepara={async(f,d)=>{const x=d.get('file'),t=x?.size?await x.text():f.json;if(!t)throw Error('Escolha um arquivo ou cole o texto.');return {file:undefined,json:undefined,...JSON.parse(t)}}}><Field name="file" label="Arquivo de perfis" type="file" accept=".json" optional/><Field name="json" label="Ou cole o texto do arquivo" type="longo" optional/></Form></Operacao></>}
   </section>
 }

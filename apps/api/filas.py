@@ -79,6 +79,10 @@ def warnings(c,rows):
         r['avisos']=out;r['desde']=since.get(r['code'],e['utc'])
 
 
+def owners(c,project):
+    return sorted((dict(id=r['v'],nome=people.label(project,r['v'])) for r in c.execute(f"SELECT DISTINCT event->'content'->>'responsavel' v FROM ({LAST}) u ORDER BY v LIMIT 200") if r['v']),key=lambda x:listas.folded(x['nome']))
+
+
 def listing(c,project,person,role,can,args):
     args=dict(args);visao=args.pop('visao','');require(visao in ('',*VIEWS),422,'Lista inexistente')
     p=listas.Pedido(args,ORDERS,dict(estado=STATES,prioridade=('Alta','Média','Baixa'),responsavel=None,de=date,ate=date,corte=(*CUTS,)),'-movimento')
@@ -93,9 +97,9 @@ def listing(c,project,person,role,can,args):
         where.append((f"EXISTS(SELECT 1 FROM demand_events d WHERE d.code=base.code AND {DAY} BETWEEN %s AND %s) OR EXISTS(SELECT 1 FROM defects x WHERE x.code=base.code AND {DEFECT} BETWEEN %s AND %s)",between*2))
     out=listas.consulta(c,p,BASE,[],'code',ORDERS,('texto',),where)
     if out['itens']:warnings(c,out['itens'])
-    out['itens']=[dict(id=r['code'],versao=r['version'],problema=r['problema'],estado=r['estado'],prioridade=r['prioridade'],responsavel=r['responsavel'],autor=people.label(project,r['event']['author']),
+    out['itens']=[dict(id=r['code'],versao=r['version'],problema=r['problema'],estado=r['estado'],prioridade=r['prioridade'],responsavel=r['responsavel'],quem=people.label(project,r['responsavel']),autor=people.label(project,r['event']['author']),
         movimento=r['movimento'],desde=r['desde'],avisos=r['avisos']) for r in out['itens']]
-    out.update(funcao=role,opcoes=dict(estado=STATES,prioridade=['Alta','Média','Baixa'],responsavel=[r['v'] for r in c.execute(f"SELECT DISTINCT event->'content'->>'responsavel' v FROM ({LAST}) u ORDER BY v LIMIT 200")],corte=[dict(id=k,nome=v) for k,v in CUTS.items()]),
+    out.update(funcao=role,opcoes=dict(estado=STATES,prioridade=['Alta','Média','Baixa'],responsavel=owners(c,project),corte=[dict(id=k,nome=v) for k,v in CUTS.items()]),
         pode=dict(criar=can and role=='Autoria'))
     if visao=='versoes':
         full=selection.read(c,backlog.history(c))
@@ -106,7 +110,7 @@ def listing(c,project,person,role,can,args):
 def record(c,project,person,role,can,defect,args):
     require(set(args)=={'codigo'} and isinstance(args['codigo'],str),422,'Escolha uma demanda');code=args['codigo']
     events=[r['event'] for r in c.execute('SELECT event FROM demand_events WHERE code=%s ORDER BY version',(code,))];require(events,404,'Demanda não encontrada')
-    last=events[-1];view=chosen(c);row=dict(code=code,version=last['version'],event=last);warnings(c,[row]);names={p:people.label(project,p) for p in {e['actor'] for e in events}|{last['author']}}
+    last=events[-1];view=chosen(c);row=dict(code=code,version=last['version'],event=last);warnings(c,[row]);names={p:people.label(project,p) for p in {e['actor'] for e in events}|{last['author']}|{e['content']['responsavel'] for e in events if e['content'].get('responsavel')}}
     targets={act:dst for (src,act),(_,dst,_) in MATRIX.items() if src==last['state']}
     return dict(codigo=code,versao=last['version'],estado=last['state'],conteudo=last['content'],autor=names[last['author']],eventos=events,nomes=names,avisos=row['avisos'],desde=row['desde'],
         acoes=options(role,person,last,view,can),destinos=targets,falta=backlog.short(project,person,{code:events}).get(code) if can else None,
@@ -122,10 +126,17 @@ def fresh(c,args):
 
 @router.post('/filas/{project}')
 def queue(project:str,request:Request,body:dict|None=None):
-    person=identity(request,project);body=dict(body or {});op=body.pop('op','lista');require(op in ('lista','ver','novo'),404,'Consulta inexistente')
+    person=identity(request,project);body=dict(body or {});op=body.pop('op','lista');require(op in ('lista','ver','novo','inicio','painel','execucoes'),404,'Consulta inexistente')
     with connect() as db:
         c=db.cursor(row_factory=dict_row);access.reading(True);authorize(c,request,project,person,'Ler','demandas');role=backlog.context(c,project,person);r=access.row(c,project,person) if access.ACTIVE else None
         can=not r or 'Editar' in access.effective(c,r,resource='demandas')
         if op=='novo':return fresh(c,body)
+        import painel
+        if op=='painel':return painel.painel(c,project,person,role,can,body)
+        if op=='execucoes':return painel.execucoes(c,body)
+        if op=='inicio':
+            require(not body,422,'Verifique os campos')
+            espera,parado=(listing(c,project,person,role,can,dict(tamanho=10,filtros=dict(corte=k),ordem=o)) for k,o in (('na-minha-fila','prioridade'),('com-alertas','-movimento')))
+            return dict(funcao=role,minhas=dict(total=espera['total'],itens=espera['itens'][:6]),paradas=dict(total=parado['total'],itens=parado['itens'][:6]))
         if op=='ver':return record(c,project,person,role,can,not r or 'Editar' in access.effective(c,r,resource='atendimento'),body)
         return listing(c,project,person,role,can,body)

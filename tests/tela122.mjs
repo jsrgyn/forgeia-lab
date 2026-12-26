@@ -50,9 +50,9 @@ try{
  await fits(owner,'Visão geral','inicio')
  const registro=JSON.parse(readFileSync('apps/web/telas.json','utf8')).telas.flatMap(t=>t.partes.map(p=>({...p,nome:p.modulo||p.pagina,url:`/${t.categoria}/${t.chave}`+(p===t.partes[0]?'':'?aba='+p.chave)})))
  for(const p of registro.filter(p=>p.pagina&&!['Usuários','Perfis'].includes(p.pagina))){await vai(author,p.url);await author.locator('#rolagem').waitFor();await author.waitForTimeout(700);texts['Página '+p.nome]=await author.locator('#rolagem').innerText();await fits(author,p.nome,p.nome==='Regras'?'conhecimento':'')}
- // Fábrica sem regras: quem escreve vê o formulário dos seis primeiros documentos.
- await abrir(owner,'Regras');await owner.getByRole('link',{name:'DNA',exact:true}).or(owner.getByRole('button',{name:'DNA',exact:true})).first().click()
- await owner.getByRole('heading',{name:'Regras que faltam nesta fábrica'}).waitFor();assert.equal(await owner.locator('select[name=first] option').count(),6)
+ // Fábrica sem regras: a tela lista as seis que faltam e diz que alguém precisa aprovar antes de escrever.
+ await abrir(owner,'Regras');await owner.getByRole('heading',{name:'Regras que faltam nesta fábrica'}).waitFor();await owner.getByRole('button',{name:'Escrever regra'}).or(owner.getByRole('link',{name:'Escrever regra'})).first().click()
+ await owner.getByText('Falta um passo antes').waitFor();assert.equal(await owner.locator('.atencao li').count(),6)
  await fits(owner,'Primeiras regras','regras')
  // Módulo fechado aparece marcado no menu, com a categoria aberta.
  const names=p=>p.evaluate(async()=>{const e=await fetch('/api/account/eu',{method:'POST',headers:{'content-type':'application/json','x-lab':'1'},body:'{}'}).then(r=>r.json()),r=await fetch('/api/profiles/meu',{method:'POST',headers:{'content-type':'application/json','x-lab':'1','x-csrf':e.session.csrf},body:'{}'}).then(r=>r.json());return Object.keys(r.modulos||{})})
@@ -60,7 +60,7 @@ try{
  await owner.goto(origin+mods.find(p=>p.modulo==='Kit Jurídico').url);await owner.getByRole('navigation',{name:'Menu principal'}).getByText('· indisponível').first().waitFor()
  async function visit(page,label){
   const area=label;await vai(page,mods.find(p=>p.modulo===label).url)
-  await page.locator(`[data-modulo="${area}"][data-pronto=true],.recado-tela`).first().waitFor();
+  await page.locator(`[data-modulo="${area}"][data-pronto=true],.recado-tela,.lista-padrao[aria-busy=false]`).first().waitFor();
   // A tela é de outra função ou perfil: passa a quem tem.
   if(await page.locator('.recado-tela').count()){const outras=[owner,author,operator].filter(x=>x!==page&&!(tried[label]||=[]).includes(x));tried[label].push(page);if(!outras.length)errors.push(area+': ninguém abre');else denied.push([outras.find(x=>x!==page),label]);return}
 await page.waitForFunction(()=>!document.querySelector('#rolagem')?.innerText.includes('Carregando…'))

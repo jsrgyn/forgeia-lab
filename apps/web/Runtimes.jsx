@@ -1,40 +1,28 @@
 import React,{useState} from 'react'
-async function encode(f){return btoa(Array.from(new Uint8Array(await f.arrayBuffer()),x=>String.fromCharCode(x)).join(''))}
+import {Field,Form,Marcas} from './campos.jsx'
+import {Dados,Tabela} from './Pecas.jsx'
+import {Colecao,Consulta,EscolhaDe,Item,Operacao,Resultado,dataHora} from './Colecao.jsx'
+const base64=async f=>btoa(Array.from(new Uint8Array(await f.arrayBuffer()),x=>String.fromCharCode(x)).join(''))
 export default function Runtimes({data,send}){
- const [check,show]=useState(null)
- const latest=data.reports[0]
+ const [check,show]=useState(null),L=data.limits
  return <section><h2>Runtimes e formatos</h2>
-  <p>Perfil {data.role} · execução somente pelo executor isolado do host (sh lab53 run) · sem rede, sem privilégios, sem segredos · CPU {data.limits.cpus}, memória {data.limits.memory}, {data.limits.pids} processos, disco {data.limits.disk}, {data.limits.seconds} s.</p>
-  <div style={{overflowX:'auto'}} tabIndex={0} aria-label="Registro de runtimes, role horizontalmente"><table style={{minWidth:760}}><caption>Registro de runtimes</caption>
-   <thead><tr><th>Runtime</th><th>Imagem</th><th>Situação</th><th>Versão</th><th>Comandos aprovados</th><th>Licença</th></tr></thead>
-   <tbody>{Object.entries(data.runtimes).map(([k,r])=><tr key={k}><td>{k}</td><td>{r.reference}</td>
-    <td>{r.image?(r.installed?'Instalado e verificado':'Sem relatório'):'Não instalado · bloqueado'}</td><td>{r.version||'—'}</td>
-    <td>{Object.keys(r.commands).join(', ')}</td><td>{r.license}</td></tr>)}</tbody></table></div>
+  <p>Mostra em quais linguagens a fábrica sabe compilar e testar, e confere arquivos. Tudo roda em um executor isolado, sem rede e sem segredos. Perfil {data.role} · limites de cada execução abaixo.</p>
+  <Dados itens={[['Processador',L.cpus],['Memória',L.memory],['Processos',L.pids],['Disco',L.disk],['Tempo',L.seconds+' s']]}/>
+  <Operacao titulo="Validar arquivo" op="validate" principal><Form op="validate" send={send} title="Validar formato" prepara={async(f,d)=>({file:undefined,format:f.format,encoding:f.encoding,data:await base64(d.get('file'))})} depois={show}>
+   <Field name="file" label="Arquivo até 64 KiB" type="file"/><Field name="format" label="Formato" options={['XML','TXT','CSV','JSON','YAML']} value="XML"/><Field name="encoding" label="Codificação" options={['utf-8','latin-1','utf-16']} value="utf-8" ajuda="Na dúvida, use utf-8."/></Form></Operacao>
+  {check&&<Resultado titulo={(check.ok?'Válido':'Inválido')+(typeof check.detail==='string'?' · '+check.detail:'')} r={typeof check.detail==='string'?{}:check.detail} fechar={()=>show(null)}>{typeof check.detail==='string'&&<p>{check.ok?'O arquivo segue as regras do formato.':'Corrija o arquivo e valide de novo.'}</p>}</Resultado>}
+  {data.role==='Engenharia'&&<Operacao titulo="Declarar runtime do projeto" op="declare"><Form op="declare" send={send} title="Declarar runtime" prepara={(f,d)=>({runtime:f.runtime,version:f.version,lock:f.lock||'',commands:d.getAll('cmd')})}>
+   <Field name="runtime" label="Runtime" options={Object.keys(data.runtimes)}/><Field name="version" label="Versão"/><Field name="lock" label="Impressão do arquivo de travas (SHA-256)" optional ajuda="Garante que as dependências são sempre as mesmas."/>
+   <Marcas name="cmd" label="Comandos" options={[{id:'build',name:'Compilar'},{id:'lint',name:'Conferir estilo'},{id:'test',name:'Testar'},{id:'run',name:'Executar'}]}/></Form></Operacao>}
+  {['Engenharia','QA'].includes(data.role)&&<Operacao titulo="Importar relatório de execução" op="report"><Form op="report" send={send} title="Importar relatório" prepara={async(f,d)=>({file:undefined,report:JSON.parse(await d.get('file').text())})}><Field name="file" label="Relatório do executor isolado (JSON)" type="file" accept=".json"/></Form></Operacao>}
+  <Colecao de="reports" nome={['execução','execuções']} titulo="Execuções" ordem="recentes" vazio={['Nenhum relatório importado','Importe o relatório gerado pelo executor isolado.']}>{r=>
+   <Item key={r.id} titulo={`passou ${r.counts.passou} · falhou ${r.counts.falhou} · bloqueado ${r.counts.bloqueado}`} linhas={[r.at&&dataHora(r.at)]} tecnico={{SHA:r.sha}} rotulo="Ver casos" detalhe={()=><ol>{r.cases.map((c,i)=><li key={i}>{c.status} · {c.runtime} {c.step||''} {c.example}{c.duration!==undefined&&' · '+c.duration+' s'}</li>)}</ol>}>
+    <Operacao titulo="Encaminhar a um agente" op="assign"><Form op="assign" send={send} title="Encaminhar relatório" extra={{report:r.id}}><EscolhaDe name="agent" label="Agente especializado" de="agents"/></Form></Operacao></Item>}</Colecao>
+  <Colecao de="assignments" nome={['encaminhamento','encaminhamentos']} titulo="Encaminhamentos" ordem="recentes" vazio={['Nenhum encaminhamento','Um relatório pode ser entregue a um agente especializado.']}>{x=><Item key={x.id} titulo={'Relatório encaminhado a '+x.name} linhas={[x.note]}/>}</Colecao>
+  <Colecao de="declarations" nome={['declaração','declarações']} titulo="Runtimes do projeto" ordem="recentes" vazio={['Nenhum runtime declarado','A Engenharia declara o que o projeto usa.']}>{d=><Item key={d.id} titulo={d.runtime+' '+d.version} linhas={['Comandos: '+(d.commands.join(', ')||'nenhum')]} tecnico={{Cache:d.cache}}/>}</Colecao>
+  <h3>Registro de runtimes</h3>
+  <Tabela titulo="Registro de runtimes" colunas={['Runtime','Imagem','Situação','Versão','Comandos aprovados','Licença']} linhas={Object.entries(data.runtimes).map(([k,r])=>[k,r.reference,r.image?(r.installed?'Instalado e verificado':'Sem relatório'):'Não instalado · bloqueado',r.version||'—',Object.keys(r.commands).join(', '),r.license])}/>
   {Object.entries(data.runtimes).filter(([,r])=>r.note).map(([k,r])=><p key={k}>{k} · {r.note}</p>)}
-  <h3>Formatos</h3><ul>{Object.entries(data.formats).map(([k,f])=><li key={k}>{k} · {f.rule}</li>)}</ul>
-  <form onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;const file=f.file.files[0];if(!file)return
-    show(await send('validate',{format:f.format.value,encoding:f.encoding.value,data:await encode(file)}))}}>
-   <label>Arquivo até 64 KiB<input name="file" type="file" required/></label>
-   <label>Formato<select name="format">{['XML','TXT','CSV','JSON','YAML'].map(x=><option key={x}>{x}</option>)}</select></label>
-   <label>Codificação<select name="encoding"><option>utf-8</option><option>latin-1</option><option>utf-16</option></select></label>
-   <button>Validar formato</button></form>
-  {check&&<p role="status">{check.ok?'Válido':'Inválido'} · {JSON.stringify(check.detail)}</p>}
-  {data.role==='Engenharia'&&<form onSubmit={e=>{e.preventDefault();const f=e.currentTarget
-    send('declare',{runtime:f.runtime.value,version:f.version.value,lock:f.lock.value,commands:[...f.querySelectorAll('input[name=cmd]:checked')].map(x=>x.value)})}}>
-   <h3>Declaração do projeto</h3>
-   <label>Runtime<select name="runtime">{Object.keys(data.runtimes).map(x=><option key={x}>{x}</option>)}</select></label>
-   <label>Versão<input name="version" required/></label><label>SHA-256 do lock<input name="lock"/></label>
-   <fieldset><legend>Comandos</legend>{['build','lint','test','run'].map(x=><label key={x}><input type="checkbox" name="cmd" value={x}/>{x}</label>)}</fieldset>
-   <button>Declarar runtime</button></form>}
-  {data.declarations.map(d=><p key={d.id}>{d.runtime} {d.version} · {d.commands.join(', ')} · cache {d.cache}</p>)}
-  {['Engenharia','QA'].includes(data.role)&&<form onSubmit={async e=>{e.preventDefault();const file=e.currentTarget.file.files[0];if(file)send('report',{report:JSON.parse(await file.text())})}}>
-   <label>Relatório do lab53 (JSON)<input name="file" type="file" accept=".json" required/></label><button>Importar relatório</button></form>}
-  <h3>Execuções</h3>
-  {latest?<article><p>SHA {latest.sha.slice(0,12)} · passou {latest.counts.passou} · falhou {latest.counts.falhou} · bloqueado {latest.counts.bloqueado}</p>
-   <ol>{latest.cases.map((c,i)=><li key={i}>{c.status} · {c.runtime} {c.step||''} {c.example} {c.duration!==undefined&&'· '+c.duration+' s'}{c.source&&' · '+c.source.slice(0,10)}</li>)}</ol>
-   <form onSubmit={e=>{e.preventDefault();send('assign',{report:latest.id,agent:e.currentTarget.agent.value})}}>
-    <label>Agente especializado<select name="agent">{Object.entries(data.agents).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><button>Encaminhar relatório</button></form>
-  </article>:<p>Nenhum relatório importado.</p>}
-  {data.assignments.map(x=><p key={x.id}>Relatório encaminhado a {x.name} · {x.note}</p>)}
+  <Consulta titulo="Regras de cada formato"><Dados itens={Object.entries(data.formats).map(([k,f])=>[k,f.rule])}/></Consulta>
  </section>
 }

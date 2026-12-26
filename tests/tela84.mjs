@@ -51,7 +51,8 @@ async function enter(page,person,area){
  await abrir(page,'Biblioteca editorial')
  await page.getByRole('heading',{name:'Biblioteca editorial · Markdown'}).waitFor()
 }
-const openDoc=async(page,re)=>{await page.getByRole('tree',{name:'Pastas'}).getByRole('button',{name:re}).first().click();await page.waitForTimeout(400)}
+const lista=async page=>{const d=page.locator('details.bloco').filter({has:page.locator('summary',{hasText:'Documentos'})}).first();if(!await d.evaluate(x=>x.open))await d.locator('summary').first().click()}
+const openDoc=async(page,re)=>{await lista(page);await page.getByRole('list',{name:'Documentos'}).getByRole('button',{name:re}).first().click();await page.waitForTimeout(400)}
 try{
  const ctx=await browser.newContext({acceptDownloads:true})
  const page=await ctx.newPage()
@@ -96,7 +97,6 @@ try{
  assert.equal(await page.getByLabel('Identificador').inputValue(),slug)
  console.log('Rascunho local recuperado após recarga')
  const base=page.getByLabel('Base de conhecimento')
- await page.getByText('RAG e uso por agentes').click()
  const alias=await base.evaluate(s=>[...s.options].map(o=>o.value).find(v=>v.startsWith('md84-')))
  assert.ok(alias,'rode tests/markdown84.py antes para criar a base md84-*')
  await base.selectOption(alias)
@@ -124,15 +124,14 @@ try{
  await session(page,'Carla')
  await openDoc(page,new RegExp('Rotina DBA '+tag+' · v2 · Revisão'))
  await page.getByRole('button',{name:'Aprovar e publicar'}).click()
- await page.getByRole('tree',{name:'Pastas'}).getByRole('button',{name:new RegExp('Rotina DBA '+tag+' · v2 · Publicado')}).waitFor()
+ await lista(page);await page.getByRole('list',{name:'Documentos'}).getByRole('button',{name:new RegExp('Rotina DBA '+tag+' · v2 · Publicado')}).waitFor()
  // Autora testa a recuperação: citação real md:slug v2.
  await session(page,'Ana')
  await page.getByRole('button',{name:'Descartar rascunho'}).click().catch(()=>{})
  await openDoc(page,new RegExp('Rotina DBA '+tag+' · v2 · Publicado'))
- await page.getByText('RAG e uso por agentes').click()
  await page.getByLabel('Pergunta de teste').fill('checklist semanal kriptonita'+tag)
  await page.waitForTimeout(1500)
- await page.getByRole('button',{name:'Testar recuperação'}).click()
+ await page.getByRole('form',{name:'Testar recuperação'}).getByRole('button').click()
  await page.getByText(new RegExp(`Citação: md:${slug} v2`)).waitFor()
  console.log('Citação real no RAG: md:'+slug+' v2')
  const [dl]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Exportar HTML'}).click()])
@@ -142,9 +141,10 @@ try{
  console.log('Exportação HTML higienizada baixada')
  // Edição da especialização DBA pelo mesmo editor Markdown e nova versão.
  await abrir(page,'Personalidades e especializações')
- const card=page.getByRole('article',{name:'Perfil DBA Multiplataforma'})
+ const busca=page.getByLabel('Buscar em perfis');if(await busca.count())await busca.fill('DBA Multiplataforma')
+ const card=page.getByRole('article',{name:'Perfil DBA Multiplataforma',exact:true})
+ await card.getByRole('button',{name:'Abrir perfil'}).click()
  const before=Number((await card.getByRole('heading').first().innerText()).match(/v(\d+)$/)[1])
- await card.getByRole('button',{name:'Editar',exact:true}).click()
  const md=card.getByRole('textbox',{name:'Instruções em Markdown'})
  await md.press('Control+End')
  await md.pressSequentially(`\n\n## Revisão ${tag}\n\n- [x] Revisado pelo editor Markdown`)

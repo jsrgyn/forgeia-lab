@@ -2,6 +2,7 @@
 import './pecas.css'
 import React,{useEffect,useId,useRef,useState} from 'react'
 import {sem} from './telas.js'
+import {nomeado} from './nomes.js'
 
 export const NATUREZAS={'Cadastro':'Aqui você cria e altera registros.','Operação':'Aqui você muda o andamento de um trabalho.','Somente leitura':'Aqui você só consulta. Nada é gravado.','Padrão da plataforma':'Faz parte da plataforma e não muda pela tela.'}
 export const Selo=({natureza})=><span className="natureza" data-natureza={natureza} title={NATUREZAS[natureza]}>{natureza}</span>
@@ -32,7 +33,7 @@ export function Campo({id:dado,rotulo,ajuda,erro,obrigatorio,largo,extra,childre
     {children({id,'aria-describedby':notas||undefined,'aria-invalid':erro?true:undefined,'aria-required':obrigatorio||undefined})}
     {ajuda&&<p id={id+'-ajuda'} className="ajuda">{ajuda}</p>}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}{extra}</div>
 }
-const deOpcao=o=>typeof o==='string'?{id:o,nome:o}:{id:String(o.id),nome:o.nome??o.name,sobre:o.sobre??o.funcao??o.tipo}
+const deOpcao=o=>typeof o==='string'?{id:o,nome:nomeado(o)}:{id:String(o.id),nome:nomeado(o.nome??o.name),sobre:o.sobre??o.funcao??o.tipo}
 // Escolha com busca. `procurar` consulta o servidor; `opcoes` filtra o que já está na tela.
 export function Procura({liga,opcoes,procurar,valor,nome,mudar,vazio='Nenhuma opção com este nome.',name}){
   const todas=opcoes&&opcoes.map(deOpcao),achou=valor&&(todas?.find(o=>o.id===valor)||{id:valor,nome:nome||valor})
@@ -79,13 +80,26 @@ export function Entrada({c,valor,mudar,erro,valores,id}){
 // Pares de nome e valor para consulta. Valor vazio não some: aparece como traço.
 export const Dados=({itens})=><dl className="dados">{itens.filter(Boolean).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v===''||v===null||v===undefined||Array.isArray(v)&&!v.length?'—':v}</dd></div>)}</dl>
 // Dado que veio de uma execução: chave vira rótulo, lista vira lista, objeto vira pares. Nunca texto cru de programa.
-export const legivel=k=>{const t=String(k).replaceAll('_',' ').replace(/([a-zà-ú])([A-Z])/g,'$1 $2');return t.charAt(0).toUpperCase()+t.slice(1)}
+const PALAVRAS={id:'Identificador',name:'Nome',status:'Situação',state:'Situação',actor:'Quem fez',author:'Autoria',reason:'Motivo',detail:'Detalhe',created:'Criado em',at:'Quando',kind:'Tipo',type:'Tipo',title:'Título',text:'Texto',label:'Rótulo',model:'Modelo',mode:'Modo',cost:'Custo',score:'Nota',size:'Tamanho',format:'Formato',provider:'Provedor',selected:'Escolhido',scores:'Notas',rejected:'Recusados',scope:'Escopo',result:'Resultado',results:'Resultados',passed:'Aprovado',failed:'Reprovado',success:'Acertos',errors:'Erros',error:'Erro',ok:'Certo',seconds:'Segundos',ms:'Milissegundos',version:'Versão',versao:'Versão',codigo:'Código',titulo:'Título',descricao:'Descrição',conteudo:'Conteúdo',situacao:'Situação',duracao:'Duração',aprovacao:'Aprovação',revisao:'Revisão',sessao:'Sessão',execucao:'Execução',evidencia:'Evidência',evidencias:'Evidências',numero:'Número',padrao:'Padrão',regiao:'Região',metrica:'Métrica',metricas:'Métricas',language:'Idioma',license:'Licença',rights:'Direitos',prompt:'Pedido',seed:'Semente',choices:'Escolhas',history:'Histórico',source:'Origem',sources:'Origens',owner:'Responsável',approved:'Aprovado',approver:'Quem aprovou',tool:'Ferramenta',tools:'Ferramentas',agent:'Agente',agents:'Agentes',input:'Entrada',output:'Saída',rows:'Linhas',columns:'Colunas',count:'Quantidade',total:'Total',latency_ms:'Tempo em ms',latency_us:'Tempo em µs',tokens:'Tokens',metadata:'Dados do arquivo',warnings:'Avisos',profile:'Perfil',project:'Projeto',env:'Ambiente',environment:'Ambiente',changes:'Mudanças',changed:'Mudou',before:'Antes',after:'Depois',expected:'Esperado',used:'Usado',priority:'Prioridade',method:'Método',path:'Caminho',url:'Endereço',body:'Conteúdo',operations:'Operações',steps:'Passos',spec:'Especificação',brief:'Descrição',scenes:'Cenas',storyboard:'Roteiro de cenas',duration:'Duração',voice:'Voz',checks:'Conferências',start:'Início',end:'Fim'}
+// As chaves vêm sem acento. Terminações comuns seguem regra; o resto está na lista.
+const ACENTOS=Object.fromEntries('após área áreas até ação cabeçalho catálogo código códigos conteúdo critério critérios crítico crítica diário diária escritório específico físico física gráfico grátis histórico horário índice índices início não necessário necessária nível níveis nó nós número números obrigatório obrigatória obrigatórios página páginas parâmetros período política políticas prévia próxima próximo próximos público pública preço preços relatório relatórios repositório repositórios responsável responsáveis rótulo saída saídas segurança serviço serviços só técnica técnicas técnico título títulos tráfego último última únicos único usuário usuários válida válidas válido válidos vínculo vínculos análise licença licenças média máximo máxima mínimo mínima máquina memória memórias mês mudança mudanças observatório laboratório domínio endereço dúvida diferença diferenças órfãos vídeo áudio visível disponível possível indisponível'.split(' ').map(p=>[p.normalize('NFD').replace(/[\u0300-\u036f]/g,''),p]))
+const acentua=p=>ACENTOS[p]||p.replace(/cao$/,'ção').replace(/coes$/,'ções').replace(/([rsn])ao$/,'$1ão').replace(/([rsn])oes$/,'$1ões').replace(/encia(s?)$/,'ência$1').replace(/ancia(s?)$/,'ância$1').replace(/ario(s?)$/,'ário$1').replace(/aveis$/,'áveis')
+export const legivel=k=>{if(PALAVRAS[k])return PALAVRAS[k];const t=String(k).replaceAll('_',' ').replace(/([a-zà-ú])([A-Z])/g,'$1 $2').replace(/[a-z]+/g,acentua);return t.charAt(0).toUpperCase()+t.slice(1)}
 export function Valor({v}){
   if(v===null||v===undefined||v==='')return <span className="ajuda">sem dado</span>
-  if(Array.isArray(v))return v.length?<ul>{v.map((x,i)=><li key={i}><Valor v={x}/></li>)}</ul>:<span className="ajuda">nenhum</span>
-  if(typeof v==='object')return <Dados itens={Object.entries(v).map(([k,x])=>[legivel(k),<Valor v={x}/>])}/>
-  return <>{v===true?'sim':v===false?'não':String(v)}</>
+  if(Array.isArray(v)){
+    if(!v.length)return <span className="ajuda">nenhum</span>
+    if(v.every(x=>x&&typeof x==='object'&&!Array.isArray(x)))return <Tabela colunas={[...new Set(v.flatMap(Object.keys))].slice(0,12)} linhas={v}/>
+    return <ul>{v.map((x,i)=><li key={i}><Valor v={x}/></li>)}</ul>
+  }
+  if(typeof v==='object')return Object.keys(v).length?<Dados itens={Object.entries(v).map(([k,x])=>[legivel(k),<Valor v={x}/>])}/>:<span className="ajuda">nenhum</span>
+  const t=nomeado(String(v))
+  return t.includes('\n')?<pre tabIndex={0}>{t}</pre>:<>{v===true?'sim':v===false?'não':t}</>
 }
+// Tabela que rola dentro da própria área. `linhas` traz listas na ordem das colunas ou objetos com essas chaves.
+const coluna=c=>/^[a-z0-9_]+$/i.test(c)&&!/[A-Z]{2}/.test(c)?legivel(c):c
+export const Tabela=({titulo,colunas,linhas})=><div className="rolavel" tabIndex={0} role="region" aria-label={titulo||'Tabela'}><table className="evo-table">{titulo&&<caption>{titulo}</caption>}<thead><tr>{colunas.map(c=><th key={c} scope="col">{coluna(String(c))}</th>)}</tr></thead>
+  <tbody>{linhas.length?linhas.map((l,i)=><tr key={i}>{colunas.map((c,j)=><td key={c}><Valor v={Array.isArray(l)?l[j]:l[c]}/></td>)}</tr>):<tr><td colSpan={colunas.length}>Sem registros.</td></tr>}</tbody></table></div>
 // Identificador, hash e dado técnico ficam recolhidos, com botão de copiar.
 export function Detalhes({itens,titulo='Detalhes técnicos'}){
   const [feito,marca]=useState('')

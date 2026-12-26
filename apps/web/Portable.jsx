@@ -1,122 +1,63 @@
-import React,{useState} from 'react'
-
+import React,{useContext,useState} from 'react'
+import {Acoes} from './Acoes.jsx'
+import {Campo,Dados,Detalhes} from './Pecas.jsx'
+import {Ato,Colecao,Consulta,Item,Operacao,Tela,baixar,dataHora,todos} from './Colecao.jsx'
 export default function Portable({data,send,navigate}){
- const [roots,select]=useState([])
- const [preview,show]=useState(null)
- const [type,filter]=useState('')
- const [status,notify]=useState('')
- const items=data.records
- function change(next){select(next);show(null);notify('')}
- function branch(root){
-   const selected=new Set([root])
-   let previous=0
-   while(previous!==selected.size){
-     previous=selected.size
-     for(const item of items){
-       if(['Estrutura','Vínculos'].includes(item.type)&&item.requires.some(id=>selected.has(id)))selected.add(item.id)
-     }
-   }
+ const t=useContext(Tela),[roots,select]=useState([]),[preview,show]=useState(null),[status,notify]=useState(''),[items,guarda]=useState([])
+ const change=next=>{select(next);show(null);notify('')},tudo=async()=>{const l=await todos(t,['records']);guarda(l);return l}
+ async function branch(root){
+   const l=await tudo(),selected=new Set([root]);let previous=0
+   while(previous!==selected.size){previous=selected.size;for(const x of l)if(['Estrutura','Vínculos'].includes(x.type)&&x.requires.some(id=>selected.has(id)))selected.add(x.id)}
    change([...new Set([...roots,...selected])])
  }
  async function download(){
-   const grant=await send('export',{roots,review:preview.review})
-   if(!grant)return
-   const result=await send('download',grant)
-   if(!result)return
-   const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(result.zip),x=>x.charCodeAt(0))],{type:'application/zip'}))
-   const a=document.createElement('a')
-   a.href=url;a.download='forgeia-config.zip';a.click()
-   setTimeout(()=>URL.revokeObjectURL(url),10000)
-   change([]);notify('ZIP emitido. Atualize o módulo para conferir a auditoria.')
+   const grant=await send('export',{roots,review:preview.review});if(!grant)return
+   const r=await send('download',grant);if(!r)return
+   baixar(r.zip,'forgeia-config.zip',true,'application/zip');change([]);notify('Arquivo ZIP emitido. O registro fica no histórico do módulo.')
  }
- return <section><button onClick={()=>navigate("Biblioteca editorial")}>Assistente ZIP editorial</button><ImportPanel send={send}/><h2>Portabilidade · Exportar</h2>
-   <p>Organização e projeto {data.project} · altere o perfil para trocar o escopo autorizado. Escolha unidades e setores em Estrutura.</p>
-   <label>Tipo de configuração<select value={type} onChange={e=>filter(e.target.value)}>
-     <option value="">Todos</option>{data.types.map(t=><option key={t}>{t}</option>)}
-   </select></label>
-   <nav><button onClick={()=>change(items.map(x=>x.id))}>Selecionar tudo</button>
-     <button onClick={()=>change([])}>Limpar seleção</button></nav>
-   {items.filter(x=>!type||x.type===type).map(x=><div key={x.id}><label>
-     <input type="checkbox" checked={roots.includes(x.id)} onChange={e=>change(e.target.checked?[...roots,x.id]:roots.filter(k=>k!==x.id))}/>
-     {x.type} · {x.label} · v{x.version} · {x.sensitivity}
-   </label>
-   {x.type==='Estrutura'&&<button onClick={()=>branch(x.id)}>Incluir ramo · {x.label}</button>}
-   </div>)}
-   <p>Sem histórico de tarefas, contas de serviço, dados de clientes ou credenciais. Tipos sem registros: {data.types.filter(t=>!items.some(x=>x.type===t)).join(', ')}</p>
-   <button disabled={!roots.length} onClick={async()=>show(await send('preview',{roots}))}>Conferir dependências</button>
-   {preview&&<>
-     <h3>{preview.included.length} configurações · {preview.omitted.length} omitidas</h3>
-     <ul>{Object.entries(preview.counts).map(([k,n])=><li key={k}>{k} · {n}</li>)}</ul>
-     <details><summary>Dependências e omissões</summary>{items.map(x=><p key={x.id}>{x.label} · {roots.includes(x.id)?'Selecionado':preview.included.includes(x.id)?'Dependência':'Omitido'} · {x.sensitivity}</p>)}</details>
-     <button onClick={download}>Exportar ZIP assinado</button>
-   </>}
+ const vazios=data.types.filter(x=>!data.records.some(y=>y.type===x))
+ return <section><h2>Portabilidade</h2>
+   <p>Leva configurações desta fábrica para outro ambiente em um arquivo assinado. Não leva tarefas, contas, dados de clientes nem credenciais. Projeto: {data.project}.</p>
+   <Acoes><button type="button" onClick={()=>navigate('Biblioteca editorial')}>Assistente ZIP editorial</button></Acoes>
+   <h3>Exportar</h3><p>Marque o que vai no arquivo e confira as dependências antes de exportar.</p>
+   <div className="conteudo-acoes"><button type="button" onClick={async()=>change((await tudo()).map(x=>x.id))}>Selecionar tudo</button><button type="button" disabled={!roots.length} onClick={()=>change([])}>Limpar seleção</button>
+     <Ato op="preview" principal disabled={!roots.length} fazer={async()=>{await tudo();show(await send('preview',{roots}))}}>Conferir dependências</Ato><span role="status">{roots.length} selecionada(s)</span></div>
+   {preview&&<section className="resultado" aria-label="Conferência"><h3>{preview.included.length} configurações · {preview.omitted.length} omitidas</h3><Dados itens={Object.entries(preview.counts)}/>
+     <Consulta titulo="Dependências e omissões"><Colecao de="records" itens={items.map(x=>({...x,situacao:roots.includes(x.id)?'Selecionada':preview.included.includes(x.id)?'Dependência':'Omitida'}))} so nome={['configuração','configurações']} filtros={{situacao:'Situação'}}>{x=><Item key={x.id} titulo={x.label} selo={x.situacao} linhas={[x.type+' · '+x.sensitivity]}/>}</Colecao></Consulta>
+     <Ato op="export" fazer={download} principal>Exportar ZIP assinado</Ato></section>}
    <p role="status">{status}</p>
+   <Colecao de="records" nome={['configuração','configurações']} filtros={{type:'Tipo de configuração',sensitivity:'Sensibilidade'}} vazio={['Nada para exportar','As configurações aprovadas desta fábrica aparecem aqui.']}>{x=>
+     <Item key={x.id} titulo={x.label} selo={x.type} linhas={[`Versão ${x.version} · ${x.sensitivity}`]} acoes={<><label><input type="checkbox" aria-label={x.label} checked={roots.includes(x.id)} onChange={e=>change(e.target.checked?[...roots,x.id]:roots.filter(k=>k!==x.id))}/> Incluir</label>{x.type==='Estrutura'&&<button type="button" onClick={()=>branch(x.id)}>{'Incluir ramo · '+x.label}</button>}</>}/>}</Colecao>
+   {vazios.length>0&&!data.cortes?.records&&<p>Ainda sem registros: {vazios.join(', ')}.</p>}
+   <ImportPanel send={send}/>
  </section>
 }
-
+const ACAO={criar:'Criar',ignorar:'Ignorar',atualizar:'Atualizar',duplicar:'Duplicar',remapear:'Ligar a outro'}
 function ImportPanel({send}){
- const [zip,file]=useState('')
- const [choices,choose]=useState({})
- const [bindings,bind]=useState({})
- const [plan,set]=useState()
- const [stale,invalidate]=useState(true)
- const [history,list]=useState([])
- const [status,notice]=useState('')
- const call=(op,extra={})=>send('promote',{op,...extra})
+ const [zip,file]=useState(''),[choices,choose]=useState({}),[bindings,bind]=useState({}),[plan,set]=useState(),[stale,invalidate]=useState(true),[history,list]=useState(null),[status,notice]=useState('')
+ const call=(op,extra={})=>send('promote',{op,...extra}),change=(id,attrs)=>{choose({...choices,[id]:{...choices[id],...attrs}});invalidate(true)}
  async function read(e){
-   const f=e.target.files[0]
-   set(null);choose({});bind({});file('');invalidate(true)
+   const f=e.target.files[0];set(null);choose({});bind({});file('');invalidate(true)
    if(!f||f.size>2000000)return notice('Selecione um ZIP de até 2 MB.')
-   const reader=new FileReader()
-   reader.onload=()=>file(reader.result.split(',')[1])
-   reader.readAsDataURL(f)
+   const r=new FileReader();r.onload=()=>{file(r.result.split(',')[1]);notice('')};r.readAsDataURL(f)
  }
- async function preview(){
-   const r=await call('preview',{zip,choices,bindings})
-   if(r){set(r);invalidate(false);notice('Confira o plano e o destino.')}
- }
- function change(id,attrs){
-   choose({...choices,[id]:{...choices[id],...attrs}});invalidate(true)
- }
- async function apply(){
-   if(!confirm('Aprovar plano '+plan.approval+' para '+plan.destination+' na revisão '+plan.revision+'?'))return
-   const result=await call('apply',{zip,choices,bindings,approval:plan.approval,confirm:true})
-   if(result){notice(result.repeated?'Versão já registrada':'Versão armazenada · '+result.count+' objetos inativos');invalidate(true)}
- }
- async function restore(item){
-   if(!confirm('Restaurar a configuração importada da versão '+item.seq+'?'))return
-   const r=await call('restore',{seq:item.seq,approval:item.approval})
-   if(r){list([]);invalidate(true);notice('Versão restaurada · '+r.count+' objetos')}
- }
- async function reexport(){
-   const r=await call('export')
-   if(!r)return
-   const a=document.createElement('a')
-   a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.zip),x=>x.charCodeAt(0))],{type:'application/zip'}))
-   a.download='reexportacao.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
-   invalidate(true)
- }
- return <details><summary>Importar e comparar ZIP</summary>
-   <p>Configurações ficam inativas até revisão local. Mapeie cada referência sensível com um alias local sem credenciais.</p>
-   <label>Pacote assinado<input type="file" accept=".zip" onChange={read}/></label>
-   <button disabled={!zip} onClick={preview}>Prévia sem aplicação</button>
-   {plan&&<><p>{plan.origin.environment} / {plan.origin.project} → {plan.destination} · revisão {plan.revision}</p><code>{plan.hash}</code>
-    {plan.records.map(x=>{
-      const a=choices[x.id]?.action||x.action
-      return <details key={x.id}><summary>{x.type} · {x.label} · {x.exists?(x.changed?'Diferente':'Igual'):'Novo'} · {a}</summary>
-        <label>Ação<select value={a} onChange={e=>change(x.id,{action:e.target.value})}>
-        {['criar','ignorar','atualizar','duplicar','remapear'].map(t=><option key={t}>{t}</option>)}</select></label>
-        {a==='duplicar'&&<label>Novo nome<input onChange={e=>change(x.id,{name:e.target.value})}/></label>}
-        {a==='remapear'&&<label>Objeto receptor<select onChange={e=>change(x.id,{to:e.target.value})}><option value="">Escolha</option>
-          {plan.targets.filter(t=>t.type===x.type).map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>}
-        {x.sensitive&&<label>Referência local<input value={bindings[x.id]||''} onChange={e=>{bind({...bindings,[x.id]:e.target.value});invalidate(true)}}/></label>}
-      </details>
-    })}
-    <p>{stale?'Refaça a prévia':plan.missing.length+' mapeamentos pendentes'}</p>
-    <button disabled={stale||!!plan.missing.length} onClick={apply}>Aprovar e registrar versão</button></>}
-   <nav><button onClick={async()=>list((await call('history'))?.history||[])}>Histórico de importações</button>
-   <button onClick={reexport}>Reexportar versão higienizada</button></nav>
-   {history.map(x=><p key={x.seq}>{x.date} · {x.count} itens <button onClick={()=>restore(x)}>Restaurar versão {x.seq}</button></p>)}
-   <p role="status">{status}</p>
- </details>
+ async function preview(){const r=await call('preview',{zip,choices,bindings});if(r){set(r);invalidate(false);notice('Confira o plano e o destino.')}}
+ async function apply(){const r=await call('apply',{zip,choices,bindings,approval:plan.approval,confirm:true});if(r){notice(r.repeated?'Esta versão já estava registrada.':`Versão guardada com ${r.count} itens inativos.`);invalidate(true)}}
+ async function restore(x){const r=await call('restore',{seq:x.seq,approval:x.approval});if(r){list(null);invalidate(true);notice(`Versão restaurada com ${r.count} itens.`)}}
+ async function reexport(){const r=await call('export');if(r){baixar(r.zip,'reexportacao.zip',true,'application/zip');invalidate(true)}}
+ return <Operacao titulo="Importar e comparar ZIP" sobre="O que chega fica inativo até alguém revisar aqui. Dados sensíveis pedem um nome local, sem credencial.">
+   <Campo rotulo="Pacote assinado">{l=><input {...l} type="file" accept=".zip" onChange={read}/>}</Campo>
+   <div className="conteudo-acoes"><button type="button" className="principal" disabled={!zip} onClick={preview}>Prévia sem aplicação</button></div>
+   {plan&&<><p>De {plan.origin.environment} · {plan.origin.project} para {plan.destination}, revisão {plan.revision}</p><Detalhes itens={{Impressão:plan.hash}}/>
+    <Colecao de="plano" itens={plan.records.map(x=>({...x,situacao:x.exists?(x.changed?'Diferente':'Igual'):'Novo'}))} so nome={['item','itens']} filtros={{situacao:'Comparação',type:'Tipo'}}>{x=>{const a=choices[x.id]?.action||x.action
+      return <Item key={x.id} titulo={x.label} selo={x.situacao} linhas={[x.type+' · vai '+(ACAO[a]||a).toLowerCase()]}>
+        <Campo rotulo="Ação">{l=><select {...l} value={a} onChange={e=>change(x.id,{action:e.target.value})}>{Object.entries(ACAO).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>}</Campo>
+        {a==='duplicar'&&<Campo rotulo="Novo nome">{l=><input {...l} value={choices[x.id]?.name||''} onChange={e=>change(x.id,{name:e.target.value})}/>}</Campo>}
+        {a==='remapear'&&<Campo rotulo="Ligar a">{l=><select {...l} value={choices[x.id]?.to||''} onChange={e=>change(x.id,{to:e.target.value})}><option value="">Escolha</option>{plan.targets.filter(y=>y.type===x.type).map(y=><option key={y.id} value={y.id}>{y.label}</option>)}</select>}</Campo>}
+        {x.sensitive&&<Campo rotulo="Nome local">{l=><input {...l} value={bindings[x.id]||''} onChange={e=>{bind({...bindings,[x.id]:e.target.value});invalidate(true)}}/>}</Campo>}</Item>}}</Colecao>
+    <p role="status">{stale?'Você mudou algo. Refaça a prévia.':plan.missing.length?plan.missing.length+' itens ainda sem nome local.':'Tudo conferido.'}</p>
+    <Ato fazer={apply} principal disabled={stale||!!plan.missing.length} confirma={`O pacote é guardado em ${plan.destination}, na revisão ${plan.revision}. Os itens ficam inativos até a revisão.`}>Aprovar e registrar versão</Ato></>}
+   <div className="conteudo-acoes"><button type="button" onClick={async()=>list((await call('history'))?.history||[])}>Histórico de importações</button><button type="button" onClick={reexport}>Reexportar versão higienizada</button></div>
+   {history&&(history.length?<ul>{history.map(x=><li key={x.seq}>{dataHora(x.date)} · {x.count} itens <Ato fazer={()=>restore(x)} confirma="A configuração importada volta a ser a desta versão.">{'Restaurar versão '+x.seq}</Ato></li>)}</ul>:<p>Nenhuma importação.</p>)}
+   <p role="status">{status}</p></Operacao>
 }

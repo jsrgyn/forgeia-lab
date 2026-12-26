@@ -1,10 +1,14 @@
-// Etapas 85+ · tela descrita pelo servidor: seções, cartões, tabelas e formulários acessíveis, sem HTML bruto.
-import React,{useRef,useState} from 'react'
+// Tela descrita pelo servidor: seções com lista paginada, registros, tabelas e operações, sem HTML bruto.
+import React,{useContext,useEffect,useId,useRef,useState} from 'react'
+import {Permission} from './permissao.js'
 import {Controle,Entregue,conferir} from './campos.jsx'
 import {confirmar} from './Dialogo.jsx'
+import {Detalhes,Procura,Tabela,Valor} from './Pecas.jsx'
+import {Colecao,Resultado,Tela,baixar,usePagina,Paginas} from './Colecao.jsx'
+import {Acoes} from './Acoes.jsx'
+import {nomeado} from './nomes.js'
+import {chama} from './chamada.js'
 import {widgets} from './Widgets.jsx'
-// Chave de dados vira rótulo legível: sem_mudanca → Sem mudanca.
-const nice=k=>{const t=String(k).replaceAll('_',' ');return t.charAt(0).toUpperCase()+t.slice(1)}
 
 async function collect(form,fields){
  const f=new FormData(form),out={}
@@ -26,67 +30,86 @@ async function collect(form,fields){
  }
  return out
 }
-function Input({x}){
- if(x.type==='checkbox')return <div className="campo marcar"><label><input type="checkbox" name={x.name} defaultChecked={!!x.value}/> {x.label}</label></div>
- if(x.type==='multi')return <fieldset><legend>{x.label}</legend><div className="marcas">{x.options.length?x.options.map(o=>{const id=o.id??o,name=o.name??o;return <label key={id}><input type="checkbox" name={x.name} value={id} defaultChecked={(x.value||[]).includes(id)}/> {name}</label>}):'Ainda não há opções cadastradas.'}</div></fieldset>
+const deOpcao=o=>typeof o==='object'?{id:o.id,name:o.name}:{id:o,name:o}
+// Campo com mais opções do que cabem: a escolha vira busca no servidor.
+function Longa({x,liga,caminho,mudar,valor}){
+ const t=useContext(Tela),[n,nomear]=useState(()=>x.options.map(deOpcao).find(o=>o.id===valor)?.name||'')
+ return <Procura liga={liga} valor={valor} nome={n} mudar={(id,o)=>{nomear(o?.nome||'');mudar(id,o)}} procurar={q=>chama(t.session,t.area,'colecao',{caminho:[...caminho,x.name,'options'],busca:q.slice(0,80),tamanho:50,contexto:t.contexto||{}}).then(r=>r.itens.map(deOpcao))}/>
+}
+function Escolha({x,caminho}){
+ const [v,muda]=useState(x.value||'')
+ return <Controle label={x.label} name={x.name} ajuda={x.help} obrigatorio={!x.optional}>{liga=><><input type="hidden" name={x.name} value={v} data-falta={!x.optional&&!v||undefined}/><Longa {...{x,liga,caminho}} valor={v} mudar={muda}/></>}</Controle>
+}
+function Varias({x,caminho}){
+ const [mais,somar]=useState([]),id=useId(),todas=[...mais,...x.options.map(deOpcao).filter(o=>!mais.some(m=>m.id===o.id))]
+ return <fieldset className="varios"><legend>{x.label}</legend>{x.help&&<p className="ajuda">{x.help}</p>}{x.opcoes_total&&<div className="campo"><label htmlFor={id}>Procurar entre {x.opcoes_total} opções</label><Longa {...{x,caminho}} liga={{id}} valor="" mudar={(i,o)=>o&&somar(l=>[{id:i,name:o.nome,marcado:true},...l.filter(y=>y.id!==i)])}/></div>}
+  <div className="marcas">{todas.length?todas.map(o=><label key={o.id}><input type="checkbox" name={x.name} value={o.id} defaultChecked={o.marcado||(x.value||[]).includes(o.id)}/> {nomeado(o.name)}</label>):'Ainda não há opções cadastradas.'}</div></fieldset>
+}
+function Input({x,caminho}){
+ if(x.type==='checkbox')return <div className="campo marcar"><label><input type="checkbox" name={x.name} defaultChecked={!!x.value}/> {x.label}</label>{x.help&&<p className="ajuda">{x.help}</p>}</div>
+ if(x.type==='multi')return <Varias {...{x,caminho}}/>
+ if(x.opcoes_total)return <Escolha {...{x,caminho}}/>
  return <Controle label={x.label} name={x.name} ajuda={x.help} obrigatorio={!x.optional}>{liga=>x.options?<select {...liga} name={x.name} defaultValue={x.value} required={!x.optional}><option value="">{x.options.length?'Selecione':'Ainda não há opções'}</option>
-   {x.options.map(o=>typeof o==='string'?<option key={o}>{o}</option>:<option key={o.id} value={o.id}>{o.name}</option>)}</select>
+   {x.options.map(o=>typeof o==='string'?<option key={o} value={o}>{nomeado(o)}</option>:<option key={o.id} value={o.id}>{nomeado(o.name)}</option>)}</select>
   :['textarea','json'].includes(x.type)?<textarea {...liga} name={x.name} rows={x.rows||4} defaultValue={x.value} required={!x.optional}/>
   :<input {...liga} name={x.name} type={x.type==='textfile'?'file':x.type||'text'} defaultValue={x.value} required={!x.optional} min={x.min} max={x.max} step={x.step||(x.type==='number'?'any':undefined)}/>}</Controle>
 }
-export function EvoForm({f,run}){
+export function EvoForm({f,run,caminho=[]}){
  const [error,fail]=useState(''),[erros,setErros]=useState({}),trava=useRef(false)
  return <form className="decision" aria-label={f.title} noValidate onSubmit={async e=>{
   e.preventDefault();fail('');const form=e.currentTarget
   if(trava.current)return
   const ruins=conferir(form);setErros(ruins);if(Object.keys(ruins).length)return
-  let args;try{args=await collect(form,f.fields)}catch(x){return fail(x instanceof SyntaxError?'O texto não está no formato JSON':x.message)}
+  let args;try{args=await collect(form,f.fields)}catch(x){return fail(x instanceof SyntaxError?'O texto não está no formato JSON. Confira aspas, vírgulas e chaves.':x.message)}
   trava.current=true
   try{if(f.confirm&&!await pergunta(f))return;await run(f.op,{...f.extra,...args})}finally{trava.current=false}
- }}><Entregue erros={erros}>{f.fields.map(x=><Input key={x.name} x={x}/>)}</Entregue>{error&&<p role="alert">{error}</p>}<button>{f.title}</button></form>
+ }}><Entregue erros={erros}>{f.fields.map(x=><Input key={x.name} x={x} caminho={[...caminho,'forms',f.title,'fields']}/>)}</Entregue>{error&&<p role="alert">{error}</p>}<button>{f.title}</button></form>
 }
 const pergunta=a=>confirmar({titulo:a.title+'?',texto:typeof a.confirm==='string'?a.confirm:'A mudança vale assim que você confirmar e fica registrada no histórico.',botao:a.title})
-export function EvoTable({t}){
- return <div style={{overflowX:'auto'}} tabIndex={0} role="region" aria-label={t.caption||'Tabela'}><table className="evo-table">{t.caption&&<caption>{t.caption}</caption>}
-  <thead><tr>{t.columns.map(c=><th key={c} scope="col">{nice(c)}</th>)}</tr></thead>
-  <tbody>{t.rows.length?t.rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v===null||v===undefined?'sem dado':typeof v==='object'?JSON.stringify(v):String(v)}</td>)}</tr>):<tr><td colSpan={t.columns.length}>Sem registros.</td></tr>}</tbody></table></div>
+function Linhas({t,caminho}){
+ const l=usePagina({de:[...caminho,'table','rows'],itens:t.rows,tamanho:25})
+ return <><Tabela titulo={t.caption} colunas={t.columns} linhas={l.itens}/>{l.tudo>25&&<Paginas {...l} nome={['linha','linhas']}/>}</>
 }
-export function Value({v}){
- if(v===null||v===undefined)return <em>sem dado</em>
- if(Array.isArray(v)){
-  if(v.length&&v.every(x=>x&&typeof x==='object'&&!Array.isArray(x))){const columns=[...new Set(v.flatMap(Object.keys))].slice(0,12);return <EvoTable t={{columns,rows:v.map(x=>columns.map(k=>x[k]))}}/>}
-  return <ul>{v.map((x,i)=><li key={i}><Value v={x}/></li>)}</ul>
- }
- if(typeof v==='object')return <dl>{Object.entries(v).map(([k,x])=><div key={k}><dt><b>{nice(k)}</b></dt><dd><Value v={x}/></dd></div>)}</dl>
- const s=String(v)
- return s.includes('\n')?<pre>{s}</pre>:<>{v===true?'sim':v===false?'não':s}</>
+// Impressão digital sai da frase e vai para os detalhes, com botão de copiar.
+const HASH=/(?:sha256:)?\b[0-9a-f]{16,64}\b…?/g
+function separa(linhas){
+ const visiveis=[],tecnico={}
+ for(const l of linhas){const h=l.match(HASH);if(!h){visiveis.push(l);continue}
+  const resto=l.replace(HASH,'').replace(/^[\s·:]+|[\s·:]+$/g,'').replace(/·\s*·/g,'·');h.forEach((x,i)=>{let k=(resto.split('·')[0].trim()||'Impressão digital').slice(0,60);while(k in tecnico)k+=' ';tecnico[k]=x})
+  if(resto.includes('·')||resto.split(' ').length>2)visiveis.push(resto)}
+ return [visiveis,tecnico]
 }
-export function saveFile(name,content){
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(content),x=>x.charCodeAt(0))]))
- a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
-}
-function Card({c,run}){
- return <article className="evo-card" aria-label={c.title}><div style={{width:'100%',minWidth:0}}><h4>{c.title}{c.badge&&<small> {c.badge}</small>}</h4>
-  {c.lines.map((l,i)=><p key={i}>{l}</p>)}{c.table&&<EvoTable t={c.table}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
-  {c.code&&<pre aria-label={'Conteúdo · '+c.title}>{c.code}</pre>}
-  {c.actions.length>0&&<nav>{c.actions.map((a,i)=><button type="button" key={i} aria-label={a.title+' · '+c.title} onClick={async()=>{if(!a.confirm||await pergunta(a))run(a.op,a.extra)}}>{a.title}</button>)}</nav>}
-  {c.forms.map((f,i)=><details key={i}><summary>{f.title}</summary><EvoForm f={f} run={run}/></details>)}</div></article>
+function Card({c,run,caminho}){
+ const [linhas,tecnico]=separa(c.lines.map(nomeado)),titulo=nomeado(c.title)
+ return <article className="evo-card item" aria-label={titulo}><header><h4>{titulo}{c.badge&&<small> {nomeado(c.badge)}</small>}</h4></header>
+  {linhas.map((l,i)=><p key={i}>{l}</p>)}{c.table&&<Linhas t={c.table} caminho={caminho}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
+  {c.code&&<pre tabIndex={0} aria-label={'Conteúdo · '+titulo}>{c.code}</pre>}
+  {c.actions.length>0&&<nav aria-label={'Ações de '+titulo}>{c.actions.map((a,i)=><button type="button" key={i} aria-label={a.title+' · '+titulo} onClick={async()=>{if(!a.confirm||await pergunta(a))run(a.op,a.extra)}}>{a.title}</button>)}</nav>}
+  {c.forms.map((f,i)=><details key={i} className="operacao"><summary>{f.title}</summary><EvoForm f={f} run={run} caminho={caminho}/></details>)}{Object.keys(tecnico).length>0&&<Detalhes itens={tecnico}/>}</article>
 }
 function Widget({w,run}){const W=widgets[w.name];return W?<W {...w} run={run}/>:<p>Componente {w.name} indisponível.</p>}
+const limpo=t=>t.replace(/ · \d+$/,'')
+const nomes=t=>{const n=limpo(t).toLowerCase();return [n,n]}
 export default function Evo({data,send}){
- const [result,show]=useState(null)
+ const [result,show]=useState(null),alvo=useRef(null),raiz=useId(),pode=useContext(Permission)
+ useEffect(()=>{if(result)alvo.current?.scrollIntoView({block:'nearest'})},[result])
  async function run(op,args={}){
   const r=await send(op,args)
   if(!r)return null
-  if(r.content&&r.name)saveFile(r.name,r.content)
+  if(r.content&&r.name)baixar(r.content,r.name)
   show({op,r});return r
  }
- return <section className="evo" style={{overflowWrap:'anywhere'}}><h2>{data.title}</h2>{data.intro&&<p>{data.intro}</p>}
-  {result&&<section aria-label="Resultado" role="status"><h3>Resultado</h3><Value v={result.r.content?{arquivo:result.r.name,...(result.r.info||{})}:Object.keys(result.r).length?result.r:'Registrado.'}/><button type="button" onClick={()=>show(null)}>Fechar resultado</button></section>}
-  {data.sections.map(s=><details key={s.title} open={s.open!==false}><summary><strong>{s.title}</strong></summary>{s.text&&<p>{s.text}</p>}
-   {s.widget&&<Widget w={s.widget} run={run}/>}{s.table&&<EvoTable t={s.table}/>}
-   {s.forms.map((f,i)=><details key={i} open={!!f.open}><summary>{f.title}</summary><EvoForm f={f} run={run}/></details>)}
-   {s.empty&&<p>Nenhum registro.</p>}
-   <div className="evo-cards">{s.cards.map((c,i)=><Card key={c.key||c.title+i} c={c} run={run}/>)}</div></details>)}
+ const vai=(i,form)=>{const s=document.getElementById(raiz+i);if(!s)return;s.open=true;if(form!==undefined){const d=s.querySelectorAll(':scope > .operacao')[form];if(d){d.open=true;d.scrollIntoView({block:'start'});d.querySelector('input,select,textarea,button')?.focus({preventScroll:true});return}}s.scrollIntoView({block:'start'});s.querySelector('summary').focus({preventScroll:true})}
+ // Ação principal: o primeiro formulário da tela que grava.
+ let principal;data.sections.some((s,i)=>s.forms.some((f,j)=>!pode?.leituras?.includes(f.op)&&(principal={i,j,f})))
+ return <section className="evo"><h2>{data.title}</h2>{data.intro&&<p>{data.intro}</p>}
+  {principal&&<Acoes><button type="button" className="principal" onClick={()=>vai(principal.i,principal.j)}>{principal.f.title}…</button></Acoes>}
+  {data.sections.length>3&&<nav className="nesta-tela" aria-label="Nesta tela">{data.sections.map((s,i)=><button type="button" className="ligacao" key={s.title} onClick={()=>vai(i)}>Ir para {limpo(s.title)}</button>)}</nav>}
+  {result&&<div ref={alvo}><Resultado r={result.r.content?{arquivo:result.r.name,...(result.r.info||{})}:result.r} fechar={()=>show(null)}/></div>}
+  {data.sections.map((s,i)=>{const caminho=['sections',s.title];return <details key={s.title} id={raiz+i} className="bloco" open={s.open!==false}><summary><strong>{s.title}</strong></summary>{s.text&&<p>{nomeado(s.text)}</p>}
+   {s.widget&&<Widget w={s.widget} run={run}/>}{s.table&&<Linhas t={s.table} caminho={caminho}/>}
+   {s.forms.map((f,i)=><details key={i} className="operacao" open={!!f.open}><summary>{f.title}</summary><EvoForm f={f} run={run} caminho={caminho}/></details>)}
+   {s.empty&&<p className="ajuda">Nenhum registro.</p>}
+   {s.cards.length>0&&<Colecao de={[...caminho,'cards']} chave="key" nome={nomes(s.title)} classe="evo-cards">{c=><Card key={c.key||c.title+c.lines[0]} c={c} run={run} caminho={[...caminho,'cards',String(c.key||c.title)]}/>}</Colecao>}</details>})}
  </section>
 }

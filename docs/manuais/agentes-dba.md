@@ -7,7 +7,7 @@
 ## Passos
 
 1. Clique em **Criar dados iniciais** para obter o DBA Multiplataforma, seis especializações e as coleções DBA sem fontes.
-2. Em **Coleções DBA**, veja os assuntos e indexe fontes próprias ou de licença livre. O laboratório não inventa fontes.
+2. Em **Coleções**, veja os assuntos e indexe fontes próprias ou de licença livre. O laboratório não inventa fontes.
 3. Em **Catálogo**, confira fabricantes e versões. O ciclo de vida aponta para a fonte oficial e precisa ser conferido lá.
 4. Associe o alias do banco pela central **Bancos de dados** e libere consultas pela [Biblioteca SQL](biblioteca-sql.md).
 

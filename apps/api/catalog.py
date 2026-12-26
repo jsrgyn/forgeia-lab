@@ -34,9 +34,10 @@ class Action(BaseModel, extra="forbid"):
     critical: bool = False
 
 
-def require(ok, status=403, message="Acesso negado"):
+PADRAO={403:'Acesso negado',404:'Registro não encontrado',409:'Os dados mudaram. Atualize a tela e repita.',413:'O conteúdo passa do tamanho aceito',422:'Confira os campos preenchidos',429:'Muitos pedidos. Espere um pouco e repita.'}
+def require(ok, status=403, message=None):
     if not ok:
-        raise HTTPException(status, message)
+        raise HTTPException(status, message or PADRAO.get(status,'Acesso negado'))
 
 
 def guard(request):
@@ -132,7 +133,7 @@ def tela(c,project,person,a,role,rows,docs,current,activities):
         known={d['key'] for d in docs}
         return dict(listas.recorte(p,items,'id',orders,('nome','autor','sobre'),dict(situacao=lambda x,v:x['situacao']==v)),funcao=role,faltam=[dict(id=k,nome=NOMES[k]) for k in CONTEXT if k not in known],
             vigentes=[dict(id=k,nome=NOMES[k]) for k in ('global','sistema','modulo') if k in current and not any(d['key']==k and not d['approval'] for d in docs)],opcoes=dict(situacao=['Em vigor','Espera aprovação','Substituída']),
-            alertas=[dict(id=x['id'],texto=x['data']['message'],atividade=str(x['data']['activity']),documento=str(x['data']['document'])) for x in rows if x['kind']=='alert' and x['data']['owner']==person][-20:])
+            alertas=[dict(id=x['id'],texto=x['data']['message'],atividade=str(x['data']['activity']),documento=str(x['data']['document'])) for x in rows[-1000:] if x['kind']=='alert' and x['data']['owner']==person][-20:])
     d=next((d for d in docs if d['id']==a.id),None)
     if d:
         why=next((x for x in rows if x['kind']=='approval' and x['data']['document']==d['id']),None);old=next((x for x in reversed(docs) if x['key']==d['key'] and x['version']<d['version']),None)
@@ -167,8 +168,8 @@ def run(c,project,person,a):
     if a.op=='state':
         from jobs import CONTEXT
         known={d['key'] for d in docs}
-        return dict(role=role,documents=docs,activities=activities,missing=[dict(id=k,name=v) for k,v in CONTEXT.items() if k not in known],
-                    events=[r for r in rows if r['kind'] not in ('document','activity')])
+        return dict(role=role,documents=docs[-100:],activities=activities[-100:],missing=[dict(id=k,name=v) for k,v in CONTEXT.items() if k not in known],
+                    events=[r for r in rows if r['kind'] not in ('document','activity')][-100:])
     if a.op=='approve':
         require(role=='revisor')
         doc=next((d for d in docs if d['id']==a.id),None)

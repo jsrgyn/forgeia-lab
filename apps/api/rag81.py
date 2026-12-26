@@ -46,6 +46,11 @@ def states(c,org,project):
         'SELECT alias,state FROM rag81 WHERE org=%s AND project=%s AND env=%s',(org,project,ENV))}
 
 
+def created(s):
+    """Quando a base nasceu. Nas antigas, que não guardavam a data, vale a do índice atual."""
+    return s.get('created') or s.get('generation',{}).get('at') or 1.0
+
+
 def store(c,org,project,s):
     c.execute("""INSERT INTO rag81(org,project,env,alias,state) VALUES(%s,%s,%s,%s,%s)
         ON CONFLICT(org,project,env,alias) DO UPDATE SET state=excluded.state""",
@@ -222,7 +227,7 @@ def manage(c,org,project,actor,cmd,version,log):
             docs=current(s)
             indexed=[x for k,x in gen.get('items',{}).items() if k in docs and docs[k]['hash']==x['hash'] and docs[k]['version']==x['version']]
             rows.append(dict({k:v for k,v in s.items() if k not in ('docs','generation','previous','versions','bindings','proposals')},
-                active=bool(s['active'] and s['online'] and indexed and s['agent'] in pool),count=len(indexed),
+                created=created(s),active=bool(s['active'] and s['online'] and indexed and s['agent'] in pool),count=len(indexed),
                 docs=[visible(d) for d in docs.values()],fragments=sum(len(x['parts']) for x in indexed),
                 bytes=len(json.dumps(s).encode()),updated=gen.get('at'),cost=None,rollback=bool(s['previous'])))
         audit=c.execute('SELECT seq,actor,created,action FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall()
@@ -248,7 +253,7 @@ def manage(c,org,project,actor,cmd,version,log):
         for f in ('name','description','collection'):
             if cfg[f]:clean(cfg[f])
         if cfg['default']:require(not any(x['default'] and x['agent']==cfg['agent'] for x in all_states.values()),409,'Padrão já definido')
-        s=dict(**cfg,id=uuid.uuid4().hex,owner=actor,env=ENV,project=project,sector=pool[cfg['agent']]['area'],
+        s=dict(**cfg,created=time.time(),id=uuid.uuid4().hex,owner=actor,env=ENV,project=project,sector=pool[cfg['agent']]['area'],
             profile=profile(c,org,project,actor,cfg['dimension'],log),online=True,active=False,docs={},versions={},
             generation={},previous={},model='termos-pt',revision='1',normalization='L2',provider='local81',
             backend='PostgreSQL JSONB',strategy='Seção e parágrafo',privacy='Somente local',frequency='Por alteração')

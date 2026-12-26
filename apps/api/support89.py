@@ -94,7 +94,7 @@ def view(x):
     F=evo.field;people=staff(x);team=x.job in ('Operações','Engenharia');queues=x.items('fila');cards=[];agents=[dict(id=k,name=r['name']) for k,r in personas88.roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'];tools=sorted({t for p in personas88.personas(x).values() for t in p['tools']}|{'aplicar:correção'})
     # Solicitante vê só os próprios chamados e as notas públicas; Produto acompanha todos.
     mine=[t for t in x.items('chamado').values() if team or x.job=='Produto' or t['requester']==x.actor]
-    for t in sorted(mine,key=lambda t:t['created'],reverse=True)[:40]:
+    for t in sorted(mine,key=lambda t:t['created'],reverse=True)[:500]:
         see=[e for e in t['timeline'] if team or x.job=='Produto' or e['visibility']=='Pública' or e['kind']=='Abertura'];e=dict(id=t['id']);live=t['status'] not in ('Resolvido','Fechado');forms=[];acts=[]
         if team and live:
             nexts=[l for l in LEVELS if abs(LEVELS.index(l)-LEVELS.index(t['level']))==1]
@@ -104,7 +104,7 @@ def view(x):
         if t['status']=='Resolvido' and (t['requester']==x.actor or x.job=='Operações'):acts.append(evo.action('close','Confirmar encerramento',**e))
         if t['status'] in ('Resolvido','Fechado') and (t['requester']==x.actor or team):forms.append(evo.form('reopen','Reabrir',F('reason','Motivo'),extra=e))
         acts+=[evo.action('authorize','Autorizar correção',confirm=True,id=t['id'],proposal=p['id']) for p in t['proposals'] if p['state']=='Aguardando autorização' and x.job in ('Operações','Produto')]
-        cards.append(evo.card(t['number']+' · '+t['title'],f"{t['category']} · prioridade {t['priority']} · com {t['owner']}",'Solicitante: '+t['requester'],badge=t['level']+' · '+t['status'],key=t['id'],actions=acts,forms=forms,table=evo.table(['Quando','Nível','Registro','Texto','Pessoa'],[[h['at'][:16],h['level'],h['kind']+(' · interna' if h['visibility']=='Interna' and team else ''),h['text'],h['by']] for h in see[-60:]])))
+        cards.append(evo.card(t['number']+' · '+t['title'],f"{t['category']} · prioridade {t['priority']} · com {t['owner']}",'Solicitante: '+t['requester'],badge=t['level']+' · '+t['status'],key=t['id'],actions=acts,forms=forms,table=evo.table(['Quando','Nível','Registro','Texto','Pessoa'],[[evo.hora(h['at']),h['level'],h['kind']+(' · interna' if h['visibility']=='Interna' and team else ''),h['text'],h['by']] for h in see[-60:]])))
     return dict(title=AREA,intro='N1 atende e classifica, N2 diagnostica, N3 propõe correção. Nenhum agente aplica mudança.',sections=[
         evo.section('Novo chamado',forms=[evo.form('open','Abrir chamado',F('title','Assunto'),F('text','O que aconteceu','textarea'),F('impact','Impacto','text',SCALE),F('urgency','Urgência','text',SCALE))] if queues else [evo.form('setup','Criar filas N1 a N3')]),
         evo.section(f'Chamados · {len(mine)}',cards=cards),

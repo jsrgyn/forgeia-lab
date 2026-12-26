@@ -32,9 +32,9 @@ SAMPLES={
  'Prompts':'Resuma {tema} em português, em até {limite} frases.'}
 EXECUTES={'shell','bash','PowerShell','Git','SSH'}
 SIDECAR={'HTML5','CSS','Markdown','YAML','Compose','SQL','Dockerfile'}|EXECUTES
-LINTERS={'HTML5':'HTML Tidy 5.8.0 (W3C)','CSS':'tinycss2 1.4.0 (BSD-3-Clause)','SVG':'sanitizador da etapa 49 + XML da 53',
- 'Markdown':'markdownlint mdl 0.13.0 (MIT)','JSON':'validador da etapa 53 (chave duplicada)','YAML':'yamllint 1.37.1 (GPL-3.0)',
- 'SQL':'SQLFluff 3.3.1 (MIT) + EXPLAIN no alias da 48','Dockerfile':'hadolint 2.17.0 (GPL-3.0)','Compose':'yamllint 1.37.1 + política local',
+LINTERS={'HTML5':'HTML Tidy 5.8.0 (W3C)','CSS':'tinycss2 1.4.0 (BSD-3-Clause)','SVG':'limpeza de SVG + validador de XML',
+ 'Markdown':'markdownlint mdl 0.13.0 (MIT)','JSON':'validador de JSON (chave duplicada)','YAML':'yamllint 1.37.1 (GPL-3.0)',
+ 'SQL':'SQLFluff 3.3.1 (MIT) + plano de execução no banco do setor','Dockerfile':'hadolint 2.17.0 (GPL-3.0)','Compose':'yamllint 1.37.1 + política local',
  'Git':'git 2.47.3 (GPL-2.0) em repositório e bare descartáveis','shell':'ShellCheck 0.10.0 (GPL-3.0) + sh isolado',
  'bash':'ShellCheck 0.10.0 (GPL-3.0) + bash 5.2 isolado','PowerShell':'PSScriptAnalyzer 1.25.0 (MIT) + PowerShell 7.7.1 (MIT) isolado',
  'SSH':'OpenSSH 10.0 (BSD) com host e chave efêmeros','Prompts':'biblioteca versionada local'}
@@ -133,7 +133,7 @@ def analyze(c,org,project,actor,kind,a,version,log):
             r['detail']+=f' · saída {run["exit"]} em {run["seconds"]} s'
         if kind=='SQL' and r['ok']:
             view=db.manage(c,org,project,actor,SimpleNamespace(op='list'),version,log)
-            require(a.get('alias'),422,'Selecione um alias da etapa 48')
+            require(a.get('alias'),422,'Selecione um banco do setor')
             row=db.resolve(view['records'],a['alias'],view['sector'])
             p=db.Profile.model_validate({k:row[k] for k in db.Profile.model_fields})
             with db.connection(p) as conn:
@@ -195,7 +195,7 @@ def manage(c,org,project,actor,cmd,version,log):
         for x in events:
             if x.get('category'):refusals[x['category']]=refusals.get(x['category'],0)+1
         return dict(version=version,audit=audit,enabled=ambiente.describe(AREA)['open'],registered=registered,refusals=refusals,
-            events=[{k:x.get(k) for k in ('tool','actor','agent','ok','status','category','source_sha256','length','findings')} for x in events[-40:]][::-1],
+            events=[{k:x.get(k) for k in ('tool','actor','agent','ok','status','category','source_sha256','length','findings')} for x in events[-500:]][::-1],
             tools={k:dict(example=v,input=INPUT,output=OUTPUT,linter=LINTERS[k],risk=catalog_entry(k)['risk'],cost=0,limit=16000,
                           executes=k in EXECUTES,origin='ForgeIA local',scope=catalog_entry(k)['scopes'][0]) for k,v in SAMPLES.items()},
             prompts=prompts)

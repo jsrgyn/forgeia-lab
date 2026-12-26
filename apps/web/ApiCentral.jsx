@@ -1,89 +1,44 @@
 import React,{useState} from 'react'
-
-const numbers={timeout:['Tempo limite (s)',5],rate:['Chamadas por minuto',30],retries:['Tentativas adicionais',2],backoff:['Espera (s)',0.2],cache:['Cache (s)',0],max_pages:['Máximo de páginas',3]}
-export default function ApiCentral({data,send}){
-  const [selected,select]=useState('')
-  const [result,show]=useState(null)
-  const [pending,confirm]=useState(null)
-  const [error,fail]=useState('')
-  const conn=data.connections.find(c=>c.id===selected)
-  const id=conn?.id
-  async function run(op,args={}){
-    fail('');show(null);confirm(null)
-    const r=await send(op,{id,...args})
-    if(!r)return
-    if(op==='create')select(r.id)
-    if(r.confirm)confirm({...args,confirm:r.confirm})
-    show(r.operations&&r.id?{nome:r.name,versão:r.version,estado:r.status}:r)
-  }
-  const submit=fn=>e=>{
-    e.preventDefault()
-    const form=new FormData(e.currentTarget)
-    try{fn(Object.fromEntries(form),form)}catch{fail('Confira a sintaxe dos campos JSON.')}
-  }
-  function configure(f,form){
-    const config={...f,headers:JSON.parse(f.headers||'{}'),mock:true,base_url:'http://mock',
-      private:!!f.private,scopes:form.getAll('scopes'),idempotency:!!f.idempotency,pagination:{type:f.pagination}}
-    for(const key of Object.keys(numbers))config[key]=Number(f[key])
-    run(id?'edit':'create',id?{data:config}:config)
-  }
-  return <section style={{overflowWrap:'anywhere'}}>
+import {Field,Form,Marca,Marcas} from './campos.jsx'
+import {Ato,Colecao,Consulta,EscolhaDe,Item,Operacao,Resultado,abreRegistro} from './Colecao.jsx'
+const NUMEROS={timeout:['Tempo limite em segundos',5],rate:['Chamadas por minuto',30],retries:['Tentativas adicionais',2],backoff:['Espera entre tentativas, em segundos',0.2],cache:['Guardar resposta por, em segundos',0],max_pages:['Máximo de páginas',3]}
+const AUTH={nenhuma:'Sem autenticação',chave:'Chave de API',bearer:'Token no cabeçalho',basic:'Usuário e senha','oauth2-cliente':'OAuth 2.0 entre sistemas','oauth2-pkce':'OAuth 2.0 com consentimento',mtls:'Certificado (indisponível)'}
+const configura=(f,d)=>({...f,headers:JSON.parse(f.headers||'{}'),vault:f.vault||'',mock:true,base_url:'http://mock',private:!!f.private,scopes:d.getAll('scopes'),idempotency:!!f.idempotency,pagination:{type:f.pagination},...Object.fromEntries(Object.keys(NUMEROS).map(k=>[k,+f[k]]))})
+const Campos=({c,data})=><>
+  <Field name="name" label="Nome da conexão" value={c?.name} pattern="[a-z][a-z0-9\-]{1,39}" ajuda="Letras minúsculas, números e hífen."/><Field name="type" label="Tipo" options={data.kinds} value={c?.type||data.kinds[0]}/>
+  <Field name="auth" label="Autenticação" options={data.auth.filter(k=>k!=='mtls'||c?.auth===k).map(id=>({id,name:AUTH[id]||id}))} value={c?.auth||data.auth[0]}/>
+  <EscolhaDe name="vault" label="Referência" de="vault" filtro={v=>v.status==='Ativa'} value={c?.vault} optional vazio="Sem referência" ajuda="O nome da credencial guardada no cofre. Nunca escreva a senha aqui."/>
+  <Marca name="private" label="Autorizar rede local" value={c?.private} obrigatorio ajuda="Só a loja fictícia local (http://mock) pode ser chamada."/><Field name="private_reason" label="Motivo do acesso local" value={c?.private_reason}/>
+  <Marcas name="scopes" label="O que a conexão pode fazer" options={[{id:'read',name:'Leitura'},{id:'write',name:'Escrita'}]} value={c?.scopes||['read']}/>
+  <details><summary>Limites e detalhes de chamada</summary>
+   {Object.entries(NUMEROS).map(([k,[label,v]])=><Field key={k} name={k} label={label} type="number" min="0" step={k==='backoff'?0.1:1} value={c?.[k]??v}/>)}
+   <Field name="pagination" label="Paginação" options={[{id:'nenhuma',name:'Nenhuma'},{id:'cursor',name:'Por cursor'}]} value={c?.pagination.type||'nenhuma'}/><Marca name="idempotency" label="Não repetir a mesma escrita" value={c?.idempotency??true} ajuda="Se a chamada for reenviada, o efeito acontece uma vez só."/>
+   <Field name="headers" label="Cabeçalhos públicos (JSON)" type="longo" optional value={JSON.stringify(c?.headers||{})}/></details></>
+export default function ApiCentral({data,send,selectedAgent}){
+  const [out,show]=useState(null),[pending,espera]=useState(null)
+  const recebe=(id,args,titulo)=>r=>{espera(r.confirm?{id,args:{...args,confirm:r.confirm}}:null);show(r.operations&&r.id?null:{id,titulo:r.confirm?'Prévia da escrita: nada foi enviado':r.problem?'O destino recusou':titulo,r:r.confirm?r.preview:r})}
+  const liga=<Ato op="flag" args={{enabled:!data.enabled}} confirma={data.enabled?'Os agentes deixam de usar todas as conexões até você ativar de novo.':undefined}>{(data.enabled?'Desativar':'Ativar')+' central'}</Ato>
+  return <section>
     <h2>Central de APIs</h2>
-    <p>Somente a loja fictícia local aceita chamadas. Use dados inventados. Cadastre apenas nomes de referência, nunca credenciais.</p>
-    <button onClick={()=>run('flag',{enabled:!data.enabled})}>{data.enabled?'Desativar':'Ativar'} central</button>
-    {data.enabled&&<>
-      <details><summary>Referências do cofre</summary>
-        <form className="decision" onSubmit={submit(f=>run('vault_add',f))}><label>Nome da referência<input name="name" required/></label><button>Criar referência</button></form>
-        {data.vault.map(v=><p key={v.id}>{v.name} · {v.status} {v.status==='Ativa'&&<button onClick={()=>run('vault_revoke',{id:v.id})}>Revogar referência {v.name}</button>}</p>)}
-      </details>
-      <label>Conexão<select value={selected} onChange={e=>{select(e.target.value);show(null);confirm(null);fail('')}}>
-        <option value="">Nova conexão</option>{data.connections.map(c=><option key={c.id} value={c.id}>{c.name} · v{c.version} · {c.status}</option>)}
-      </select></label>
-      <details key={id||'new'} open={!id}><summary>Configurar conexão</summary>
-        <form className="decision" onSubmit={submit(configure)}>
-          <label>Nome da conexão<input required name="name" defaultValue={conn?.name} pattern="[a-z][a-z0-9\-]{1,39}"/></label>
-          <label>Tipo<select name="type" defaultValue={conn?.type}>{data.kinds.map(k=><option key={k}>{k}</option>)}</select></label>
-          <label>Autenticação<select name="auth" defaultValue={conn?.auth}>{data.auth.map(k=><option key={k} disabled={k==='mtls'}>{k}</option>)}</select></label>
-          <label>Referência<select name="vault" defaultValue={conn?.vault}><option value="">Sem referência</option>{data.vault.filter(v=>v.status==='Ativa').map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
-          <label>Endereço permitido<input readOnly value="http://mock (loja local)"/></label>
-          <label><input type="checkbox" name="private" required defaultChecked={conn?.private}/>Autorizar rede local</label>
-          <label>Motivo do acesso local<input name="private_reason" required defaultValue={conn?.private_reason}/></label>
-          <label>Cabeçalhos públicos (JSON)<textarea name="headers" defaultValue={JSON.stringify(conn?.headers||{})}/></label>
-          {Object.entries(numbers).map(([key,[label,value]])=><label key={key}>{label}<input required name={key} type="number" step={key==='backoff'?0.1:1} defaultValue={conn?.[key]??value}/></label>)}
-          <label>Paginação<select name="pagination" defaultValue={conn?.pagination.type}><option>nenhuma</option><option>cursor</option></select></label>
-          <label><input type="checkbox" name="idempotency" defaultChecked={conn?.idempotency??true}/>Idempotência</label>
-          {['read','write'].map((k,i)=><label key={k}><input type="checkbox" name="scopes" value={k} defaultChecked={conn?.scopes.includes(k)??!i}/>{i?'Escrita':'Leitura'}</label>)}
-          <button>{id?'Salvar nova versão':'Criar conexão'}</button>
-        </form>
-      </details>
-      {id&&<article key={id}>
-        <h3>{conn.name} · v{conn.version} · {conn.status}</h3>
-        <details><summary>Histórico de versões</summary>{data.history[id].map(v=><p key={v.seq}>v{v.version} · {v.status} · {v.actor} · {v.reason}</p>)}</details>
-        {conn.status!=='Revogada'&&<>
-          <button onClick={()=>run('test')}>Testar conexão</button>
-          <form className="decision" onSubmit={submit(f=>run('import',f.doc.trim()?{document:JSON.parse(f.doc)}:{}))}>
-            <label>Contrato ou coleção em JSON (vazio importa OpenAPI da loja)<textarea name="doc"/></label><button>Importar contrato</button>
-          </form>
-          {conn.status==='Rascunho'&&<button onClick={()=>run('activate')}>Ativar como revisor</button>}
-          <form className="decision" onSubmit={submit(f=>run(f.action,{reason:f.reason}))}>
-            <label>Ação<select name="action">{conn.status==='Ativa'&&<option value="suspend">Suspender</option>}{conn.status==='Suspensa'&&<option value="resume">Retomar</option>}<option value="revoke">Revogar</option></select></label>
-            <label>Motivo da ação<input required name="reason"/></label><button>Aplicar ação</button>
-          </form>
-          {Object.keys(conn.operations).length>0&&<form onSubmit={submit((_,f)=>run('generate',{operations:f.getAll('op')}))}>
-            <h4>Operações de {conn.contract.title}</h4>
-            {Object.entries(conn.operations).map(([k,o])=><label key={k}><input name="op" type="checkbox" value={k}/>{o.method} {o.path} · {k}</label>)}
-            <button>Gerar ferramentas em rascunho</button><p>Em Personas e kits, aprove e ative as ferramentas e atribua os kits às personas.</p>
-          </form>}
-          {conn.status==='Ativa'&&<form className="decision" onChange={()=>{confirm(null);show(null)}} onSubmit={submit(f=>run('call',{...f,input:JSON.parse(f.input)}))}>
-            <label>Agente<select name="agent" required>{Object.entries(data.agents).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
-            <label>Ferramenta<select name="tool" required>{data.tools.filter(t=>t.api.connection===id).map(t=><option key={t.id} value={t.id}>{t.name} · {t.risk} · {t.status}</option>)}</select></label>
-            <label>Entrada JSON<textarea name="input" defaultValue="{}"/></label><button>Executar leitura ou pré-visualizar escrita</button>
-          </form>}
-        </>}
-      </article>}
-    </>}
-    {error&&<p role="alert">{error}</p>}
-    {result&&<pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(result,null,2)}</pre>}
-    {pending&&data.enabled&&conn?.status==='Ativa'&&<button onClick={()=>run('call',pending)}>Confirmar escrita</button>}
+    <p>Liga serviços de fora aos agentes: conecte, importe as operações e gere ferramentas para aprovar. Neste ambiente, só a loja fictícia local aceita chamadas. Use dados inventados.</p>
+    {!data.enabled?<><p>A central está desativada.</p>{liga}</>:<>
+    <Operacao titulo="Nova conexão" op="create" principal><Form op="create" send={send} title="Criar conexão" prepara={configura} depois={r=>abreRegistro(r.id)}><Campos data={data}/></Form></Operacao>
+    <Colecao de="connections" nome={['conexão','conexões']} titulo="Conexões" ordem="recentes" aberto={selectedAgent} filtros={{status:'Situação',type:'Tipo'}} vazio={['Nenhuma conexão','Crie a primeira para importar as operações da loja fictícia.']}>{c=>{const id=c.id,a=(op,args={},titulo)=>({op,args:{id,...args},depois:recebe(id,args,titulo)}),f=(op,title)=>({op,title,send,extra:{id}})
+      const ferramentas=data.tools.filter(t=>t.api.connection===id).map(t=>({id:t.id,name:`${t.name} · ${t.risk} · ${t.status}`})),ops=Object.entries(c.operations)
+      return <Item key={id} id={id} titulo={`${c.name} · versão ${c.version}`} selo={c.status} linhas={[`${c.type} · ${ops.length} operação(ões) importada(s)`]} rotulo="Abrir conexão" detalhe={()=><>
+        {c.status!=='Revogada'&&<><div className="acoes"><Ato {...a('test',{},'Teste da conexão')}>Testar conexão</Ato>{c.status==='Rascunho'&&<Ato {...a('activate')} principal>Ativar como revisor</Ato>}</div>
+        {out?.id===id&&<Resultado titulo={out.titulo} r={out.r} fechar={()=>{show(null);espera(null)}}>{pending?.id===id&&c.status==='Ativa'&&<Ato {...a('call',pending.args,'Resposta')} principal>Confirmar escrita</Ato>}</Resultado>}
+        <Operacao titulo="Importar operações" op="import"><Form {...f('import','Importar contrato')} prepara={x=>({doc:undefined,...(x.doc?.trim()?{document:JSON.parse(x.doc)}:{})})} depois={recebe(id,{},'Contrato importado')}><Field name="doc" label="Contrato ou coleção (JSON)" type="longo" optional ajuda="Deixe vazio para importar o contrato da loja fictícia."/></Form></Operacao>
+        {ops.length>0&&<Operacao titulo={'Operações de '+c.contract.title} op="generate" sobre="Marque o que vira ferramenta. Depois aprove e atribua em Personas e kits."><Form {...f('generate','Gerar ferramentas em rascunho')} prepara={(x,d)=>({op:undefined,operations:d.getAll('op')})} depois={recebe(id,{},'Rascunhos criados')}><Marcas name="op" label="Operações" options={ops.map(([k,o])=>({id:k,name:`${o.method} ${o.path} · ${k}`}))}/></Form></Operacao>}
+        {c.status==='Ativa'&&<Operacao titulo="Usar uma ferramenta" op="call" sobre="Leitura roda na hora. Escrita mostra a prévia e espera você confirmar."><Form {...f('call','Executar leitura ou pré-visualizar escrita')} prepara={x=>({agent:x.agent,tool:x.tool,input:JSON.parse(x.input||'{}')})} fazer={async({id:_,...x})=>{const r=await send('call',{id,...x});if(r)recebe(id,x,'Resposta')(r);return r}}>
+          <EscolhaDe name="agent" label="Agente" de="agents"/><Field name="tool" label="Ferramenta" options={ferramentas}/><Field name="input" label="Dados de entrada (JSON)" type="longo" value="{}"/></Form></Operacao>}
+        <Operacao titulo="Editar conexão" op="edit" sobre="Salvar cria uma versão nova."><Form {...f('edit','Salvar nova versão')} prepara={(x,d)=>({...Object.fromEntries(Object.keys(x).map(k=>[k,undefined])),data:configura(x,d)})}><Campos {...{c,data}}/></Form></Operacao>
+        <Operacao titulo="Suspender, retomar ou revogar" op="revoke"><Form {...f('revoke','Aplicar ação')} send={(_,{action,...x})=>send(action,x)} confirm="A mudança vale agora para todos os agentes que usam esta conexão."><Field name="action" label="Ação" options={[c.status==='Ativa'&&{id:'suspend',name:'Suspender'},c.status==='Suspensa'&&{id:'resume',name:'Retomar'},{id:'revoke',name:'Revogar de vez'}].filter(Boolean)}/><Field name="reason" label="Motivo da ação"/></Form></Operacao></>}
+        <Consulta titulo="Versões anteriores">{data.history[id]?.map(v=><p key={v.seq}>Versão {v.version} · {v.status} · {v.actor} · {v.reason}</p>)}</Consulta></>}/>}}</Colecao>
+    <h3>Referências do cofre</h3>
+    <Operacao titulo="Criar referência" op="vault_add" sobre="É só o nome. A credencial fica guardada fora do portal."><Form op="vault_add" send={send} title="Criar referência" limpa><Field name="name" label="Nome da referência"/></Form></Operacao>
+    <Colecao de="vault" nome={['referência','referências']} ordem="recentes" vazio={['Nenhuma referência','Crie uma para conexões que pedem credencial.']}>{v=>
+      <Item key={v.id} titulo={v.name} selo={v.status} acoes={v.status==='Ativa'&&<Ato op="vault_revoke" args={{id:v.id}} perigo confirma="As conexões que usam esta referência param de funcionar.">{'Revogar referência '+v.name}</Ato>}/>}</Colecao>
+    <Consulta titulo="Manutenção"><p>Liga ou desliga todas as conexões desta fábrica de uma vez.</p>{liga}</Consulta></>}
   </section>
 }

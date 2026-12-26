@@ -269,7 +269,7 @@ def manage(c, org, project, actor, cmd, version, log):
         return p
 
     if op == 'list':
-        plans = sorted(s['plans'].values(), key=lambda x: x.get('created', 0), reverse=True)[:20]
+        plans = sorted(s['plans'].values(), key=lambda x: x.get('created', 0), reverse=True)[:500]
         return dict(version=version, enabled=s['enabled'], plans=plans, limits={k: v[2] for k, v in LIMITS.items()},
                     candidates=candidates(c, org, project) if s['enabled'] else {}, verifiers=VERIFIERS,
                     job=job(project, actor), now=now, simulation=ambiente.trial(), engine=providers.engine('Orquestração'),
@@ -299,7 +299,7 @@ def manage(c, org, project, actor, cmd, version, log):
 
     if op in ('approve_plan', 'return_plan'):
         require(p['status'] == 'Aguardando aprovação', 409, 'Plano não aguarda aprovação')
-        require(job(project, actor) == 'Engenharia', 403, 'Plano é aprovado por Engenharia (docs/decisoes.md)')
+        require(job(project, actor) == 'Engenharia', 403, 'Plano é aprovado por Engenharia')
         require(actor != p['requester'], 403, 'Quem pediu não aprova o próprio plano')
         if op == 'return_plan':
             require(isinstance(a.get('reason'), str) and a['reason'].strip(), 422, 'Motivo obrigatório')

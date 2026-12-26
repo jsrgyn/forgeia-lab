@@ -1,7 +1,7 @@
 // Etapa 82 · tela de vínculos. Uso: node tests/tela82.mjs <alias de base ativa do Rui agente criada pela tela81>
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,sobra} from './ui.mjs'
+import {abrir,aceita,sobra} from './ui.mjs'
 const alias=process.argv[2]
 assert.ok(alias,'Informe o alias impresso por tests/tela81.mjs')
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
@@ -11,6 +11,7 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
+ await aceita(page)
  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
  await page.goto(origin)
  const click=(name,scope=page)=>scope.getByRole('button',{name,exact:true}).click()
@@ -28,7 +29,6 @@ try{
  await page.getByRole('link',{name:'Ver o conhecimento ligado a este agente'}).click()
  await page.getByRole('heading',{name:'Conhecimento e RAG',level:2}).waitFor()
  assert.match(await page.getByLabel('Filtrar agente').inputValue(),/./)
- await card().getByText('Adicionar vínculo').click()
  await card().locator('input[name=mandatory][value="Mudas"]').check()
  await click('Enviar vínculo para revisão',card())
  await card().getByRole('button',{name:'Aprovar vínculo'}).last().waitFor()
@@ -41,7 +41,7 @@ try{
  // Ana testa o contexto efetivo.
  await as('Ana')
  await card().getByText(/^Automático · \d+ bytes$/).waitFor()
- await click('Testar contexto',card())
+ await card().getByRole('form',{name:'Testar contexto'}).getByRole('button').click()
  const proof=card().getByText(/fontes · \d+ bytes · .* impressão digital [0-9a-f]{64}/)
  await proof.waitFor()
  const text=await proof.textContent()
@@ -59,4 +59,4 @@ try{
  const unexpected=errors.filter(e=>!/^(403|409) /.test(e))
  assert.deepEqual(unexpected,[])
  console.log(alias,'vínculo criado, autora recusada, aprovado por Davi, contexto testado sem conteúdo exposto, revogado; 390, 850x390, 800, 1280',text)
-}finally{await browser.close()}
+}catch(e){console.log(await browser.contexts()[0].pages()[0].getByRole('alert').allInnerTexts(),(await browser.contexts()[0].pages()[0].locator('article').filter({hasText:alias}).allInnerTexts()).join('\n').slice(0,600));throw e}finally{await browser.close()}

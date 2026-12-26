@@ -1,24 +1,22 @@
 import React from 'react'
 import {Field,Form} from './campos.jsx'
+import {Ato,Colecao,EscolhaDe,Item,Operacao} from './Colecao.jsx'
 export default function Coordination({data,send}){
- return <>
+ const quem=id=>data.agents.find(a=>a.id===id)?.name||id
+ return <section>
   <h2>Coordenação</h2>
-  <Form op="create" title="Enfileirar" send={send}>
-   <Field label="Demanda" name="code" options={data.codes}/><Field label="Competência" name="function" options={['Analista','Programador']}/>
-   <Field label="Prioridade" name="priority" type="number" value="3"/><Field label="Prazo em minutos" name="minutes" type="number" value="60"/>
-   <Field label="Política" name="policy" options={data.policies}/><Field label="Dependência" name="dependency" options={data.records} optional/>
-   <Field label="Vaga" name="emergency" options={[{id:'false',name:'Comum'},{id:'true',name:'Emergência'}]}/>
-  </Form>
-  <h3>Caixa de mensagens</h3>
-  {!data.records.length&&<p>Sem delegações.</p>}
-  {data.records.map(r=><p key={r.id}><a href={'#task-'+r.id}>{r.name}</a> · {r.messages.at(-1).summary} · {r.status}</p>)}
-  {data.records.map(r=><details key={r.id} id={'task-'+r.id}><summary>{r.name} · {r.status}</summary>
-   <p>{r.context} · {r.steps} passos · {r.credits} créditos sintéticos</p>
-   {r.messages.map((m,i)=><p key={i}>{m.summary} · {data.agents.find(a=>a.id===m.recipient)?.name||m.recipient}</p>)}
-   {Object.entries({claim:'Atribuir',delegate:'Delegar',pause:'Pausar',transfer:'Transferir',resume:'Retomar',fail:'Informar falha',doubt:'Solicitar regra',escalate:'Escalar',deliver:'Entregar'}).map(([op,title])=><Form key={op} {...{op,title,send}} extra={{id:r.id}}>
-    {['claim','delegate','transfer'].includes(op)&&<Field label="Destinatário" name="target" options={data.agents.filter(a=>a.function===r.function)}/>}
-    {op==='deliver'&&<Field label="Evidência" name="evidence"/>}
-   </Form>)}
-  </details>)}
- </>
+  <p>Delega trabalhos entre agentes e guarda as mensagens de cada um.</p>
+  <Operacao titulo="Enfileirar trabalho" op="create" principal><Form op="create" title="Enfileirar" send={send}>
+   <EscolhaDe label="Demanda" name="code" de="codes"/><Field label="Competência" name="function" options={['Analista','Programador']}/>
+   <Field label="Prioridade" name="priority" type="number" value="3" ajuda="Número menor sai primeiro."/><Field label="Prazo em minutos" name="minutes" type="number" min="1" value="60"/>
+   <EscolhaDe label="Política" name="policy" de="policies" ajuda="As regras de escolha de modelo. Crie em Escolha automática."/><EscolhaDe label="Depende de" name="dependency" de="records" optional/>
+   <Field label="Vaga" name="emergency" options={[{id:'false',name:'Comum'},{id:'true',name:'Emergência'}]} value="false"/></Form></Operacao>
+  <Colecao de="records" nome={['delegação','delegações']} titulo="Caixa de mensagens" ordem="recentes" filtros={{status:'Situação',function:'Competência'}} vazio={['Sem delegações','Enfileire o primeiro trabalho para um agente.']}>{r=>
+   <Item key={r.id} titulo={r.name} selo={r.status} linhas={['Última mensagem: '+r.messages.at(-1).summary]} rotulo="Ver mensagens e agir" detalhe={()=><>
+    <p>{r.context} · {r.steps} passos · {r.credits} créditos fictícios</p>
+    <ol>{r.messages.map((m,i)=><li key={i}>{m.summary} · {quem(m.recipient)}</li>)}</ol>
+    <div className="acoes">{[['pause','Pausar'],['resume','Retomar'],['doubt','Solicitar regra'],['escalate','Escalar']].map(([op,t])=><Ato key={op} op={op} args={{id:r.id}}>{t}</Ato>)}<Ato op="fail" args={{id:r.id}} perigo confirma="O trabalho para e a falha fica registrada para quem coordena.">Informar falha</Ato></div>
+    {[['claim','Atribuir'],['delegate','Delegar'],['transfer','Transferir']].map(([op,title])=><Form key={op} {...{op,title,send}} extra={{id:r.id}}><EscolhaDe label={title+' para'} name="target" de="agents" filtro={a=>a.function===r.function}/></Form>)}
+    <Form op="deliver" title="Entregar" send={send} extra={{id:r.id}}><Field label="Evidência" name="evidence" ajuda="O que prova que o trabalho ficou pronto."/></Form></>}/>}</Colecao>
+ </section>
 }

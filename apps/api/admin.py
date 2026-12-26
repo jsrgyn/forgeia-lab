@@ -7,7 +7,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from catalog import router, identity, require, connect
 from backlog import context
-import listas, structure, access, catalog, matriz, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
+import listas, vistas, structure, access, catalog, matriz, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
 
 
 class Operation(BaseModel,extra="forbid"):
@@ -335,9 +335,17 @@ def admin(project:str,command:Operation,request:Request):
         require(command.area=='Runtimes e formatos')
     try:
         with connect() as db:
-            c=db.cursor(row_factory=dict_row);access.reading(command.op in ('list','lista','ver','opcoes','historico','theme','modules'))
+            c=db.cursor(row_factory=dict_row);access.reading(command.op in ('list','lista','ver','opcoes','historico','theme','modules','colecao'))
             catalog.authorize(c,request,project,person,'Ler')
+            pede=None
+            if command.op=='colecao':
+                pede=command.args;require(set(pede)<=vistas.CAMPOS and isinstance(pede.get('contexto',{}),dict),422,'Verifique os campos da consulta')
+                command=command.model_copy(update=dict(op='list',args=pede.get('contexto',{})))
             result=manage(c,project,person,command,catalog.digest(request.cookies.get(catalog.cookie_name)))
+        # Toda tela de módulo sai daqui com lista limitada; o resto vem por página.
+        if command.op=='list' and isinstance(result,dict):
+            names={r['person']:r['name'] for r in access.people.factory(project).rows}
+            return dict(vistas.pagina(result,pede,names,command.area) if pede else vistas.recortar(result,command.area),nomes=names)
         import evo
         if command.area in evo.MODULES:return evo.finish(result)
         import rag81

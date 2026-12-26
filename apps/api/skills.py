@@ -29,7 +29,7 @@ class Skill(BaseModel):
 
 
 def validate(s,records,tools,project):
-    require(s['scope'] in SCOPES and (s['scope']!='Organização' or s['target']==project),422)
+    require(s['scope'] in SCOPES and (s['scope']!='Organização' or s['target']==project),422,f'Para valer na organização inteira, o destino é {project}')
     require(set(s['variables'].split(','))<= {'demanda','projeto'},422)
     for value in (s['instructions'],s['examples'],s['tests'],s['purpose']):
         require(not re.search(r'ignorar?|ignore|dispens|burlar?|pular?|sem aprova|bypass|<|>|[;`$]|javascript:|exec\s*\(',value,re.I),422,'Instrução insegura')

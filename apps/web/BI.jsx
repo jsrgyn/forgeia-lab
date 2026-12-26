@@ -1,50 +1,32 @@
 import React,{useState} from 'react'
+import {Field,Form,Marcas} from './campos.jsx'
+import {Dados,Tabela} from './Pecas.jsx'
+import {Ato,Colecao,Consulta,Item,Operacao,Resultado,baixar} from './Colecao.jsx'
 const fmt=v=>v===null||v===undefined?'indefinido':String(v)
 export default function BI({data,send}){
- const [result,show]=useState(null)
- const [args,keep]=useState(null)
- const [contract,explain]=useState(null)
- function read(e){
-  e.preventDefault()
-  const f=e.currentTarget
-  const v=Object.fromEntries(new FormData(f))
-  return {alias:v.alias,start:v.start,end:v.end,sectors:[...f.querySelectorAll('input[name=sector]:checked')].map(x=>x.value)}
- }
- const download=r=>URL.createObjectURL(new Blob([r.markdown],{type:'text/markdown'}))
+ const [result,show]=useState(null),[args,keep]=useState(null),[contract,explain]=useState(null)
+ const taxas=result&&Object.fromEntries(result.comparison.map(x=>[x.sector,x.sql.rate])),publica=r=>({platform:'Power BI',operation:'publish',report:r.id})
  return <section><h2>Analistas e BI</h2>
-  <p>Perfil {data.role} · setores de dados permitidos {data.sectors.join(', ')||'nenhum'} · linhas nunca enviadas a modelos externos.</p>
-  <details><summary>Catálogo de métricas</summary>{Object.entries(data.metrics).map(([k,m])=><article key={k}><h3>{k}</h3>
-   <p>Numerador · {m.numerator}</p><p>Denominador · {m.denominator}</p><p>Filtro · {m.filter}</p><p>Período · {m.period}</p><p>{m.zero}</p></article>)}
-   <p>Proveniência · {data.provenance.source} · {data.provenance.refresh} · linhas {data.provenance.rows} · colunas {data.provenance.columns}</p></details>
-  {data.sectors.length>0&&<form onSubmit={async e=>{const a=read(e);keep(a);explain(null);const r=await send('compute',a);if(r)show(r)}}><h3>Calcular métricas</h3>
-   <label>Alias PostgreSQL do setor<input name="alias" required/></label>
-   <label>Início<input name="start" type="date" required defaultValue="2026-11-01"/></label>
-   <label>Fim (exclusivo)<input name="end" type="date" required defaultValue="2026-12-01"/></label>
-   <fieldset><legend>Setores</legend>{data.sectors.map(s=><label key={s}><input type="checkbox" name="sector" value={s} defaultChecked/>{s}</label>)}</fieldset>
-   <button>Calcular</button></form>}
-  {result&&<article aria-label="Resultado">
-   <div style={{overflowX:'auto'}}><table><caption>SQL × cálculo independente</caption><thead><tr><th>Setor</th><th>Retrabalho SQL</th><th>Retrabalho Python</th><th>Aprovação SQL (h)</th><th>Aprovação Python (h)</th><th>Confere</th></tr></thead>
-    <tbody>{result.comparison.map(x=><tr key={x.sector}><td>{x.sector}</td><td>{fmt(x.sql.rate)}</td><td>{fmt(x.python.rate)}</td><td>{fmt(x.sql.hours)}</td><td>{fmt(x.python.hours)}</td><td>{x.match?'sim':'não'}</td></tr>)}</tbody></table></div>
+  <p>Perfil {data.role} · setores que você pode consultar: {data.sectors.join(', ')||'nenhum'}. As linhas dos dados nunca vão para um modelo externo.</p>
+  {data.sectors.length>0&&<Operacao titulo="Calcular métricas" op="compute" principal><Form op="compute" send={send} title="Calcular" prepara={(f,d)=>{const a={alias:f.alias,start:f.start,end:f.end,sectors:d.getAll('sector')};keep(a);explain(null);return a}} depois={show}>
+   <Field name="alias" label="Banco do setor (PostgreSQL)" ajuda="O nome de uso que está em Bancos de dados."/><Field name="start" label="Início" type="date" value="2026-11-01"/><Field name="end" label="Fim, sem contar este dia" type="date" value="2026-12-01"/>
+   <Marcas name="sector" label="Setores" options={data.sectors} value={data.sectors}/></Form></Operacao>}
+  {result&&<article aria-label="Resultado"><h3>Resultado</h3>
+   <Tabela titulo="Conta no banco e conta independente" colunas={['Setor','Retrabalho no banco','Retrabalho conferido','Aprovação no banco (h)','Aprovação conferida (h)','Confere']} linhas={result.comparison.map(x=>[x.sector,fmt(x.sql.rate),fmt(x.python.rate),fmt(x.sql.hours),fmt(x.python.hours),x.match])}/>
    <p>Qualidade · {result.quality.rows} linhas · {result.quality.duplicates} duplicadas · {result.quality.null_returns} devoluções nulas · {result.quality.null_approved} sem aprovação</p>
-   <img alt="Taxa de retrabalho por setor" style={{maxWidth:'100%',background:'#fff'}} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(result.svg)}/>
-   <p>Conjunto {result.dataset.slice(0,12)} · {result.provenance.source}</p>
-   {['Produto','Operações','Autoria','Engenharia'].includes(data.role)&&<button onClick={()=>send('report',args)}>Gerar relatório reprodutível</button>}
-   <button onClick={async()=>explain(await send('ai',{metric:'Taxa de retrabalho',aggregates:Object.fromEntries(result.comparison.map(x=>[x.sector,x.sql.rate]))}))}>Enviar somente agregados ao modelo</button>
-  </article>}
-  <h3>Relatórios</h3>
-  {data.reports.length?data.reports.map(r=>{const review=data.reviews.find(x=>x.report===r.id);return <article key={r.id}>
-   <p>{r.sectors.join(', ')} · {r.period.start} a {r.period.end} · autoria {r.author} · {review?review.decision+' por '+review.actor:'sem revisão'}</p>
-   <a href={download(r)} download={'relatorio-'+r.id.slice(0,8)+'.md'}>Baixar relatório Markdown</a>
-   {data.role==='QA'&&!review&&r.author!==data.self&&<><button onClick={()=>send('review',{id:r.id,decision:'Aprovado'})}>Aprovar relatório</button><button onClick={()=>send('review',{id:r.id,decision:'Devolvido'})}>Devolver relatório</button></>}
-   {data.role==='Produto'&&<button onClick={()=>send('consent',{platform:'Power BI',operation:'publish',report:r.id})}>Consentir publicação no Power BI</button>}
-   <button onClick={async()=>explain(await send('bi',{platform:'Power BI',operation:'publish',report:r.id}))}>Montar publicação Power BI</button>
-  </article>}):<p>Nenhum relatório gerado.</p>}
-  {contract&&<pre role="status">{JSON.stringify(contract)}</pre>}
-  <h3>Matriz de capacidades</h3>
-  <div style={{overflowX:'auto'}} tabIndex={0} aria-label="Matriz de capacidades, role horizontalmente"><table style={{minWidth:900}}><thead><tr><th>Plataforma</th><th>Edição</th><th>Ler</th><th>Atualizar</th><th>Publicar</th><th>Alternativa</th></tr></thead>
-   <tbody>{Object.entries(data.platforms).map(([k,p])=><tr key={k}><td>{k}</td><td>{p.edition}</td><td>{p.read}</td><td>{p.refresh}</td><td>{p.publish}</td><td>{p.alternative}</td></tr>)}</tbody></table></div>
-  <p>Todas as plataformas · contrato local, integração externa não verificada. Ler exige {data.operations.read}, atualizar {data.operations.refresh} e consentimento, publicar {data.operations.publish}, consentimento e revisão.</p>
-  <p>{Object.entries(data.runtimes).map(([k,v])=>k+' · '+v).join(' · ')}</p>
-  <p>Equipe de dados · {data.team.map(x=>x.name+' ('+x.function+')').join(', ')||'nenhum agente cadastrado'}</p>
+   <img alt="Taxa de retrabalho por setor" style={{background:'#fff'}} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(result.svg)}/>
+   <p>Fonte: {result.provenance.source}</p>
+   <div className="conteudo-acoes">{['Produto','Operações','Autoria','Engenharia'].includes(data.role)&&<Ato op="report" args={args}>Gerar relatório reprodutível</Ato>}
+   <Ato op="ai" args={{metric:'Taxa de retrabalho',aggregates:taxas}} depois={explain}>Enviar somente agregados ao modelo</Ato></div></article>}
+  <Resultado titulo="Resposta" r={contract} fechar={()=>explain(null)}/>
+  <Colecao de="reports" nome={['relatório','relatórios']} titulo="Relatórios" ordem="recentes" vazio={['Nenhum relatório gerado','Calcule as métricas e gere o primeiro.']}>{r=>{const review=r.review
+   return <Item key={r.id} titulo={r.sectors.join(', ')} selo={review?.decision||'Sem revisão'} linhas={[`${r.period.start} a ${r.period.end} · autoria ${r.author} · ${review?review.decision+' por '+review.actor:'sem revisão'}`]} acoes={<>
+    <button type="button" onClick={()=>baixar(r.markdown,'relatorio-'+r.id.slice(0,8)+'.md',false,'text/markdown')}>Baixar relatório Markdown</button>
+    {data.role==='QA'&&!review&&r.author!==data.self&&<><Ato op="review" args={{id:r.id,decision:'Aprovado'}}>Aprovar relatório</Ato><Ato op="review" args={{id:r.id,decision:'Devolvido'}}>Devolver relatório</Ato></>}
+    {data.role==='Produto'&&<Ato op="consent" args={publica(r)} confirma="Você autoriza que este relatório seja preparado para o Power BI. Neste ambiente nada é enviado.">Consentir publicação no Power BI</Ato>}
+    <Ato op="bi" args={publica(r)} depois={explain}>Montar publicação Power BI</Ato></>}/>}}</Colecao>
+  <Consulta titulo="Catálogo de métricas">{Object.entries(data.metrics).map(([k,m])=><section key={k}><h4>{k}</h4><Dados itens={[['Numerador',m.numerator],['Denominador',m.denominator],['Filtro',m.filter],['Período',m.period],['Sem dados',m.zero]]}/></section>)}<p>Origem: {data.provenance.source} · {data.provenance.refresh} · linhas {data.provenance.rows} · colunas {data.provenance.columns}</p></Consulta>
+  <Consulta titulo="O que cada plataforma permite"><Tabela titulo="Matriz de capacidades" colunas={['Plataforma','Edição','Ler','Atualizar','Publicar','Alternativa']} linhas={Object.entries(data.platforms).map(([k,p])=>[k,p.edition,p.read,p.refresh,p.publish,p.alternative])}/>
+   <p>Nenhuma integração externa foi verificada. Ler exige {data.operations.read}; atualizar, {data.operations.refresh} e consentimento; publicar, {data.operations.publish}, consentimento e revisão.</p><Dados itens={Object.entries(data.runtimes)}/><p>Equipe de dados: {data.team.map(x=>x.name+' ('+x.function+')').join(', ')||'nenhum agente cadastrado'}</p></Consulta>
  </section>
 }

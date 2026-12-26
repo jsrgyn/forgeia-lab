@@ -210,7 +210,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(version=version,audit=audit,enabled=ambiente.describe(AREA)['open'],stages=STAGES,lock=LOCK,demand=DEMAND,
             status=skills68.status(c,org,project,'Programação',KIT,AGENT),reviewer=skills68.status(c,org,project,'Programação',REVIEW_KIT,REVIEWER),
             demands=demands,context7=CONTEXT7,packages=sorted(f'{k} {v}' for k in DOCS for v in DOCS[k]),
-            memories=[{k:v for k,v in x.items() if k!='summary_sha256'} for x in rows.values() if x.get('kind')=='memory'][::-1][:20],
+            memories=[{k:v for k,v in x.items() if k!='summary_sha256'} for x in rows.values() if x.get('kind')=='memory'][::-1][:500],
             skills={k:v['doc'] for k,v in skills68.describe().items() if v['area']=='Programação'})
     ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')

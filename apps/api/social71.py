@@ -44,7 +44,7 @@ SENDER='conteudo@example.invalid'
 UNSUB='https://descadastro.example.invalid/u/'
 QUIET=dict(zone='America/Sao_Paulo',start=21,end=8)
 SOCIAL=dict(adapter='Instagram Graph API, LinkedIn Posts API, X API v2 e YouTube Data API v3',level='Contrato local',enabled=False,
-            status='Integrações externas não verificadas e desativadas: exigem contas das redes, aplicativo aprovado, credencial autorizada e registro em docs/decisoes.md')
+            status='Integrações externas não verificadas e desativadas: exigem contas das redes, aplicativo aprovado, credencial e autorização registrada')
 SLIDES=[('{titulo}','{mensagem}'),('1. Observe o sol','Quatro horas de sol direto sustentam a maioria dos temperos de folha.'),
         ('2. Vaso com furo','Argila expandida no fundo e substrato fofo evitam raiz encharcada.'),
         ('3. Regra do dedo','Regue só quando os dois primeiros centímetros do substrato estiverem secos.'),
@@ -242,13 +242,13 @@ def pecas_sociais(inp,p):
 def validate_video(v):
     probs=[]
     n,sec=len(v['cenas']),v['segundos']
-    if not 1<=n<=10:probs.append(f'{n} cenas; a etapa 64 aceita de 1 a 10')
+    if not 1<=n<=10:probs.append(f'{n} cenas; o vídeo aceita de 1 a 10')
     if not (type(sec) is int and 1<=sec<=10):probs.append('segundos por cena de 1 a 10')
-    elif n*sec>30:probs.append(f'{n*sec} s; a etapa 64 aceita até 30 s')
+    elif n*sec>30:probs.append(f'{n*sec} s; o vídeo aceita até 30 s')
     for k,s in enumerate(v['cenas']):
         if len(s)>65:probs.append(f'cena {k+1} acima de 65 caracteres')
         if image63.BLOCK.search(s) or '<' in s or '>' in s:probs.append(f'cena {k+1} com conteúdo recusado pela 63/64')
-    if v['perfil'] not in PROFILES:probs.append('proporção fora dos perfis da 64')
+    if v['perfil'] not in PROFILES:probs.append('proporção fora dos formatos do vídeo local')
     if width(v['titulo'])>LIMITS['redes']['youtube']['campos']['titulo']['max_caracteres']:probs.append('título acima do limite do YouTube')
     if width(v['descricao'])>LIMITS['redes']['youtube']['campos']['descricao']['max_caracteres']:probs.append('descrição acima do limite do YouTube')
     if LABEL not in v['descricao']:probs.append('descrição sem rótulo de IA')
@@ -266,9 +266,9 @@ def roteiro_video(inp,p):
     probs=validate_video(v)
     dur=len(cenas)*sec if type(sec) is int else 0
     return dict(v,duracao=dur,valido=not probs,problemas=probs,briefing=dict(objetivo='Levar iniciantes ao e-book gratuito',publico=PAUTA['publico'],
-                formato=f'Shorts vertical {perfil} ({"x".join(map(str,PROFILES.get(perfil,(0,0))))} px na 64)',duracao_s=dur,cenas=len(cenas),
-                legendas='SRT e VTT gerados pela 64',audio='trilha tonal simulada da 64 (sem voz)',marca=f"{BRAND['marca']} · tema {BRAND['tema_design69']}",
-                rotulo=LABEL,destino='Fila Vídeo local (etapa 64)'))
+                formato=f'Shorts vertical {perfil} ({"x".join(map(str,PROFILES.get(perfil,(0,0))))} px)',duracao_s=dur,cenas=len(cenas),
+                legendas='SRT e VTT gerados junto com o vídeo',audio='trilha tonal simulada (sem voz)',marca=f"{BRAND['marca']} · tema {BRAND['tema_design69']}",
+                rotulo=LABEL,destino='Fila de vídeo local'))
 
 
 # --- lead-magnets ---------------------------------------------------------------------------------------
@@ -346,8 +346,8 @@ def sequencia_emails(inp,p):
 def revisao_conteudo(inp,p):
     e=inp.get('evidencias') or {}
     checks=[('calendário de 30 dias válido',e.get('calendario_dias')==p.get('dias',30) and e.get('calendario_valido') is True,'Calendário inválido ou incompleto'),
-            ('carrossel com imagens aprovadas da 63',e.get('carrossel_imagens63',0)>=1 and e.get('carrossel_dentro_limites') is True,'Carrossel sem imagem aprovada ou fora dos limites'),
-            ('vídeo local da 64 conferido',e.get('video_ok') is True,'Vídeo local ausente ou divergente do roteiro'),
+            ('carrossel com imagens aprovadas do Estúdio de imagem',e.get('carrossel_imagens63',0)>=1 and e.get('carrossel_dentro_limites') is True,'Carrossel sem imagem aprovada ou fora dos limites'),
+            ('vídeo local conferido',e.get('video_ok') is True,'Vídeo local ausente ou divergente do roteiro'),
             ('e-book em PDF válido',e.get('ebook_pdf_valido') is True and e.get('ebook_paginas',0)>=4,'PDF inválido ou incompleto'),
             ('sequência de 5 e-mails com descadastro',e.get('emails')==5 and e.get('emails_descadastro') is True and e.get('consentimento_obrigatorio') is True,'Sequência sem consentimento ou descadastro'),
             ('revisão linguística da 62 sem pendências',e.get('linguistica_pendentes',1)==0 and e.get('linguistica_rodadas',0)>=1,'Revisão linguística pendente'),
@@ -674,13 +674,13 @@ def manage(c,org,project,actor,cmd,version,log):
     if op=='list':
         return dict(version=version,audit=audit_rows,enabled=ambiente.describe(AREA)['open'],pauta=PAUTA,stages=STAGES,label=LABEL,
             status=skills68.status(c,org,project,SK,KIT,AGENT),reviewer=skills68.status(c,org,project,SK,REVIEW_KIT,REVIEWER),
-            deliveries=[summary(x) for x in rows.values() if x.get('kind')=='delivery'][::-1][:10],
-            refusals=[{k:x.get(k) for k in ('id','actor','origin','motivo','praticas','texto_sha256','texto_tamanho')} for x in rows.values() if x.get('kind')=='refusal'][::-1][:10],
-            sequences=seqs[::-1][:3],suppressed=sorted(suppressed),limits=LIMITS,brand=BRAND,contacts=[{k:x[k] for k in ('id','segmento','consentimento','evento','dia_evento')} for x in CONTACTS],
+            deliveries=[summary(x) for x in rows.values() if x.get('kind')=='delivery'][::-1][:500],
+            refusals=[{k:x.get(k) for k in ('id','actor','origin','motivo','praticas','texto_sha256','texto_tamanho')} for x in rows.values() if x.get('kind')=='refusal'][::-1][:500],
+            sequences=seqs[::-1][:500],suppressed=sorted(suppressed),limits=LIMITS,brand=BRAND,contacts=[{k:x[k] for k in ('id','segmento','consentimento','evento','dia_evento')} for x in CONTACTS],
             strategy=dict(versao=STRATEGY['versao'],pilares=[{k:x[k] for k in ('id','nome','peso','funil')} for x in STRATEGY['pilares']],cta=STRATEGY['cta']),
             social=SOCIAL,skills={k:v['doc'] for k,v in skills68.describe().items() if v['area']==SK},
             pieces63=[dict(id=x['id'],brief=x['spec']['brief'][:80],paleta=x['spec']['palette']) for x in image63.manage(c,org,project,actor,
-                      SimpleNamespace(op='list',args={},expected=version),version,log)['pieces'] if x.get('approved') and x.get('approved_hash')==x.get('hash')][::-1][:12])
+                      SimpleNamespace(op='list',args={},expected=version),version,log)['pieces'] if x.get('approved') and x.get('approved_hash')==x.get('hash')][::-1][:500])
     ambiente.gate(AREA)
     require(cmd.expected==version,409,'Atualize a tela')
     if op=='setup':
@@ -884,7 +884,7 @@ def manage(c,org,project,actor,cmd,version,log):
             require(not notify45.quiet(QUIET,t.timestamp()),409,'Horário de silêncio no agendamento')
             items.append(dict(dia=i['dia'],rede=i['rede'],formato=i['formato'],quando=t.isoformat(),estado='Agendado (simulação)',publicado=False,peca=i['peca']))
         d['schedule']=dict(actor=actor,itens=items,total=len(items),publicados=0,primeiro=items[0]['quando'],ultimo=items[-1]['quando'],contratos=contracts(d),
-                           video64='Aprovado na fila da 64 por '+actor)
+                           video64='Aprovado na fila de vídeo por '+actor)
         d['stage']='Agendada'
     elif op=='enroll':
         require(d['stage']=='Agendada',409,'Sequência só depois do agendamento')

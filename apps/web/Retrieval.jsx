@@ -1,96 +1,44 @@
 import React,{useState} from 'react'
+import {quem} from './nomes.js'
 import {Antes} from './Dependencias.jsx'
-
-const options=values=>values.map(v=><option key={v}>{v}</option>)
-const numbers={dimension:['Dimensão',256],size:['Tamanho do trecho',450],overlap:['Sobreposição',40],limit:['Resultados',5],minimum:['Relevância mínima',0.18],context:['Contexto em caracteres',2000],retention:['Retenção em dias',30]}
-function values(e){e.preventDefault();return Object.fromEntries(new FormData(e.currentTarget))}
-export default function Retrieval({data,send,trial,session}){
- const [selected,pick]=useState('')
+import {Field,Form,Marca} from './campos.jsx'
+import {Dados} from './Pecas.jsx'
+import {Ato,Colecao,EscolhaDe,Item,Operacao,abreRegistro,dataHora} from './Colecao.jsx'
+const NUMEROS={size:['Tamanho do trecho',450,'Em caracteres. Cada documento é dividido em trechos.'],overlap:['Sobreposição',40,'Quanto um trecho repete do anterior.'],limit:['Resultados',5],minimum:['Relevância mínima',0.18,'De 0 a 1. Abaixo disso, o trecho é descartado.'],context:['Contexto em caracteres',2000],retention:['Retenção em dias',30]}
+const BUSCA={Textual:'pelas palavras',Vetorial:'pelo significado','Híbrida':'pelas palavras e pelo significado'},modos=l=>l.map(id=>({id,name:BUSCA[id]?`${id}: ${BUSCA[id]}`:id}))
+const base64=async f=>{let t='';for(const b of new Uint8Array(await f.arrayBuffer()))t+=String.fromCharCode(b);return btoa(t)}
+async function fonte({file:_,...a},d){
+ const x=d.get('file')
+ if(x?.size){if(x.size>200000)throw Error('O arquivo passa do limite de 200 KB.');a.body=['pdf','docx'].includes(a.format)?await base64(x):await x.text()}
+ if(!a.body)throw Error('Escolha um arquivo ou cole o texto.')
+ return {...a,file:undefined,rights:!!a.rights}
+}
+export default function Retrieval({data,send,trial,session,selectedAgent}){
  const [answer,show]=useState()
- const [fmt,format]=useState('md')
- const s=data.configs.find(x=>x.alias===selected)||data.configs[0]
- const run=(op,args={})=>{show(null);return send(op,{alias:s.alias,...args})}
- const agents=Object.entries(data.agents).map(([id,name])=><option key={id} value={id}>{name}</option>)
- async function create(e){
-   const a=values(e)
-   for(const key of Object.keys(numbers))a[key]=Number(a[key])
-   a.default=!!a.default;a.rerank=!!a.rerank
-   const r=await send('wizard',a)
-   if(r){pick(r.alias);show(null)}
- }
- async function ingest(e){
-   const a=values(e),file=a.file
-   if(file.size){
-     if(file.size>200000){show({error:'Limite de arquivo de 200 KB'});return}
-     if(['pdf','docx'].includes(fmt)){
-       let bytes=''
-       for(const byte of new Uint8Array(await file.arrayBuffer()))bytes+=String.fromCharCode(byte)
-       a.body=btoa(bytes)
-     }else a.body=await file.text()
-   }
-   delete a.file
-   await run('ingest',{...a,rights:!!a.rights})
- }
- return <section style={{overflowWrap:'anywhere'}}>
+ return <section>
  <h2>Conhecimento · RAG</h2>
- <p>{data.configs.length} bases visíveis · {data.env} · PostgreSQL JSONB. Vetores locais por frequência de termos, revisão 1, normalização L2. Sem envio externo.</p>
- <details open={!s}><summary>Assistente de configuração</summary>
- <Antes {...{session}} cadastro="base" titulo="Assistente de configuração">{()=><form onSubmit={create} className="decision">
- <label>Nome<input name="name" required defaultValue="Manual da horta"/></label>
- <label>Alias único<input name="alias" pattern="[a-z][a-z0-9\-]{2,39}" required placeholder="horta-local"/></label>
- <label>Descrição<input name="description"/></label>
- <label>Escopo<select name="scope" defaultValue="Agente">{options(data.scopes)}</select></label>
- <label>Agente autorizado<select name="agent" required>{agents}</select></label>
- <label>Coleção<input name="collection" required defaultValue="Manuais"/></label>
- <label>Busca padrão<select name="mode" defaultValue="Híbrida">{options(data.modes)}</select></label>
- {Object.entries(numbers).map(([key,[label,n]])=><label key={key}>{label}{key==='dimension'?<select name={key} defaultValue={256}>{options([128,256,512])}</select>:<input name={key} type="number" step={key==='minimum'?0.01:1} defaultValue={n} required/>}</label>)}
- <label><input name="rerank" type="checkbox" defaultChecked/>Priorizar frase exata</label>
- <label><input name="default" type="checkbox"/>Padrão do agente</label>
- <p>O escopo organiza a base. Somente o agente escolhido, seu responsável e o gestor da base {trial?'participam do ensaio. O assistente testa a fonte Mudas antes da ativação.':'consultam a base. Ela fica ativa depois que você indexar a primeira fonte.'}</p>
- <button>{trial?'Criar e testar base':'Criar base'}</button>
- </form>}</Antes></details>
- {s&&<div key={s.id}>
- <label>Configuração<select value={s.alias} onChange={e=>{pick(e.target.value);show(null)}}>{options(data.configs.map(x=>x.alias))}</select></label>
- <h3>{s.name} · {s.active?'Ativa':'Inativa'}</h3>
- <p>{s.description} · {s.id} · responsável {s.owner} · {s.project} · {s.sector} · {s.scope} · {data.agents[s.agent]} · {s.collection}</p>
- <p>{s.provider} / {s.model} · {s.dimension} dimensões · {s.online?'Disponível':'Indisponível'} · {s.privacy} · custo indisponível</p>
- <p>{s.count} documentos indexados · {s.fragments} fragmentos · {s.bytes} bytes · {s.retention} dias · {s.updated?new Date(s.updated*1000).toLocaleString('pt-BR'):'Sem índice'}</p>
- <p role="status">Indexação · {s.job.status} {s.job.error}</p>
- <button onClick={()=>send()}>Atualizar indexação</button>
- <button onClick={()=>run('reindex')}>Reindexar</button>
- <button disabled={!s.rollback} onClick={()=>run('rollback')}>Retornar ao índice anterior</button>
- {trial&&<button onClick={()=>run('provider')}>{s.online?'Simular indisponibilidade':'Restabelecer provedor'}</button>}
- <button onClick={()=>run('disable')}>Desativar base</button>
- <form onSubmit={e=>run('dimension',{dimension:Number(values(e).dimension)})}>
- <label>Nova dimensão<select name="dimension">{options([128,256,512].filter(n=>n!==s.dimension))}</select></label><button>Trocar e reindexar</button></form>
- <details><summary>Fontes, documentos e biblioteca SQL</summary>
- <p>Envie apenas material autorizado. Git, Wiki, GLPI e metadados usam exportações locais. SQL é texto. Mesmo título cria outra versão.</p>
- <form onSubmit={ingest} className="decision">
- <label>Título da fonte<input name="title" required/></label>
- <label>Categoria<select name="category" defaultValue="Manuais">{options(data.categories)}</select></label>
- <label>Formato<select name="format" value={fmt} onChange={e=>format(e.target.value)}>{options(data.formats)}</select></label>
- <label>Licença<select name="license">{options(['Própria','CC0'])}</select></label>
- <label>Arquivo local<input type="file" name="file"/></label>
- <label>Ou cole o texto<textarea name="body"/></label>
- <label><input type="checkbox" name="rights" required/>Tenho autorização para indexar este material</label>
- <button>Indexar fonte</button></form>
- {s.docs.map(d=><article key={d.title}><strong>{d.title} · v{d.version}</strong> {d.category} · {d.language} · {d.license}
- <button onClick={()=>run('remove',{title:d.title})}>Revogar fonte {d.title}</button></article>)}
- </details>
- <h3>Teste de recuperação</h3>
- <form onSubmit={async e=>{const a=values(e);show(await run('search',{...a,related:!!a.related}))}} className="decision">
- <label>Agente da consulta<select name="agent" defaultValue={s.agent}>{agents}</select></label>
- <label>Coleção da consulta<select name="collection">{options([s.collection])}</select></label>
- <label>Estratégia<select name="mode" defaultValue={s.mode}>{options(data.modes)}</select></label>
- <label>Filtro<select name="category"><option value="">Todas</option>{options(data.categories)}</select></label>
- <label>Seção<input name="section"/></label>
- <label>Pergunta<input name="question" defaultValue="Qual o prazo de revisão das mudas?" required/></label>
- <label><input type="checkbox" name="related"/>Incluir trechos da mesma seção</label>
- <button disabled={!s.active}>Buscar trechos</button></form>
- {answer?.hits&&<article><p>{answer.ms} ms · {answer.characters}/{s.context} caracteres · {answer.gap}</p>
- {answer.hits.map(h=><div key={h.source+h.part}><strong>{h.source} · v{h.version} · {h.section} · {h.score}</strong><p>{h.text}</p></div>)}
- <button onClick={()=>run('rate',{agent:s.agent,useful:true})}>Útil</button><button onClick={()=>run('rate',{agent:s.agent,useful:false})}>Insuficiente</button></article>}
- </div>}
- {answer?.error&&<p role="alert">{answer.error}</p>}
+ <p>Guarda documentos para os agentes consultarem. A busca acha o trecho certo e o agente responde com base nele. Tudo fica neste ambiente.</p>
+ <Operacao titulo="Assistente de configuração" op="wizard" principal>
+ <Antes {...{session}} cadastro="base" titulo="Assistente de configuração">{()=><Form op="wizard" send={send} title={trial?'Criar e testar base':'Criar base'} prepara={a=>({description:'',...a,dimension:+a.dimension,...Object.fromEntries(Object.keys(NUMEROS).map(k=>[k,+a[k]])),default:!!a.default,rerank:!!a.rerank})} depois={r=>{show(null);abreRegistro(r.alias)}}>
+  <Field name="name" label="Nome" value="Manual da horta"/><Field name="alias" label="Alias único" pattern="[a-z][a-z0-9\-]{2,39}" placeholder="horta-local" ajuda="Letras minúsculas, números e hífen."/><Field name="description" label="Descrição" optional/>
+  <EscolhaDe name="agent" label="Agente autorizado" de="agents" ajuda={'Só ele, quem responde por ele e quem cuida da base podem consultar. '+(trial?'O assistente testa uma fonte de exemplo antes de ativar.':'A base fica ativa depois que você indexar a primeira fonte.')}/><Field name="scope" label="Escopo" options={data.scopes} value="Agente"/><Field name="collection" label="Coleção" value="Manuais"/><Field name="mode" label="Busca padrão" options={modos(data.modes)} value="Híbrida"/>
+  <Marca name="rerank" label="Priorizar frase exata" value/><Marca name="default" label="Padrão do agente"/>
+  <details><summary>Ajustes da busca</summary><Field name="dimension" label="Dimensão" options={['128','256','512']} value="256" ajuda="Tamanho da representação numérica do texto. Maior é mais preciso e mais lento."/>{Object.entries(NUMEROS).map(([k,[label,v,ajuda]])=><Field key={k} name={k} label={label} type="number" step={k==='minimum'?0.01:1} value={v} ajuda={ajuda}/>)}</details></Form>}</Antes></Operacao>
+ <Colecao de="configs" chave="alias" nome={['base','bases']} titulo="Bases" ordem="recentes" aberto={selectedAgent} filtros={{active:'Ativa',scope:'Escopo'}} vazio={['Nenhuma base','Use o assistente para criar a primeira.']}>{s=>{const x=(op,args={})=>({op,args:{alias:s.alias,...args},depois:()=>show(null)}),f=(op,title)=>({op,title,send,extra:{alias:s.alias}})
+ return <Item key={s.alias} id={s.alias} titulo={s.name} selo={s.active?'Ativa':'Inativa'} linhas={[s.alias,`${s.scope} · ${data.agents[s.agent]||quem(s.agent)||'agente de outra pessoa'} · ${s.collection} · responsável ${s.owner}`,`${s.count} documentos em ${s.fragments} trechos · ${s.updated?'indexado em '+dataHora(s.updated):'sem índice'}`]} rotulo="Abrir base" tecnico={{Base:s.id}} detalhe={()=><>
+  {s.description&&<p>{s.description}</p>}<p role="status">Indexação · {s.job.status} {s.job.error}</p>
+  <div className="acoes"><button type="button" onClick={()=>send()}>Atualizar indexação</button><Ato {...x('reindex')}>Reindexar</Ato>{s.rollback&&<Ato {...x('rollback')} confirma="As buscas voltam a usar o índice de antes.">Retornar ao índice anterior</Ato>}{trial&&<Ato {...x('provider')}>{s.online?'Simular indisponibilidade':'Restabelecer provedor'}</Ato>}{s.active&&<Ato {...x('disable')} perigo confirma="Os agentes deixam de consultar esta base. Os documentos continuam guardados.">Desativar base</Ato>}</div>
+  <h5>Buscar nesta base</h5>
+  <Form {...f('search','Buscar trechos')} prepara={a=>({category:'',section:'',...a,related:!!a.related})} depois={r=>show({alias:s.alias,...r})}>
+   <Field name="question" label="Pergunta" value="Qual o prazo de revisão das mudas?"/><EscolhaDe name="agent" label="Agente da consulta" de="agents" value={s.agent}/><Field name="collection" label="Coleção da consulta" options={[s.collection]} value={s.collection}/><Field name="mode" label="Estratégia" options={modos(data.modes)} value={s.mode}/>
+   <Field name="category" label="Categoria" options={data.categories} optional vazio="Todas"/><Field name="section" label="Seção" optional/><Marca name="related" label="Incluir trechos da mesma seção"/></Form>
+  {!s.active&&<p>A base precisa estar ativa para responder.</p>}
+  {answer?.alias===s.alias&&answer.hits&&<section className="resultado" aria-label="Trechos encontrados"><h5>{answer.hits.length} trecho(s)</h5><p>{answer.ms} ms · {answer.characters} de {s.context} caracteres {answer.gap&&'· '+answer.gap}</p>{answer.hits.map(h=><div key={h.source+h.part}><strong>{h.source} · v{h.version} · {h.section} · nota {h.score}</strong><p>{h.text}</p></div>)}
+   <p>Este resultado ajudou?</p><Ato op="rate" args={{alias:s.alias,agent:s.agent,useful:true}}>Útil</Ato><Ato op="rate" args={{alias:s.alias,agent:s.agent,useful:false}}>Insuficiente</Ato></section>}
+  <Operacao titulo="Indexar fonte" op="ingest" sobre="Envie só material autorizado. O mesmo título cria outra versão."><Form {...f('ingest','Indexar fonte')} prepara={fonte} limpa>
+   <Field name="title" label="Título da fonte"/><Field name="category" label="Categoria da fonte" options={data.categories} value="Manuais"/><Field name="format" label="Formato" options={data.formats} value="md"/><Field name="license" label="Licença" options={['Própria','CC0']} value="Própria"/>
+   <Field name="file" label="Arquivo local" type="file" optional/><Field name="body" label="Ou cole o texto" type="longo" optional/><Marca name="rights" label="Tenho autorização para indexar este material" obrigatorio/></Form></Operacao>
+  <h5>Fontes</h5>{s.docs.length?<ul>{s.docs.map(d=><li key={d.title}><strong>{d.title}</strong> · versão {d.version} · {d.category} · {d.language} · {d.license} <Ato {...x('remove',{title:d.title})} perigo confirma="Os agentes deixam de achar esta fonte.">{'Revogar fonte '+d.title}</Ato></li>)}</ul>:<p>Nenhuma fonte indexada.</p>}
+  <Operacao titulo="Ajustes técnicos" op="dimension"><Dados itens={[['Provedor',`${s.provider} · ${s.model}`],['Situação',s.online?'Disponível':'Indisponível'],['Dimensão',s.dimension],['Privacidade',s.privacy],['Tamanho',s.bytes+' bytes'],['Retenção',s.retention+' dias']]}/><Form {...f('dimension','Trocar e reindexar')} prepara={a=>({dimension:+a.dimension})}><Field name="dimension" label="Nova dimensão" options={['128','256','512'].filter(n=>+n!==s.dimension)}/></Form></Operacao></>}/>}}</Colecao>
  </section>
 }

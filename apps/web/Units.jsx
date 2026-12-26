@@ -1,24 +1,22 @@
 import React,{useState} from 'react'
-export default function Units({data,send}){
- const [name,pick]=useState(Object.keys(data.templates)[0])
- const [json,edit]=useState(JSON.stringify(data.templates[name],null,2))
- const [preview,show]=useState()
- function reset(v){edit(v);show(null)}
- return <>
-  <h2>Assistente de nova unidade</h2>
-  <p>O arquivo contém apenas o modelo e referências de papéis. Confira o destino antes de importar.</p>
-  <label>Modelo de unidade<select value={name} onChange={e=>{pick(e.target.value);reset(JSON.stringify(data.templates[e.target.value],null,2))}}>
-   {Object.keys(data.templates).map(x=><option key={x}>{x}</option>)}
-  </select></label>
-  <p><a style={{color:'#99efdc'}} download="unidade-v1.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data.templates[name],null,2))}>Exportar modelo v1</a></p>
-  <label>Arquivo JSON<input type="file" accept=".json" onChange={async e=>{const f=e.target.files[0];if(f)reset(f.size>6000?'Arquivo excede o limite':await f.text())}}/></label>
-  <label>Configuração declarativa<textarea rows="9" style={{width:'98%'}} value={json} onChange={e=>reset(e.target.value)}/></label>
-  <button onClick={async()=>show(await send('preview',{json}))}>Conferir prévia</button>
-  {preview&&<><p>{preview.template} · {preview.count} etapas</p>
-   {Object.entries(preview.mapping).map(([k,v])=><p key={k}>{k} → {v}</p>)}
-   <button onClick={async()=>{if(confirm('Criar unidade e simulação local?')){await send('import',{json,token:preview.token});show(null)}}}>Importar unidade</button></>}
-  <h3>Unidades cadastradas</h3>
-  {!data.records.length&&<p>Sem unidades importadas.</p>}
-  {data.records.map(r=><article key={r.id}>{r.name} · {r.enabled?'Ativa':'Revertida'}{r.enabled&&<button onClick={()=>confirm('Arquivar unidade e processo?')&&send('undo',{id:r.id})}>Reverter</button>}</article>)}
- </>
+import {Campo,Dados} from './Pecas.jsx'
+import {Ato,Colecao,Item,Operacao,baixar} from './Colecao.jsx'
+export default function Units({data}){
+ const [name,pick]=useState(Object.keys(data.templates)[0]),texto=n=>JSON.stringify(data.templates[n],null,2),[json,edit]=useState(texto(name)),[preview,show]=useState(),[aviso,avisa]=useState('')
+ function reset(v){edit(v);show(null);avisa('')}
+ return <section>
+  <h2>Nova unidade</h2>
+  <p>Cria uma unidade a partir de um modelo, com um processo de simulação para você ajustar. Confira o destino antes de importar.</p>
+  <Operacao titulo="Criar unidade" op="import" principal aberta>
+   <Campo rotulo="Modelo de unidade">{l=><select {...l} value={name} onChange={e=>{pick(e.target.value);reset(texto(e.target.value))}}>{Object.keys(data.templates).map(x=><option key={x}>{x}</option>)}</select>}</Campo>
+   <details><summary>Usar ou ajustar um arquivo</summary>
+    <p><button type="button" onClick={()=>baixar(texto(name),'unidade-v1.json',false,'application/json')}>Exportar modelo</button></p>
+    <Campo rotulo="Arquivo exportado (JSON)" erro={aviso}>{l=><input {...l} type="file" accept=".json" onChange={async e=>{const f=e.target.files[0];if(!f)return;if(f.size>6000)avisa('O arquivo passa do limite de 6 kB.');else reset(await f.text())}}/>}</Campo>
+    <Campo rotulo="Conteúdo do modelo" ajuda="Formato JSON. Só o modelo e os papéis: nenhuma pessoa ou senha.">{l=><textarea {...l} rows="9" value={json} onChange={e=>reset(e.target.value)}/>}</Campo></details>
+   <Ato op="preview" args={{json}} principal={!preview} depois={show}>Conferir prévia</Ato>
+   {preview&&<section aria-label="Prévia"><h3>{preview.template} · {preview.count} etapas</h3><Dados itens={Object.entries(preview.mapping)}/>
+    <Ato op="import" args={{json,token:preview.token}} principal confirma="Cria a unidade e um processo de simulação nesta fábrica. Dá para reverter depois." depois={()=>show(null)}>Importar unidade</Ato></section>}</Operacao>
+  <Colecao de="records" nome={['unidade','unidades']} titulo="Unidades cadastradas" ordem="recentes" vazio={['Sem unidades importadas','Escolha um modelo, confira a prévia e importe.']}>{r=>
+   <Item key={r.id} titulo={r.name} selo={r.enabled?'Ativa':'Revertida'} acoes={r.enabled&&<Ato op="undo" args={{id:r.id}} perigo confirma="A unidade e o processo criados com ela são arquivados. O histórico continua.">Reverter</Ato>}/>}</Colecao>
+ </section>
 }

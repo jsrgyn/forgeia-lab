@@ -52,7 +52,7 @@ def clients(c,org,project,actor,cmd,version,log):
     own={k:v for k,v in tokens.items() if v['actor']==actor and v['org']==str(org)}
     if cmd.op=='list':
         rows=[{k:x[k] for k in ('client','name','scopes','exp','aud')} for x in own.values()]
-        proposals=c.execute("SELECT seq,info->'proposal' proposal FROM admin_log WHERE area=%s AND action='propose' ORDER BY seq DESC LIMIT 25",(AREA,)).fetchall()
+        proposals=c.execute("SELECT seq,info->'proposal' proposal FROM admin_log WHERE area=%s AND action='propose' ORDER BY seq DESC LIMIT 500",(AREA,)).fetchall()
         return dict(version=version,records=rows,scopes=permitted,proposals=proposals,
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall())
     require(version==cmd.expected,409)

@@ -1,5 +1,8 @@
 import React,{useState,useEffect,useRef} from 'react'
 import Modulo from './Modulo.jsx'
+import {confirmar} from './Dialogo.jsx'
+import {Dados} from './Pecas.jsx'
+import {Colecao,Item,Tela} from './Colecao.jsx'
 
 const states=['Livre','Lendo','Planejando','Programando','Testando','Conversando','Bloqueado','Esperando humano','Pausado','Falha','Desconectado','Esperando fila']
 const colors=['#99dcc5','#b0cdfd','#eac78a','#98ecd8','#b9d4ff','#d8b6fc','#ffac9e','#ffc989','#e7d4ae','#ff988d','#c5cedc','#bdd1e5']
@@ -24,7 +27,7 @@ function Desk({a,open,list}){
    <path d="M52 69Q72 35 92 69" stroke={color} strokeWidth="4" fill="none"/>
    </g>
   </svg>}
-  <strong>{a.name}</strong><span style={{color}}>{a.state}</span>{a.message&&<small>{a.message}</small>}
+  <strong>{a.name}</strong><span><i className="ponto" style={{background:color}}/>{a.state}</span>{a.message&&<small>{a.message}</small>}
  </button>
 }
 function Clock({time,zone}){
@@ -43,14 +46,6 @@ export default function Office({post,session,rows,online}){
  const [time,tick]=useState(Date.now()),[error,fail]=useState(''),[tool,configure]=useState('')
  const map=useRef(null),gesture=useRef(null)
  const [mobile,rotate]=useState(()=>matchMedia('(max-width:650px) and (orientation:portrait)').matches)
- const [memory,measure]=useState(null)
- useEffect(()=>{
-  if(!performance.memory)return
-  const update=()=>measure(Math.round(performance.memory.usedJSHeapSize/1048576))
-  update()
-  const interval=setInterval(update,15000)
-  return ()=>clearInterval(interval)
- },[])
  const [expanded,expand]=useState(false),[motion,reduce]=useState(false)
  useEffect(()=>{
   const media=matchMedia('(max-width:650px) and (orientation:portrait)')
@@ -94,11 +89,17 @@ export default function Office({post,session,rows,online}){
   return ()=>clearTimeout(t)
  },[departed])
  const request=(area,op='list',args={},expected=0)=>post('admin/'+session.project,{area,op,args,expected},session.csrf)
+ // O mapa precisa de todos os agentes. O servidor entrega cem por vez.
+ async function ler(){
+  const d=await request('Fábrica ao vivo')
+  for(let pagina=2;d.people.length<(d.cortes?.people||0);pagina++){const r=await request('Fábrica ao vivo','colecao',{caminho:['people'],pagina,tamanho:100});if(!r.itens.length)break;d.people.push(...r.itens)}
+  return d
+ }
  const last=rows.at(-1)?.seq
  useEffect(()=>{
   if(!online||mode!=='Ao vivo')return
   let alive=true
-  request('Fábrica ao vivo').then(d=>{if(alive){set(d);fail('')}}).catch(e=>{if(alive)fail(e.message)})
+  ler().then(d=>{if(alive){set(d);fail('')}}).catch(e=>{if(alive)fail(e.message)})
   return ()=>{alive=false}
  },[last,online,mode,session])
  useEffect(()=>{
@@ -119,23 +120,22 @@ export default function Office({post,session,rows,online}){
  async function disable(e){
   e.preventDefault()
   const target=new FormData(e.currentTarget).get('target')
-  if(!confirm('Inativar '+person.name+' e transferir '+person.jobs.length+' tarefa(s)?'))return
+  if(!await confirmar({titulo:'Inativar '+person.name+'?',texto:`${person.jobs.length} tarefa(s) passam para o agente escolhido. ${person.name} deixa de receber trabalho.`,botao:'Inativar',perigo:true}))return
   try{
    await request('Pessoas e agentes','disable',{id:person.id,target},data.version)
-   set(await request('Fábrica ao vivo'));open('')
+   set(await ler());open('')
   }catch(e){fail(e.message)}
  }
  return <div className={'office '+(frozen||motion?'freeze':'')}>
-  <header><div><small>{mode.toUpperCase()}</small><h2>Fábrica ao vivo</h2></div><Clock time={time} zone={zone}/></header>
+  <header><div><h2>Fábrica ao vivo</h2><p>{mode==='Ao vivo'?'Quem está trabalhando agora e no quê.':mode==='Demonstração'?'Agentes de exemplo. Nada aqui é real.':'Volte no tempo, um evento por vez.'}</p></div><Clock time={time} zone={zone}/></header>
   <p role="status">{frozen?'Desconectado · quadro congelado':'Sincronizado'} · Última atualização {new Date(data.clock*1000).toLocaleTimeString('pt-BR')} {error}</p>
-  <details><summary>Desempenho</summary>Memória JavaScript aproximada · {memory===null?'indisponível':memory+' MiB'}</details>
   <nav><label>Exibição<select value={mode} onChange={e=>{choose(e.target.value);reset();focus('');configure('')}}>{['Ao vivo','Demonstração','Reprodução histórica'].map(x=><option key={x}>{x}</option>)}</select></label>
-   <label>Fuso IANA<select value={zone} onChange={e=>timezone(e.target.value)}>{['UTC',...Intl.supportedValuesOf('timeZone')].map(x=><option key={x}>{x}</option>)}</select></label>
+   <label>Fuso horário<select value={zone} onChange={e=>timezone(e.target.value)}>{['UTC',...Intl.supportedValuesOf('timeZone')].map(x=><option key={x}>{x}</option>)}</select></label>
   </nav>
   {mode==='Reprodução histórica'?<><label>Evento<input type="range" min="0" max={Math.max(0,rows.length-1)} value={at} onChange={e=>seek(+e.target.value)}/></label><p>{rows[at]?.utc} · {rows[at]?.code} · {rows[at]?.summary||'Sem eventos'}</p></>:<>
   <div className="office-summary">
    {areas.map(area=><article key={area}>{area}<strong>{visible.filter(x=>x.area===area).length}</strong></article>)}
-   <article>Fila<strong data-queue>{mode==='Demonstração'?people.filter(x=>x.state==='Esperando fila').length:data.work.filter(x=>x.state==='fila').length}</strong></article>
+   <article>Fila<strong data-queue>{mode==='Demonstração'?people.filter(x=>x.state==='Esperando fila').length:data.fila}</strong></article>
   </div>
   <nav>
    {mobile&&<button onClick={()=>expand(!expanded)}>{expanded?'Ocultar mapa':'Abrir mapa'}</button>}
@@ -159,29 +159,24 @@ export default function Office({post,session,rows,online}){
    </div>
   </div>
   <nav><button disabled={!page} onClick={()=>go(page-1)}>Anterior</button>{visible.length} agentes · página {page+1}<button disabled={(page+1)*12>=visible.length} onClick={()=>go(page+1)}>Próxima</button></nav>
-  <details><summary>Legenda</summary>{states.map((s,i)=><span key={s} style={{color:colors[i]}}>● {s}</span>)}</details>
+  <details><summary>Legenda</summary>{states.map((s,i)=><span key={s}><i className="ponto" style={{background:colors[i]}}/>{s}</span>)}</details>
   </div>
   {person&&<aside className="sheet" aria-label="Ficha do agente"><button onClick={()=>open('')}>Fechar ficha</button><h3>{person.name}</h3>
-   <p>{person.function} · {person.human} · {person.state}</p>
-   <p>Ferramenta {person.tool||'nenhuma'} · Habilidades {person.skills} · Modelo {person.model}</p>
-   <p>Prazo {person.deadline?new Date(person.deadline*1000).toLocaleString('pt-BR'):'não definido'}</p>
+   <Dados itens={[['Função',person.function],['Responsável',person.human],['Situação',person.state],['Ferramenta',person.tool||'nenhuma'],['Habilidades',person.skills],['Modelo',person.model],['Prazo',person.deadline?new Date(person.deadline*1000).toLocaleString('pt-BR'):'não definido']]}/>
    {person.profile&&<p>Personalidade {person.profile.principal} · Especializações {person.profile.specializations.join(', ')||'nenhuma'} · {person.profile.evaluations.map(e=>e.title+' '+e.score+'/100').join(' · ')||'sem avaliação medida'}</p>}
-   {person.history.map((j,i)=><p key={i}>{j.code} v{j.version} · {j.state}</p>)}
+   {person.history.length>0&&<><h4>Últimos trabalhos</h4><ul>{person.history.map((j,i)=><li key={i}>{j.code} v{j.version} · {j.state}</li>)}</ul></>}
    {mode==='Ao vivo'&&data.canEdit&&<form onSubmit={disable}>
     <label>Transferir {person.jobs.length} tarefa(s)<select name="target" required={!!person.jobs.length}><option value="">Sem destino</option>{people.filter(x=>x.function===person.function&&x.level===person.level&&x.id!==person.id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
     <button disabled={frozen}>Inativar</button>
    </form>}
   </aside>}
   {mode==='Ao vivo'&&<>
-   <h3>Fila · próximo trabalho {data.work.find(j=>j.state==='fila')?.code||'nenhum'}</h3>
-   {data.work.map(j=><p key={j.id}>{j.code} · {j.specialty} · {j.state} · {Math.max(0,Math.floor((time-Date.parse(j.available))/1000))} s</p>)}
-   {data.demands.map(d=><p key={d.code}>{d.code} · {d.state} · {Math.max(0,Math.floor((time-Date.parse(d.utc))/60000))} min · {d.reason}</p>)}
+   <Tela.Provider value={{data,session,area:'Fábrica ao vivo'}}>
+   <Colecao de="work" nome={['trabalho','trabalhos']} titulo={'Fila · próximo trabalho '+(data.proximo||'nenhum')} filtros={{state:'Situação',specialty:'Especialidade'}} vazio={['Nada na fila','Quando um agente receber trabalho, aparece aqui.']}>{j=><Item key={j.id} titulo={`${j.code} · ${j.specialty}`} selo={j.state} linhas={[`Há ${Math.max(0,Math.floor((time-Date.parse(j.available))/1000))} s na fila`]}/>}</Colecao>
+   <Colecao de="demands" chave="code" nome={['demanda','demandas']} titulo="Demandas" filtros={{state:'Situação'}} vazio={['Nenhuma demanda','As demandas da fábrica aparecem aqui.']}>{d=><Item key={d.code} titulo={d.code} selo={d.state} linhas={[`Parada há ${Math.max(0,Math.floor((time-Date.parse(d.utc))/60000))} min`,d.reason]}/>}</Colecao>
    {!!data.plans?.length&&<section aria-label="Planos dos orquestradores"><h3>Planos dos orquestradores</h3>
-    {data.plans.map(p=><details key={p.id} open={p===data.plans[0]}><summary>{p.title} · {p.status} · {p.done}/{p.total} tarefas aprovadas
-     <progress max={p.total} value={p.done}/></summary>
-     <ul>{p.tree.map(n=><li key={n.orchestrator}><strong>{n.orchestrator}</strong>
-      <ul>{n.tasks.map((t,i)=><li key={i}>{t.title} · {t.persona} · {t.agent} · {t.status}</li>)}</ul></li>)}</ul></details>)}
-   </section>}
+    {data.plans.map(p=><details key={p.id} open={p===data.plans[0]}><summary>{p.title} · {p.status} · {p.done}/{p.total} tarefas aprovadas <progress max={p.total} value={p.done} aria-label="Tarefas aprovadas"/></summary>
+     <ul>{p.tree.map(n=><li key={n.orchestrator}><strong>{n.orchestrator}</strong><ul>{n.tasks.map((t,i)=><li key={i}>{t.title} · {t.persona} · {t.agent} · {t.status}</li>)}</ul></li>)}</ul></details>)}</section>}</Tela.Provider>
    {data.canEdit&&<nav>{['Estrutura','Pessoas e agentes','Designer','Biblioteca'].map(k=><button key={k} onClick={()=>configure(tool===k?'':k)}>{k}</button>)}</nav>}
    {tool&&<Modulo key={tool} session={session} area={tool} embutido/>}
   </>}

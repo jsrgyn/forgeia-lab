@@ -23,7 +23,7 @@ try {
   await check(390)
   await click('Criar conexão')
   await click('Testar conexão')
-  await page.getByText(/"status": 200/).waitFor()
+  assert.match(await page.getByRole('status',{name:'Teste da conexão'}).innerText(),/Situação\s+200/)
   await click('Importar contrato')
   await page.getByText('Operações de Loja fictícia').waitFor()
   await page.getByLabel(/listarProdutos/).check()
