@@ -35,7 +35,8 @@ Processos, Operação e Administração só aparecem para quem tem acesso estend
 
 | Módulo | Manual | Situação |
 |---|---|---|
-| Pessoas e acesso | [Perfis](perfis.md) | Real |
+| Usuários | [Usuários](usuarios.md) | Real |
+| Pessoas e acesso | [Regras adicionais](04-primeira-administracao.md) | Real |
 | Trilha de registros | [Perfis](perfis.md#exportar-a-trilha) | Real |
 | Estrutura | [04](04-primeira-administracao.md) | Real |
 | Biblioteca | [06](06-ia-conhecimento.md) | Real |

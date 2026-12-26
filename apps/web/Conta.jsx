@@ -1,6 +1,7 @@
 import React,{useState,useEffect} from 'react'
 import {post} from './api.js'
 import {local} from './metrics.mjs'
+import {Usage} from './Usuarios.jsx'
 import {Card,Input,NewPassword,Failure,useSend} from './Acesso.jsx'
 
 export function Dialog({title,children,confirm,run,close,danger=false}){
@@ -43,6 +44,7 @@ export default function Account({session,simulation,enter,go}){
       <ul className="lista">{data.sessoes.map(s=><li key={s.id}><div><strong>{s.place}</strong>{s.atual?' · esta sessão':''}{s.kind!=='portal'?' · Modo TV':''}<p className="ajuda">Aberta em {local(s.opened)} · último uso em {local(s.seen)}</p></div>
         {!s.atual&&<button onClick={()=>act('encerrar',{id:s.id},'Sessão encerrada.').catch(e=>fail(e.message))}>Encerrar</button>}</li>)}</ul>
       {data.sessoes.length>1&&<button onClick={()=>setAsk('outras')}>Encerrar as outras</button>}</section>
+    <section><h2>Seu uso</h2><p>A plataforma registra quando você entra, sai, erra a senha e usa a conta, e quantas ações faz em cada módulo. Não registra as telas que você abre. Cada acesso fica por {data.uso.retencao} dias. Só você e os administradores veem estes números.</p><Usage uso={data.uso}/></section>
     {data.dono&&<section><h2>Regras de entrada da instância</h2><Rules key={JSON.stringify(data.regras)} {...{data,session}} done={load}/></section>}
     {data.dono&&<section><h2>Propriedade da instância</h2>
       {data.herdeiros.length?<><p>O dono não pode ser suspenso nem rebaixado. Você pode passar a propriedade a outro administrador ativo.</p><button onClick={()=>setAsk('dono')}>Passar a propriedade</button></>:<p>Só um administrador ativo pode receber a propriedade. Hoje não há outro nas suas fábricas.</p>}</section>}

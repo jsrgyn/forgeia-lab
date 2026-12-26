@@ -37,7 +37,7 @@ Decisão de prontidão da [etapa 54](../ciclo-3/etapa-54.md): simulação **apta
 | Mensagem ou código | Causa | Correção |
 |---|---|---|
 | `409` / “Versão alterada” | Outra pessoa alterou o módulo | **Atualizar módulo** e refazer |
-| `403` | Perfil sem a permissão exigida ou setor diferente | Trocar de perfil ou pedir a permissão em Administração → Pessoas e acesso |
+| `403` | Perfil sem a permissão exigida ou setor diferente | Trocar de perfil ou pedir a permissão a um administrador, em [Usuários](usuarios.md) |
 | `422` / “Verifique os dados da solicitação” | Campo fora do formato | Conferir o padrão indicado na ficha |
 | `429` | Cota da instância ou limite de logins/POST | Aguardar; não elevar limites sem Operações |
 | Módulo ausente no menu | Projeto desativado ou perfil production | Ver [MANUAL §18](../MANUAL.md#18-solução-de-problemas) |

@@ -50,7 +50,32 @@ form .principal.perigo{background:#ffb48a;color:#2a1408}
 .matriz .sim{color:#80e6cd;font-weight:650;display:inline;margin:0}.matriz .nao{color:#8fa3bd;display:inline;margin:0}
 .matriz input,.escolha input{width:20px;height:20px;min-width:20px}
 .escolha{border:1px solid #33455f;border-radius:10px;padding:12px 16px;display:grid;gap:10px;margin:12px 0}
-.escolha label{display:flex;align-items:center;gap:8px}
+.escolha label{display:flex;align-items:center;gap:8px;font:600 16px system-ui;letter-spacing:0;color:#eef4ff}
+.escolha .alcance label{font-weight:400}.escolha .alcance legend{font:600 15px system-ui}
+.largo>button+button{margin-left:10px}
 .escolha .ajuda{margin:2px 0 0 28px;font-size:14px;color:#b7c7dc}
 .escolha .alcance{margin:8px 0 0 28px;border:1px dashed #4a6280;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px 18px}
 @media(max-width:800px){.duas{grid-template-columns:minmax(0,1fr)}}
+.acesso:has(.largo){width:min(1240px,94%)}
+.filtros{display:grid;grid-template-columns:minmax(240px,2fr) repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.pessoas td,.pessoas th{text-align:left}
+.pessoas thead th{white-space:nowrap}
+.ligacao,.ligacao:hover{background:none;border:0;padding:4px 0;min-height:28px;color:#8fe9d4;text-decoration:underline;font:inherit;text-align:left}
+.avisos{border:1px solid #ffc18d;border-radius:10px;padding:4px 16px!important}
+.segredo{border:1px solid #72e0c8;border-radius:10px;padding:16px!important}
+.segredo code{font-size:19px;user-select:all;overflow-wrap:anywhere}
+.abas{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0;border-bottom:1px solid #33455f;padding-bottom:10px}
+.abas [aria-selected=true]{background:#72e0c8;color:#102534}
+.largo article{display:block;border:1px solid #33455f;border-radius:10px;padding:14px 18px;margin:14px 0}
+.largo summary{padding:10px 0;cursor:pointer}
+.dias{display:flex;align-items:flex-end;gap:3px;height:70px;max-width:620px;border-bottom:1px solid #4a6280}
+.dias i{flex:1;background:#72e0c8;border-radius:3px 3px 0 0;min-width:3px}
+.pessoa ul{list-style:none;margin:0;padding:0;max-height:210px;overflow:auto;border:1px solid #33455f;border-radius:8px}
+.pessoa li{padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+.pessoa li[aria-selected=true],.pessoa li:hover{background:#24334a;outline:2px solid #72e0c8;outline-offset:-2px}
+.pessoa ul:empty{display:none}
+@media(max-width:800px){.filtros{grid-template-columns:minmax(0,1fr)}
+.pessoas,.pessoas tbody,.pessoas tr{display:block}.pessoas thead{display:none}.pessoas tr{padding:10px 12px;border-top:1px solid #2a3a52}
+.pessoas th,.pessoas td{display:block;border:0;padding:3px 0}.pessoas td::before{content:attr(data-label) ": ";color:#b7c7dc}}
+.largo li small{font:14px system-ui;letter-spacing:0;border:0;padding:0;margin:0;color:#b7c7dc;background:none}
+.largo button:disabled{opacity:.5;cursor:not-allowed}

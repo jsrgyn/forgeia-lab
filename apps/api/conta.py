@@ -84,7 +84,7 @@ def first(request,response,body):
     return enter(request,response,person)
 
 
-def enter(request,response,person,project=None,must=False):
+def enter(request,response,person,project=None,must=False,entry=True):
     """Abre a sessão e lembra este navegador, por resumo, como já usado pela pessoa."""
     import access
     if must:
@@ -98,7 +98,7 @@ def enter(request,response,person,project=None,must=False):
     with connect() as db:
         c=db.cursor(row_factory=dict_row);c.execute("SELECT set_config('lab.auth',%s,true)",(person,));mark=nav(device)
         c.execute("UPDATE credentials SET known=(array_remove(known,%s)||%s::text)[greatest(cardinality(array_remove(known,%s))-8,1):] WHERE person=%s",(mark,mark,mark,person))
-    done=catalog.begin(request,response,who,must)
+    done=catalog.begin(request,response,who,must,entry)
     catalog.put_cookie(response,DEVICE,device,180*86400)
     return done
 
@@ -119,11 +119,13 @@ def login(request,response,body):
     tentativas.refuse(pause)
     ok=senha.verify(f['senha'],key and key['secret']) and row['status']=='Ativo'
     if not ok:
-        with connect() as db:tentativas.failed(db.cursor(row_factory=dict_row))
+        with connect() as db:
+            c=db.cursor(row_factory=dict_row);tentativas.failed(c)
+            if row:c.execute('INSERT INTO login_failures(person) VALUES(%s)',(row['person'],))
         raise HTTPException(401,FAILED)
     require(not key['late'],401,'A senha provisória venceu. Peça outra a um administrador')
     with connect() as db:
-        c=db.cursor(row_factory=dict_row);tentativas.clear(c,account)
+        c=db.cursor(row_factory=dict_row);tentativas.clear(c,account);sessao.forget(c)
         # Parâmetro reforçado depois: o resumo é refeito na próxima entrada.
         if senha.outdated(key['secret']):store(c,row['person'],senha.make(f['senha']),key['provisional'])
     return enter(request,response,row['person'],f['fabrica'] or None,must=key['provisional'])
@@ -192,7 +194,7 @@ def account_page(request,response,body):
         c=db.cursor(row_factory=dict_row);c.execute("SELECT set_config('lab.person',%s,true)",(person,))
         own=c.execute('SELECT name nome,login,email,owner dono,created criado FROM people WHERE person=%s',(person,)).fetchone()
         key=credential(c,person);limits=sessao.rules(c)
-        return dict(own,senha=bool(key),sessoes=sessao.listing(c,person,row['id']),regras=limits,limites={k:dict(minimo=a,maximo=b) for k,(a,b,_) in sessao.LIMITS.items()},
+        return dict(own,senha=bool(key),sessoes=sessao.listing(c,person,row['id']),uso=sessao.usage(c,person),regras=limits,limites={k:dict(minimo=a,maximo=b) for k,(a,b,_) in sessao.LIMITS.items()},
             herdeiros=[dict(id=p,name=n) for p,n in admins(c,person).items()] if own['dono'] else [])
 
 
@@ -208,7 +210,7 @@ def password(request,response,body):
     if not row['must_change']:proof(person,f['atual'])
     if senha.verify(f['senha'],key['secret']):wrong(senha='Escolha uma senha diferente da atual')
     change(person,f['senha'],person,'senha')
-    return enter(request,response,person,row['project'])
+    return enter(request,response,person,row['project'],entry=False)
 
 
 def change(person,new,actor,action):

@@ -46,9 +46,9 @@ Se aparecer "Outra pessoa mudou este perfil", atualize a página e confira antes
 
 ## Dar perfis a uma pessoa
 
-1. Abra **Administração → Pessoas e acesso** e a linha da pessoa.
-2. Marque os perfis. Quando um deles pede alcance, marque os escritórios, setores ou agentes logo abaixo.
-3. Clique em **Salvar perfis**.
+1. No topo, abra **Usuários**, a ficha da pessoa e a aba **Acesso**.
+2. Clique em **Mudar acesso** e marque os perfis de cada fábrica. Quando um deles pede alcance, marque os escritórios, setores ou agentes logo abaixo.
+3. Clique em **Salvar acesso**.
 
 A mudança vale na próxima ação da pessoa, sem novo login. Vários perfis se somam, e cada um mantém o próprio alcance. Uma regra **Negar** vence tudo, menos o administrador.
 

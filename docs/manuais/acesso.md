@@ -62,12 +62,13 @@ Clique no seu nome, no topo.
 | Seus dados | Mostra nome, login e e-mail. Quem corrige é um administrador |
 | Senha | Troca com a senha atual. As outras sessões são encerradas |
 | Sessões abertas | Mostra navegador, abertura e último uso. Encerra uma ou todas as outras |
+| Seu uso | O que é registrado sobre você, com os números. Só você e os administradores veem |
 | Regras de entrada da instância | Só para o dono: minutos sem uso e horas no total |
 | Propriedade da instância | Só para o dono: passa a propriedade a outro administrador ativo |
 
 ## Esqueci a senha
 
-A plataforma não envia mensagens. Peça a um administrador uma senha provisória.
+A plataforma não envia mensagens. Peça a um administrador uma senha provisória, criada em [Usuários](usuarios.md).
 
 Se você é o dono e não há outro administrador, quem instalou roda no terminal:
 

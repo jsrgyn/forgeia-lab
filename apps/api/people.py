@@ -156,8 +156,9 @@ def add_person(c,project,name,login=None,email=None,person=None):
     return person
 
 
-def link(c,project,person,function=None,roles=None,lead=False):
-    """Cria, altera ou reativa o vínculo. Ficar como responsável pela função retira a marca de quem a tinha."""
+def link(c,project,person,function=None,roles=None,lead=False,keep=False):
+    """Cria, altera ou reativa o vínculo. Ficar como responsável pela função retira a marca de quem a tinha.
+    `keep` mantém a sessão aberta: a função nova já vale na próxima chamada."""
     if function not in (None,*FUNCTIONS) or (lead and not function):_no(422,'Função inválida')
     import access
     if lead:c.execute('UPDATE queue_members SET lead=false WHERE project=%s AND responsibility=%s AND lead',(project,function))
@@ -167,7 +168,7 @@ def link(c,project,person,function=None,roles=None,lead=False):
         c.execute('INSERT INTO members VALUES(%s,%s,%s) ON CONFLICT(project,person) DO UPDATE SET role=excluded.role',(project,person,EDITORIAL[function]))
     # Sem escolha explícita, quem já tinha perfil continua com ele: mudar a função não muda o acesso.
     c.execute("""INSERT INTO principals(org,person,roles) SELECT org_id,%s,%s FROM lab_orgs WHERE project=%s ON CONFLICT(org,person)
-        DO UPDATE SET roles=CASE WHEN %s THEN excluded.roles ELSE principals.roles END,generation=principals.generation+1""",(person,access.roles_for(function) if roles is None else roles,project,roles is not None))
+        DO UPDATE SET roles=CASE WHEN %s THEN excluded.roles ELSE principals.roles END,generation=principals.generation+%s""",(person,access.roles_for(function) if roles is None else roles,project,roles is not None,0 if keep else 1))
     refresh(c,project)
 
 

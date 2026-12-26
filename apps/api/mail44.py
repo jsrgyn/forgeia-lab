@@ -82,7 +82,7 @@ def incoming(account,provider,raw):
 def manage(c,org,project,actor,cmd,version,log):
     ambiente.gate(AREA)
     access.check(c,project,actor,'Usar conexão')
-    require('Acesso' in access.effective(c,access.row(c,project,actor),'Restrita'))
+    require('Acesso' in access.effective(c,access.row(c,project,actor),'Restrita','acesso'))
     data=state(c)
     accounts,models,routes,messages=data.values()
     d,op=cmd.args,cmd.op

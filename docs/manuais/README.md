@@ -11,7 +11,7 @@ Situação em 25/12/2026, conforme o [ensaio da etapa 117](../evolucao-87-118/et
 | **Parar tudo em uma emergência** | [39 · Emergência](39-colaboracao-governanca.md#parar-tudo-em-uma-emergência) | — |
 | Instalar e abrir o portal | [01](01-instalacao-simulacao.md) | — |
 | Subir homologação ou preparar produção | [02](02-homologacao.md) · [03](03-producao.md) | — |
-| Cadastrar pessoas, setores e perfis | [Perfis](perfis.md) · [04](04-primeira-administracao.md) · [05](05-equipe-virtual.md) | — |
+| Cadastrar pessoas, setores e perfis | [Usuários](usuarios.md) · [Perfis](perfis.md) · [04](04-primeira-administracao.md) · [05](05-equipe-virtual.md) | — |
 | Preparar agentes e especialistas | [32](32-especialistas.md) · [17](17-personas.md) | [2](../tutoriais/02-dba-mysql57.md) |
 | Dar conhecimento e consultas a um agente | [RAG](rag.md) · [Editor SQL](editor-sql.md) | [1](../tutoriais/01-primeira-resposta-rag.md) · [4](../tutoriais/04-sql-ate-ferramenta.md) |
 | Planejar requisitos, quadro e cronograma | [33](33-produto-planejamento.md) | [7](../tutoriais/07-primeiro-projeto.md) |

@@ -11,7 +11,7 @@ Estados: pendente, em execução, em correção, bloqueada e validada. O commit 
 | 123 | 2 | Convite único e dono da instância | validada | 2026-12-25 | `git log --grep "ForgeIA-Step: 123"` | [registro](etapa-123.md) |
 | 124 | 2 | Login, sessão e senha | validada | 2026-12-25 | `git log --grep "ForgeIA-Step: 124"` | [registro](etapa-124.md) |
 | 125 | 2 | Perfis e permissões | validada | 2026-12-25 | `git log --grep "ForgeIA-Step: 125"` | [registro](etapa-125.md) |
-| 126 | 2 | Gestão de usuários | pendente | — | — | — |
+| 126 | 2 | Gestão de usuários | validada | 2026-12-25 | `git log --grep "ForgeIA-Step: 126"` | [registro](etapa-126.md) |
 | 127 | 3 | Rotas, menu lateral e página de status | pendente | — | — | — |
 | 128 | 3 | Padrão de cadastro, formulário e paginação | pendente | — | — | — |
 | 129 | 3 | Menu por categoria e fim das duplicidades | pendente | — | — | — |

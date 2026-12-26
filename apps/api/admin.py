@@ -49,7 +49,7 @@ def manage(c,project,person,command,session_key=None):
             writes=sorted(mine&set(matriz.WRITE))
             if result.get('view') and not writes:result=bare(result,command.area)
             # Botões da tela saem daqui: a mesma conta que recusaria a chamada direta.
-            if not outer:result['can']=dict(gravar=bool(writes),acoes=sorted(mine),leituras=reads(command.area))
+            if not outer:result['permissao']=dict(gravar=bool(writes),acoes=sorted(mine),leituras=reads(command.area))
         # Módulo que consulta outro: ao voltar, vale de novo o alcance de quem chamou.
         if outer:c.execute("SELECT set_config('lab.reach',%s,true),set_config('lab.reach_nodes',%s,true),set_config('lab.reach_agents',%s,true),set_config('lab.reach_areas',%s,true)",tuple(v or '' for v in outer.values()))
     return result

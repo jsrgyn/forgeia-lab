@@ -6,6 +6,8 @@ from psycopg.rows import dict_row
 IDLE,TOTAL=30,12
 LIMITS={'inatividade':(5,240,IDLE),'total':(1,24,TOTAL)}
 KEEP=20
+# Dias em que cada acesso fica registrado. Depois resta só a data do último.
+RETENTION=90
 
 
 def _digest(sid):return hashlib.sha256(f'sessao/{target}/{sid}'.encode()).hexdigest()
@@ -29,17 +31,38 @@ def place(agent):
 def _own(c,sid,person=''):c.execute("SELECT set_config('lab.sid',%s,true),set_config('lab.auth',%s,true)",(_digest(sid) if sid else '',person))
 
 
-def start(c,person,project,generation,agent,old=None,kind='portal',must=False,minutes=None):
+def start(c,person,project,generation,agent,old=None,kind='portal',must=False,minutes=None,entry=True):
     """Identificador sempre novo. O anterior deste navegador termina junto."""
     sid=secrets.token_urlsafe(32)
     if old:end(c,old,'Nova entrada')
     _own(c,sid,person)
     c.execute("""UPDATE sessions SET ended=now(),reason='Limite de sessões abertas' WHERE id IN
         (SELECT id FROM sessions WHERE person=%s AND ended IS NULL ORDER BY seen DESC OFFSET %s)""",(person,KEEP-1))
-    c.execute("""INSERT INTO sessions(digest,person,project,kind,generation,must_change,place,until)
-        VALUES(%s,%s,%s,%s,%s,%s,%s,now()+make_interval(mins=>%s))""",(_digest(sid),person,project,kind,generation,must,place(agent),minutes or rules(c)['total']*60))
+    c.execute("""INSERT INTO sessions(digest,person,project,kind,generation,must_change,place,entry,until)
+        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,now()+make_interval(mins=>%s))""",(_digest(sid),person,project,kind,generation,must,place(agent),entry and kind=='portal',minutes or rules(c)['total']*60))
+    if kind=='portal':_used(c,person,entry)
     _own(c,'')
     return sid
+
+
+def _used(c,person,entry=False):
+    c.execute('INSERT INTO last_use VALUES(%s,CASE WHEN %s THEN now() END,now()) ON CONFLICT(person) DO UPDATE SET seen=now(),entered=coalesce(excluded.entered,last_use.entered)',(person,entry))
+
+
+def forget(c):
+    """Apaga acessos e falhas além da retenção. Roda a cada entrada, com o contexto da instância."""
+    c.execute("DELETE FROM sessions WHERE opened<now()-make_interval(days=>%s) AND (ended IS NOT NULL OR until<now())",(RETENTION,))
+    c.execute("DELETE FROM login_failures WHERE at<now()-make_interval(days=>%s)",(RETENTION,))
+
+
+def usage(c,person):
+    """Uso da pessoa, contado direto das tabelas. O mesmo resultado vai para Minha conta e para a ficha."""
+    _own(c,'',person);last=c.execute('SELECT entered,seen FROM last_use WHERE person=%s',(person,)).fetchone() or {}
+    days=c.execute("""SELECT to_char(d,'YYYY-MM-DD') dia,(SELECT count(*) FROM sessions WHERE person=%s AND entry AND (opened AT TIME ZONE 'America/Sao_Paulo')::date=d::date) acessos
+        FROM generate_series((now() AT TIME ZONE 'America/Sao_Paulo')::date-29,(now() AT TIME ZONE 'America/Sao_Paulo')::date,interval '1 day') d ORDER BY d""",(person,)).fetchall()
+    more=c.execute("""SELECT (SELECT count(*) FROM login_failures WHERE person=%s AND at>now()-interval '30 days') falhas,
+        (SELECT count(*) FROM sessions WHERE person=%s AND reason='Saída' AND ended>now()-interval '30 days') saidas""",(person,person)).fetchone()
+    _own(c,'');return dict(ultimo_login=last.get('entered'),ultima_atividade=last.get('seen'),por_dia=days,retencao=RETENTION,**more)
 
 
 def find(c,sid,active=True,kinds=('portal',)):
@@ -48,7 +71,9 @@ def find(c,sid,active=True,kinds=('portal',)):
     _own(c,sid)
     row=c.execute("""SELECT *,seen<now()-interval '1 minute' stale FROM sessions WHERE digest=%s AND kind=ANY(%s) AND ended IS NULL AND until>now()
         AND (kind<>'portal' OR seen>now()-make_interval(mins=>%s))""",(_digest(sid),list(kinds),rules(c)['inatividade'])).fetchone()
-    if row and active and row['stale']:c.execute('UPDATE sessions SET seen=now() WHERE id=%s',(row['id'],))
+    if row and active and row['stale']:
+        c.execute('UPDATE sessions SET seen=now() WHERE id=%s',(row['id'],))
+        if row['kind']=='portal':_own(c,sid,row['person']);_used(c,row['person'])
     _own(c,'')
     return row
 

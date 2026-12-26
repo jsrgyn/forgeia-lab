@@ -99,7 +99,7 @@ Regras fixas no servidor: **Aprovar entrega** só vale para quem tem função Op
 
 ## Função 4 · Perfis de acesso por pessoa
 
-Siga [Dar perfis a uma pessoa](perfis.md#dar-perfis-a-uma-pessoa). Na mesma linha ficam **Tornar Administrador**, **Bloquear**, **Desbloquear** e **Revogar sessões**. O **Acesso efetivo** mostra o resultado, e a **Auditoria** do módulo guarda quem mudou.
+Siga [Usuários](usuarios.md). A ficha reúne perfis, administração da instância, suspensão, senha e sessões. A aba **Histórico** guarda quem mudou. Em **Administração → Pessoas e acesso** ficam o acesso efetivo de cada pessoa nesta fábrica e as regras adicionais.
 
 ## Função 5 · Regras de permissão (Permitir/Negar)
 

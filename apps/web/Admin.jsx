@@ -58,7 +58,6 @@ import Skills from './Skills.jsx'
 import Library from './Library.jsx'
 import React,{useContext,useEffect,useRef,useState} from 'react'
 import {Permission,allowed} from './permissao.js'
-import {ProfilePicker} from './Perfis.jsx'
 import {local} from './metrics.mjs'
 
 export function Field({label,name,options,optional=false,value='',type='text'}){
@@ -120,22 +119,12 @@ function Structure({data,send}){
     </div>}
   </>
 }
-function Person({r,data,send}){
-  const [value,change]=useState({ids:r.roles,scopes:r.scopes})
-  return <details><summary>{r.name} · {r.profiles.join(', ')||'Sem perfil'} · {r.blocked?'Bloqueado':'Ativo'}</summary>
-    <p>{r.sector} · Acesso efetivo — {r.effective.join(', ')||'Nenhum'}</p>
-    {r.admin?<p>É administrador da instância: já soma tudo o que os outros perfis dão nesta fábrica.</p>:<form className="decision" onSubmit={e=>{e.preventDefault();send('profiles',{subject:r.person,profiles:value.ids,scopes:value.scopes})}}>
-      <ProfilePicker profiles={data.profiles} places={data.places} value={value} change={change}/><button>Salvar perfis</button></form>}
-    <Form op="admin" extra={{subject:r.person,on:!r.admin}} title={r.admin?'Retirar Administrador':'Tornar Administrador'} send={send} confirm/>
-    {[[r.blocked?'unblock':'block',r.blocked?'Desbloquear':'Bloquear'],['revoke','Revogar sessões']].map(([op,title])=><Form key={op} {...{op,title,send}} extra={{subject:r.person}} confirm/>)}
-  </details>
-}
 function Access({data,send}){
   const {people,profiles,accounts,actions,rules}=data,name=k=>people.find(p=>p.id===k)?.name||profiles.find(p=>p.id===k)?.name||k
   return <>
     <h2>Pessoas e acesso · {accounts[0].project}</h2>
-    <p>O perfil abre portas. A função no processo decide etapas e é conferida à parte. A mudança vale na próxima ação da pessoa, sem novo login. Ninguém muda o próprio acesso.</p>
-    {accounts.map(r=><Person key={r.person+JSON.stringify([r.roles,r.scopes,r.admin])} {...{r,data,send}}/>)}
+    <p>Cadastro, perfis e suspensão ficam em <a href="/usuarios">Usuários</a>. Aqui você confere o acesso efetivo e cria exceções para esta fábrica.</p>
+    <ul>{accounts.map(r=><li key={r.person}>{r.name} · {r.profiles.join(', ')||'Sem perfil'}{r.blocked?' · Bloqueado nesta fábrica':''} · Acesso efetivo — {r.effective.join(', ')||'Nenhum'}</li>)}</ul>
     <h3>Regras adicionais</h3>
     <p>Uma negação prevalece sobre o que os perfis permitem. O acesso do administrador não é limitado por regra.</p>
     <Form op="rule" title="Salvar regra" send={send} confirm>
@@ -212,7 +201,7 @@ export default function Admin({post,session,initial,rights}){
     </div><fieldset disabled={busy}><button onClick={()=>send()}>Atualizar módulo</button>
     <p role="status">{busy?'Carregando…':message}</p>{error&&<p role="alert">{error}</p>}
     {data?.unavailable&&<section><h2>{area}</h2><p role="status">Indisponível neste ambiente. {data.unavailable.reason}</p><p><strong>O que falta:</strong> {data.unavailable.needs}</p></section>}
-    {data&&!data.unavailable&&<Permission.Provider value={data.can}>{data.can&&!data.can.gravar&&<p>Seu perfil só consulta este módulo.</p>}<Panel trial={session.trial} selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send} ask={ask}/><details><summary>Auditoria</summary>
+    {data&&!data.unavailable&&<Permission.Provider value={data.permissao}>{data.permissao&&!data.permissao.gravar&&<p>Seu perfil só consulta este módulo.</p>}<Panel trial={session.trial} selectedAgent={selectedAgent} navigate={(next,id)=>{selectAgent(id||'');setData(null);setArea(next)}} data={data} send={send} ask={ask}/><details><summary>Auditoria</summary>
     {data.audit.length?data.audit.map(x=><p key={x.seq}>{local(x.created)} · {x.actor} · {x.action}</p>):'Sem alterações.'}</details></Permission.Provider>}
   </fieldset></>
 }

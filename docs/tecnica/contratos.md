@@ -14,6 +14,8 @@ Todas usam POST, sessão, `X-CSRF` e o corpo `{"area","op","args","expected"}`.
 
 Uma rota com limite maior recusa áreas que não são dela. Cada módulo aplica ainda o próprio limite.
 
+`/api/users/{operação}` e `/api/profiles/{operação}` valem para a instância toda e recebem os campos direto no corpo. `users/escolher` e `profiles/meu` atendem qualquer pessoa da fábrica; as demais operações, só o administrador.
+
 ## Entradas de outros sistemas
 
 | Rota | Uso | Autenticação |

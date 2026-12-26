@@ -17,7 +17,7 @@ s=uuid.uuid4().hex[:5];O='Pdonoinstancia'
 with connect() as db:
     c=db.cursor(row_factory=dict_row);F=os.environ.get('F') or people.create_factory(c,O,'Fábrica Vazia '+s,'Pedidos','Produto')
     people.enter(c,F,O);A=people.add_person(c,F,'Íris Paz '+s,'iris'+s);people.link(c,F,A,'Autoria',lead=True)
-    G=people.add_person(c,F,'Gil Sá '+s,'gil'+s);people.link(c,F,G,'Operações',lead=True)
+    G=people.add_person(c,F,'Gil Sá '+s,'gil'+s);people.link(c,F,G,'Operações',lead=True);c.execute('UPDATE people SET admin=true WHERE person=%s',(G,)) # módulos de parâmetros pedem a função e o perfil
     for w in (O,A,G):conta.store(c,w,senha.make('Vento leve na varanda'))
     print(json.dumps([c.execute('SELECT login FROM people WHERE person=%s',(w,)).fetchone()['login'] for w in (O,A,G)]))
 `))
@@ -68,7 +68,7 @@ try{
   const body=await page.locator('.catalog fieldset').first().innerText();const own=body.slice(body.indexOf('Atualizar módulo'));texts[area]=own.replace(/\nAuditoria[\s\S]*$/,'')
   const alert=await page.locator('.catalog fieldset [role=alert]').allInnerTexts()
   // Tela de outra função: a recusa é esperada e a conferência passa ao administrador e depois a Operações.
-  if(page!==operator&&alert.join()==='Acesso negado'){denied.push([page===author?owner:operator,label]);return}
+  if(page!==operator&&/^Acesso negado$|exige a função/.test(alert.join())){denied.push([page===author?owner:operator,label]);return}
   // Instância que nunca fez cópia: este aviso é o estado vazio correto.
   // Botão de ensaio não aparece fora da simulação.
   const trial=(await page.locator('.catalog fieldset button:not(nav[aria-label="Módulos"] button)').allInnerTexts()).filter(x=>/ensaio|base descartável|comparar perfis|testar simulação|provocar|injetar|adiantar/i.test(x))

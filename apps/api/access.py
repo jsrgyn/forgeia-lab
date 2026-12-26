@@ -87,7 +87,9 @@ def check(c,project,person,action,generation=None):
     if ACTIVE:
         r=row(c,project,person)
         require(generation is None or generation==r['generation'],401,'Sessão revogada')
-        if action not in effective(c,r,strict(action)):refuse(c,r,action,matriz.current())
+        # 'Acesso' é do administrador da instância e vale igual em qualquer módulo que o exija.
+        place='acesso' if action=='Acesso' else matriz.current()
+        if action not in effective(c,r,strict(action),place):refuse(c,r,action,place)
 
 
 # ---------- Alcance ----------
@@ -126,7 +128,7 @@ def version(c):
     """Número da última mudança da fábrica. É o mesmo com alcance limitado: senão, ler com um perfil e gravar com outro daria conflito falso."""
     limited=confined(c)
     if limited:c.execute("SELECT set_config('lab.reach','',true)")
-    n=c.execute('SELECT coalesce(max(seq),0) n FROM admin_log').fetchone()['n']
+    n=(c.execute('SELECT seq FROM admin_log ORDER BY seq DESC LIMIT 1').fetchone() or {'seq':0})['seq']
     if limited:c.execute("SELECT set_config('lab.reach','1',true)")
     return n
 

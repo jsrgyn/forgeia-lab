@@ -9,6 +9,7 @@ import {post,onExpired} from './api.js'
 import {Card,FirstAccess,Login,Recover,MustChange,Again,Welcome,Failure} from './Acesso.jsx'
 import Account from './Conta.jsx'
 import Profiles from './Perfis.jsx'
+import Users from './Usuarios.jsx'
 
 function Panel({access}){
   const [state,setState]=useState(null)
@@ -29,7 +30,7 @@ function Panel({access}){
     <header><strong><b>◈</b> ForgeIA Lab</strong><span className="topo">{access.session&&<>
       {!access.simulation&&(access.session.factories.length>1?<select aria-label="Fábrica" value={access.session.project} onChange={e=>access.change(e.target.value)}>{access.session.factories.map(f=><option key={f.project} value={f.project}>{f.name}</option>)}</select>:<span>{access.session.factory}</span>)}
       {access.error&&<span role="alert">{access.error}</span>}
-      {access.session.admin&&<button onClick={()=>access.go('/perfis')}>Perfis</button>}
+      {access.session.admin&&<><button onClick={()=>access.go('/usuarios')}>Usuários</button><button onClick={()=>access.go('/perfis')}>Perfis</button></>}
       <button onClick={()=>access.go('/minha-conta')}>{access.simulation?'Minha conta':access.session.name}</button><button onClick={access.leave}>Sair</button></>}<a href="/?tv">Modo TV</a></span></header>
     <div id="workspace" tabIndex={-1}><Catalog {...access}/></div>
     <section aria-live="polite">
@@ -44,7 +45,7 @@ function Panel({access}){
   </main>
 }
 // Só estes endereços valem como destino depois de entrar. Qualquer outro volta ao início.
-const INSIDE=['/','/minha-conta','/perfis']
+const INSIDE=['/','/minha-conta','/perfis','/usuarios']
 const back=()=>{const v=new URLSearchParams(location.search).get('volta');return INSIDE.includes(v)?v:'/'}
 // Decide a tela: primeiro acesso, entrada, senha provisória, criação da fábrica, conta ou o painel.
 function Gate(){
@@ -90,6 +91,7 @@ function Gate(){
   if(!session&&wanted==='/recuperar')return <Recover {...{enter,go}}/>
   if(!session&&!mode.simulation)return <Login {...{enter,go}}/>
   if(open&&wanted==='/minha-conta')return <>{again}<Account {...{session,enter,go}} simulation={mode.simulation}/></>
+  if(open&&wanted==='/usuarios')return <>{again}{session.admin?<Users {...{session,go}}/>:<Card title="Usuários" tag="Administração"><p>Só o administrador cuida dos usuários. Seus dados e seu uso ficam em Minha conta.</p><button onClick={()=>go('/')}>Voltar para a plataforma</button></Card>}</>
   if(open&&wanted==='/perfis')return <>{again}{session.admin?<Profiles {...{session,go}}/>:<Card title="Perfis" tag="Administração"><p>Só o administrador cuida dos perfis. Peça a ele se precisar de outro acesso.</p><button onClick={()=>go('/')}>Voltar para a plataforma</button></Card>}</>
   return <>{again}<Panel access={{session,enter,leave,go,change,error,simulation:mode.simulation,profiles:mode.profiles}}/></>
 }

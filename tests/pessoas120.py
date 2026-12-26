@@ -101,7 +101,7 @@ assert [e['actor'] for e in tx(lambda c:b.history(c)['D01'],'Ana',F)][3]==P['a2'
 tx(lambda c:people.link(c,F,P['a2'],'Autoria'),'Ana',F);assert access.entrance(P['a2'])['generation']>g
 tx(lambda c:c.execute("UPDATE people SET status='Bloqueado' WHERE person=%s",(P['a2'],)),'Ana',F);no(403,lambda c:access.entrance(P['a2']))
 tx(lambda c:people.link(c,F,P['o1'],'Operações',roles=['gestor-anterior','aprovador-anterior'],lead=True),'Ana',F)
-for change in ("status='Ativo'","owner=true"):no('RaiseException',lambda c:c.execute(f'UPDATE people SET {change} WHERE person=%s',(P['a2'],)),P['o1'],F)
+for change in ("status='Ativo'","owner=true"):assert tx(lambda c:c.execute(f'UPDATE people SET {change} WHERE person=%s',(P['a2'],)).rowcount,P['o1'],F)==0  # quem não administra não alcança a linha
 no(403,lambda c:people.create_factory(c,P['o1'],'Outra '+S))
 # 8 · Sem função: participa e lê, mas não decide nem edita.
 v=tx(lambda c:(lambda n:(people.link(c,F,n,roles=['leitor-anterior']),n)[1])(people.add_person(c,F,'Só Leitura')),'Ana',F);assert access.entrance(v)['job']=='';tx(lambda c:access.check(c,F,v,'Ler'));no(403,lambda c:access.check(c,F,v,'Editar'))

@@ -107,7 +107,7 @@ def manage(c,org,project,actor,cmd,version,log):
     ambiente.gate(AREA)
     access.check(c,project,actor,'Usar conexão')
     seat=access.row(c,project,actor)
-    private='Acesso' in access.effective(c,seat,'Restrita')
+    private='Acesso' in access.effective(c,seat,'Restrita','acesso')
     d,op=cmd.args,cmd.op
     state=records(c)
     if op=='list':

@@ -18,6 +18,8 @@
 | Registro da instância | tabela `instance_log` | só recebe linhas: convite, dono, fábrica e propriedade |
 | Perfis de cada pessoa | tabela `principals` | por fábrica, com o alcance de cada perfil |
 | Perfis próprios da instância | tabela `profiles` | número por perfil; os prontos ficam em `matriz.py` |
+| Último uso e senhas erradas | tabelas `last_use` e `login_failures` | acessos e falhas somem depois de 90 dias; o último uso fica |
+| Responsável atual de item com autoria | tabela `stewards` | troca de responsável sem alterar o registro original |
 | Lugar do agente | tabela `agent_nodes` | sem linha, o agente é da fábrica inteira |
 | Resultado de consulta SQL | memória da API | expira em dez minutos |
 | Rascunho do editor, favoritos e recentes | navegador | não entram no backup |
@@ -73,6 +75,7 @@ A tela envia a versão que leu. Se outra pessoa gravou antes, a API devolve 409 
 | 0018 | cria `invites`, `credentials` e `instance_log` e protege o dono | manter: a imagem anterior exige a cópia feita antes |
 | 0019 | cria `sessions`, `login_tries`, `recovery_codes` e `instance_settings` | manter: a imagem anterior exige a cópia feita antes |
 | 0020 | cria `profiles` e `agent_nodes`, converte os papéis e aplica o alcance nas políticas | manter: a imagem anterior exige a cópia feita antes |
+| 0021 | cria `last_use`, `login_failures` e `stewards`, com a situação Inativo | manter: a imagem anterior exige a cópia feita antes |
 
 `alembic downgrade` é recusado de propósito. As etapas 82 a 106, 108, 109, 111 e 113 a 118 não acrescentam migração. Para voltar o código, reverta o commit da etapa: os eventos novos permanecem e são ignorados.
 
@@ -85,4 +88,4 @@ FORGEIA_ENV=simulation sh recovery38 test ID
 FORGEIA_ENV=simulation sh recovery38 restore ID
 ```
 
-O backup inclui 37 tabelas e aceita também bancos de versões anteriores conhecidas, para que você copie **antes** de atualizar. `test` confere a assinatura e a recusa de arquivo truncado ou chave ausente, sem restaurar. `restore` cria um banco isolado, sem rede, e compara o conteúdo de cada tabela com a origem. O banco restaurado fica parado para inspeção. Nenhum dos dois cobre a perda da máquina.
+O backup inclui 40 tabelas e aceita também bancos de versões anteriores conhecidas, para que você copie **antes** de atualizar. `test` confere a assinatura e a recusa de arquivo truncado ou chave ausente, sem restaurar. `restore` cria um banco isolado, sem rede, e compara o conteúdo de cada tabela com a origem. O banco restaurado fica parado para inspeção. Nenhum dos dois cobre a perda da máquina.

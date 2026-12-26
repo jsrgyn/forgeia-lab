@@ -39,7 +39,7 @@ assert {n for n,_,_ in google83.PERSONAS}<={x['name'] for x in v['profiles']}
 print('Seed idempotente:',len(v['levels']),'níveis,',len(v['profiles']),'perfis,',len(v['collections']),'coleções,',len(dbas),'agentes DBA')
 # Herança, combinação, conflito e ciclo.
 def base(**k):
-    d=dict(type='Especialização',owner='Ana',alias='t-'+uuid.uuid4().hex[:8],name='Teste '+uuid.uuid4().hex[:4])
+    d=dict(type='Especialização',owner='Ana',alias='t-'+uuid.uuid4().hex[:8],name='Teste '+uuid.uuid4().hex[:8])
     d.update(k);return d
 a=pf('create',**base(limits='Somente leitura',autonomy='Júnior'))['id']
 b=pf('create',**base(limits='Pode propor DDL',autonomy='Sênior'))['id']

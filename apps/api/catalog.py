@@ -69,13 +69,13 @@ def described(who,sid):
     return dict(who,csrf=sessao.csrf(sid),extras=bool(who['project']) and access.extras(who['project']),trial=ambiente.trial())
 
 
-def begin(request,response,who,must=False):
+def begin(request,response,who,must=False,entry=True):
     """Abre a sessão de quem já provou quem é. O identificador é sempre novo."""
     import sessao
     generation=who.pop('generation')
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
-        sid=sessao.start(c,who['person'],who['project'],generation,request.headers.get('x-agent'),request.cookies.get(cookie_name),must=must)
+        sid=sessao.start(c,who['person'],who['project'],generation,request.headers.get('x-agent'),request.cookies.get(cookie_name),must=must,entry=entry)
         hours=sessao.rules(c)['total']
     put_cookie(response,cookie_name,sid,hours*3600)
     return dict(described(who,sid),must=must)

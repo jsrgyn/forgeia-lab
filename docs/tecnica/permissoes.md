@@ -21,6 +21,8 @@
 | Menu e botões | `POST /api/profiles/meu` e o campo `can` de cada lista |
 | Perfil de cada pessoa | `principals.roles` e `principals.scopes`, por fábrica |
 | Administrador | `people.owner` ou `people.admin`, na instância |
+| Telas da instância | `usuarios.inside` abre uma fábrica por vez, com `lab.all` e `lab.only`; só vale para administrador ativo |
+| Responsável atual | o próprio registro ou, quando ele guarda autoria, a tabela `stewards` |
 
 Quem não tem ação de gravar no recurso roda em transação somente leitura. Uma gravação esquecida em um módulo falha no banco.
 
@@ -35,7 +37,7 @@ Um módulo novo precisa entrar em `matriz.py`. Uma consulta nova, em `READS` do 
 | Sem função na fábrica | age conforme o perfil, mas não decide etapa |
 | Várias pessoas na mesma função | todas atuam; quem fez não aprova o próprio trabalho, mesmo que mude de função |
 | Vínculo encerrado | a sessão cai e a pessoa deixa de decidir; o histórico mantém o nome dela |
-| Pessoa bloqueada na instância | não entra em nenhuma fábrica |
+| Pessoa suspensa ou inativa | não entra em nenhuma fábrica e sai das listas de escolha |
 | Dono | nasce do convite único, cria fábricas e altera situação de pessoas. O banco recusa suspender ou rebaixar o dono e recusa ficar sem dono |
 
 O login faz a única consulta sem fábrica. Ela devolve chave, situação e fábricas ativas da pessoa.

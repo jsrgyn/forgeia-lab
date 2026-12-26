@@ -109,7 +109,7 @@ export default function Queue({session,post,rights,page,setPage,alerts}){
       <h3 id="detail" tabIndex="-1">{selected} · v{last.version} · {last.state}</h3>
       <nav>{Object.keys(data.options[selected]).map(a=><button key={a} onClick={()=>choose(a)} aria-pressed={a===action}>{a}</button>)}
       {last.state===published&&data.can?.defeito!==false&&<button onClick={()=>choose('Registrar defeito')}>Registrar defeito</button>}</nav>
-      {data.missing?.[selected]&&<p className="notice">Falta uma pessoa com a função {data.missing[selected]} para a próxima etapa. {session.admin?'Cadastre ou ajuste a função de alguém em Pessoas e acesso, na Administração.':'Peça a '+rights.quem+'.'} A decisão continua exigindo outra pessoa.</p>}
+      {data.missing?.[selected]&&<p className="notice">Falta uma pessoa com a função {data.missing[selected]} para a próxima etapa. {session.admin?'Cadastre ou ajuste a função de alguém em Usuários.':'Peça a '+rights.quem+'.'} A decisão continua exigindo outra pessoa.</p>}
       <h4>Linha do tempo e decisões</h4>
       <ol>{events.map(e=><li key={e.version}>{local(e.utc)} · v{e.version} · {e.actor} · {e.action} → {e.state}<p>Motivo · {e.reason}</p></li>)}</ol>
       {data.defects.filter(d=>d.code===selected).map((d,i)=><p key={i}>Defeito · {local(d.utc)} · {d.actor} · {d.symptom}</p>)}
