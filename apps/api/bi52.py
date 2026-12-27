@@ -114,7 +114,7 @@ def manage(c,org,project,actor,cmd,version,log):
     role=access.jobs(project)[actor]
     s=records(c,project)
     if cmd.op=='list':
-        team=[dict(name=r['name'],function=r['function'],status=r['status']) for r in roster.roster(c,org,project).values()
+        team=[dict(name=r['label'],function=r['function'],status=r['status']) for r in roster.roster(c,org,project).values()
               if r['function'] in ('Analista de dados','Revisor de dados')]
         return dict(version=version,role=role,self=actor,sectors=ROW_POLICY.get(role,()),metrics=METRICS,provenance=PROVENANCE,platforms=PLATFORMS,
             runtimes=RUNTIMES,operations=OPERATIONS,team=team,reports=[dict(x,review=next((r for r in s['review'].values() if r['report']==x['id']),None)) for x in s['report'].values()],consents=list(s['consent'].values()),

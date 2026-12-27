@@ -37,7 +37,7 @@ def board(c,org,project):
         row['pending']=row['stage'] in PENDING
         grouped[area].append(row)
     indicators={k:dict(count=len(v),verified=sum(x['quality'] for x in v),pending=sum(x['pending'] for x in v),evidence=v) for k,v in grouped.items()}
-    agents=[dict(id=k,name=r['name'],capacity=r['capacity']) for k,r in roster.roster(c,org,project).items() if r['status']=='Ativo' and r['validated']]
+    agents=[dict(id=k,name=r['label'],capacity=r['capacity']) for k,r in roster.roster(c,org,project).items() if r['status']=='Ativo' and r['validated']]
     jobs=[dict(id=k,cost=r['cost']) for k,r in gateway61.records(c,project)[0].items() if r['kind']=='job' and r['status']=='Concluído']
     return dict(indicators=indicators,agents=agents,capacity=sum(x['capacity'] for x in agents),
                 jobs=jobs,spent=sum(x['cost'] for x in jobs),priorities=sorted(grouped,key=lambda k:-indicators[k]['pending']))

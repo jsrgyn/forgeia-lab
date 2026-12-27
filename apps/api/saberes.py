@@ -64,7 +64,7 @@ def targets(c,org,project):
     """Nome de cada agente, setor e processo, para mostrar a ligação sem código interno."""
     import designer,roster
     nodes={str(n['id']):n for n in c.execute('SELECT id,name,kind,archived FROM nodes')}
-    return dict(Agente={k:r['name'] for k,r in roster.roster(c,org,project).items()},Setor={k:n['name'] for k,n in nodes.items()},Processo={k:x['name'] for k,x in designer.rows(c,project).items() if 'done' not in x},vivos={k for k,n in nodes.items() if not n['archived'] and n['kind']!='Unidade'})
+    return dict(Agente={k:r['label'] for k,r in roster.roster(c,org,project).items()},Setor={k:n['name'] for k,n in nodes.items()},Processo={k:x['name'] for k,x in designer.rows(c,project).items() if 'done' not in x},vivos={k for k,n in nodes.items() if not n['archived'] and n['kind']!='Unidade'})
 def link_row(project,s,b,names):
     wide=b.get('wide');situation='Encerrada' if b.get('revoked') else 'Em vigor' if b['approved'] else 'Espera aprovação'
     kind=b['scope'] if wide else 'Agente';ref=b['target'] if wide else s['agent']
@@ -95,7 +95,7 @@ def record(c,org,project,actor,alias,pool,states):
         agente=s['agent'],documentos=[document(project,s,d,docs) for d in rag81.current(s).values()],trechos=sum(len(x['parts']) for x in gen.get('items',{}).values()),indexada=gen.get('at'),andamento=s['job']['status'],erro=s['job'].get('error',''),anterior=bool(s['previous']),
         disponivel=s['online'],ativa=s['active'],cuida=mine,parametros={k:s[k] for k in PARAMS},colecao=s['collection'],tecnico=dict(provedor=s['provider'],modelo=s['model'],privacidade=s['privacy'],tamanho=len(str(s)),identificador=s['id']),
         ligacoes=[link_row(project,s,b,names) for b in s.get('bindings',[])],propostas=[dict(id=x['id'],tipo=x['kind'],titulo=x['title'],texto=x['text'],autor=who(project,x['author']),publicada=x['published'],decide=not x['published'] and x['author']!=actor and decides(c,project,actor)) for x in s.get('proposals',[])][-100:],
-        agentes=[dict(id=k,nome=r['name']) for k,r in pool.items() if rag81.allowed(actor,s,k,pool)])
+        agentes=[dict(id=k,nome=r['label']) for k,r in pool.items() if rag81.allowed(actor,s,k,pool)])
 
 
 def options(c,org,project,actor,pool,states):
@@ -188,7 +188,7 @@ def links(c,org,project,actor,op,args,pool,states):
         import designer
         docs=titles(c);called=lambda t:docs[t]['title'] if t in docs else t.removeprefix('md:')
         return dict(tipos=[dict(id='Agente',nome='Um agente'),dict(id='Setor',nome='Um setor',sobre='Vale para todos os agentes que trabalham nele'),dict(id='Processo',nome='Um processo',sobre='Vale para qualquer agente que trabalhe nele')],
-            alvos=dict(Agente=[dict(id=k,nome=r['name'],sobre=r['function']) for k,r in pool.items()],Setor=[dict(id=k,nome=names['Setor'][k]) for k in names['vivos']],Processo=[dict(id=k,nome=x['name']) for k,x in designer.rows(c,project).items() if 'done' not in x and x['status']!='Arquivado']),
+            alvos=dict(Agente=[dict(id=k,nome=r['label'],sobre=r['function']) for k,r in pool.items()],Setor=[dict(id=k,nome=names['Setor'][k]) for k in names['vivos']],Processo=[dict(id=k,nome=x['name']) for k,x in designer.rows(c,project).items() if 'done' not in x and x['status']!='Arquivado']),
             bases=[dict(id=s['alias'],nome=s['name'],sobre=state(s),documentos=[dict(id=t,nome=called(t)) for t in rag81.current(s)] if reads(actor,s,pool) else []) for s in seen_],modos=rag81.MODES,tipos_texto=['Documento','Correção','Regra','DNA','Skill'])
     docs=titles(c);s,b=next(((s,b) for s in seen_ for b in s.get('bindings',[]) if b['id']==args.get('id')),(None,None));require(b and set(args)=={'id'},404,'Ligação indisponível')
     return dict(link_row(project,s,b,names),versao=mark(s),limite=b['budget'],estrategia=b['strategy'],termo=b['condition'],citar=b['citations'],sugerir=b['suggest'],opcionais=b['optional'],documentos={t:docs[t]['title'] if t in docs else t.removeprefix('md:') for t in s['docs']} if reads(actor,s,pool) else {},

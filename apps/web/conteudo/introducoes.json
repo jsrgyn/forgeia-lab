@@ -353,19 +353,19 @@
   }
  },
  "Pessoas e agentes": {
-  "o_que": "Os profissionais virtuais da fábrica: o que fazem, onde trabalham e quem responde por eles.",
+  "o_que": "Os profissionais virtuais da fábrica: quem são, onde trabalham, o que sabem e quem responde por eles.",
   "para_que": "Os agentes preparam o trabalho de cada etapa para uma pessoa decidir.",
   "quando": "Depois de criar os setores e as pessoas. Comece pelo orquestrador.",
   "como": [
-   "Cadastre o orquestrador do setor.",
-   "Cadastre os agentes que respondem a ele.",
-   "Deixe ativo quando puder receber trabalho."
+   "Clique em Novo agente e preencha um passo de cada vez. O rascunho fica guardado.",
+   "Na Conferência, veja o que falta e o que ele vai alcançar.",
+   "Faça o exercício e ative."
   ],
   "exemplo": {
-   "Nome": "Analista de pedidos",
-   "Função": "Analista",
+   "Nome": "Joana",
+   "Profissão": "Analista de requisitos",
    "Setor": "Atendimento ao cliente",
-   "Orquestrador": "Orquestrador do atendimento",
+   "Orquestrador": "Olívia, do atendimento",
    "Responsável": "Iara Souza"
   }
  },
@@ -1734,6 +1734,36 @@
    "O que se aprendeu": "O cliente Lua Azul só responde à tarde",
    "Origem": "Chamado de exemplo",
    "Vale para": "Fábrica"
+  }
+ },
+ "Organograma": {
+  "o_que": "Quem responde a quem entre os agentes, a partir dos orquestradores.",
+  "para_que": "Ver de uma vez quem divide o trabalho e quem o recebe.",
+  "quando": "Ao montar uma equipe ou antes de parar um orquestrador.",
+  "como": [
+   "Abra a equipe pelo botão ao lado do nome.",
+   "Clique no nome para ver a ficha.",
+   "Para mudar a chefia, use o passo A quem responde do agente."
+  ],
+  "exemplo": {
+   "Orquestradora": "Olívia",
+   "Responde a ela": "Joana, analista de requisitos",
+   "Setor": "Atendimento ao cliente"
+  }
+ },
+ "Profissões": {
+  "o_que": "O catálogo de profissões que um agente pode ter.",
+  "para_que": "A profissão diz o que ele faz, liga ao tipo de trabalho da fila e sugere habilidades e ferramentas.",
+  "quando": "Quando nenhuma profissão da lista descrever o agente que você precisa.",
+  "como": [
+   "Procure antes na lista: pode já existir.",
+   "Crie a sua com o tipo de execução certo.",
+   "Indique o que sugerir. Quem cadastra o agente confirma cada item."
+  ],
+  "exemplo": {
+   "Profissão": "Atendente de garantia",
+   "Tipo de execução": "Suporte",
+   "Sugere": "Habilidade Responder prazo de garantia"
   }
  }
 }

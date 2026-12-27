@@ -47,6 +47,8 @@ def process(job):
             providers.fake(data)
             knowledge['receipt']['input']=digest(data['conhecimento'])
     result=run(job["payload"],mode,knowledge)
+    if job.get('agente'):
+        result.saida['agente']=job['agente']
     if knowledge:
         result.saida['recuperacao']=knowledge['receipt']
         result.saida['fontes']=cite(knowledge)

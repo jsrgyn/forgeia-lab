@@ -90,7 +90,7 @@ def close(x):
 
 
 def view(x):
-    F=evo.field;people=staff(x);team=x.job in ('Operações','Engenharia');queues=x.items('fila');cards=[];agents=[dict(id=k,name=r['name']) for k,r in personas88.roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'];tools=sorted({t for p in personas88.personas(x).values() for t in p['tools']}|{'aplicar:correção'})
+    F=evo.field;people=staff(x);team=x.job in ('Operações','Engenharia');queues=x.items('fila');cards=[];agents=[dict(id=k,name=r['label']) for k,r in personas88.roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'];tools=sorted({t for p in personas88.personas(x).values() for t in p['tools']}|{'aplicar:correção'})
     # Solicitante vê só os próprios chamados e as notas públicas; Produto acompanha todos.
     mine=[t for t in x.items('chamado').values() if team or x.job=='Produto' or t['requester']==x.actor]
     for t in sorted(mine,key=lambda t:t['created'],reverse=True)[:500]:

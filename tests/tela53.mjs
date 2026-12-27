@@ -26,7 +26,7 @@ try {
  await page.locator('select[name=format]').selectOption('YAML')
  await page.getByRole('button',{name:'Validar formato'}).click()
  await page.getByText(/Inválido · ValueError: Tag, âncora/).waitFor()
- await page.getByLabel('Agente especializado').first().selectOption({label:'João'})
+ const quem=page.getByLabel('Agente especializado').first();await quem.selectOption(await quem.locator('option',{hasText:/^João( · |$)/}).first().getAttribute('value'))
  await page.getByRole('button',{name:'Encaminhar relatório'}).first().click()
  await page.getByText(/Relatório encaminhado a João/).first().waitFor()
  assert.ok(await sobra(page)<=0)

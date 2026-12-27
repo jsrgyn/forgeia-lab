@@ -17,6 +17,7 @@ def tx(fn,p=None,w=None,keep=True):
         c=db.cursor(row_factory=dict_row)
         if p:people.enter(c,p,w)
         r=fn(c)
+        if p:assert c.execute('SELECT lab_person() p').fetchone()['p']==w,'a transação terminou em nome de outra pessoa'
         if not keep:db.rollback()
         return r
 def crew(c):
@@ -125,7 +126,7 @@ tx(deps,F,OWNER,keep=False);ok('Afetados e passos que voltam a pendente')
 # 7 · Modelo pronto: prévia igual ao que nasce, tudo rascunho, sem pessoa nova, repetível e com permissão.
 def model(c):
     count=lambda:c.execute('SELECT count(*) n FROM people').fetchone()['n'];n=count();v=D.modelo(c,F,'agencia');new=[a['nome'] for a in v['agentes'] if not a['existe']];r=D.aplicar(c,F,OWNER,'agencia')['criados']
-    assert r==dict(setores=3,agentes=4,processo=1) and len(new)==4 and count()==n,r;mine=[a for a in roster.roster(c,D.org_of(c),F).values() if a['name'] in new];assert len(mine)==4 and all(a['status']=='Inativo' and a['human']==OWNER for a in mine),[(a['name'],a['status']) for a in mine]
+    assert r==dict(setores=3,agentes=4,processo=1) and len(new)==4 and count()==n,r;mine=[a for a in roster.roster(c,D.org_of(c),F).values() if a['name'] in new];assert len(mine)==4 and all(a['status']=='Rascunho' and a['human']==OWNER for a in mine),[(a['name'],a['status']) for a in mine]
     assert D.aplicar(c,F,OWNER,'agencia')['criados']==dict(setores=0,agentes=0,processo=0)
 tx(model,F,OWNER);no(403,'permissão',lambda:tx(lambda c:D.aplicar(c,F,P['livre'],'software'),F,P['livre']));ok('Modelo cria só rascunhos, uma vez, e pede permissão')
 # 8 · Outra fábrica não enxerga nada desta.

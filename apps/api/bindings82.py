@@ -68,7 +68,7 @@ def effective(s,ctx):
     return policy
 
 
-def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake'):
+def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake',papers=()):
     from admin import log
     started=time.monotonic()
     pool=rag81.agents(c,org,project)
@@ -79,7 +79,7 @@ def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake'):
         if not rag81.serves(s,agent,pool,ctx['Processo']):continue
         policy=effective(s,ctx)
         if policy:selected.append((s,policy))
-    if not selected:
+    if not selected and not papers:
         old=c.execute("SELECT 1 FROM admin_log WHERE area=%s AND action='context' AND info->>'trace'=%s LIMIT 1",
                       (AREA,digest([project,agent,activity]))).fetchone()
         require(not old,409,'Esclarecimento necessário. Vínculo revogado')
@@ -150,6 +150,11 @@ def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake'):
             fragments.append(item)
             included=True
         if p['mode']=='Obrigatório' and not included:block('Sem espaço para fonte obrigatória')
+    # Documentos escolhidos no cadastro do agente: entram depois das regras e das bases, no espaço que sobrar.
+    for x in papers:
+        item=dict(alias='cadastro',source=x['title'],version=x['revision'],text=x['markdown'][:700],required=False);size=len(providers.encode(item))
+        if size>budget:warnings.append('Documento sem espaço');continue
+        budget-=size;fragments.append(item)
     trace=digest([project,agent,activity])
     signature=digest([versions,fragments])
     old=c.execute("SELECT info FROM admin_log WHERE area=%s AND action='context' AND info->>'trace'=%s ORDER BY seq LIMIT 1",(AREA,trace)).fetchone()
@@ -190,8 +195,11 @@ def worker(job,mode):
         backlog.context(c,project,actor)
         org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
         c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(str(org),))
+        # A atividade termina com a versão do cadastro que a começou, mesmo que outra tenha entrado em uso.
+        r=roster.roster(c,org,project).get(agent);require(r,409,'Esclarecimento necessário. Agente indisponível');r=roster.pinned(c,r,roster.started(job));docs=roster.readable(c)
+        job['agente']=roster.card(c,r)
         return resolve(c,org,project,actor,agent,job['payload']['entrada']['objetivo'],'job-'+str(job['id']),
-            dict(process=process_of(c,project,job['code']),workflow=job['code'],stage=job['specialty'],event='execução'),mode)
+            dict(process=process_of(c,project,job['code']),workflow=job['code'],stage=job['specialty'],event='execução'),mode,[docs[k] for k in r['docs'] if k in docs])
 
 
 def manage(c,org,project,actor,cmd,version,log,session):
@@ -210,7 +218,7 @@ def manage(c,org,project,actor,cmd,version,log,session):
                 documents=list(rag81.current(s)),bindings=[{k:v for k,v in b.items() if k not in ('target','fixed')} for b in s.get('bindings',[])],effective=effective(s,ctx),
                 proposals=s.get('proposals',[])))
         audit=c.execute("SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30",(AREA,actor)).fetchall()
-        return dict(version=version,audit=audit,bases=visible,agents={k:v['name'] for k,v in pool.items()},
+        return dict(version=version,audit=audit,bases=visible,agents={k:v['label'] for k,v in pool.items()},
             modes=MODES,scopes=SCOPES,kinds=KINDS)
     s=bases.get(a.get('alias'));require(s,404,'Base indisponível');a=saberes.seen(cmd,version,s,op=='try' or op=='bind' and a.get('wide') is True)
     if op=='bind' and a.get('wide'):return saberes.link(c,org,project,actor,s,a,log)

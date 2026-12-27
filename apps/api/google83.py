@@ -225,7 +225,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(version=version,env=ENV,connections=[public(x) for x in st['connection'].values()],
             assignments=list(st['assignment'].values()),operations={k:dict(api=v[0],scope=v[1],risk=v[2],authorization=v[3]) for k,v in OPS.items()},
             personas=[dict(name=n,alias=al,operations=o) for n,al,o in PERSONAS],modes=MODES,targets=TARGETS,
-            agents={k:v['name'] for k,v in agents.items()},indexed=list(st['indexed'].values()),
+            agents={k:v['label'] for k,v in agents.items()},indexed=list(st['indexed'].values()),
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 40',(AREA,)).fetchall())
     require(cmd.expected==version,409,'Atualize a central')
     conn=st['connection'].get(a.get('connection') or a.get('id') or '')

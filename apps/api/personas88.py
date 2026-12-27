@@ -172,7 +172,7 @@ def check(x):
 
 
 def view(x):
-    F=evo.field;items=personas(x);agents=[dict(id=k,name=r['name']) for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'];last={}
+    F=evo.field;items=personas(x);agents=[dict(id=k,name=r['label']) for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'];last={}
     for d in x.items('demonstracao').values():last[d['persona']]=d
     opts=[dict(id=k,name=p['name']) for k,p in items.items()];tools=sorted({t for p in items.values() for t in p['tools']});out=[]
     out.append(evo.section('Instalar pacotes','Cria perfis editáveis em Personalidades e especializações. Repetir não duplica.',forms=[evo.form('install','Instalar pacote',F('pack','Pacote','text',[dict(id=k,name=v) for k,v in PACKS.items()]))]))

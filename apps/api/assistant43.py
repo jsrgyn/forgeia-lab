@@ -27,7 +27,7 @@ def report(c,org,project,g,version,view,cursor,limit):
         return api.page(c,org,project,g,version,{'agentes':'agents','setores':'sectors','filas':'queues'}[view],cursor=cursor,limit=limit)
     if view=='ocupacao':
         work=roster.work(c)
-        rows=[dict(id=x['id'],name=x['name'],active=x['status']=='Ativo',
+        rows=[dict(id=x['id'],name=x['label'],active=x['status']=='Ativo',
                    busy=sum(roster.owner(j)==x['id'] for j in work),capacity=x['capacity'])
               for x in roster.roster(c,org,project).values()]
     elif view=='logs':
@@ -121,11 +121,10 @@ def server(request,project,grant,trace,pending):
 
         @m.tool()
         def perguntar(agent:str,question:str,key:str)->str:
-            """Abra conversa assíncrona sobre função, disponibilidade ou capacidade."""
+            """Abra conversa assíncrona sobre função, disponibilidade ou capacidade. Em agent, o código do agente ou o nome, quando só um o usa."""
             require(1<=len(question)<=200 and re.fullmatch('[a-zA-Z0-9_-]{8,60}',key))
             with session('propose') as (c,org,g,v):
-                person=next((x for x in roster.roster(c,org,project).values() if x['name']==agent and x['status']=='Ativo'),None)
-                require(person,404)
+                person=roster.find(roster.roster(c,org,project),agent)
                 ident=digest([g['client'],key])
                 fingerprint=digest([agent,question])
                 row=previous(c,ident)
@@ -145,11 +144,11 @@ def server(request,project,grant,trace,pending):
 
         @m.tool()
         def previa(action:Action,name:str,target:str='')->str:
-            """Revise uma proposta antes de confirmar. Para atribuir use código da tarefa em target e nome do agente em name."""
+            """Revise uma proposta antes de confirmar. Para atribuir use código da tarefa em target e o código do agente, como AG-7F3K9Q, em name. O nome vale quando só um agente o usa."""
             require(re.fullmatch(r'[\w À-ÿ-]{2,60}',name) and len(target)<=64)
             with session('propose') as (c,org,g,v):
                 if action=='atribuir_trabalho':
-                    require(target in backlog.history(c) and any(x['name']==name and x['status']=='Ativo' for x in roster.roster(c,org,project).values()))
+                    require(target in backlog.history(c));name=roster.find(roster.roster(c,org,project),name)['label']
                 elif action=='alterar_fluxo':
                     require(api.page(c,org,project,g,v,'processes',target=target)['items'])
                 elif action=='montar_fila':
@@ -184,7 +183,7 @@ def respond(request,project,item):
         person=roster.roster(c,org,project)[agent]
         count=sum(roster.owner(x)==agent for x in roster.work(c))
         info=person['function'] if 'função' in question else f"{person['status']} · {count}/{person['capacity']} em uso"
-        answer=f"{person['name']} · {info} · Fonte: cadastro e fila local"
+        answer=f"{person['label']} · {info} · Fonte: cadastro e fila local"
         admin.log(c,org,g['actor'],AREA,'answer',dict(request=ident,agent=agent,answer=answer))
 
 

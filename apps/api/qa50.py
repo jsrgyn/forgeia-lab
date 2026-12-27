@@ -163,7 +163,7 @@ def manage(c,org,project,actor,cmd,version,log):
     role=access.jobs(project)[actor]
     s=state(c,project)
     if cmd.op=='list':
-        agents={k:v['name'] for k,v in roster.roster(c,org,project).items() if v['status']=='Ativo'}
+        agents={k:v['label'] for k,v in roster.roster(c,org,project).items() if v['status']=='Ativo'}
         shas=sorted({e['sha'] for e in s['execution'].values()})
         return dict(version=version,role=role,statuses=STATUSES,pipelines=PIPELINES,tools=TOOLS,
             management={k:{x:y for x,y in v.items() if x!='request'} for k,v in MANAGEMENT.items()},runners=RUNNERS,agents=agents,
@@ -253,7 +253,7 @@ def manage(c,org,project,actor,cmd,version,log):
         require(a.get('agent') in agents and agents[a['agent']]['status']=='Ativo',422,'Agente fora do projeto')
         tools=a.get('tools')
         require(type(tools) is list and set(tools)<=set(TOOLS),422)
-        return dict(id=save('grant',dict(id=a['agent'],agent=a['agent'],name=agents[a['agent']]['name'],tools=sorted(set(tools)),actor=actor,at=now()))['id'])
+        return dict(id=save('grant',dict(id=a['agent'],agent=a['agent'],name=agents[a['agent']]['label'],tools=sorted(set(tools)),actor=actor,at=now()))['id'])
     if op=='signoff':
         require(qa,403,'Aprovação humana pela Qualidade')
         sha=a.get('sha','')

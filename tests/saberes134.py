@@ -14,7 +14,9 @@ def tx(fn,p=None,w=None):
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
         if p:people.enter(c,p,w)
-        return fn(c)
+        r=fn(c)
+        if p:assert c.execute('SELECT lab_person() p').fetchone()['p']==w,'a transação terminou em nome de outra pessoa'
+        return r
 def no(code,part,fn):
     try:fn()
     except HTTPException as e:

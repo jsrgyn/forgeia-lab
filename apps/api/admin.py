@@ -103,7 +103,7 @@ def reading(area,op):
 
 
 # Consultas dos módulos que não têm lista própria de leituras.
-CONSULTS={(area,op) for area,ops in {'Estrutura':'preview arvore ausencias alcance','Nova unidade':'preview','Biblioteca':'preview','Biblioteca editorial':'comments compare find fragments open','Biblioteca de arquivos':'inspect openapi',
+CONSULTS={(area,op) for area,ops in {'Pessoas e agentes':'organograma acesso profissoes','Estrutura':'preview arvore ausencias alcance','Nova unidade':'preview','Biblioteca':'preview','Biblioteca editorial':'comments compare find fragments open','Biblioteca de arquivos':'inspect openapi',
     'Conhecimento · RAG':'search conteudo','Conhecimento e RAG':'mostrar','Memórias':'search','Skills':'preview','Documentos locais':'inspect template','Personas e kits':'compare simulate','Personalidades e especializações':'card','Portabilidade':'preview',
     'Suporte e logs':'query','Analistas e BI':'report','Áudio local':'contracts','Estúdio de imagem':'contracts preview','E-mail':'preview','Vídeo local':'preview','Revisão de texto':'guide','Kit de Design':'files guide tokens',
     'Kit de Marketing':'files','Kit de Social & Conteúdo':'files','Kit de Vendas':'files','Kit de Finanças':'files','Kit Jurídico':'files','Kit de Operações':'report'}.items() for op in ops.split()}

@@ -253,7 +253,7 @@ def manage(c,org,project,actor,cmd,version,log):
                 docs=[visible(d) for d in docs.values()],fragments=sum(len(x['parts']) for x in indexed),
                 bytes=len(json.dumps(s).encode()),updated=gen.get('at'),cost=None,rollback=bool(s['previous'])))
         audit=c.execute('SELECT seq,actor,created,action FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall()
-        return dict(version=version,audit=audit,configs=rows,agents={k:v['name'] for k,v in pool.items() if v['human']==actor or manager},scopes=SCOPES,categories=CATEGORIES,formats=FORMATS,modes=MODES,env=ENV)
+        return dict(version=version,audit=audit,configs=rows,agents={k:v['label'] for k,v in pool.items() if v['human']==actor or manager},scopes=SCOPES,categories=CATEGORIES,formats=FORMATS,modes=MODES,env=ENV)
     alias=cmd.args.get('alias')
     s=all_states.get(alias)
     a=saberes.seen(cmd,version,s,op in ('search','rate') or op=='wizard' and bool(cmd.args.get('chave')))

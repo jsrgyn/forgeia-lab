@@ -40,7 +40,7 @@ O menu mostra só o que o perfil da pessoa abre. A lista de telas, categorias e 
 | Trilha de registros | [Perfis](perfis.md#exportar-a-trilha) | Real |
 | Estrutura | [04](04-primeira-administracao.md) | Real |
 | Biblioteca | [06](06-ia-conhecimento.md) | Real |
-| Pessoas e agentes | [05](05-equipe-virtual.md) | Real |
+| Agentes, organograma e profissões | [05](05-equipe-virtual.md) | Real |
 | IA · Conexões | [06](06-ia-conhecimento.md) | Simulado (sem chamada paga) |
 | IA · Local | [06](06-ia-conhecimento.md) | Cadastro real; inferência não executada |
 | IA · Modelos e perfis | [06](06-ia-conhecimento.md) | Simulado |

@@ -125,6 +125,13 @@ def decide(x,action,klass='Interna',agent='',sector='',extra=(),skip=''):
     require(action in ACTIONS and klass in CLASSES,422,'Ação ou classe desconhecida');risk=ACTIONS[action][2];q=dict(action=action,risk=risk,where=evo.ENV,klass=klass,agent=agent,sector=sector or x.job);P=[p for p in [*active(x),*extra] if p['id']!=skip and matches(p,q)];why=[]
     if not P:n=0;why.append('Nenhuma política aplicável: negado por padrão')
     else:n=min(LEVELS.index(p['level']) for p in P);why+=[p['name'] for p in P if LEVELS.index(p['level'])==n]
+    # O cadastro do agente só restringe: autonomia mais baixa que a política e ações que ele nunca faz sozinho.
+    if agent:
+        import roster
+        r=roster.roster(x.c,x.org,x.project).get(agent)
+        if r:
+            top=min(LEVELS.index(r['autonomy']),2 if action in r['approvals'] else 3)
+            if top<n:n=top;why=['Limite do cadastro do agente '+r['label']]
     E=next((e for e in x.items('excecao',AREA).values() if e['state']=='Aprovada' and e['until']>time.time() and matches(e,q) and LEVELS.index(e['level'])>n),None)
     if E:n=LEVELS.index(E['level']);why=['Exceção temporária: '+E['reason']]
     if n==3:

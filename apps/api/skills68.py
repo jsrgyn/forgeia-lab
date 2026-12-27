@@ -149,7 +149,7 @@ def ensure_agent(c,org,project,actor,name,function,human,log):
     found=next((k for k,v in records.items() if v['name']==name),None)
     version=access.version(c)
     if not found:
-        roster.manage(c,org,project,actor,SimpleNamespace(op='create',args=dict(name=name,function=function,human=human,
+        roster.manage(c,org,project,actor,SimpleNamespace(op='create',args=dict(name=name,function=function,human=human,**roster.home(c,org,project),
                       limits='Somente kit da persona; sem produção'),expected=version),version,log)
         records=roster.roster(c,org,project)
         found=next(k for k,v in records.items() if v['name']==name)

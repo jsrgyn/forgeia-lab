@@ -236,8 +236,12 @@ def prontidao(c,project,person):
     if not conta(r,'setor')[0]:add('sem-setor','Nenhum setor ativo','Agentes e demandas precisam de um setor.','Estrutura',[it('Crie ou reative um setor')],'estrutura')
     live=[a for a in r.ligados() if a['level']!=ORQ]
     if not live:add('sem-agente','Nenhum agente ativo','Sem agente, ninguém prepara o trabalho das etapas.','Pessoas e agentes',[it('Cadastre ou ative um agente')],'agentes')
-    add('agente-sem-orquestrador','Agente sem orquestrador','Não há quem divida o trabalho nem receba o que ele entrega.','Pessoas e agentes',[it(a['name'],a['id']) for a in live if not chefia(r,a)],'agentes')
-    add('agente-sem-responsavel','Agente sem responsável ativo','Ninguém responde pelo que ele faz.','Pessoas e agentes',[it(a['name'],a['id'],'Responsável: '+who(a['human'])) for a in r.ligados() if a['human'] not in on],'agentes')
+    add('agente-sem-orquestrador','Agente sem orquestrador','Não há quem divida o trabalho nem receba o que ele entrega.','Pessoas e agentes',[it(a['label'],a['id']) for a in live if not chefia(r,a)],'agentes');dito={('superior',a['id']) for a in live if not chefia(r,a)}
+    # O que outro aviso já diz não se repete no cadastro incompleto.
+    calado=lambda x,a:x['campo']=='responsavel' or (x['campo'],a['id']) in dito or x['campo']=='lugar' and not conta(r,'setor')[0]
+    add('agente-sem-responsavel','Agente sem responsável ativo','Ninguém responde pelo que ele faz. Enquanto isso, ele não pode ser ativado de novo.','Pessoas e agentes',[it(a['label'],a['id'],'Responsável: '+who(a['human'])) for a in r.ligados() if a['human'] not in on],'agentes')
+    where={k:v for k,v in r.onde.items()};bosses={a['id']:a for a in r.gerais};pool={a['id']:a for a in r.agentes};short=[(a,[x['texto'] for x in roster.lacks(c,project,a,where.get(a['id'],''),pool,bosses) if not calado(x,a)]) for a in r.ligados()]
+    add('agente-incompleto','Agente ativo com cadastro incompleto','Ele continua trabalhando, mas não volta a ser ativado sem isto.','Pessoas e agentes',[it(a['label'],a['id'],' '.join(t)) for a,t in short if t],'agentes')
     add('funcao-sem-pessoa','Função sem pessoa','As etapas que essa função decide ficam paradas.','Usuários',[it(f) for f in people.FUNCTIONS if f not in r.funcoes()],'acesso')
     write,approve=regras(c,project)
     add('regras','Regras incompletas','Os agentes não trabalham sem todas as regras aprovadas.','Regras',[*[it(n,sobre='Falta escrever') for n in write],*[it(n,sobre='Espera aprovação') for n in approve]],'conhecimento')
@@ -267,13 +271,13 @@ def afetados(c,project,person,tipo,ident):
         add('Lugares logo abaixo',[structure.shown(x['kind'])+' '+x['name'] for x in r.lugares if str(x['parent'])==ident and not x['archived']],'Vão para o destino escolhido.')
         add('Demandas abertas',[x['code'] for x in c.execute(f'SELECT code FROM ({structure.OPEN}) x WHERE node::text=%s ORDER BY code',(ident,))],'Escolha o lugar que passa a cuidar delas.')
         add('Vínculos em vigor',[f"{x['duty']} · {people.label(project,x['person']) if x['person'] else 'equipe'}" for x in c.execute('SELECT duty,person FROM affiliations WHERE (node::text=%s OR target::text=%s) AND (until_day IS NULL OR until_day>=current_date) ORDER BY since',(ident,ident))],'Vão para o destino escolhido.')
-        add('Agentes que trabalham aqui',[a['name'] for a in r.agentes if r.onde.get(a['id'])==ident],'Passam a trabalhar no destino escolhido.')
+        add('Agentes que trabalham aqui',[a['label'] for a in r.agentes if r.onde.get(a['id'])==ident],'Passam a trabalhar no destino escolhido.')
         add('Pessoas com acesso limitado a este lugar',[people.label(project,x['person']) for x in c.execute("SELECT person FROM principals WHERE jsonb_path_exists(scopes,'$.*[*] ? (@==$v)',jsonb_build_object('v',%s::text)) ORDER BY person",(ident,))],'O alcance não muda sozinho. Ajuste em Usuários.')
         n['archived']=True
     elif tipo=='agente':
         a=next((x for x in r.agentes if x['id']==ident),None);require(a,404,'Agente indisponível')
         add('Trabalhos em andamento',[f"{j['code']} · {j['state']}" for j in roster.work(c) if roster.owner(j)==ident],'Escolha quem assume.')
-        add('Agentes que respondem a ele',[x['name'] for x in r.agentes if x.get('superior')==ident and x['status']!='Inativo'])
+        add('Agentes que respondem a ele',[x['label'] for x in r.agentes if x.get('superior')==ident and x['status']!='Inativo'])
         add('Bases de conhecimento que ele usa',usadas(c,org,project,ident))
         a['status']='Inativo'
     else:

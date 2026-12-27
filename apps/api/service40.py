@@ -131,7 +131,7 @@ def page(c,org,project,g,version,kind,q='',cursor='',limit=20,target=None):
     elif kind in ('agents','leaders','orchestrators'):
         for x in roster.roster(c,org,project).values():
             if kind=='agents' or x['level']==('Líder' if kind=='leaders' else 'Orquestrador'):
-                row(x['id'],x['name'],x['status'])
+                row(x['id'],x['label'],x['status'])
     elif kind=='supervisors':
         for x in c.execute('SELECT id,owner_name FROM nodes WHERE NOT archived'):row(x['id'],x['owner_name'])
     elif kind=='tasks':
@@ -215,8 +215,8 @@ def change(request,project,cmd):
             parent=cmd.parent or str(c.execute("SELECT id FROM nodes WHERE seed='default'").fetchone()['id'])
             key_id=manage('Estrutura','create',kind='Setor',name=name,parent=parent,owner=actor)
         elif scope=='agents':
-            key_id=manage(roster.AREA,'create',name=name,function='Analista',human=actor)
-            state='Inativo'
+            key_id=manage(roster.AREA,'create',name=name,function='Analista',human=actor,**roster.home(c,org,project))
+            state='Rascunho'
         elif scope=='skills':
             key_id=manage(skills.AREA,'draft',name=name,purpose=name,examples='Exemplo local',instructions='Solicite evidência de aceite',
                 variables='demanda',sources='DNA',contracts='Texto',tests='Revisão humana',scope='Organização',target=project)

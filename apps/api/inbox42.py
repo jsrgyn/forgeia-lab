@@ -78,7 +78,7 @@ def route(c,project,actor,org,source,item,log,human=False):
               problema='Incidente externo · '+item['component'],objetivo='Diagnosticar sem aplicar correção',
               perfis='Suporte',fluxo='Diagnóstico e autorização humana antes da correção',
               regras='Revisão independente, QA e implantação humana',referencias=item['id'],
-              prioridade='Baixa',responsavel=agent['name'] if agent else 'Suporte')))
+              prioridade='Baixa',responsavel=agent['label'] if agent else 'Suporte')))
         item.update(code=related or code,status='Encaminhado')
     log(c,org,actor,AREA,'triage' if human else 'route',item)
 
@@ -157,7 +157,7 @@ def manage(c,org,project,actor,cmd,version,log):
     _,account=context(c,project,actor)
     sources,items=config(c)
     agents=roster.roster(c,org,project)
-    candidates={k:v['name'] for k,v in agents.items() if v['function'] in ('Analista','Suporte')}
+    candidates={k:v['label'] for k,v in agents.items() if v['function'] in ('Analista','Suporte')}
     if cmd.op=='list':
         return dict(version=version,agents=candidates,records=[{k:v for k,v in x.items() if k!='reference'} for x in sources.values()],
             items=list(items.values())[::-1],audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())

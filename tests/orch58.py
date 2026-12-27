@@ -47,7 +47,8 @@ schema = {'type': 'object', 'properties': {'texto': {'type': 'string'}}, 'requir
 view = kit('Ana')
 if not view['migration'] or view['migration']['state'] != 'aplicada':
     kit('Ana', 'migrate')
-agents = {v['name']: k for k, v in kit('Ana')['agents'].items() if v['status'] == 'Ativo'}
+# Com outro agente de mesmo nome, o rótulo traz profissão, setor e código depois do nome.
+agents = {v['name'].split(' · ')[0]: k for k, v in kit('Ana')['agents'].items() if v['status'] == 'Ativo'}
 # Maria recebe a segunda persona de Marketing só durante o teste (removida no final, ver tests/tela57.mjs).
 owners = {'Marketing': 'João', 'Design': 'Rosa', 'Social & Conteúdo': 'Caio', 'Marketing 2': 'Maria'}
 for b in kit('Ana')['bindings']:

@@ -26,7 +26,7 @@ def _all(c,org,project):
     for x in _saberes(c,org,project):yield x[:4]
     for r in c.execute('SELECT id,name,kind,owner_name FROM nodes WHERE org=%s AND NOT archived ORDER BY name',(org,)):yield 'Setores',str(r['id']),r['kind']+' · '+r['name'],r['owner_name']
     for r in c.execute('SELECT a.id,a.person,a.duty,n.name FROM affiliations a JOIN nodes n ON n.id=a.node AND n.org=a.org WHERE a.org=%s AND a.person IS NOT NULL AND (a.until_day IS NULL OR a.until_day>=%s)',(org,date.today())):yield 'Equipes',str(r['id']),r['duty']+' · '+r['name'],r['person']
-    for r in roster.roster(c,org,project).values():yield 'Agentes',r['id'],r['name'],r['human']
+    for r in roster.roster(c,org,project).values():yield 'Agentes',r['id'],r['label'],r['human']
     for r in c.execute("SELECT DISTINCT ON(code) code,event FROM demand_events WHERE project=%s ORDER BY code,version DESC",(project,)):
         if r['event'].get('state') not in CLOSED:yield 'Demandas',r['code'],r['code']+' · '+str((r['event'].get('content') or {}).get('problema') or '')[:80],(r['event'].get('content') or {}).get('responsavel')
     for r in _latest(c,org,'Central de atendimento','info',"AND info->>'kind'='chamado' AND info->>'project'=%s AND info->>'env'=%s",(project,ENV)):
@@ -67,10 +67,12 @@ def current(c,org,project,kind):
 def able(c,project,kind):
     """Quem pode ser responsável: acesso ativo, função no processo e permissão para abrir o assunto. Base pede também poder indexar."""
     import access
-    need='Gerenciar modelo' if kind=='Bases' else 'Ler';out=[]
+    need='Gerenciar modelo' if kind=='Bases' else 'Ler';out=[];me=c.execute('SELECT lab_person() p').fetchone()['p']
     for r in people.factory(project).rows:
         if not r['active'] or r['blocked'] or not r['responsibility'] or r['person']=='Agente':continue
         if need in access.effective(c,access.row(c,project,r['person']),resource=SABERES[kind][2]):out.append(dict(id=r['person'],nome=r['name'],funcao=r['responsibility']))
+    # A conta é feita como cada pessoa; quem pediu volta antes de qualquer gravação.
+    c.execute("SELECT set_config('lab.person',%s,true)",(me or '',))
     return out
 def keep(c,org,actor,kind,ref,to):
     c.execute('INSERT INTO stewards(org,kind,ref,person,changed_by) VALUES(%s,%s,%s,%s,%s) ON CONFLICT(org,kind,ref) DO UPDATE SET person=excluded.person,since=now(),changed_by=excluded.changed_by',(org,kind,ref,to,actor))
@@ -128,7 +130,7 @@ def hand(c,org,project,actor,person,to,items):
         if kind=='Setores':c.execute('UPDATE nodes SET owner_name=%s WHERE org=%s AND id=%s',(to,org,ref));area,info='Estrutura',dict(id=ref,de=person,para=to)
         elif kind=='Equipes':
             c.execute('UPDATE affiliations SET person=%s WHERE org=%s AND id=%s',(to,org,ref));area,info='Estrutura',dict(id=ref,de=person,para=to)
-        elif kind=='Agentes':area,info=roster.AREA,dict(item=dict(roster.roster(c,org,project)[ref],human=to))
+        elif kind=='Agentes':area,info=roster.AREA,dict(item=dict(roster.stored(roster.roster(c,org,project)[ref]),human=to))
         elif kind=='Bases':rag81.store(c,org,project,dict(rag81.states(c,org,project)[ref],owner=to));area,info=rag81.AREA,dict(alias=ref,de=person,para=to)
         elif kind=='Chamados':
             old=next(r for r in _latest(c,org,'Central de atendimento','info',"AND info->>'kind'='chamado' AND info->>'id'=%s",(ref,)));area,info='Central de atendimento',dict(old,owner=to)

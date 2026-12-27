@@ -717,7 +717,7 @@ def manage(c, org, project, actor, cmd, version, log):
                     simulation=ambiente.trial(), connections=[public(x) for x in s['connection'].values()],
                     vault=[{k: x[k] for k in ('id', 'name', 'status', 'actor')} for x in s['vault'].values()],
                     tools=[{k: x.get(k) for k in ('id', 'name', 'status', 'risk', 'api', 'version')} for x in tools],
-                    agents={k: v['name'] for k, v in __import__('roster').roster(c, org, project).items() if v['status'] == 'Ativo'},
+                    agents={k: v['label'] for k, v in __import__('roster').roster(c, org, project).items() if v['status'] == 'Ativo'},
                     history=s['history'],
                     audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',
                                     (AREA,)).fetchall())

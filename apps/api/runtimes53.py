@@ -22,7 +22,7 @@ def manage(c,org,project,actor,cmd,version,log):
     access.check(c,project,actor,'Ler')
     role=access.jobs(project)[actor]
     s=records(c,project)
-    agents={k:v['name'] for k,v in roster.roster(c,org,project).items() if v['status']=='Ativo' and v['function'] in ('Programador','QA')}
+    agents={k:v['label'] for k,v in roster.roster(c,org,project).items() if v['status']=='Ativo' and v['function'] in ('Programador','QA')}
     op,a=cmd.op,cmd.args
     if op=='list':
         latest=max(s['report'].values(),key=lambda x:x['at'],default=None)

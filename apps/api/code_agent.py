@@ -2,6 +2,7 @@
 import re
 from catalog import require,digest
 from hashlib import sha256
+from uuid import uuid5,NAMESPACE_URL
 import access,roster,model_profiles
 from sementes import base
 
@@ -9,7 +10,7 @@ AREA='Programação'
 
 
 def manage(c,org,project,actor,cmd,version,log):
-    profile=next((r for r in roster.roster(c,org,project).values() if r['name']==base.PROGRAMMER and
+    profile=next((r for r in roster.roster(c,org,project).values() if r['id']==str(uuid5(NAMESPACE_URL,str(org)+base.PROGRAMMER)) and
                  r['status']=='Ativo' and r['validated'] and r['git']['reference'] and
                  'fixtures/clientes' in r['git']['repositories']),None)
     models=[r for r in model_profiles.records(c).values() if r['profile']=='Programação' and r['connection']=='fake']

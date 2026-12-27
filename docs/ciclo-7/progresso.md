@@ -18,7 +18,7 @@ Estados: pendente, em execução, em correção, bloqueada e validada. O commit 
 | 130 | 3 | Roteiro de implantação e dependências | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 130"` | [registro](etapa-130.md) |
 | 131 | 3 | Telas restantes no padrão novo | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 131"` | [registro](etapa-131.md) |
 | 132 | 4 | Fábrica, escritórios e setores | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 132"` | [registro](etapa-132.md) |
-| 133 | 4 | Agente como profissional | pendente | — | — | — |
+| 133 | 4 | Agente como profissional | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 133"` | [registro](etapa-133.md) |
 | 134 | 4 | Conhecimento, habilidades, ferramentas e memória | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 134"` | [registro](etapa-134.md) |
 | 135 | 4 | Editor Markdown | pendente | — | — | — |
 | 136 | 4 | Habilidades de React e React Native | pendente | — | — | — |

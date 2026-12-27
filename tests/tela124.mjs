@@ -11,13 +11,13 @@ assert.equal(docker('inspect',box+'-api-1','--format','{{index .Config.Labels "f
 sql('delete from login_tries')
 // A demanda só abre com um processo ativo: a pessoa dona monta o mínimo, pelas mesmas operações da tela.
 docker('exec',box+'-api-1','python','-c',`import sys
-F,dona,iris=sys.argv[1:]
+F,dona,iris,setor=sys.argv[1:]
 from evo import call
 if not any(x.get('status')=='Ativo' for x in call(F,dona,'Designer')['records']):
- if not any(a['name']=='Orquestrador da casa' for a in call(F,dona,'Pessoas e agentes')['records']):call(F,dona,'Pessoas e agentes','create',dict(name='Orquestrador da casa',function='Líder técnico',level='Orquestrador',human=dona,ativar=True))
- call(F,dona,'Pessoas e agentes','create',dict(name='Analista da casa',function='Analista',human=dona,ativar=True))
+ if not any(a['name']=='Orquestrador da casa' for a in call(F,dona,'Pessoas e agentes')['records']):call(F,dona,'Pessoas e agentes','create',dict(name='Orquestrador da casa',function='Líder técnico',level='Orquestrador',human=dona,node=setor,ativar=True))
+ chefe=next(a['id'] for a in call(F,dona,'Pessoas e agentes')['records'] if a['name']=='Orquestrador da casa');call(F,dona,'Pessoas e agentes','create',dict(name='Analista da casa',function='Analista',human=dona,node=setor,superior=chefe,ativar=True))
  n=[dict(id='n1',kind='Triagem',owner=iris,queue='Triagem')];i=call(F,dona,'Designer','draft',dict(name='Atender pedido',nodes=n))['id']
- for op,a in (('simulate',dict(name='Atender pedido',nodes=n)),('publish',{}),('activate',{})):call(F,dona,'Designer',op,dict(a,id=i))`,sql("select q.project from queue_members q join people p using(person) where p.login='iris' limit 1"),sql("select person from people where login='marta' limit 1"),sql("select person from people where login='iris' limit 1"))
+ for op,a in (('simulate',dict(name='Atender pedido',nodes=n)),('publish',{}),('activate',{})):call(F,dona,'Designer',op,dict(a,id=i))`,sql("select q.project from queue_members q join people p using(person) where p.login='iris' order by q.project limit 1"),sql("select person from people where login='marta' limit 1"),sql("select person from people where login='iris' limit 1"),sql("select n.id from nodes n join lab_orgs o on o.org_id=n.org join queue_members q on q.project=o.project join people p using(person) where p.login='iris' and n.kind='Setor' and not n.archived order by q.project,n.name limit 1"))
 const bridge=spawn('sh',['instancia','portal',name],{stdio:'ignore',detached:true}),browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try{
  const page=await (await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:850}})).newPage(),errors=[]

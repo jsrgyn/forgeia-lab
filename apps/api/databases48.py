@@ -137,7 +137,7 @@ def manage(c,org,project,actor,cmd,version,log):
     access.check(c,project,actor,'Usar conexão')
     rows={x['info']['id']:x['info'] for x in c.execute("SELECT info FROM admin_log WHERE area=%s AND action IN ('register','revoke') ORDER BY seq",(AREA,))
           if x['info']['env']==ENV and x['info']['sector']==sector}
-    agents={k:v['name'] for k,v in roster.roster(c,org,project).items() if v['status']=='Ativo' and v['human']==actor}
+    agents={k:v['label'] for k,v in roster.roster(c,org,project).items() if v['status']=='Ativo' and v['human']==actor}
     if cmd.op=='list':
         return dict(version=version,sector=sector,agents=agents,templates={k:template(k) for k in DRIVERS},
             drivers=DRIVERS,records=list(rows.values()),audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall())

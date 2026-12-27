@@ -38,7 +38,7 @@ try{
   if(who==='usu'){await page.getByRole('link',{name:'Fazer um pedido'}).click();await page.getByRole('heading',{name:'Portal do solicitante',level:2}).waitFor();await page.getByText('A equipe ainda não criou as filas de atendimento.').waitFor({state:'attached'});await sizes('usuario')}
   if(who==='mon'){
    await abrir(page,'Demandas');assert.equal(await page.getByRole('button',{name:'Nova demanda',exact:true}).count(),0)
-   await abrir(page,'Pessoas e agentes');await page.getByText('Seu perfil só consulta este módulo.').waitFor();await page.getByText('Agente A').first().waitFor();assert.equal(await page.getByRole('button',{name:'Cadastrar',exact:true}).count(),0);await sizes('monitor')
+   await abrir(page,'Pessoas e agentes');await page.getByText('Seu perfil só consulta este módulo.').waitFor();await page.getByText('Agente A').first().waitFor();assert.equal(await page.getByRole('button',{name:'Novo agente',exact:true}).count(),0);await sizes('monitor')
    await page.goto(origin+'/perfis');await page.getByRole('heading',{name:'Você não tem acesso a esta tela'}).waitFor();assert.equal(new URL(page.url()).pathname,'/cadastros/perfis')
   }
   if(who==='aud'){await abrir(page,'Trilha de registros');await page.getByRole('region',{name:'Registros do período'}).waitFor();const wait=page.waitForEvent('download');await abre(page,'Exportar CSV');await press('Exportar CSV');assert.equal((await wait).suggestedFilename(),'trilha.csv');await sizes('trilha')}

@@ -75,7 +75,7 @@ def rest(x):
 A,out=W(rest);print('tipos conferidos:',sorted(set(out)));assert {'Agente','Modelo de fábrica'}<=set(out)
 ag=next(iter(A['Agente']));g=put('Agente',ag,lic=M.LICENSES[0]) if not W(lambda x:[v for v in x.items('versao').values() if v['source']==ag]) else W(lambda x:next(v['id'] for v in x.items('versao').values() if v['source']==ag));no(403,'licença','export',items=[g])
 who=W(lambda x:x.get('versao',g))['needs'][0];h=go('activate',id=g,**{'map_'+who['key']:'Ana'}) if not W(lambda x:M.current(x,g.split('@')[0])) else None
-if h:n=W(lambda x:M.roster.roster(x.c,x.org,x.project)[x.get('instalacao',h['ativacao'])['ref']]);assert n['status']=='Inativo' and n['level']=='Executor' and n['git'] is None;go('retire',id=h['ativacao'],note='fim do ensaio')
+if h:n=W(lambda x:M.roster.roster(x.c,x.org,x.project)[x.get('instalacao',h['ativacao'])['ref']]);assert n['status']=='Rascunho' and n['level']=='Executor' and n['git'] is None;go('retire',id=h['ativacao'],note='fim do ensaio')
 # Persona, prompt e relatório chegam ao outro projeto como rascunho ou revisão, nunca promovidos.
 kept=lambda src:W(lambda x:next((v['id'] for v in x.items('versao').values() if v['source']==src and v['state']=='Aprovada' and v['license']=='MIT'),None))
 def travel(k,i,**m):

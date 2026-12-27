@@ -28,8 +28,8 @@ with connect() as db:
 unit=next(str(n['id']) for n in act('Estrutura')['nodes'] if n['kind']=='Unidade')
 N={'ua':act('Estrutura','create',kind='Unidade',name='Escritório A',owner=O)['id'],'ub':act('Estrutura','create',kind='Unidade',name='Escritório B',owner=O)['id']}
 for k in 'ab':N['s'+k]=act('Estrutura','create',kind='Setor',name='Setor '+k.upper(),parent=N['u'+k],owner=O)['id']
-act('Pessoas e agentes','create',name='Orquestrador da casa',function='Líder técnico',level='Orquestrador',human=P['op'],ativar=True)
-G={k:act('Pessoas e agentes','create',name='Agente '+k.upper(),function='Analista',human=P['op'])['id'] for k in 'abc'}
+BOSS=act('Pessoas e agentes','create',name='Orquestrador da casa',function='Líder técnico',level='Orquestrador',human=P['op'],node=next(str(n['id']) for n in act('Estrutura')['nodes'] if n['kind']=='Setor' and str(n['id']) not in N.values()),ativar=True)['id']
+G={k:act('Pessoas e agentes','create',name='Agente '+k.upper(),function='Analista',human=P['op'],superior=BOSS)['id'] for k in 'abc'}
 for k in 'ab':act('Pessoas e agentes','place',id=G[k],node=N['s'+k])
 SCOPE={'esc':('resp-escritorio',[N['ua']]),'seta':('resp-setor',[N['sa']]),'setb':('resp-setor',[N['sb']]),'agt':('resp-agentes',[G['a']]),'mesc':('monitor-escritorio',[N['ua']])}
 with connect() as db:

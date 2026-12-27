@@ -84,7 +84,7 @@ def options(c,project):
 def chiefs(c,project):
     import roster
     org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
-    return [dict(id=k,nome=r['name']) for k,r in roster.chiefs(c,org,project).items() if r['level']=='Orquestrador']
+    return [dict(id=k,nome=r['label']) for k,r in roster.chiefs(c,org,project).items() if r['level']=='Orquestrador']
 
 
 def record(c,project,key):
@@ -93,8 +93,8 @@ def record(c,project,key):
     import roster
     pool=roster.roster(c,n['org'],project);boss=n['orchestrator'];lead=pool.get(boss) or (roster.chiefs(c,n['org'],project).get(boss) if boss else None)
     team=[pool[a] for r in c.execute('SELECT agent FROM agent_nodes WHERE node::text=%s ORDER BY agent',(key,)) if (a:=str(r['agent'])) in pool];on=folk.jobs(project)
-    return dict(id=key,versao=mark(n),nome=n['name'],tipo=n['kind'],tipo_nome=shown(n['kind']),sobre=n['about'],local=n['place'],substituto=n['substitute'] or '',substituto_nome=who(n['substitute']),horario=n['hours'],orquestrador=boss or '',orquestrador_nome=lead['name'] if lead else '',
-        agentes=[dict(id=a['id'],nome=a['name'],funcao=a['function'],situacao=a['status']) for a in team[:100]],falta=[] if n['archived'] else missing(c,n,on,lead,team,who),superior=str(n['parent']) if n['parent'] else '',superior_nome=n['superior'],responsavel=n['owner_name'],responsavel_nome=who(n['owner_name']),
+    return dict(id=key,versao=mark(n),nome=n['name'],tipo=n['kind'],tipo_nome=shown(n['kind']),sobre=n['about'],local=n['place'],substituto=n['substitute'] or '',substituto_nome=who(n['substitute']),horario=n['hours'],orquestrador=boss or '',orquestrador_nome=lead['label'] if lead else '',
+        agentes=[dict(id=a['id'],nome=a['label'],funcao=a['function'],situacao=a['status']) for a in team[:100]],falta=[] if n['archived'] else missing(c,n,on,lead,team,who),superior=str(n['parent']) if n['parent'] else '',superior_nome=n['superior'],responsavel=n['owner_name'],responsavel_nome=who(n['owner_name']),
         situacao='Inativo' if n['archived'] else 'Ativo',padrao=n['seed']=='legacy',
         abaixo=[dict(id=str(r['id']),nome=r['name'],tipo=shown(r['kind']),responsavel=who(r['owner_name'])) for r in c.execute('SELECT * FROM nodes WHERE parent::text=%s AND NOT archived ORDER BY name,id LIMIT 100',(key,))],
         pendencias=[r['code'] for r in c.execute(f'SELECT code FROM ({OPEN}) x WHERE node::text=%s ORDER BY code LIMIT 100',(key,))],

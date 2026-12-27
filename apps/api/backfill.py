@@ -44,6 +44,10 @@ def seed_structure():
             if c.execute("SELECT to_regclass('public.principals') AS t").fetchone()['t']:
                 import access
                 access.seed(c,org,project)
+            import sementes
+            if sementes.allowed():
+                from sementes import agentes
+                print('agentes',project,agentes.seed(c,org,project,person))
 
 
 if __name__=='__main__':

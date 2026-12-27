@@ -48,7 +48,7 @@ def manage(c,org,project,actor,cmd,version,log):
             status='Bloqueado'
         if executing:
             status={'Programador':'Programando','QA':'Testando','Arquiteto':'Planejando','Líder técnico':'Planejando'}.get(r['function'],'Lendo')
-        people.append({**{k:r[k] for k in ('id','name','area','function','level','human','skills','tool')},
+        people.append({**{k:r[k] for k in ('id','area','function','level','human','skills','tool')},'name':r['label'],'code':r['code'],
             'state':status,'message':msg,'jobs':active,'model':task['model'] if task and task.get('model') else providers.engine()['name'],
             'deadline':task['deadline'] if task else None,'profile':cards.get(key),
             'history':[dict(code=j['code'],state=j['state'],version=j['version']) for j in work if j['agent']==key][:12]})

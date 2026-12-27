@@ -152,7 +152,7 @@ def grant(x):
     require(agent in pool,403,'Agente fora do projeto ou inativo')
     grants=dict(q['grants'])
     if x.args.get('revoke'):grants.pop(agent,None)
-    else:grants[agent]=dict(version=q['revision'],hash=q['hash'],name=pool[agent]['name'],by=x.actor)
+    else:grants[agent]=dict(version=q['revision'],hash=q['hash'],name=pool[agent]['label'],by=x.actor)
     x.save('consulta',dict(q,grants=grants),'liberar' if not x.args.get('revoke') else 'retirar')
 
 
@@ -311,7 +311,7 @@ def view(x):
     for q in qs:top[q['slug']]=max(top.get(q['slug'],0),q['revision'])
     return dict(records=[dict(q,atual=q['revision']==top[q['slug']]) for q in qs[::-1]],dialects=text.DIALECTS,types=TYPES,concept=concept(),module=access.module(x.project),executed=list(EXECUTED),
         aliases=[dict(alias=k,engine=v['engine'],env=v['env'],real=v['engine'] in databases48.REAL) for k,v in profiles(x).items()],
-        agents={k:r['name'] for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'},
+        agents={k:r['label'] for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'},
         mine=[k for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo' and r['human']==x.actor],
         can={k:x.can(k) for k in ('Editar','Executar','Exportar','Autorizar ferramenta')},reviewer=x.job in ('Engenharia','QA','Operações'),
         bases=[b['alias'] for b in rag81.states(x.c,x.org,x.project).values() if b['active'] and b['owner']==x.actor],indexes=[k for k,v in x.items('indice').items() if v['active']])

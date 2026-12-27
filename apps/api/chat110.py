@@ -29,7 +29,7 @@ def agent(x):
     """Convoca especialista. O agente não ganha acesso: lê só o que todas as pessoas da sala podem ler."""
     import personas88,roster
     r=room(x,write=True);require(x.actor==r['owner'],403,'Só quem responde pela sala convoca');h=x.text('handle',30,2);require(re.fullmatch(r'[A-Za-zÀ-ÿ][\wÀ-ÿ-]+',h),422,'Nome sem espaços');require(fold(h) not in {fold(p) for p in people(x)},409,'Já existe pessoa com este nome')
-    a=str(x.args.get('persona') or '');require(not a or a in personas88.personas(x),422,'Persona não instalada');human=x.pick('human',r['people'],x.actor);F=x.many('forward');link=str(x.args.get('agent') or '')
+    a=str(x.args.get('persona') or '');require(not a or a in personas88.personas(x),422,'Persona não instalada');require(h not in r['agents'] or r['agents'][h]['agent']==str(x.args.get('agent') or ''),409,'Já há outro especialista com este apelido na sala. Use outro, como '+h+'-2');human=x.pick('human',r['people'],x.actor);F=x.many('forward');link=str(x.args.get('agent') or '')
     if link:k=roster.roster(x.c,x.org,x.project).get(link);require(k and k['status']=='Ativo',422,'Agente inativo ou inexistente')
     x.save('sala',dict(r,agents={**r['agents'],h:dict(persona=a,skills=x.many('skills',SKILLS) or ['analisar'],human=human,forward=F,agent=link)}),'convocar especialista')
 def close(x):
@@ -138,7 +138,7 @@ def talking(c,project,seconds=300):
 
 def view(x):
     import personas88,roster
-    F=evo.field;mem107.expire(x);S=[r for r in x.items('sala').values() if x.actor in r['people']];cards=[];P=people(x);A=[a for a in x.items('aviso').values() if a['to']==x.actor and not a['read']];names={r['id']:r['name'] for r in S};bots=[dict(id=k,name=v['name']) for k,v in roster.roster(x.c,x.org,x.project).items() if v['status']=='Ativo'];per=[dict(id=k,name=v['name']) for k,v in personas88.personas(x).items() if v['profile']['state']=='Ativo']
+    F=evo.field;mem107.expire(x);S=[r for r in x.items('sala').values() if x.actor in r['people']];cards=[];P=people(x);A=[a for a in x.items('aviso').values() if a['to']==x.actor and not a['read']];names={r['id']:r['name'] for r in S};bots=[dict(id=k,name=v['label']) for k,v in roster.roster(x.c,x.org,x.project).items() if v['status']=='Ativo'];per=[dict(id=k,name=v['name']) for k,v in personas88.personas(x).items() if v['profile']['state']=='Ativo']
     for r in sorted(S,key=lambda r:r['at'],reverse=True)[:500]:
         e=dict(room=r['id']);T=texts(x,r);L=log_of(x,r);n,c=spent(x,r);f=[];own=x.actor==r['owner'];acts=[]
         for m in L[-30:]:acts+=[evo.action('attachment','Baixar '+k['name'],room=r['id'],id=k['id']) for k in m.get('files',[])]

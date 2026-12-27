@@ -12,7 +12,9 @@ AREA='Catálogo de recursos';READS=('search','compare','preview','export','runni
 KINDS={'Processo':'Fluxos','Modelo de fábrica':'Templates','Agente':'Agentes','Persona':'Perfis','Skill':'Skills','Ferramenta':'Ferramentas','Prompt':'Templates','Relatório':'Templates'}
 LICENSES=['Uso interno (não exportar)','Uso interno entre organizações','MIT','Apache-2.0','BSD-3-Clause','CC-BY-4.0'];SECTORS=['Produto','Autoria','Engenharia','QA','Operações']
 NODE=[k for k in designer.Node.model_fields if k not in ('owner','substitute')]
-AGENT=[k for k in roster.Profile.model_fields if k not in ('human','superior','repo','level')]
+AGENT='name function shift capacity priority skills tool documents limits'.split()
+# O que o cadastro ganhou depois. Pacote antigo, sem estes campos, continua valendo. Escolhas locais (persona, bases) não viajam.
+MORE='intro duties instructions autonomy approvals'.split()
 PROMPT=['text','variables','examples','model','compatible','format','retrieval'];PERSONA=[*profiles83.SCALARS,*profiles83.LISTS,'type','alias','competences']
 
 
@@ -41,7 +43,7 @@ def pull(x,kind,r):
         for n in r['nodes']:N.append({**{k:n[k] for k in NODE},'id':ref[n['id']],'after':[ref[a] for a in n['after']],'role':role(n['owner']),'substitute':role(n['substitute']) if n['substitute'] else '','skill':link(n['skill'],'Skill'),'tool':link(n['tool'],'Ferramenta'),'policy':link(n['policy'],'Política')})
         b=dict(nodes=N)
     elif kind=='Modelo de fábrica':b=dict(template=r['template'],steps=r['steps'])
-    elif kind=='Agente':role(r['human']);b={**{k:r[k] for k in AGENT},'tool':link(r['tool'],'Ferramenta')}
+    elif kind=='Agente':role(r['human']);b={**{k:r[k] for k in (*AGENT,*MORE)},'tool':link(r['tool'],'Ferramenta')}
     elif kind=='Persona':role(r['owner']);b={k:r.get(k) or ([] if k in profiles83.LISTS or k=='competences' else '') for k in PERSONA}
     elif kind=='Skill':
         b={**{k:r[k] for k in skills.Skill.model_fields if k!='name'},'tools':link(r['tools'],'Ferramenta'),'dependency':link(r['dependency'],'Skill'),'target':''}
@@ -74,7 +76,7 @@ def strict(kind,name,b,needs,req):
             for n in b['nodes']:
                 same(n,[*NODE,'role','substitute'],'Etapa');require(all(j=='' and i or 'papel-'+slugify(j) in keys for i,j in enumerate((n['role'],n['substitute']))),422,'Papel não declarado');require(n['kind'] in designer.TYPES,422,'Etapa desconhecida: '+str(n['kind'])[:40]);[link(n[k]) for k in ('skill','tool','policy')];designer.Node.model_validate({**{k:n[k] for k in NODE},'owner':'x','skill':'','tool':'','policy':''})
         elif kind=='Modelo de fábrica':same(b,('template','steps'),kind)
-        elif kind=='Agente':same(b,AGENT,kind);link(b['tool']);roster.Profile.model_validate(dict(b,human='x',tool=''))
+        elif kind=='Agente':same(b,AGENT+MORE if set(b)&set(MORE) else AGENT,kind);link(b['tool']);roster.Profile.model_validate(dict(b,human='x',tool=''))
         elif kind=='Persona':
             same(b,PERSONA,kind);require(all(isinstance(b[k],str) and len(b[k])<=(6000 if k=='instructions' else 400) for k in profiles83.SCALARS) and all(isinstance(b[k],list) and len(b[k])<=40 for k in profiles83.LISTS),422,'Persona inválida')
         elif kind=='Skill':same(b,[k for k in skills.Skill.model_fields if k!='name'],kind);link(b['tools']);link(b['dependency']);s=skills.Skill.model_validate({k:v for k,v in dict(b,name=name,target='x').items() if k not in ('tools','dependency')});skills.validate(dict(s.model_dump(),id='x',scope='Setor' if s.scope=='Organização' else s.scope),{},{},'')
@@ -187,9 +189,7 @@ def make(x,v,B,scope,prev):
         import json
         raw=json.dumps(dict(schema=1,template=b['template'],steps=b['steps']),ensure_ascii=False);t=go(units.AREA,'preview',json=raw)['token'];return go(units.AREA,'import',json=raw,token=t)['id'],'unidade criada'
     if k=='Agente':
-        have={r['name'].casefold() for r in roster.roster(x.c,x.org,x.project).values()};n=v['name'];i=1
-        while n.casefold() in have:i+=1;n=v['name'][:42]+f' {i}'
-        return go(roster.AREA,'create',**dict(b,name=n,human=next(B[m['key']] for m in v['needs'] if m['type']=='papel'),tool=res(b['tool'])))['id'],'inativo, nível Executor: valide e ative em Pessoas e agentes'
+        return go(roster.AREA,'create',**dict(b,name=v['name'],human=next(B[m['key']] for m in v['needs'] if m['type']=='papel'),tool=res(b['tool']),**roster.home(x.c,x.org,x.project)))['id'],'rascunho, nível Executor: complete e ative em Pessoas e agentes'
     if k=='Persona':
         d=dict(b,name=v['name'],owner=next(B[m['key']] for m in v['needs'] if m['type']=='papel'),parents=[]);P=profiles83.state(x.c,x.project)['profile'];old=P.get(prev or '')
         if old and old['state']!='Arquivado':go(profiles83.AREA,'edit',**dict(d,id=old['id'],version=old['version'],alias=old['alias'],name=old['name']));return old['id'],'perfil atualizado, situação '+old['state']

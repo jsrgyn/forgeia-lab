@@ -150,7 +150,7 @@ def effective(s, agent_id, agents):
                             if b['type'] == 'agent' and b['agent'] == agent_id and b['active']), None)
     persona = items['persona'].get(persona_binding['persona']) if persona_binding else None
     if not persona or persona['status'] != 'Ativo':
-        return dict(agent=agent_id, agent_name=agent['name'], persona=None, persona_name='', kits=[], tools=[],
+        return dict(agent=agent_id, agent_name=agent['label'], persona=None, persona_name='', kits=[], tools=[],
                     skills=[], tool_names=[], kit_names=[], skill_names=[], reason='Sem persona ativa')
     sector = agent.get('area') or ''
     rank = {k: i for i, k in enumerate(SCOPES)}
@@ -163,7 +163,7 @@ def effective(s, agent_id, agents):
             and items['kit'][k]['status'] == 'Ativo']
     tools = sorted({t for k in kits for t in k['tools'] if items['tool'].get(t, {}).get('status') == 'Ativo'})
     skills = sorted({x for k in kits for x in k['skills'] if items['skill'].get(x, {}).get('status') == 'Ativo'})
-    return dict(agent=agent_id, agent_name=agent['name'], persona=persona['id'], persona_name=persona['name'],
+    return dict(agent=agent_id, agent_name=agent['label'], persona=persona['id'], persona_name=persona['name'],
                 kits=sorted(k['id'] for k in kits), tools=tools, skills=skills,
                 tool_names=[items['tool'][t]['name'] for t in tools], kit_names=sorted(k['name'] for k in kits),
                 skill_names=[items['skill'][x]['name'] for x in skills], reason='')
@@ -223,7 +223,7 @@ def manage(c, org, project, actor, cmd, version, log):
         def option(kind, keep, extra=''):
             return [dict(id=x['id'], name=x['name'] + (' · ' + x[extra] if extra else '')) for x in items[kind].values() if keep(x)]
         on = lambda x: x['status'] == 'Ativo'
-        choices = dict(agente=[dict(id=k, name=v['name']) for k, v in agents.items() if v['status'] == 'Ativo'],
+        choices = dict(agente=[dict(id=k, name=v['label']) for k, v in agents.items() if v['status'] == 'Ativo'],
                        persona=option('persona', on, 'area'), kit=option('kit', on), skill=option('skill', on), tool=option('tool', on),
                        ferramenta=option('tool', lambda x: x['status'] != 'Revogado', 'status'),
                        area=[dict(id=x['name'], name=x['name']) for x in items['area'].values() if x['status'] != 'Revogado'],
@@ -235,7 +235,7 @@ def manage(c, org, project, actor, cmd, version, log):
                       kit_name=''.join(called('kit', [b.get('kit')]))) for b in s['bindings'].values() if b['active']]
         return dict(version=version, enabled=s['enabled'], migration=s['migration'], states=STATES, risks=RISKS,
                     executors=EXECUTORS, scopes=SCOPES, items=shown, bindings=links, choices=choices,
-                    agents={k: dict(name=v['name'], status=v['status']) for k, v in agents.items()},
+                    agents={k: dict(name=v['label'], status=v['status']) for k, v in agents.items()},
                     people=people(project),
                     effective={k: effective(s, k, agents) for k in agents},
                     audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',

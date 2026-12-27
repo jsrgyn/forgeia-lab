@@ -201,7 +201,7 @@ def manage(c,org,project,actor,cmd,version,log):
     role=access.jobs(project)[actor]
     rows=designs(c,project)
     if cmd.op=='list':
-        team=[dict(id=r['id'],name=r['name'],function=r['function'],status=r['status'])
+        team=[dict(id=r['id'],name=r['label'],function=r['function'],status=r['status'])
               for r in roster.roster(c,org,project).values() if r['function'] in PROFILES]
         return dict(version=version,role=role,self=actor,stages=STAGES,profiles=PROFILES,adapters=ADAPTERS,criteria=CRITERIA,
             licenses=LICENSES,breakpoints=BREAKPOINTS,team=team,records=list(rows.values()),

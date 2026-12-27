@@ -39,7 +39,7 @@ def places(c,org,project):
     import roster
     nodes=[dict(id=str(n['id']),name=n['name'],kind=n['kind']) for n in c.execute("SELECT id,name,kind FROM nodes WHERE NOT archived AND kind IN ('Unidade','Setor') ORDER BY name")]
     return dict(escritorios=[n for n in nodes if n['kind']=='Unidade'],setores=[n for n in nodes if n['kind']=='Setor'],
-        agentes=[dict(id=r['id'],name=r['name']) for r in sorted(roster.roster(c,org,project).values(),key=lambda r:r['name'].casefold())])
+        agentes=[dict(id=r['id'],name=r['label']) for r in sorted(roster.roster(c,org,project).values(),key=lambda r:r['name'].casefold())])
 
 
 def checked(c,org,project,ids,scopes):

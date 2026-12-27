@@ -228,7 +228,7 @@ def dba_agents(c,org,project,actor,log,s):
             n=access.version(c)
             # roster.manage exige o número de versão do admin_log, igual ao painel.
             roster.manage(c,org,project,actor,Operation(area=roster.AREA,op='create',expected=n,args=dict(
-                name=name,function='DBA',human=actor,capacity=2,priority=5,skills='SQL somente leitura',
+                name=name,function='DBA',human=actor,**roster.home(c,org,project),capacity=2,priority=5,skills='SQL somente leitura',
                 limits='Sem escrita nem alteração crítica',documents='DNA e catálogo DBA')),n,log)
             r=next(x for x in roster.roster(c,org,project).values() if x['name']==name)
             for op in ('validate','activate'):
@@ -353,7 +353,7 @@ def route(c,org,project,s,exercise,manual=None,alias=None):
         best=max((e['score'] for e in evals),default=None)
         declared=[d for d in (a or {}).get('declared',[]) if d['vendor']==ex['vendor'] and d['version']==ex['version']]
         load=queue.count(k)
-        rows.append(dict(agent=k,name=r['name'],eligible=not reasons,reasons=reasons,demonstrated=best,
+        rows.append(dict(agent=k,name=r['label'],eligible=not reasons,reasons=reasons,demonstrated=best,
             declared=bool(declared),capacity=r['capacity']-load,queue=load,cost=1,risk=ex['risk']))
     eligible=[x for x in rows if x['eligible'] and x['capacity']>0]
     eligible.sort(key=lambda x:(-(x['demonstrated'] if x['demonstrated'] is not None else -1),not x['declared'],x['queue'],x['cost'],x['name']))
@@ -398,7 +398,7 @@ def matrix(s,agents):
             evals=[e for e in s['evaluation'].values() if e['agent']==k and e['competence']==d['competence']
                    and e['vendor']==d['vendor'] and e['version']==d['version']]
             last=max(evals,key=lambda e:e['at'],default=None)
-            out.append(dict(agent=k,name=agents[k]['name'],category=next(c for c,v in COMPETENCES.items() if d['competence'] in v),
+            out.append(dict(agent=k,name=agents[k]['label'],category=next(c for c,v in COMPETENCES.items() if d['competence'] in v),
                 **d,evaluated=last and last['score'],date=last and last['at'],samples=len(evals),
                 success=sum(1 for e in evals if e['score']==100),rework=sum(1 for e in evals if e['score']<100),
                 evidence=last and [x['check'] for x in last['checks'] if x['ok']],
@@ -411,7 +411,7 @@ def card(s,agent,agents,kits=None):
     if not a:return None
     pid=(a['specializations'] or [a['principal']])[0]
     eff=effective(s,pid)
-    return dict(agent=agent,name=agents[agent]['name'],principal=s['profile'][a['principal']]['name'],
+    return dict(agent=agent,name=agents[agent]['label'],principal=s['profile'][a['principal']]['name'],
         specializations=[s['profile'][x]['name'] for x in a['specializations']],summary=eff['description'] or eff['instructions'][:200],
         effective=eff,matrix=[m for m in matrix(s,agents) if m['agent']==agent],
         evaluations=sorted([e for e in s['evaluation'].values() if e['agent']==agent],key=lambda e:-e['at'])[:10],
@@ -430,7 +430,7 @@ def manage(c,org,project,actor,cmd,version,log):
             matrix=matrix(s,agents),vendors=VENDORS,tested={f'{k[0]} {k[1]}':v for k,v in TESTED.items()},
             lifecycle=LIFECYCLE_SOURCES,competences=COMPETENCES,behaviors=BEHAVIORS,professions=PROFESSIONS,
             exercises={k:{x:v[x] for x in ('title','vendor','version','competence','complexity')} for k,v in EXERCISES.items()},
-            agents={k:v['name'] for k,v in agents.items() if v['status']=='Ativo'},
+            agents={k:v['label'] for k,v in agents.items() if v['status']=='Ativo'},
             cards=[card(s,k,agents) for k in s['assignment'] if k in agents],
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
     require(cmd.expected==version,409,'Atualize o cadastro')

@@ -111,20 +111,21 @@ Tela: **Cadastros da fábrica → Fábrica, escritórios e setores → aba Estru
 
 ## 4. Pessoas e agentes
 
-Agentes são perfis lógicos com escopo, competências, capacidade e **identidade Git** (nome e e-mail de commit fictícios).
+Cada agente é um profissional da fábrica: tem código próprio, profissão, setor, chefia, pessoa responsável, conhecimento e ferramentas. Dois agentes podem ter o mesmo nome; o código `AG-…` diz quem é quem. Passo a passo em [Equipe virtual](manuais/05-equipe-virtual.md).
 
 | Ação | Efeito |
 |---|---|
-| Cadastrar | Pede setor, responsável e, para líder e executor, um orquestrador |
-| Ativar | Confere responsável e ferramenta e passa a receber trabalho |
-| Drenar | Termina o que tem e para de receber |
+| Cadastrar | Guarda um rascunho a cada passo e diz o que falta |
+| Fazer o exercício | Prova o cadastro com as mesmas regras do trabalho de verdade |
+| Ativar | Pede setor, chefia, responsável e exercício aprovado; depois ele recebe trabalho |
+| Encerrar | Termina o que tem e para de receber |
 | Inativar | Exige **transferência** do trabalho aberto para outro agente |
 
 **Boas práticas**
 
 - Um agente por especialidade e escopo. Não reutilize o mesmo agente em duas organizações.
 - Identidade Git distinta por agente, para rastrear autoria de cada diff.
-- Drene antes de inativar em horário de operação.
+- Encerre antes de inativar em horário de operação.
 
 Tela: **Cadastros da fábrica → Agentes**.
 

@@ -44,7 +44,7 @@ def capability(x):
 
 
 def view(x):
-    F=evo.field;agents=[dict(id=k,name=r['name']) for k,r in personas88.roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'];cards=[]
+    F=evo.field;agents=[dict(id=k,name=r['label']) for k,r in personas88.roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'];cards=[]
     for d in sorted(x.items('evento').values(),key=lambda d:d['created'],reverse=True)[:500]:
         e=dict(id=d['id']);forms=[];acts=[]
         if d['state'] in ('Aguardando plano','Devolvido'):forms.append(evo.form('plan','Propor plano',F('steps','Passos','textarea'),F('rollback','Retorno','textarea'),F('env','Ambiente','text',personas88.ENVS),F('covered','O plano cobre','multi',d['must']),extra=e))

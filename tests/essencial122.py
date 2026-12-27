@@ -56,8 +56,8 @@ for k,v in TEXT.items():
     d=post('catalog/'+F,dict(op='start',first=k,lines=v),'Produto');post('catalog/'+F,dict(op='approve',id=d['id'],text='x'),'Produto',403);post('catalog/'+F,dict(op='approve',id=d['id'],text='Conferido'),'QA')
 post('catalog/'+F,dict(op='start',first='global',lines='x'),'Produto',409);assert not post('catalog/'+F,dict(op='state'),'Produto')['missing'];ok('Seis regras escritas e aprovadas por outra pessoa')
 # 2 · Agente.
-area('Produto','Pessoas e agentes','create',name='Orquestrador da casa',function='Líder técnico',level='Orquestrador',human=P['Engenharia'],ativar=True)
-ag=area('Produto','Pessoas e agentes','create',name='Analista da casa',function='Analista',human=P['Autoria'])['id'];area('Produto','Pessoas e agentes','validate',id=ag);area('Produto','Pessoas e agentes','activate',id=ag);ok('Agente criado, validado e ativo')
+area('Produto','Pessoas e agentes','create',name='Orquestrador da casa',function='Líder técnico',level='Orquestrador',human=P['Engenharia'],node=(lugar:=area('Produto','Pessoas e agentes','opcoes')['lugares'][0]['id']),ativar=True)
+ag=area('Produto','Pessoas e agentes','create',name='Analista da casa',function='Analista',human=P['Autoria'],node=lugar,superior=area('Produto','Pessoas e agentes','opcoes')['chefes'][0]['id'])['id'];area('Produto','Pessoas e agentes','validate',id=ag);area('Produto','Pessoas e agentes','activate',id=ag);ok('Agente criado, validado e ativo')
 # 3 · Base sem documento de exemplo; ativa com o primeiro documento próprio.
 alias='manual-'+S;R='Conhecimento · RAG';area('Produto',R,'wizard',alias=alias,name='Manual de pedidos',agent=ag);b=area('Produto',R)['configs'][0];assert b['docs']==[] and not b['active'] and b['job']['status']=='Aguardando documento',b
 area('Produto',R,'ingest',alias=alias,title='Prazo de pedidos',body='O pedido sem estoque deve ser confirmado em dois dias úteis.',format='md',category='Regras',license='Própria',rights=True)

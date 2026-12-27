@@ -102,8 +102,8 @@ def inventory(c,org,project):
         put('Skills',r['name'],pick(r,'name purpose instructions examples variables sources tools contracts tests scope target dependency'),
             [contract,r.get('dependency'),r.get('tools')],source=r['id'])
     for r in roster.roster(c,org,project).values():
-        put('Agentes',r['name'],dict(**pick(r,'name function level superior shift capacity priority skills tool limits documents area'),
-            responsible=role(r['human'])),[office,guide,r['superior'],r['tool']],source=r['id'])
+        put('Agentes',r['label'],dict(**pick(r,'name function level superior shift capacity priority skills tool limits documents area profession intro duties instructions autonomy approvals'),
+            responsible=role(r['human'])),[office,guide,r['superior'],*r['tools']],source=r['id'])
     put('Conexões','Simulador',dict(provider='fake',enabled=False),source='fake')
     # Conexão embutida dos modelos de vetores da etapa 81.
     put('Conexões','Vetores locais',dict(provider='local81',enabled=False),source='local81')

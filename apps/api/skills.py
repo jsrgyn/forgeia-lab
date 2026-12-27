@@ -51,6 +51,13 @@ def validate(s,records,tools,project):
         dep=records[dep]['dependency']
 
 
+def records(c):
+    return {r['info']['item']['id']:r['info']['item'] for r in c.execute("SELECT info FROM admin_log WHERE area=%s AND info ? 'item' ORDER BY seq",(AREA,))}
+def serving(records,key):
+    """Versão em uso da habilidade escolhida. Ativar outra versão dela não pede mudança no cadastro do agente."""
+    x=records.get(key);return x and next((i for i in records.values() if i['name']==x['name'] and i['status']=='Ativa'),None)
+
+
 def compose(records,context):
     require(set(context)<=set(SCOPES),422)
     chosen={}
@@ -165,7 +172,7 @@ def tela(c,org,project,actor,op,d,records,tools,pins):
     import designer,responsaveis,roster
     if op=='opcoes':
         return dict(alcances=SCOPES,fabrica=project,ferramentas=[dict(id=x['id'],nome=x['name']) for x in tools.values() if x['tab']=='Ferramentas' and x['status']=='Publicado'],habilidades=[dict(id=x['id'],nome=f"{x['name']} v{x['version']}",situacao=x['status']) for x in records.values() if x['status']!='Bloqueada'],
-            alvos=dict(Setor=[n['name'] for n in c.execute("SELECT name FROM nodes WHERE NOT archived AND kind<>'Unidade' ORDER BY name")],Agente=[r['name'] for r in roster.roster(c,org,project).values() if r['status']=='Ativo'],Processo=[x['name'] for x in designer.rows(c,project).values() if 'done' not in x and x['status']!='Arquivado']),
+            alvos=dict(Setor=[n['name'] for n in c.execute("SELECT name FROM nodes WHERE NOT archived AND kind<>'Unidade' ORDER BY name")],Agente=[r['name']+' · '+r['code'] for r in roster.roster(c,org,project).values() if r['status']=='Ativo'],Processo=[x['name'] for x in designer.rows(c,project).values() if 'done' not in x and x['status']!='Arquivado']),
             exemplos=EXAMPLES,pessoas=responsaveis.able(c,project,'Skills'),eu=actor,fixados=list(pins)[-100:])
     who=responsaveis.current(c,org,project,'Skills');label=lambda p:access.people.label(project,p) if p else ''
     if op=='lista':

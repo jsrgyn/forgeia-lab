@@ -57,7 +57,7 @@ A aba **Prontidão** responde "por que o trabalho não anda?". Cada problema tem
 - fábrica inativa ou sem responsável;
 - setor sem responsável ativo, ou nenhum setor ativo;
 - afastamento que não pôde passar as responsabilidades;
-- agente sem orquestrador ou sem responsável, ou nenhum agente ativo;
+- agente sem orquestrador, sem responsável ou com cadastro incompleto, ou nenhum agente ativo;
 - função sem pessoa;
 - regras por escrever ou por aprovar;
 - base de conhecimento sem documento publicado;
@@ -74,7 +74,7 @@ A aba **Modelos prontos** cria de uma vez a estrutura de uma fábrica de softwar
 2. Confirme em **Criar rascunhos**.
 3. Ative os agentes, complete as etapas sem pessoa e publique o processo.
 
-Tudo nasce em seu nome, com os agentes inativos e o processo em rascunho. O que já existe com o mesmo nome não muda. Pessoas nunca são criadas.
+Tudo nasce em seu nome, com os agentes e o processo em rascunho. O que já existe com o mesmo nome não muda. Pessoas nunca são criadas.
 
 ## Quem usa
 
