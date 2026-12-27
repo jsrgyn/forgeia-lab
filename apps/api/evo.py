@@ -55,7 +55,7 @@ class Ctx:
         """Só os registros pedidos, sem trazer o resto do histórico."""
         k=(area or x.area,kind)
         if k in x._cache:return {i:x._cache[k][i] for i in ids if i in x._cache[k]}
-        return {r['id']:r['info'] for r in x.c.execute("""SELECT DISTINCT ON (info->>'id') info->>'id' id,info FROM admin_log WHERE area=%s AND info->>'kind'=%s AND info->>'project'=%s AND info->>'env'=%s AND info->>'id'=ANY(%s) ORDER BY info->>'id',seq DESC""",(k[0],kind,x.project,ENV,list(ids)))}
+        return {r['id']:r['info'] for r in x.c.execute("""SELECT DISTINCT ON (info->>'id') info->>'id' id,info FROM admin_log WHERE area=%s AND registro=ANY(%s) AND info->>'kind'=%s AND info->>'project'=%s AND info->>'env'=%s ORDER BY info->>'id',seq DESC""",(k[0],[str(i) for i in ids],kind,x.project,ENV))}
     def get(x,kind,ident,area=None):
         item=x.alguns(kind,[str(ident)],area).get(str(ident))
         require(item,404,f'{kind} indisponível neste projeto')

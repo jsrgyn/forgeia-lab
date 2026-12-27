@@ -15,7 +15,7 @@ def connect():
         raise ValueError("Credencial de laboratório inválida")
     connection = psycopg.connect(host="db", dbname="lab", user="app",
                            password=password,
-                           connect_timeout=3, options="-c statement_timeout=3000")
+                           connect_timeout=3, options="-c statement_timeout=3000 -c jit=off")  # Consultas curtas: compilar custava mais que ler.
     if target:
         try:
             verify(connection, target)

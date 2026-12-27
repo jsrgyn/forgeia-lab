@@ -13,10 +13,21 @@ class Query(BaseModel,extra='forbid'):
 
 
 def publish(c):
-    c.execute("""INSERT INTO live_events SELECT o.* FROM event_outbox o
+    """Copia o que falta de cada fábrica. `live_clock` numera sem saltos e na ordem, então basta olhar os últimos números; a história toda só é lida se a cópia ficou muito para trás."""
+    total=0
+    for r in c.execute('SELECT project,n FROM live_clock').fetchall():
+        fim=r['n'];perto=list(range(max(1,fim-499),fim+1))
+        if fim>500 and not c.execute('SELECT 1 FROM live_events WHERE project=%s AND seq=%s',(r['project'],fim-500)).fetchone():return total+atrasados(c)
+        # Lista de números, e não faixa: com a regra de alcance ligada, só a igualdade usa o índice.
+        total+=c.execute("""INSERT INTO live_events SELECT o.* FROM event_outbox o WHERE o.project=%s AND o.seq=ANY(%s)
+            AND NOT EXISTS(SELECT 1 FROM live_events l WHERE l.project=o.project AND l.seq=o.seq) ORDER BY o.seq ON CONFLICT DO NOTHING""",(r['project'],perto)).rowcount
+    return total
+
+
+def atrasados(c):
+    return c.execute("""INSERT INTO live_events SELECT o.* FROM event_outbox o
         LEFT JOIN live_events l USING(project,seq) WHERE l.seq IS NULL
-        ORDER BY o.project,o.seq LIMIT 500 ON CONFLICT DO NOTHING""")
-    return c.rowcount
+        ORDER BY o.project,o.seq LIMIT 500 ON CONFLICT DO NOTHING""").rowcount
 
 
 def bring(c):

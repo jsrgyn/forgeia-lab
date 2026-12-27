@@ -50,7 +50,7 @@ source=local(inbox42.AREA,'Lia','register',auto=True,agent='')['id']
 A=s.AREA
 try:
     trace=lia(A,'inject')['trace']
-    window=dict(trace=trace,start=time.time()-600,end=time.time()+5)
+    window=dict(trace=trace,start=time.time()-600,end=time.time()+600)
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
         org,_=inbox42.context(c,'Aurora','Lia')
