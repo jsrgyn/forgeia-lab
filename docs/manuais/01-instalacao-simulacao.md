@@ -154,7 +154,7 @@ Os logs não contêm corpo de requisição nem segredos (auditoria por identific
 | `FileExistsError` no `prepare` | perfil já preparado | não repetir; seguir com `validate` e `up` |
 | `lab32 build` falha em `pip`/`npm` ou `COPY .local/deps4*` | cache vazio ou wheels ausentes | `sh prepare43` e `./lab up` com rede, depois repetir |
 | Página não abre em 4232 | ponte não iniciada | `sh lab32 portal` em terminal próprio |
-| `429` com `Retry-After: 60` | mais de 30 logins ou 600 POST por minuto | aguardar 60 s |
+| `429` com `Retry-After: 60` | mais de 600 pedidos da mesma sessão, ou 30 convites e recuperações, em um minuto | aguardar 60 s |
 | `readiness` 503 | banco parado ou worker sem batimento | ver [Operação contínua](15-operacao-continua.md) |
 
 ## Como desativar ou desfazer

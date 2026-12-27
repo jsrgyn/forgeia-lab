@@ -80,6 +80,7 @@ def history(c,project,person,role,area,args):
     """Histórico de qualquer módulo, por cursor. Só quem fez, o quê e quando; o conteúdo fica na ficha."""
     require(set(args)<={'antes','tamanho','registro'},422,'Verifique os campos da consulta')
     if access.ACTIVE:
+        require(area in matriz.AREA,404,'Este registro não tem histórico próprio')
         need={r:access.effective(c,access.row(c,project,person),resource=r) for r in {matriz.AREA.get(area,'estrutura'),'acesso'}}
         gone=matriz.lacks(area,need,role);require(not gone,403,f'{area} pede {gone}')
     where,values='area=%s',[area]

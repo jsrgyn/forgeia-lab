@@ -240,3 +240,7 @@ def manage(c,org,project,actor,cmd,version,log):
             c.execute("UPDATE principals SET generation=generation+1 WHERE person=%s",(p,))
     log(c,org,actor,AREA,op,d)
     return {}
+            # A sessão termina de verdade: só mudar a geração deixaria a pessoa voltar trocando de fábrica.
+            if op!='unblock':
+                import sessao
+                sessao.end_all(c,p,'Acesso revogado' if op=='revoke' else 'Acesso bloqueado')

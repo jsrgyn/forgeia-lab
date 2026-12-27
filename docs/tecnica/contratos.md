@@ -89,6 +89,6 @@ A API pública fica em `/api/v1/` e o MCP em `/mcp/`. Os módulos 81 a 118 **nã
 | 413 | conteúdo acima do limite |
 | 422 | campo inválido. Sem mensagem própria, a resposta é "Confira os campos preenchidos" |
 | 423 | fornecedor revogado ou parada de emergência |
-| 429 | mais de 30 acessos de sessão ou 600 gravações por minuto |
+| 429 | em um minuto: mais de 600 pedidos da mesma sessão, 12.000 da instância ou 30 usos de convite e recuperação |
 
 As métricas disponíveis são tempo, bytes, contagens e avaliações Útil ou Insuficiente. Desde a etapa 112 há custo com tarifa cadastrada; sem tarifa, ele aparece como desconhecido.

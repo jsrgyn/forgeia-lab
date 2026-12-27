@@ -131,7 +131,7 @@ Princípio: **voltar imagem troca software; restaurar configuração (etapa 37) 
 |---|---|---|
 | `Socket exclusivo indisponível` | VM parada | `sh start-vm` |
 | readiness 503, liveness 200 | banco parado ou worker sem batimento há 30 s | passo 1 de Falhas |
-| `429` com `Retry-After: 60` | 30 logins ou 600 POST por minuto por processo | aguardar; não elevar limites sem Operações |
+| `429` com `Retry-After: 60` | em um minuto: 600 pedidos da mesma sessão, 12.000 da instância ou 30 convites e recuperações | aguardar; não elevar limites sem Operações |
 | `502` no portal | API indisponível ou tempo esgotado | `grep "proxy 502"` no web, conferir saúde, repetir operação idempotente |
 | `409 Atualize…` | versão esperada desatualizada | recarregar e decidir de novo |
 | Painel “Desatualizado” | SSE desconectado | reconectar e conferir a fila |

@@ -78,6 +78,13 @@ fresh('iris');assert t.sql('select round(extract(epoch from until-opened)/3600) 
 i,j=fresh('iris'),fresh('iris');mine=t.post('account/conta',{},*j[:2])[1];assert mine['email']=='iris@example.invalid' and sum(x['atual'] for x in mine['sessoes'])==1 and not any('digest' in x for x in mine['sessoes'])
 other=next(x['id'] for x in t.post('account/conta',{},*o[:2])[1]['sessoes']);assert t.post('account/encerrar',dict(id=other),*j[:2])[1]=={'encerradas':0}
 assert t.post('account/encerrar',{},*j[:2])[1]['encerradas']>=1 and use(*i[:2])==401 and use(*j[:2])==200;ok('Minha conta mostra e encerra só as próprias sessões')
+# Revogar o acesso termina a sessão: trocar de fábrica não a traz de volta.
+fresh('iris');i=fresh('iris');o=fresh('marta',PASS);v=t.post('admin/'+A,dict(area='Pessoas e acesso'),*o[:2])[1]['version'];r=t.post('admin/'+A,dict(area='Pessoas e acesso',op='revoke',args=dict(subject=P['iris']),expected=v),*o[:2]);assert r[0]==200,r
+assert use(*i[:2])==401 and t.post('account/trocar',dict(fabrica=A),*i[:2])[0]==401 and use(*i[:2])==401;ok('Acesso revogado encerra a sessão, inclusive para trocar de fábrica')
+assert t.post('admin/'+A,dict(area='Monitor de agentes',op='historico'),*o[:2])[0]==404 and t.post('admin/'+A,dict(area='Estrutura',op='historico'),*o[:2])[0]==200
+# Corpo grande só é lido para quem entrou, e envio de arquivo com estrutura demais é recusado.
+def grande(jar,csrf,path='arquivos/'+A,body='['*9000):return t.python("import urllib.request as u,urllib.error,os,json\nq=u.Request('http://127.0.0.1:8000/api/'+os.environ['U'],os.environ['B'].encode()*int(os.environ['N']),{'Content-Type':'application/json','Origin':'https://127.0.0.1:'+os.environ['FORGEIA_PORT'],'X-Lab':'1','X-CSRF':os.environ['X'],'Cookie':os.environ['J']})\ntry:print(u.urlopen(q).status)\nexcept urllib.error.HTTPError as e:print(e.code)",U=path,B=body[:9000],N='3',X=csrf,J=jar)
+j=fresh('iris');assert grande('','')=='401'==grande('x=1','') and grande(*j[:2])=='413';ok('Corpo grande: sem sessão nem é lido; com partes demais, recusado antes de abrir')
 # 11 · Recuperação do dono: só no terminal, uma vez, sem virar convite.
 code,out=t.plain('recuperar',t.name);assert code and 'terminal interativo' in out
 code,out=t.typed('recuperar',t.name);key=re.search(r'Código:\s+(\S+)',out)[1];assert not code and 'login marta' in out

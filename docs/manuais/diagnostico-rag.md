@@ -24,7 +24,7 @@ Anote em qual passo o resultado mudou. Esse passo aponta a causa.
 | A base continua indexando | O servidor pode ter reiniciado durante a tarefa. Clique em **Indexar de novo**. |
 | Falha ao indexar | A ficha mostra o motivo. Confira o documento e indexe de novo. |
 | Aviso de que outra pessoa mudou o registro | Compare os valores na tela e salve de novo. |
-| Limite temporário (429) | Houve mais de 30 acessos de sessão em um minuto. Aguarde a janela passar. |
+| `Muitos pedidos em pouco tempo` (429) | A sessão fez mais de 600 pedidos em um minuto. Aguarde um minuto. |
 
 ## Desativar e desfazer
 

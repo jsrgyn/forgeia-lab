@@ -53,12 +53,12 @@ try{
     tab.setDefaultTimeout(15000);tab.on('pageerror',e=>errors.push(e.message))
     await tab.goto(base);await tab.locator('#rolagem').waitFor()
     for(let t;t=telas.shift();){
-      // O servidor aceita 600 pedidos por minuto; ao bater no limite, espera a janela.
+      // O servidor aceita 600 pedidos por minuto de cada sessão; ao bater no limite, espera a janela.
       for(let i=0;;i++){
         await vai(tab,'/'+t[0])
         if(t[1])await tab.locator(`[data-modulo="${t[1]}"],.recado-tela,.quadro`).first().waitFor()
         await tab.locator(t[1]?'[data-pronto=true],.recado-tela,.quadro .paginas,.quadro .estado:not([data-tipo=carregando])':'#rolagem > *').first().waitFor().catch(e=>{if(i>5)throw e})
-        if(!await tab.getByText('Limite temporário').count())break
+        if(!await tab.getByText('Muitos pedidos em pouco tempo').count())break
         await tab.waitForTimeout(8000)
       }
       for(const [width,height] of sizes){

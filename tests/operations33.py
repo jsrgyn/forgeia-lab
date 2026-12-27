@@ -33,4 +33,13 @@ finally:
     for s in made:tx(lambda c:sessao.end(c,s,'Teste'))
 q=deque()
 assert all(allowed(q,30) for _ in range(30)) and not allowed(q,30)
+# O limite é de cada sessão: quem abusa para, os outros seguem.
+import operations33 as o
+pede=lambda sid,path='/api/filas/x':o.excess(SimpleNamespace(cookies={cookie_name:sid} if sid else {},url=SimpleNamespace(path=path)));old=o.traffic,o.sessions,o.TOTAL;o.traffic,o.sessions=deque(),{}
+try:
+    assert not any(pede('um') for _ in range(o.POR_SESSAO)) and pede('um') and not pede('dois')
+    # Integração em excesso não impede ninguém de entrar.
+    assert not any(pede('','/api/v1/x') for _ in range(o.POR_SESSAO)) and pede('','/api/v1/x') and not pede('','/api/account/entrar')
+    o.TOTAL=len(o.traffic);assert pede('tres')
+finally:o.traffic,o.sessions,o.TOTAL=old
 print('Expiração, inatividade, projeto, CSRF, resumo e limite OK')

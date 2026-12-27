@@ -106,4 +106,4 @@ Segundo fator e login corporativo. Até lá, a senha é a única prova de identi
 | `Muitas tentativas` | Espere os segundos indicados |
 | `Esta tela está em outra fábrica` | Você trocou de fábrica em outra aba. Atualize a página |
 | `A senha provisória venceu` | Peça outra a um administrador |
-| `Limite temporário` | Espere um minuto |
+| `Muitos pedidos em pouco tempo` | Espere um minuto. O limite é de cada sessão |
