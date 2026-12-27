@@ -32,6 +32,8 @@ try{
  await title('Status');await page.getByText('Operacional',{exact:true}).first().waitFor();assert.equal(await page.getByText('Banco de dados').count(),0);await sizes('status-publico')
  // 2 · Caminhos: conhecido entrega a página, o resto é 404. Resposta com política restritiva.
  for(const [u,s] of [['/cadastros/usuarios',200],['/cadastros/usuarios/P123?aba=dados',200],['/nada',404],['/cadastros/nada',404],['/cadastros/usuarios/a/b',404],['/api/nada',404],['/assets/../server.js',404],['/%2e%2e/server.js',404]])assert.equal((await page.request.get(origin+u)).status(),s,u)
+ // Quem erra o endereço no navegador lê o que houve e tem por onde voltar.
+ {const p=await page.context().newPage();await p.goto(origin+'/cadastros/nada');await p.getByRole('heading',{name:'Este endereço não existe'}).waitFor();await p.getByRole('link',{name:'Ir para o início'}).click();await p.waitForURL(origin+'/**');assert.equal(new URL(p.url()).pathname==='/cadastros/nada',false);await p.close()}
  const csp=(await page.request.get(origin+'/')).headers()['content-security-policy'];assert.match(csp,/default-src 'none'/);assert.match(csp,/script-src 'self';/)
  // 3 · Endereço compartilhado: sem sessão vai ao login e volta à tela pedida, com os filtros.
  await page.goto(origin+'/trabalho/demandas?corte=paradas');await title('Entrar');await login('marta','Jardim calmo às sete');await title('Demandas');assert.equal(path(),'/trabalho/demandas?corte=paradas')

@@ -28,6 +28,9 @@ const tls=profile==='production'||profile==='staging'
 const protocol=tls?'https':'http'
 // A API pode cair com a resposta já começada. Aí só resta cortar a conexão: escrever outro cabeçalho derrubaria este servidor.
 const semApi=(req,res,e)=>{console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.headersSent?res.destroy():res.writeHead(502).end('{}')}
+// Endereço errado não pode virar página em branco: diz o que houve e leva ao início.
+const PERDIDA='<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Endereço não encontrado</title><style>body{font:1.125rem/1.5 system-ui;margin:3rem auto;max-width:36rem;padding:0 1rem;color-scheme:light dark}</style><main><h1>Este endereço não existe</h1><p>Confira se o endereço foi copiado inteiro. Pelo início você chega a qualquer tela.</p><p><a href="/">Ir para o início</a></p></main></html>'
+const perdida=(req,res)=>/text\/html/.test(req.headers.accept||'')?res.writeHead(404,{'Content-Type':'text/html; charset=utf-8'}).end(PERDIDA):res.writeHead(404).end()
 const handler=async (req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Referrer-Policy','no-referrer')
@@ -142,7 +145,7 @@ const handler=async (req,res)=>{
     } catch(e){return semApi(req,res,e)}
   }
   const path=pagina(req.url)?'/index.html':req.url
-  if(!/^\/(index\.html|assets\/[\w.-]+\.(js|css))$/.test(path)) return res.writeHead(404).end()
+  if(!/^\/(index\.html|assets\/[\w.-]+\.(js|css))$/.test(path)) return perdida(req,res)
   try {
     const file=await readFile('dist'+path)
     res.setHeader('Content-Type',{'html':'text/html','js':'text/javascript','css':'text/css'}[path.split('.').pop()])
