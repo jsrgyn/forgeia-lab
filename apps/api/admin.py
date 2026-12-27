@@ -7,7 +7,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from catalog import router, identity, require, connect
 from backlog import context
-import ambiente, ausencias, listas, vistas, structure, access, catalog, matriz, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
+import ambiente, arquivos, ausencias, listas, vistas, structure, access, catalog, matriz, library, skills, roster, connections, local_ai, model_profiles, routing, memories, designer, durable, delegation, code_agent, software, office, units
 
 
 class Operation(BaseModel,extra="forbid"):
@@ -42,6 +42,8 @@ class StructureInput(BaseModel):
 def log(c,org,actor,area,action,info):
     c.execute("INSERT INTO admin_log(org,actor,area,action,info) VALUES(%s,%s,%s,%s,%s)",
               (org,actor,area,action,Jsonb(info)))
+    # O que um módulo gera entra no registro único de arquivos, apontado para esta linha.
+    if area in arquivos.PRODUTORES:arquivos.do_diario(c,org,actor,area,info)
 
 
 def manage(c,project,person,command,session_key=None):

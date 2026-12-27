@@ -566,13 +566,32 @@ def legacy(a):
         format=ext.upper(),warnings=warnings)
 
 
-LIBRARY={'LIB_INSPECT':inspect_text,'LIB_OCR':ocr,'LIB_XML':xml_tool,'LIB_OPENAPI':openapi,'LIB_LEGACY':legacy}
+def view(a):
+    """Cópia só para ver: DOCX e DOC viram PDF, XLS vira XLSX. O original não muda, macro não roda e endereço de fora não é buscado."""
+    data=raw_of(a,2_000_000)
+    kind=a['kind']
+    ext,flt={'DOCX':('pdf','writer_pdf_Export'),'DOC':('pdf','writer_pdf_Export'),'XLS':('xlsx','Calc MS Excel 2007 XML')}[kind]
+    if not data.startswith(b'PK' if kind=='DOCX' else b'\xd0\xcf\x11\xe0'):raise ValueError('assinatura')
+    with TemporaryDirectory() as root, desktop(Path(root)) as desk:
+        src=Path(root)/('in.'+kind.lower());src.write_bytes(data)
+        doc=opened(desk,src.as_uri())
+        try:
+            out=Path(root)/('out.'+ext)
+            doc.storeToURL(out.as_uri(),(prop('FilterName',flt),))
+        finally:doc.close(True)
+        raw=out.read_bytes()
+    pages=len(PdfReader(io.BytesIO(raw)).pages) if ext=='pdf' else 0
+    if len(raw)>8_000_000 or pages>300:raise ValueError('tamanho')
+    return dict(content=base64.b64encode(raw).decode(),hash=sha256(raw).hexdigest(),format=ext.upper(),pages=pages)
+
+
+LIBRARY={'VIEW':view,'LIB_INSPECT':inspect_text,'LIB_OCR':ocr,'LIB_XML':xml_tool,'LIB_OPENAPI':openapi,'LIB_LEGACY':legacy}
 
 
 class Handler(socketserver.StreamRequestHandler):
     def handle(self):
         self.request.settimeout(20)
-        try:result=generate(json.loads(self.rfile.readline(300000)))
+        try:result=generate(json.loads(self.rfile.readline(3_000_000)))
         except Exception as exc:
             result={'error':type(exc).__name__}
         self.wfile.write(json.dumps(result).encode()+b'\n')

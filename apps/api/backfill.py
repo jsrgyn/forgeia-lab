@@ -44,6 +44,9 @@ def seed_structure():
             if c.execute("SELECT to_regclass('public.principals') AS t").fetchone()['t']:
                 import access
                 access.seed(c,org,project)
+            if c.execute("SELECT to_regclass('public.files') AS t").fetchone()['t']:
+                import arquivos
+                print('arquivos',project,arquivos.recupera(c,org))
             import sementes
             if sementes.allowed():
                 from sementes import agentes

@@ -4,7 +4,7 @@
 - **Menu:** Meu trabalho → Minhas atividades
 - **Situação:** real no laboratório
 
-A tela junta demandas, execuções, planos, tarefas de plano e delegações. O número ao lado do nome no menu diz quantas esperam uma decisão sua.
+A tela junta demandas, execuções, planos, tarefas de plano, delegações e pedidos de ajuste ou revisão de [arquivo](arquivos.md). O número ao lado do nome no menu diz quantas esperam uma decisão sua.
 
 ## Passos
 
@@ -38,6 +38,8 @@ As nove situações são as mesmas para todos os tipos. A etapa de origem contin
 | **Bloqueada** | falta regra ou dependência, ou falhou | falhas, sem provedor ou retida por parada | Limite atingido ou intervenção humana | falhas, bloqueada ou laço detectado | Falha, limite atingido, ciclo interrompido ou intervenção humana |
 | **Finalizada** | Publicada em laboratório | concluído | Entregue | aprovada | Entregue |
 | **Cancelada** | Cancelada ou Rejeitada | cancelado | Cancelado | cancelada | Cancelada |
+
+**Ajuste de arquivo** e **Revisão de arquivo** usam as mesmas situações: esperam quem vai corrigir ou revisar e ficam **Com dúvida** quando o agente pergunta.
 
 ## Decisões
 

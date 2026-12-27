@@ -29,9 +29,9 @@ async function session(who,pass){
 }
 try{
  // 1 · Menu de cada perfil, igual à matriz: a busca só acha o que o perfil abre.
- const PAGINAS=['Visão geral','Demandas','Minha fila','Agentes','Regras','Versões','Operação','Fábrica ao vivo','Usuários','Perfis','Trilha de registros','Portal do solicitante']
+ const PAGINAS=['Visão geral','Demandas','Minha fila','Arquivos','Agentes','Regras','Versões','Operação','Fábrica ao vivo','Usuários','Perfis','Trilha de registros','Portal do solicitante']
  async function reach(page){const field=page.getByRole('combobox',{name:'Buscar telas'}),out=[];for(const n of PAGINAS){await field.fill(n);if(await page.locator(`[role=option][data-nome="${n}"]`).count())out.push(n)}await field.press('Escape');return out}
- const base=['Visão geral','Demandas','Minha fila','Agentes','Regras','Versões','Operação','Fábrica ao vivo'],menu={op:[...base,'Trilha de registros','Portal do solicitante'],usu:['Portal do solicitante'],mon:[...base.filter(x=>x!=='Regras')],aud:[...base,'Trilha de registros']}
+ const base=['Visão geral','Demandas','Minha fila','Arquivos','Agentes','Regras','Versões','Operação','Fábrica ao vivo'],menu={op:[...base,'Trilha de registros','Portal do solicitante'],usu:['Portal do solicitante'],mon:[...base.filter(x=>x!=='Regras')],aud:[...base,'Trilha de registros']}
  for(const [who,pages] of Object.entries(menu)){
   const {page,press,sizes}=await session(who,'Vento leve na varanda');await page.getByRole('navigation',{name:'Menu principal'}).waitFor();assert.deepEqual(await reach(page),pages,who)
 

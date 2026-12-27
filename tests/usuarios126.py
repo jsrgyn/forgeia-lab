@@ -14,7 +14,7 @@ link=lambda perfis,alcance={},funcao='',f=0:dict(fabrica=F[f],funcao=funcao,perf
 # 1 · Cinco pessoas com perfis diferentes: cada uma entra, troca a senha e vê só o seu menu.
 assert U('sugerir',nome='João da Conceição')[1]['login']=='joao.conceicao'
 WHO=dict(op=('Olga Pires',[link(['operador'],funcao='Autoria')]),usu=('Ugo Lima',[link(['usuario'])]),mon=('Mina Sá',[link(['monitor-fabrica'])]),aud=('Aldo Reis',[link(['auditor'],funcao='QA')]),seta=('Sara Dias',[link(['resp-setor'],{'resp-setor':[sector]},'Autoria'),link(['operador'],f=1)]))
-MENU=dict(op=['Visão geral','Demandas','Minha fila','Agentes','Conhecimento','Versões','Suporte','Processos','Operação','Administração'],usu=['Pedidos'],mon=['Visão geral','Demandas','Minha fila','Agentes','Versões','Suporte','Processos','Operação','Administração'],aud=['Visão geral','Demandas','Minha fila','Agentes','Conhecimento','Versões','Suporte','Processos','Operação','Administração'])
+MENU=dict(op=['Visão geral','Demandas','Minha fila','Arquivos','Agentes','Conhecimento','Versões','Suporte','Processos','Operação','Administração'],usu=['Pedidos'],mon=['Visão geral','Demandas','Minha fila','Arquivos','Agentes','Versões','Suporte','Processos','Operação','Administração'],aud=['Visão geral','Demandas','Minha fila','Arquivos','Agentes','Conhecimento','Versões','Suporte','Processos','Operação','Administração'])
 P,S={},{}
 def enter(login,password):r=t.post('account/entrar',dict(quem=login,senha=password));return r
 for k,(name,places) in WHO.items():

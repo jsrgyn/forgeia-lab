@@ -11,6 +11,8 @@ if ((profile!==undefined || process.env.FORGEIA_PORT!==undefined) &&
     (!port || String(port)!==process.env.FORGEIA_PORT)) throw Error('Ambiente inválido')
 // Endereços da plataforma: os fixos e os do registro único de telas. O resto é 404.
 const registro=JSON.parse(await readFile(new URL('./telas.json',import.meta.url),'utf8'))
+// Só o arquivo aberto na tela pode ser mostrado dentro da página, e nada nele executa nesta origem.
+const CSP_ARQUIVO="default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 const TELAS=new Set([...registro.telas.filter(t=>!t.simulacao||profile==='simulation'||profile===undefined).map(t=>`/${t.categoria}/${t.chave}`),...Object.keys(registro.antigos||{}).map(k=>'/'+k)])
 const FIXOS=new Set(['/','/entrar','/primeiro-acesso','/recuperar','/minha-conta','/status','/perfis','/usuarios'])
 function pagina(url){
@@ -63,6 +65,22 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status,{'Content-Type':'application/json'}).end(await r.text())
     }catch{return res.writeHead(502).end('{}')}
   }
+  // Arquivo binário: rota única que devolve bytes, em partes quando o reprodutor pede. A permissão é conferida na API a cada pedido.
+  if(/^\/api\/arquivo\/[A-Za-z0-9-]{1,60}\/[0-9a-f-]{36}\/(ver|baixar|legenda)$/.test(req.url)){
+    if(!port||req.headers.host!=='127.0.0.1:'+port)return res.writeHead(403).end()
+    if(req.method!=='GET')return res.writeHead(405,{Allow:'GET'}).end()
+    const headers={'accept-encoding':'identity'},stop=new AbortController()
+    for(const k of ['cookie','range','sec-fetch-site'])if(req.headers[k])headers[k]=req.headers[k]
+    res.on('close',()=>stop.abort())
+    try{
+      const r=await fetch('http://api:8000'+req.url,{headers,redirect:'error',signal:AbortSignal.any([stop.signal,AbortSignal.timeout(60000)])})
+      for(const h of ['content-type','content-length','content-range','accept-ranges','content-disposition'])if(r.headers.has(h))res.setHeader(h,r.headers.get(h))
+      res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',CSP_ARQUIVO+(r.headers.get('content-type')==='application/pdf'?'':'; sandbox'))
+      res.writeHead(r.status)
+      for await(const chunk of r.body){if(res.destroyed)break;if(!res.write(chunk))await new Promise(ok=>{res.once('drain',ok);res.once('close',ok)})}
+      return res.end()
+    }catch(e){if(stop.signal.aborted&&!res.headersSent)return;console.error('proxy 502','/api/arquivo',e?.name,e?.cause?.code||'');return res.headersSent?res.destroy():res.writeHead(502).end()}
+  }
   const inbox=/^\/api\/inbox\/v1\/([ab]|[A-Za-z]{2,40}-)[0-9a-f]{32}\/(events|status)$/.test(req.url)
   if(inbox||req.url.startsWith('/api/v1/')){
     if((inbox&&req.method!=='POST')||!port||req.headers.host!=='127.0.0.1:'+port||!['POST','GET'].includes(req.method)||
@@ -89,7 +107,7 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status).end(await r.text())
     }catch(e){console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.writeHead(502).end('{}')}
   }
-  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|fabricas|status|catalog|backlog|filas|atividades|roteiro|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
+  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|fabricas|status|catalog|backlog|filas|atividades|arquivos|roteiro|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
     for(const k of ['cookie','origin','x-csrf','x-lab','x-idle']) if(req.headers[k]) headers[k]=req.headers[k]
@@ -97,8 +115,8 @@ const handler=async (req,res)=>{
     try {
       let body=''
       req.setEncoding('utf8')
-      for await(const chunk of req){body+=chunk;if(body.length>(req.url.startsWith('/api/evo/')?1500000:req.url.startsWith('/api/rag/')?420000:req.url.startsWith('/api/documents/')?420000:req.url.startsWith('/api/promotion/')?3000000:req.url.startsWith('/api/editor/')?260000:req.url.startsWith('/api/runtimes/')?65536:8192))return res.writeHead(413).end()}
-      const r=await fetch('http://api:8000'+req.url,{method:'POST',headers,body,signal:AbortSignal.timeout(/^\/api\/(documents|evo)\//.test(req.url)?30000:8000)})
+      for await(const chunk of req){body+=chunk;if(body.length>(req.url.startsWith('/api/arquivos/')?14000000:req.url.startsWith('/api/evo/')?1500000:req.url.startsWith('/api/rag/')?420000:req.url.startsWith('/api/documents/')?420000:req.url.startsWith('/api/promotion/')?3000000:req.url.startsWith('/api/editor/')?260000:req.url.startsWith('/api/runtimes/')?65536:8192))return res.writeHead(413).end()}
+      const r=await fetch('http://api:8000'+req.url,{method:'POST',headers,body,signal:AbortSignal.timeout(req.url.startsWith('/api/arquivos/')?45000:/^\/api\/(documents|evo)\//.test(req.url)?30000:8000)})
       for(const h of ['content-type','set-cookie','content-disposition','retry-after']) if(r.headers.has(h)) res.setHeader(h,r.headers.get(h))
       if(r.headers.get('content-type')?.startsWith('text/event-stream')){
         res.writeHead(r.status)

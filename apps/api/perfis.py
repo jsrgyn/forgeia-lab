@@ -7,7 +7,7 @@ import access,ambiente,catalog,convite,matriz,people
 from catalog import router,require,connect,dict_row
 
 # Páginas do portal e o recurso de cada uma. "Administração" aparece quando há algum outro módulo legível.
-PAGES={'Visão geral':'demandas','Demandas':'demandas','Minha fila':'demandas','Agentes':'demandas','Conhecimento':'conhecimento','Versões':'demandas','Suporte':'demandas','Processos':'demandas','Operação':'paineis','Pedidos':'pedidos'}
+PAGES={'Visão geral':'demandas','Demandas':'demandas','Minha fila':'demandas','Arquivos':'demandas','Agentes':'demandas','Conhecimento':'conhecimento','Versões':'demandas','Suporte':'demandas','Processos':'demandas','Operação':'paineis','Pedidos':'pedidos'}
 
 
 def shown(grants,job=None):
@@ -18,7 +18,7 @@ def shown(grants,job=None):
     pages=[p for p,r in PAGES.items() if r in reads and (p!='Pedidos' or 'demandas' not in reads)]
     if any(matriz.AREA[a]!='pedidos' for a in areas):pages.append('Administração')
     # Painel e monitor só mostram, seja qual for o perfil.
-    writes=[p for p in pages if p in ('Demandas','Minha fila','Versões','Suporte','Conhecimento','Pedidos') and set(grants[PAGES[p]])&set(matriz.WRITE)]
+    writes=[p for p in pages if p in ('Demandas','Minha fila','Arquivos','Versões','Suporte','Conhecimento','Pedidos') and set(grants[PAGES[p]])&set(matriz.WRITE)]
     return dict(paginas=pages,gravam=writes,modulos=areas,exige=needs,recursos={r:dict(nome=matriz.label(r),acoes=[a for a in matriz.ACTIONS if a in grants.get(r,())]) for r in matriz.RESOURCES})
 
 

@@ -79,6 +79,7 @@ A tela envia a versão que leu. Se outra pessoa gravou antes, a API devolve 409 
 | 0021 | cria `last_use`, `login_failures` e `stewards`, com a situação Inativo | manter: a imagem anterior exige a cópia feita antes |
 | 0022 | cria `absences`, amplia `factories` e `nodes` e troca o nome do responsável pela chave da pessoa | manter: a imagem anterior exige a cópia feita antes |
 | 0023 | cria `activity_notices` | manter: a imagem anterior exige a cópia feita antes |
+| 0024 | cria `files`, `file_blobs`, `file_requests` e `file_events` | manter: a imagem anterior exige a cópia feita antes |
 
 `alembic downgrade` é recusado de propósito. As etapas 82 a 106, 108, 109, 111 e 113 a 118 não acrescentam migração. Para voltar o código, reverta o commit da etapa: os eventos novos permanecem e são ignorados.
 
@@ -91,4 +92,4 @@ FORGEIA_ENV=simulation sh recovery38 test ID
 FORGEIA_ENV=simulation sh recovery38 restore ID
 ```
 
-O backup inclui 42 tabelas e aceita também bancos de versões anteriores conhecidas, para que você copie **antes** de atualizar. `test` confere a assinatura e a recusa de arquivo truncado ou chave ausente, sem restaurar. `restore` cria um banco isolado, sem rede, e compara o conteúdo de cada tabela com a origem. O banco restaurado fica parado para inspeção. Nenhum dos dois cobre a perda da máquina.
+O backup inclui 46 tabelas e aceita também bancos de versões anteriores conhecidas, para que você copie **antes** de atualizar. `test` confere a assinatura e a recusa de arquivo truncado ou chave ausente, sem restaurar. `restore` cria um banco isolado, sem rede, e compara o conteúdo de cada tabela com a origem. O banco restaurado fica parado para inspeção. Nenhum dos dois cobre a perda da máquina.

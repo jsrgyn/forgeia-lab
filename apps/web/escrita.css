@@ -48,9 +48,6 @@
 .escrita-aviso{margin:0;padding:var(--e2) var(--e3);border:1px solid var(--aviso);border-radius:var(--raio);background:var(--superficie)}
 .escrita-cabeca{border:1px solid var(--borda);border-radius:var(--raio);padding:var(--e2) var(--e3)}
 .escrita-cabeca dl{display:flex;flex-wrap:wrap;gap:var(--e1) var(--e4);margin:var(--e2) 0}.escrita-cabeca dl div{display:flex;gap:6px}.escrita-cabeca dt{color:var(--suave)}.escrita-cabeca dd{margin:0}
-.diferenca{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--e3)}
-.diferenca pre{position:relative;margin:0;max-height:50vh;overflow:auto;white-space:pre-wrap;padding:var(--e2);border:1px solid var(--borda);border-radius:var(--raio)}
-.diferenca del,.diferenca ins{display:block;text-decoration:none;padding:0 var(--e1);border-left:4px solid var(--erro);background:color-mix(in srgb,var(--erro) 14%,transparent)}.diferenca ins{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .md84 .rola{overflow-x:auto;max-width:100%}.md84 table{border-collapse:collapse}.md84 :is(th,td){border:1px solid var(--borda);padding:6px 10px;text-align:left;vertical-align:top}
 .md84 li[data-tarefa]{list-style:none}.md84 .etiquetas{font-family:var(--mono);font-size:.9em;white-space:pre-wrap}
 .md84 pre{overflow-x:auto}

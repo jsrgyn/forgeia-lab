@@ -21,6 +21,7 @@ Para as etapas 85 a 116, use a [referência 31](31-referencia-operacoes.md), ger
 | Visão geral | Indicadores por setor e período, filtros de prioridade e responsável | [04](04-primeira-administracao.md), [15](15-operacao-continua.md) |
 | Demandas | Cadastro e consulta de demandas | [07](07-processos-aprovacoes.md) |
 | Minhas atividades | Decisões que esperam a pessoa e o andamento de demandas, execuções, planos e delegações | [Atividades](atividades.md) |
+| Arquivos produzidos | Documentos, planilhas, imagens, áudios e vídeos com versão, decisão e trilha | [Arquivos](arquivos.md) |
 | Agentes | Equipe virtual e estados | [05](05-equipe-virtual.md), [10](10-fabrica-animada.md) |
 | Conhecimento | Memórias, DNA e fontes aprovadas | [06](06-ia-conhecimento.md) |
 | Versões | Versões, pacote semanal e retorno simulado | [07](07-processos-aprovacoes.md) |

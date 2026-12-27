@@ -76,6 +76,22 @@
    "O que corrigir": "Falta dizer quem usa o relatório"
   }
  },
+ "Arquivos": {
+  "o_que": "Tudo o que a fábrica gera ou recebe como arquivo, com versão, situação e quem decidiu.",
+  "para_que": "Ver o conteúdo sem sair da plataforma, baixar o original e decidir sobre cada versão.",
+  "quando": "Quando um agente ou um módulo entregar um arquivo, ou quando alguém pedir a sua revisão.",
+  "como": [
+   "Procure pelo nome, tipo, situação, agente, setor ou período.",
+   "Abra o arquivo e confira o conteúdo em “Ver”.",
+   "Aprove, reprove, peça ajustes ou peça revisão a outra pessoa.",
+   "Use “Versões” para comparar a versão nova com a anterior."
+  ],
+  "exemplo": {
+   "Arquivo": "proposta-horta.md, versão 1",
+   "Decisão": "Pedir ajustes",
+   "O que precisa mudar": "trocar \"30 dias\" por \"15 dias\""
+  }
+ },
  "Demandas": {
   "o_que": "A lista de tudo o que foi pedido à fábrica e em que etapa está.",
   "para_que": "Acompanhar cada pedido, do problema à publicação, com o motivo e a prova de cada decisão.",

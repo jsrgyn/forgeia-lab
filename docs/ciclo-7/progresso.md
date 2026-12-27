@@ -23,7 +23,7 @@ Estados: pendente, em execução, em correção, bloqueada e validada. O commit 
 | 135 | 4 | Editor Markdown | validada | 2026-12-26 | `git log --grep "ForgeIA-Step: 135"` | [registro](etapa-135.md) |
 | 136 | 4 | Habilidades de React e React Native | validada | 2026-12-27 | `git log --grep "ForgeIA-Step: 136"` | [registro](etapa-136.md) |
 | 137 | 5 | Minhas atividades | validada | 2026-12-27 | `git log --grep "ForgeIA-Step: 137"` | [registro](etapa-137.md) |
-| 138 | 5 | Arquivos produzidos | pendente | — | — | — |
+| 138 | 5 | Arquivos produzidos | validada | 2026-12-27 | `git log --grep "ForgeIA-Step: 138"` | [registro](etapa-138.md) |
 | 139 | 5 | Monitor de agentes | pendente | — | — | — |
 | 140 | 5 | Fábrica ao vivo | pendente | — | — | — |
 | 141 | 6 | Ensaio completo | pendente | — | — | — |

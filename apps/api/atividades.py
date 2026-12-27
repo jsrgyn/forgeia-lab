@@ -11,7 +11,8 @@ from catalog import authorize,connect,dict_row,digest,identity,require,router
 AREA='Atividades'
 # Fuso da fábrica em uso neste pedido. Cada pedido tem o seu.
 _zona=ContextVar('forgeia_zona',default='America/Sao_Paulo')
-TIPOS=('Demanda','Execução','Plano','Tarefa de plano','Delegação')
+TIPOS=('Demanda','Execução','Plano','Tarefa de plano','Delegação','Ajuste de arquivo','Revisão de arquivo')
+ARQUIVO=('Ajuste de arquivo','Revisão de arquivo')
 SITUACOES=('Na fila','Em andamento','Com dúvida','Aguardando aprovação','Devolvida','Pausada','Bloqueada','Finalizada','Cancelada')
 FIM=('Finalizada','Cancelada')
 VISOES={'decidir':'Para eu decidir','meus':'Meus setores e agentes','tudo':'Tudo'}
@@ -50,6 +51,9 @@ def de_plano(status,waits=False):
 def de_tarefa(status,feedback='',plan=''):
     if status=='fila':return 'Pausada' if plan=='Pausado' else 'Devolvida' if feedback else 'Na fila'
     return {'planejada':'Na fila','executando':'Em andamento','revisão':'Aguardando aprovação','aprovada':'Finalizada','falhas':'Bloqueada','bloqueada':'Bloqueada','laço detectado':'Bloqueada','cancelada':'Cancelada'}[status]
+def de_arquivo(tipo,status,agente):
+    if status=='Aberto':return 'Na fila' if agente else 'Aguardando aprovação' if tipo=='Revisão' else 'Devolvida'
+    return {'Com dúvida':'Com dúvida','Concluído':'Finalizada','Cancelado':'Cancelada'}[status]
 def de_delegacao(status,last=''):
     if status=='Intervenção humana':return 'Com dúvida' if last=='doubt' else 'Bloqueada'
     return {'Fila':'Na fila','Executando':'Em andamento','Pausada':'Pausada','Falha':'Bloqueada','Limite atingido':'Bloqueada','Ciclo interrompido':'Bloqueada','Entregue':'Finalizada','Cancelada':'Cancelada'}[status]
@@ -61,7 +65,8 @@ class Olhar:
     def __init__(o,c,project,person):
         o.c,o.project,o.person=c,project,person;o.role=backlog.context(c,project,person);o.org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
         r=access.row(c,project,person) if access.ACTIVE else None;o.admin=bool(r and r['admin']);o.acts=set(access.effective(c,r,resource='demandas')) if r else {'Ler','Editar','Executar'}
-        if r and 'Aprovar entrega' in access.effective(c,r,'Restrita','demandas'):o.acts.add('Aprovar entrega')
+        strict=set(access.effective(c,r,'Restrita','demandas')) if r else o.acts|{'Exportar'};o.restrita,o.exporta='Ler' in strict,'Exportar' in strict
+        if r and 'Aprovar entrega' in strict:o.acts.add('Aprovar entrega')
         o.limited=access.confined(c);lim=c.execute('SELECT lab_nodes() n,lab_agents() a').fetchone() if o.limited else dict(n=[],a=[])
         o.nodes,o.agents=set(lim['n'] or []),set(lim['a'] or []);o.replaces=ausencias.replaced(c,person);o.me={person}|o.replaces;o.rows={r['person']:r for r in people.factory(project).rows}
     def name(o,p):return (o.rows.get(p) or {}).get('name') or p or ''
@@ -132,6 +137,12 @@ def projeta(o,abertas=False,so=None):
         if abertas and sit in FIM:continue
         row(id='delegacao-'+r['id'],tipo='Delegação',codigo=r['code']+' · '+r['id'][:8],titulo=r['function']+(' · '+d['title'] if d else ''),setor=node or (d or {}).get('node') or '',equipe=SPECIALTIES.get(r['function'],''),agente=r['owner'] or '',solicitante=(d or {}).get('author') or '',responsavel=a.get('human') or (d or {}).get('who') or '',situacao=sit,etapa=r['status'],prioridade='Alta' if r['emergency'] else 'Média',
             prazo=quando(r['deadline']),movimento=quando(r['messages'][-1]['utc'] if r['messages'] else r['created']),versao=digest([r['status'],r['steps']])[:16],origem=dict(tela='Coordenação',registro=r['id']),autores=[],risco='Médio',delegacao=r['id'],demanda=r['code'])
+    if so:return out
+    # Pedidos feitos sobre um arquivo. A decisão é tomada no próprio arquivo, com o conteúdo aberto.
+    for r in c.execute(f"""SELECT r.*,f.nome,f.versao FROM file_requests r JOIN files f ON f.org=r.org AND f.id=r.arquivo AND (%s OR f.sensibilidade='Interna') {"WHERE r.situacao IN ('Aberto','Com dúvida')" if abertas else ''} ORDER BY r.criado DESC""",(o.restrita,)):
+        a=agents.get(str(r['agente'] or ''),{})
+        row(id='arquivo-'+str(r['id']),tipo='Ajuste de arquivo' if r['tipo']=='Ajuste' else 'Revisão de arquivo',codigo=r['nome'],titulo=r['texto'][:200],setor=str(r['node'] or ''),agente=str(r['agente'] or ''),solicitante=r['autor'],responsavel=r['pessoa'] or a.get('human') or r['autor'],
+            situacao=de_arquivo(r['tipo'],r['situacao'],r['agente']),etapa=r['situacao'],prioridade='Média',prazo=None,movimento=r['mudou'].isoformat(),versao=digest([r['situacao'],r['texto']])[:16],origem=dict(tela='Arquivos',registro=str(r['entrega'] or r['arquivo'])),autores=[r['autor']],risco='Médio',arquivo=str(r['id']),destino=r['pessoa'],demanda=r['demanda'])
     return out
 
 
@@ -172,6 +183,10 @@ def pode(o,x,view=None):
         if s=='revisão' and (x['revisor'] in o.me or o.admin):add('aprovar','review','Ler');add('devolver','review','Ler')
         if s in ('falhas','bloqueada') and boss:add('retomar','reprocess','Executar')
         if not {'Editar','Executar'}&o.acts:out.clear()
+    elif x['tipo'] in ARQUIVO:
+        if o.admin or x['autores'][0] in o.me:
+            if s=='Com dúvida':add('responder','responder')
+            if s in ('Aberto','Com dúvida'):add('cancelar','cancelar')
     else:
         mine=o.admin or x['responsavel'] in o.me and bool(x['agente'])
         if mine and x['situacao']=='Com dúvida':add('responder','resume','Executar')
@@ -193,6 +208,7 @@ def espera(o,x,view=None):
         return bool({'aprovar','avancar'}&set(can))
     if x['tipo']=='Tarefa de plano':return 'aprovar' in can and x['revisor'] in o.me
     if x['tipo']=='Delegação':return 'responder' in can and x['responsavel'] in o.me
+    if x['tipo'] in ARQUIVO:return x['etapa']=='Aberto' and x['destino'] in o.me or 'responder' in can and x['autores'][0] in o.me
     return bool({'aprovar','responder','reenviar'}&set(can))
 
 
@@ -213,7 +229,7 @@ def fim_do_prazo(d):
     """Prazo só com data vale até o fim do dia, no fuso da fábrica."""
     if len(d)==10:return datetime.combine(date.fromisoformat(d)+timedelta(days=1),datetime.min.time(),people.ZoneInfo(_zona.get()))
     return datetime.fromisoformat(d)
-SECRETO=('autores','revisor','atual','inteiro','tarefa','plano','delegacao','demanda')
+SECRETO=('arquivo','destino','autores','revisor','atual','inteiro','tarefa','plano','delegacao','demanda')
 def limpa(o,x,view):return dict({k:v for k,v in x.items() if k not in SECRETO},decide=espera(o,x,view),atrasada=no_prazo(x,'vencido'),lote=[k for k in pode(o,x,view) if k in LOTE and x['risco']=='Baixo'])
 
 
@@ -325,11 +341,19 @@ def ver(o,key):
         if p['plan_version']>1:more['anterior']=dict(versao=p['plan_version']-1,situacao='Devolvido',quem='',quando=None,mudou=[])
         more['motivo']=next((a.get('reason','') for a in reversed(p['approvals']) if a['decision']=='devolvido'),'') if x['etapa']=='Devolvido' else ''
         if x['etapa']=='Devolvido':more['texto']=p['request']
+    elif 'arquivo' in x:
+        r=c.execute('SELECT r.*,f.nome,f.versao,f.tipo formato FROM file_requests r JOIN files f ON f.org=r.org AND f.id=r.arquivo WHERE r.id=%s',(x['arquivo'],)).fetchone();more['pedido']=[('Arquivo',f"{r['nome']} · versão {r['versao']}"),('Pedido',r['texto']),('Onde',r['ponto']),('Demanda',r['demanda'])];more['pergunta']=r['pergunta'] if r['situacao']=='Com dúvida' else ''
+        more['criterios']=['A nova versão fica ligada a este pedido e precisa de outra decisão.' if r['tipo']=='Ajuste' else 'A decisão é tomada no arquivo e vale só para aquela versão.'];more['quem']=[dict(nome=x['agente_nome'] or x['responsavel_nome'],codigo='',versao=None,papel=x['tipo'])]
+        for e in c.execute("SELECT pessoa,ato,versao,info,criado FROM file_events WHERE info->>'pedido'=%s ORDER BY id",(x['arquivo'],)):line.append(dict(quando=e['criado'].isoformat(),quem=n(e['pessoa']) or x['agente_nome'],texto=e['ato'],detalhe=e['info'].get('texto',''),versao=e['versao']))
+        if r['entrega']:line.append(dict(quando=r['mudou'].isoformat(),quem=x['agente_nome'] or x['responsavel_nome'],texto='Entregou a nova versão',detalhe=''));done.append('A nova versão já foi entregue.')
     else:
         r=next(r for r in o.every(lambda:delegacoes(c)) if r['id']==x['delegacao']);more['pedido']=[('Demanda',r['code']),('Competência',r['function']),('Limites',f"{r['steps']} de 8 passos, {r['credits']} créditos usados")];more['criterios']=['A entrega traz evidência e respeita a política escolhida.'];more['quem']=[dict(nome=x['agente_nome'] or 'Ainda sem agente',codigo='',versao=None,papel=r['function'])]
         line+=[dict(quando=quando(m['utc']),quem=n(m.get('by','')),texto=m['summary'],detalhe=m.get('answer','')) for m in r['messages']];more['pergunta']=r['messages'][-1]['summary'] if x['situacao']=='Com dúvida' else ''
         if r['steps']:done.append(f"{r['steps']} passo(s) e {r['credits']} crédito(s) já foram usados.")
         if r.get('evidence'):done.append('A entrega já foi registrada.')
+    if x['tipo'] in ('Demanda','Execução') and code:
+        import arquivos
+        more['arquivos']=arquivos.da_demanda(o,code,int(key.split('-')[1]) if x['tipo']=='Execução' else None);more['guarda']=[j['id'] for j in runs if j['state']=='concluído' and j['id'] not in {f['execucao'] for f in more['arquivos']}][:5] if {'Editar','Executar'}&o.acts else []
     # A decisão já aparece pela origem. Aqui entra só o que a origem não conta: prazo, ou decisão no lugar de outra pessoa.
     when=lambda v:datetime.fromisoformat(str(v)).timestamp() if v else 0
     known=[(l['quem'],when(l['quando'])) for l in line]
@@ -369,6 +393,7 @@ def explica(o,x,k,m):
         'reenviar':dict(need('Pedido corrigido'),longo=True,efeito='Cria outra versão do plano, que espera nova aprovação da Engenharia.'),'pausar':dict(free,rotulo='Motivo',efeito='Nenhuma tarefa nova começa até alguém retomar.'),'retomar':dict(free,rotulo='Motivo',efeito='As tarefas que faltam voltam a andar.'),
         'cancelar':dict(ask,perigo=True,efeito='As tarefas que faltam são canceladas e nada é entregue. As aprovações anteriores continuam no histórico.')}[k]
     if t=='Tarefa de plano':return {'aprovar':dict(free,efeito='Aceita esta entrega. As tarefas que dependem dela podem começar.'),'devolver':dict(need('O que corrigir'),efeito=f"Volta para {x['agente_nome']} refazer, em um novo ciclo."),'retomar':dict(free,rotulo='Motivo',efeito='Volta para a fila com três novas tentativas.')}[k]
+    if t in ARQUIVO:return {'responder':dict(need('Sua resposta','Substitui o texto do pedido que o agente lê.'),efeito='O agente recebe a resposta e tenta de novo.'),'cancelar':dict(ask,texto='opcional',perigo=True,efeito='O pedido termina e o arquivo volta a esperar uma decisão.')}[k]
     return {'responder':dict(need('Sua resposta'),efeito='O agente recebe a resposta e continua.'),'pausar':dict(free,rotulo='Motivo',efeito='O agente para até alguém retomar.'),'retomar':dict(free,rotulo='Motivo',efeito='O agente continua do ponto em que parou.'),'cancelar':dict(ask,perigo=True,efeito='Encerra a delegação. O agente não entrega mais nada por ela.')}[k]
 
 
@@ -382,6 +407,7 @@ def falta(o,x):
     if x['tipo']=='Plano':
         if not x['inteiro']:return 'Este plano passa por setores fora do seu alcance. Quem responde pela fábrica inteira decide.'
         return {'Aguardando aprovação':'Quem decide é a Engenharia, e não quem pediu.','Aguardando aprovação final':'Quem decide é Operações, e não quem pediu.','Devolvido':f"Quem corrige é {o.name(x['autores'][0])}."}.get(x['etapa'],'Quem opera o plano é Operações.')
+    if x['tipo'] in ARQUIVO:return 'Abra o arquivo para '+('decidir.' if x['tipo']=='Revisão de arquivo' else 'enviar a nova versão.') if x['destino'] in o.me else f"Quem faz é {x['agente_nome'] or x['responsavel_nome']}."
     if x['tipo']=='Tarefa de plano' and x['etapa']=='revisão':return f"Quem revisa é {o.name(x['revisor'])}."
     return f"Quem decide é {x['responsavel_nome'] or 'a pessoa responsável pelo agente'}." if x['tipo']=='Delegação' else 'Quem decide tem a função Operações ou Autoria.'
 
@@ -435,6 +461,9 @@ def aplica(o,x,k,m,text,key):
         elif 'tarefa' in x:args['task']=x['tarefa']
         elif op=='revise':args['request']=text
         o.every(lambda:modulo(o,orch58.AREA,op,**args));return {'aprovar':'Aprovado.','reprovar':'Reprovado. Nenhuma tarefa vai começar.','devolver':'Devolvido para correção.','reenviar':'Reenviado. A Engenharia precisa aprovar esta versão.','pausar':'O plano parou.','retomar':'Voltou para a fila.','cancelar':'O plano foi cancelado. Nada mais será entregue por ele.'}[k]
+    if x['tipo'] in ARQUIVO:
+        import arquivos
+        return getattr(arquivos,op)(o,dict(pedido=x['arquivo'],texto=text))['frase']
     r=o.every(lambda:modulo(o,delegation.AREA,op,id=x['delegacao'],reason=text,**(dict(answer=text) if k=='responder' else {})))
     require(r['status']!='Limite atingido' or k=='cancelar',409,'O prazo ou o limite de passos desta delegação acabou. Cancele e crie outra');return {'responder':'Resposta enviada. O agente continua.','pausar':'A delegação parou.','retomar':'O agente continua.','cancelar':'A delegação foi cancelada.'}[k]
 

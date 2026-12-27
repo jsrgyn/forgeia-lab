@@ -30,7 +30,7 @@ def health():
     return {"status": "ok" if worker else "falha"}
 
 from catalog import router
-import backlog,filas,atividades
+import backlog,filas,atividades,arquivos
 import jobs
 import admin,live,telemetry
 

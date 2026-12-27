@@ -51,7 +51,7 @@ def http(who,body,F=None,path='atividades'):
             with urllib.request.urlopen(q,timeout=30) as r:return r.status,json.loads(r.read())
         except urllib.error.HTTPError as e:
             if e.code==429:time.sleep(2);continue
-            return e.code,json.loads(e.read() or b'{}').get('detail')
+            t=e.read();return (e.code,json.loads(t or b'{}').get('detail')) if e.code!=500 else (500,t[:300].decode())
 def get(who,o='lista',**k):
     s,b=http(who,dict(op=o,**k));assert s==200,(who,o,s,b);return b
 def no(code,part,got):
@@ -180,7 +180,7 @@ tx(lambda c:people.link(c,A,P['Caio'],'Produto',roles=['operador']),A,OWNER);J.u
 def sources(c):
     n=lambda q,*a:c.execute(q,a).fetchone()['n'];ps=T.planos(c,A);return {'Demanda':n('SELECT count(DISTINCT code) n FROM demand_events'),'Execução':n('SELECT count(*) n FROM jobs'),'Plano':len(ps),'Tarefa de plano':sum(t['status']!='planejada' for p in ps for t in p['tasks']),'Delegação':n("SELECT count(DISTINCT info->'item'->>'id') n FROM admin_log WHERE area=%s",delegation.AREA)}
 def compare():
-    want=tx(sources,A,OWNER);got={k:get('dono',visao='tudo',filtros=dict(tipo=k),tamanho=10) for k in T.TIPOS};assert {k:v['total'] for k,v in got.items()}==want,(want,{k:v['total'] for k,v in got.items()});a=get('dono',visao='tudo');assert sum(a['contagem'].values())==a['total']==sum(want.values())
+    want=dict.fromkeys(T.TIPOS,0)|tx(sources,A,OWNER);got={k:get('dono',visao='tudo',filtros=dict(tipo=k),tamanho=10) for k in T.TIPOS};assert {k:v['total'] for k,v in got.items()}==want,(want,{k:v['total'] for k,v in got.items()});a=get('dono',visao='tudo');assert sum(a['contagem'].values())==a['total']==sum(want.values())
     q=get('dono',visao='tudo',modo='quadro');assert {k['situacao']:k['total'] for k in q['colunas']}==a['contagem'];return want
 want=compare();ok('Contagem igual às fontes: '+json.dumps(want,ensure_ascii=False))
 

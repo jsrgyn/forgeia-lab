@@ -81,8 +81,8 @@ def tokens(data):
     return found
 
 
-def svg(raw):
-    require(len(raw)<=32768,413)
+def svg(raw,limite=32768):
+    require(len(raw)<=limite,413)
     source=raw.decode('utf-8')
     require(not re.search('<!(DOCTYPE|ENTITY)',source,re.I),422,'DTD ou entidade recusada')
     root=ET.fromstring(source)
