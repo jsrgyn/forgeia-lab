@@ -96,6 +96,14 @@ h=call('export-html',id=v2['id'])
 assert h['name']==slug+'.html' and h['title'] and h['markdown']==v2_texto and list(h['files'])==['p.png'] and 'html' not in h,h.keys()
 pdf=base64.b64decode(call('export-pdf',id=v2['id'])['pdf'])
 assert pdf.startswith(b'%PDF-') and len(pdf)>1000
+# Documento com mais parágrafos do que cabem no PDF: o próprio arquivo avisa o corte.
+import library83
+longo=call('draft',document=dict(slug=slug+'-longo',folder='DBA '+tag,title='Guia longo',kind='Manual',priority=4,markdown='\n\n'.join(f'Parágrafo {i}' for i in range(100)),files={},tags=[]),base=0)
+call('approve',actor='Carla',id=longo['id']);real=library83.call;visto=[]
+library83.call=lambda b:visto.append(b) or real(b)
+try:assert base64.b64decode(call('export-pdf',id=longo['id'])['pdf']).startswith(b'%PDF-')
+finally:library83.call=real
+assert len(visto[0]['lines'])==80 and 'primeiros 79 de 100' in visto[0]['lines'][-1],visto[0]['lines'][-1]
 z=call('export',id=v2['id'])['zip']
 assert base64.b64decode(z)[:2]==b'PK'
 fz=call('export-folder',id=v2['id'])

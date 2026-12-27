@@ -69,7 +69,7 @@ def plain(md):
         elif kind=='table':out+=[' | '.join(strip(c) for c in r) for r in data]
         elif kind=='list':out+=[('[x] ' if d else '[ ] ' if d is False else '• ')+strip(t) for d,t in data[1]]
         elif kind in ('p','quote'):out.append(strip(data))
-    return [x[:600] for x in out if x.strip()][:80]
+    return [x[:600] for x in out if x.strip()]
 
 
 def text_for_index(slug,revision,md):

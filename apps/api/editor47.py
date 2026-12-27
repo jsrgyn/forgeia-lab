@@ -244,7 +244,10 @@ def manage(c,org,project,actor,cmd,version,log):
         portable.safe(x['markdown']+' '+x['title'])
         if op=='export-html':return dict(name=x['slug']+'.html',title=x['title'],markdown=x['markdown'],files=x['files'])
         import library83
-        r=library83.call(dict(format='REPORT_PDF',title=x['title'][:80],lines=md84.plain(x['markdown']) or [x['title']]))
+        corpo=md84.plain(x['markdown']) or [x['title']]
+        # O serviço aceita 80 parágrafos: o corte aparece no próprio arquivo, nunca em silêncio.
+        if len(corpo)>80:corpo=corpo[:79]+[f'Este PDF traz os primeiros 79 de {len(corpo)} parágrafos. Exporte em HTML para ter o documento inteiro.']
+        r=library83.call(dict(format='REPORT_PDF',title=x['title'][:80],lines=corpo))
         return dict(name=x['slug']+'.pdf',pdf=r['content'],hash=r['hash'])
     # Rascunho com versão-base usa a concorrência por documento (mensagem explícita); o resto, a versão do módulo.
     # Ler, comparar, exportar e comentar não disputam nada com quem gravou outro documento.
