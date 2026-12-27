@@ -25,7 +25,11 @@ def template(kind):
     return head+''.join(f'## {x}\n\n' for x in SECTIONS.get(kind,['Objetivo','Evidências']))
 SLUG=r'[a-z][a-z0-9-]{1,39}'
 FILE=r'[a-zA-Z0-9_-]{1,40}\.(?:txt|png|pdf)'
-LINK=r'\[([^\]\n]+)\]\(([^)\n]*)\)'
+LINK=r'\[([^\]\n]*)\]\(([^)\n]*)\)'
+CODIGO=r'(?ms)^ {0,3}(```|~~~).*?^ {0,3}\1[^\n]*$|`[^`\n]+`'
+# Uma imagem colada cabe reduzida; a soma ainda sai em um pacote ZIP com o texto.
+FILE_MAX=60000
+TOTAL_MAX=165000
 
 
 class Draft(BaseModel,extra='forbid',strict=True):
@@ -71,12 +75,14 @@ def validate(d,available):
     require(all(type(r.get(k,[])) is list and len(r.get(k,[]))<=10 and all(type(x) is str and len(x)<=60 for x in r.get(k,[])) for k in ('agents','sectors')),422)
     require(r.get('classification','Interno') in CLASSES,422,'Classificação inválida')
     for name,value in d.files.items():
-        require(re.fullmatch(FILE,name) and len(base64.b64decode(value,validate=True))<=16384,422)
-    links=[]
-    for m in re.finditer(LINK,d.markdown):
+        require(re.fullmatch(FILE,name) and len(base64.b64decode(value,validate=True))<=FILE_MAX,422,f'Cada anexo pode ter até {FILE_MAX//1000} KB')
+    require(sum(len(v) for v in d.files.values())<=TOTAL_MAX,422,'Os anexos passam de 120 KB somados')
+    # Código é texto: colchete e parêntese dentro dele não formam link.
+    corpo=re.sub(CODIGO,'',d.markdown);links=[]
+    for m in re.finditer(LINK,corpo):
         link=m.group(2)
-        image=m.start()>0 and d.markdown[m.start()-1]=='!'
-        if not image and (re.fullmatch(r'#[\w-]{1,60}',link) or re.fullmatch(r'https://[^\s<>"]{3,200}',link)):continue
+        image=m.start()>0 and corpo[m.start()-1]=='!'
+        if not image and (re.fullmatch(r'#[\w-]{1,60}',link) or re.fullmatch(r'(?:https?://|mailto:)[^\s<>"]{3,300}',link)):continue
         require(not link.startswith(('http:','https:','//','data:','javascript:')),422,'Recurso externo recusado: imagens só de anexos')
         if link.startswith('anexos/'):
             require(link[7:] in d.files,422,'Anexo ausente')
@@ -84,7 +90,7 @@ def validate(d,available):
             link=link.split('#')[0]
             require(link.endswith('.md') and link[:-3] in available and link[:-3]!=d.slug,422,'Referência indisponível')
             links.append(link[:-3])
-    require('](' not in re.sub(LINK,'',d.markdown),422,'Link incompleto')
+    require('](' not in re.sub(LINK,'',corpo),422,'Link incompleto')
     return links
 
 
@@ -236,12 +242,13 @@ def manage(c,org,project,actor,cmd,version,log):
         access.check(c,project,actor,'Exportar')
         require(x['status']=='Publicado',409,'Exportação somente da versão publicada')
         portable.safe(x['markdown']+' '+x['title'])
-        if op=='export-html':return dict(name=x['slug']+'.html',html=md84.html(x['title'],x['markdown'],x['files']))
+        if op=='export-html':return dict(name=x['slug']+'.html',title=x['title'],markdown=x['markdown'],files=x['files'])
         import library83
         r=library83.call(dict(format='REPORT_PDF',title=x['title'][:80],lines=md84.plain(x['markdown']) or [x['title']]))
         return dict(name=x['slug']+'.pdf',pdf=r['content'],hash=r['hash'])
     # Rascunho com versão-base usa a concorrência por documento (mensagem explícita); o resto, a versão do módulo.
-    if not (op=='draft' and 'base' in d):require(cmd.expected==version,409,'Módulo alterado por outra pessoa: atualize antes de continuar')
+    # Ler, comparar, exportar e comentar não disputam nada com quem gravou outro documento.
+    if op not in ('open','compare','export','export-folder','comment') and not (op=='draft' and 'base' in d):require(cmd.expected==version,409,'Módulo alterado por outra pessoa: atualize antes de continuar')
     if op in ('draft','import','import-md'):
         access.check(c,project,actor,'Editar')
         require(role=='autor',403,'Somente a autoria do projeto cria rascunhos editoriais')
@@ -293,7 +300,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(zip=archive(dict(roots[0],links=list({*roots[0]['links'],*[y['slug'] for y in roots[1:]]})),active),folder=x['folder'])
     if op=='comment':
         text=str(d.get('text','')).strip()
-        require(1<=len(text)<=500 and not x['critical'],422)
+        require(1<=len(text)<=2000 and not x['critical'],422)
         portable.safe(text)
         log(c,org,actor,AREA,'comment',dict(id=digest([x['id'],actor,text,time.time()]),comment=text,doc=x['id'],
             revision=x['revision'],author=actor,created=time.strftime('%Y-%m-%dT%H:%M:%S%z')))

@@ -1,13 +1,15 @@
 // Tela descrita pelo servidor: seções com lista paginada, registros, tabelas e operações, sem HTML bruto.
 import React,{useContext,useEffect,useId,useRef,useState} from 'react'
 import {Permission} from './permissao.js'
-import {Controle,Entregue,conferir} from './campos.jsx'
+import {Controle,Entregue,Field,conferir} from './campos.jsx'
 import {confirmar} from './Dialogo.jsx'
 import {Detalhes,Procura,Tabela,Valor} from './Pecas.jsx'
 import {Colecao,Resultado,Tela,baixar,usePagina,Paginas} from './Colecao.jsx'
 import {Acoes} from './Acoes.jsx'
 import {nomeado} from './nomes.js'
+import {Preview} from './Markdown.jsx'
 import {chama} from './chamada.js'
+import {textoSalvo} from './Escrever.jsx'
 import {widgets} from './Widgets.jsx'
 
 async function collect(form,fields){
@@ -49,6 +51,7 @@ function Input({x,caminho}){
  if(x.type==='checkbox')return <div className="campo marcar"><label><input type="checkbox" name={x.name} defaultChecked={!!x.value}/> {x.label}</label>{x.help&&<p className="ajuda">{x.help}</p>}</div>
  if(x.type==='multi')return <Varias {...{x,caminho}}/>
  if(x.opcoes_total)return <Escolha {...{x,caminho}}/>
+ if(x.type==='markdown')return <Field name={x.name} label={x.label} type="markdown" ajuda={x.help} optional={x.optional} value={x.value||''} maxLength={x.max} modelo={x.modelo} rascunho={x.rascunho} compacta={x.compacta}/>
  return <Controle label={x.label} name={x.name} ajuda={x.help} obrigatorio={!x.optional}>{liga=>x.options?<select {...liga} name={x.name} defaultValue={x.value} required={!x.optional}><option value="">{x.options.length?'Selecione':'Ainda não há opções'}</option>
    {x.options.map(o=>typeof o==='string'?<option key={o} value={o}>{nomeado(o)}</option>:<option key={o.id} value={o.id}>{nomeado(o.name)}</option>)}</select>
   :['textarea','json'].includes(x.type)?<textarea {...liga} name={x.name} rows={x.rows||4} defaultValue={x.value} required={!x.optional}/>
@@ -62,7 +65,7 @@ export function EvoForm({f,run,caminho=[]}){
   const ruins=conferir(form);setErros(ruins);if(Object.keys(ruins).length)return
   let args;try{args=await collect(form,f.fields)}catch(x){return fail(x instanceof SyntaxError?'O texto não está no formato JSON. Confira aspas, vírgulas e chaves.':x.message)}
   trava.current=true
-  try{if(f.confirm&&!await pergunta(f))return;await run(f.op,{...f.extra,...args})}finally{trava.current=false}
+  try{if(f.confirm&&!await pergunta(f))return;if(await run(f.op,{...f.extra,...args}))textoSalvo(form)}finally{trava.current=false}
  }}><Entregue erros={erros}>{f.fields.map(x=><Input key={x.name} x={x} caminho={[...caminho,'forms',f.title,'fields']}/>)}</Entregue>{error&&<p role="alert">{error}</p>}<button>{f.title}</button></form>
 }
 const pergunta=a=>confirmar({titulo:a.title+'?',texto:typeof a.confirm==='string'?a.confirm:'A mudança vale assim que você confirmar e fica registrada no histórico.',botao:a.title})
@@ -83,6 +86,7 @@ function Card({c,run,caminho}){
  const [linhas,tecnico]=separa(c.lines.map(nomeado)),titulo=nomeado(c.title)
  return <article className="evo-card item" aria-label={titulo}><header><h4>{titulo}{c.badge&&<small> {nomeado(c.badge)}</small>}</h4></header>
   {linhas.map((l,i)=><p key={i}>{l}</p>)}{c.table&&<Linhas t={c.table} caminho={caminho}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
+  {c.markdown&&<Preview value={c.markdown} label={'Texto · '+titulo} indice={false}/>}
   {c.code&&<pre tabIndex={0} aria-label={'Conteúdo · '+titulo}>{c.code}</pre>}
   {c.actions.length>0&&<nav aria-label={'Ações de '+titulo}>{c.actions.map((a,i)=><button type="button" key={i} aria-label={a.title+' · '+titulo} onClick={async()=>{if(!a.confirm||await pergunta(a))run(a.op,a.extra)}}>{a.title}</button>)}</nav>}
   {c.forms.map((f,i)=><details key={i} className="operacao"><summary>{f.title}</summary><EvoForm f={f} run={run} caminho={caminho}/></details>)}{Object.keys(tecnico).length>0&&<Detalhes itens={tecnico}/>}</article>

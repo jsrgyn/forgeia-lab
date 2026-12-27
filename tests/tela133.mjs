@@ -4,7 +4,7 @@ import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {abrir,acessivel,sobra} from './ui.mjs'
+import {abrir,acessivel,emMarkdown,sobra} from './ui.mjs'
 const name=process.argv[2],box='forgeia121-'+name,origin='https://127.0.0.1:'+readFileSync(`.local/share/33/instancias/${name}/porta`,'utf8').trim()
 const docker=(...a)=>execFileSync('docker',a,{encoding:'utf8',timeout:60000}).trim(),sql=q=>docker('exec',box+'-db-1','psql','-XAtq','-U','postgres','-d','lab','-c',q)
 assert.equal(docker('inspect',box+'-api-1','--format','{{index .Config.Labels "forgeia.instancia"}}'),name,'não é instância descartável')
@@ -12,7 +12,7 @@ assert.equal(sql('select count(*) from people'),'0','a instância precisa estar 
 // O convite fica só na memória deste processo.
 const token=JSON.parse(docker('exec',box+'-api-1','python','-B','convite.py')).convite,PASS='Barco azul no cais'
 const bridge=spawn('sh',['instancia','portal',name],{stdio:'ignore',detached:true}),browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'}),errors=[]
-const page=await (await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:850}})).newPage();page.setDefaultTimeout(12000)
+const page=await (await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:850}})).newPage();page.setDefaultTimeout(12000);await emMarkdown(page)
 const title=(t,level=2)=>page.getByRole('heading',{level,name:t,exact:true}).waitFor(),press=(n,o=page)=>o.getByRole('button',{name:n,exact:true}).click(),fill=(l,v)=>page.getByLabel(l,{exact:true}).fill(v),pick=(l,v)=>page.getByLabel(l,{exact:true}).selectOption({label:v}),janela=page.getByRole('dialog')
 const passo=t=>page.locator('.passos [aria-current=step]').filter({hasText:t}).waitFor(),selo=t=>page.locator('.registro-topo .selo').getByText(t,{exact:true}).waitFor(),aba=t=>page.getByRole('tab',{name:t,exact:true}).click(),tela=t=>page.locator('main').getByRole('link',{name:t,exact:true}).first().click(),continua=()=>press('Salvar e continuar')
 async function sizes(tag){for(const [width,height] of [[390,850],[850,390],[800,850],[1920,1080],[1280,850]]){await page.setViewportSize({width,height});await page.waitForTimeout(80);await page.screenshot({path:`.local/tmp/tela133-${tag}-${width}x${height}.png`});assert.ok(await sobra(page)<=0,`${tag}: rolagem em ${width}`)}assert.deepEqual(await acessivel(page),[],tag)}

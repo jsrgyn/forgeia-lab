@@ -154,8 +154,8 @@ Uma habilidade é uma instrução reutilizável que ensina uma tarefa ao agente.
 - **Campos:** **Identificador** (minúsculas, números, hífen, 2–40), **Título editorial** (2–80), **Pasta editorial**, **Prioridade editorial** (1–5), **Tipo documental** (Contexto Mestre, DNA técnico, DNA funcional, Skill, Instruções, Padrão, Manifesto, Regra, Manual, Contrato, Procedimento), **Markdown** (até 16000 caracteres).
 - **Exemplo:** `guia-clientes`, `Guia do cadastro de clientes`, `Manuais`, `3`, `Manual`; texto com `[Anexo](anexos/info.txt)`.
 
-1. Ana: **Novo documento** → **Inserir modelo** → editar; a prévia ao lado é inerte (sem HTML ativo).
-2. Anexos: **Importar MD, ZIP editorial ou anexar TXT, PNG, PDF** (até 4, 16 KiB cada).
+1. Ana: **Novo documento** → **Usar um modelo…** → escrever no modo **Visual**. Nenhum HTML do texto é executado. Veja o [editor de texto](editor-markdown.md).
+2. Anexos: cole a imagem no texto ou use **Importar MD, ZIP editorial ou anexar TXT, PNG, PDF** (até 4, 60 KB cada, 120 KB somados).
 3. **Enviar para revisão**.
 4. Carla: buscar, abrir, **Comparar com vN**, **Aprovar e publicar**.
 5. **Exportar MD e anexos em ZIP**. Atividades fixam a versão em **Trabalhos que citaram documentos**.

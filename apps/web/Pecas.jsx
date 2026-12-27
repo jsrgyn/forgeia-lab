@@ -3,6 +3,7 @@ import './pecas.css'
 import React,{useEffect,useId,useRef,useState} from 'react'
 import {sem} from './telas.js'
 import {nomeado} from './nomes.js'
+import Escrever from './Escrever.jsx'
 
 export const NATUREZAS={'Cadastro':'Aqui você cria e altera registros.','Operação':'Aqui você muda o andamento de um trabalho.','Somente leitura':'Aqui você só consulta. Nada é gravado.','Padrão da plataforma':'Faz parte da plataforma e não muda pela tela.'}
 export const Selo=({natureza})=><span className="natureza" data-natureza={natureza} title={NATUREZAS[natureza]}>{natureza}</span>
@@ -57,10 +58,11 @@ export function Procura({liga,opcoes,procurar,valor,nome,mudar,vazio='Nenhuma op
       <p role="status" className="ajuda">{falha||(!lista?'Buscando…':lista.length?'':vazio)}</p></div>}</div>
 }
 const lerArquivo=(f,texto)=>texto?f.text():f.arrayBuffer().then(a=>{const b=new Uint8Array(a);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)})
-// Desenha o campo pelo tipo: texto, longo, numero, data, sim, escolha, varios, pessoa, arquivo ou `desenha` próprio.
-export function Entrada({c,valor,mudar,erro,valores,id}){
+// Desenha o campo pelo tipo: texto, longo, markdown, numero, data, sim, escolha, varios, pessoa, arquivo ou `desenha` próprio.
+export function Entrada({c,valor,mudar,erro,valores,id,base}){
   const o=c.opcoes?.map(deOpcao),comum={rotulo:c.rotulo,ajuda:c.ajuda,erro,obrigatorio:c.obrigatorio,largo:c.largo||['longo','varios'].includes(c.tipo)||!!c.desenha,id,extra:c.extra?.({valores})}
   if(c.desenha)return <div className="campo" data-largo="true">{c.desenha({valor,mudar,erro,valores,id})}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}</div>
+  if(c.tipo==='markdown')return <div className="campo" data-largo="true"><div className="rotulo"><span className="nome">{c.rotulo}</span>{c.obrigatorio&&<span aria-hidden="true">obrigatório</span>}</div><Escrever rotulo={c.rotulo} id={id} descrito={[c.ajuda&&id+'-ajuda',erro&&id+'-erro'].filter(Boolean).join(' ')||undefined} invalido={!!erro} valor={valor??''} inicial={base??''} mudar={mudar} max={c.max} compacta={c.compacta} modelo={c.modelo} rascunho={c.rascunho}/>{c.ajuda&&<p id={id+'-ajuda'} className="ajuda">{c.ajuda}</p>}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}</div>
   if(c.tipo==='sim')return <div className="campo marcar" data-largo={c.largo||undefined}><label><input type="checkbox" id={id} checked={!!valor} disabled={c.fixo} aria-describedby={c.ajuda?id+'-ajuda':undefined} onChange={e=>mudar(e.target.checked)}/> {c.rotulo}</label>{c.ajuda&&<p id={id+'-ajuda'} className="ajuda">{c.ajuda}</p>}{erro&&<p className="erro">{erro}</p>}</div>
   if(c.tipo==='varios'){
     const v=valor||[]

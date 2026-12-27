@@ -1,12 +1,12 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,aceita,escolhe,sobra} from './ui.mjs'
+import {abrir,aceita,emMarkdown,escolhe,sobra} from './ui.mjs'
 // Etapa 57: Ana atribui pela tela a persona do último ensaio (kits57.py) a Maria, confere as
 // ferramentas efetivas, remove a atribuição e confere o painel em 390 px e em desktop.
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
  for(const [width,height] of [[390,844],[1280,900]]){
-  const page=await browser.newPage({viewport:{width,height}})
+  const page=await browser.newPage({viewport:{width,height}});await emMarkdown(page)
   page.setDefaultTimeout(8000)
   await aceita(page)
   await page.goto('http://127.0.0.1:4232/')

@@ -33,4 +33,4 @@ Na aba **Conteúdo**, cada documento mostra a versão e se foi indexado.
 
 Retirar um documento tira o texto do índice atual e do anterior. Isso não apaga cópias de segurança.
 
-Veja também: [editor Markdown](editor-markdown.md) · [biblioteca SQL](biblioteca-sql.md)
+Veja também: [editor de texto](editor-markdown.md) · [biblioteca SQL](biblioteca-sql.md)

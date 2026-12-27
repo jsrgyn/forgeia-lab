@@ -54,7 +54,7 @@ function campos(passo,o,d,atalho){
     usa:[{campos:[{nome:'ferramentas',rotulo:'Ferramentas',tipo:'varios',opcoes:o.ferramentas.filter(f=>!f.funcoes.length||f.funcoes.includes(d.funcao)).map(f=>({id:f.id,nome:f.nome,sobre:[f.efeito,f.sobre].filter(Boolean).join(' · ')})),ajuda:'Ele só usa as marcadas. Qualquer outra é recusada.',semOpcao:'Nenhuma ferramenta publicada para o tipo de execução dele.'},
         {nome:'motor',rotulo:'Motor de IA',opcoes:o.motores.filter(m=>m.id),vazio:'Automático',semOpcao:'Automático. Não há outro motor cadastrado.',ajuda:o.motores[0].sobre+' Outro motor escolhido aqui só vale quando estiver ligado aos trabalhos.'}]}],
     age:[{campos:[{nome:'responsabilidades',rotulo:'O que ele faz',tipo:'longo',max:1000,linhas:3,ajuda:'Em poucas frases. Vazio, vale a descrição da profissão.'},
-        {nome:'instrucoes',rotulo:'Instruções',tipo:'longo',max:6000,linhas:8,ajuda:'Como ele deve trabalhar. Aceita Markdown.'},
+        {nome:'instrucoes',rotulo:'Instruções',tipo:'markdown',modelo:'instrucao',rascunho:'agente:'+(d?.id||'novo'),max:6000,ajuda:'Como ele deve trabalhar.'},
         {nome:'limites',rotulo:'O que não pode fazer',tipo:'longo',max:1000,linhas:2,obrigatorio:true},
         {nome:'autonomia',rotulo:'Autonomia',obrigatorio:true,opcoes:o.autonomias.map(a=>({id:a,nome:maiuscula(a)})),ajuda:'Só restringe: a política da fábrica continua valendo.'},
         {nome:'explica',fora:true,largo:true,desenha:({valores:v})=><p className="ajuda" role="status">{LIVRE[v.autonomia]}</p>},

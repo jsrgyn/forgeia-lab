@@ -135,7 +135,7 @@ Siga primeiro os [tutoriais](../tutoriais/README.md). A parte técnica está em 
 | Definir como o agente trabalha | [Personalidades](personalidades-agentes.md) · [Especializações](especializacoes.md) · [Competências](competencias.md) |
 | Preparar especialistas em banco | [Agentes DBA](agentes-dba.md) |
 | Medir e escolher especialistas | [Avaliação](avaliacao-agentes.md) · [Roteamento](roteamento-por-competencia.md) |
-| Escrever e publicar documentos | [Editor Markdown](editor-markdown.md) |
+| Escrever e publicar documentos | [Editor de texto](editor-markdown.md) |
 | Escrever, publicar e liberar consultas | [Editor SQL](editor-sql.md) · [Biblioteca SQL](biblioteca-sql.md) |
 | Ler arquivos, OCR, REST, SOAP e criar landing page | [Arquivos e contratos](arquivos-ocr-contratos.md) |
 | Conectar Google Drive e Workspace | [Google Workspace](google-workspace.md) |

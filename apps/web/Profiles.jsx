@@ -1,15 +1,9 @@
 import React,{useContext,useState} from 'react'
 import Autoria from './Autoria.jsx'
-import {CodeEditor,Preview} from './Markdown84.jsx'
 import {Field,Form,Marcas} from './campos.jsx'
+import {Preview} from './Markdown.jsx'
 import {Dados,Tabela} from './Pecas.jsx'
 import {Ato,Colecao,Consulta,EscolhaDe,Item,MarcasDe,Operacao,Paginas,Tela,baixar,dataHora,usePagina} from './Colecao.jsx'
-// As instruções do perfil usam o mesmo editor da biblioteca editorial.
-function MdField({name,label,defaultValue}){
-  const [value,setValue]=useState(defaultValue||''),[show,setShow]=useState(false)
-  return <fieldset><legend>{label}</legend><input type="hidden" name={name} value={value}/><button type="button" aria-pressed={show} onClick={()=>setShow(!show)}>{show?'Editar Markdown':'Prévia'}</button>
-    <CodeEditor hidden={show} value={value} onChange={setValue} label={label}/>{show&&<Preview value={value} label={'Prévia · '+label}/>}</fieldset>
-}
 const TABS=['Perfis','Fichas','Matriz','Avaliação e escolha','Níveis','Catálogo','Coleções','Importar e exportar']
 const LISTAS=[['responsibilities','Responsabilidades'],['required','Conhecimentos obrigatórios'],['technical','Competências técnicas'],['priorities','Prioridades'],['skills','Habilidades'],['tools','Ferramentas recomendadas'],['rag','Bases de conhecimento'],['documents','Documentos'],['quality','Critérios de qualidade'],['criteria','Critérios de avaliação']]
 const NOMES={name:'Nome',function:'Função',area:'Área',description:'Descrição',objective:'Objetivo',communication:'Estilo de comunicação',methodology:'Metodologia',autonomy:'Nível de autonomia',limits:'Limites',instructions:'Instruções',behaviors:'Comportamentos',...Object.fromEntries(LISTAS)}
@@ -23,7 +17,7 @@ function Editor({data,send,item,people}){
    <Field name="autonomy" label="Nível de autonomia" options={data.levels.map(x=>x.name)} value={v('autonomy')} optional vazio="Herdar"/>{texto('limits','Limites')}
    <MarcasDe name="parents" label="Herda de" de="profiles" filtro={p=>p.id!==item?.id&&p.state!=='Arquivado'} marcadas={item?.parent_names||[]} ajuda="O que ficar vazio aqui vem dos perfis marcados."/><Marcas name="behaviors" label="Comportamentos" options={data.behaviors} value={item?.behaviors}/>
    <details><summary>Conhecimentos, ferramentas e critérios</summary>{LISTAS.map(([k,t])=><Field key={k} name={k} label={t} type="longo" value={(item?.[k]||[]).join('\n')} optional ajuda="Um por linha."/>)}</details>
-   <MdField name="instructions" label="Instruções em Markdown" defaultValue={v('instructions')}/></Form>
+   <Field name="instructions" label="Instruções" type="markdown" modelo="instrucao" value={v('instructions')} rascunho={'perfil:'+(item?.id||'novo')} optional/></Form>
 }
 function Profile({p,data,send,people}){
   const t=useContext(Tela),e=p.effective||{},x={id:p.id},vivo=p.state!=='Arquivado'

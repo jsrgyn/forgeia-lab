@@ -567,8 +567,8 @@
   "para_que": "Manter manuais e textos com versão, revisão e aprovação.",
   "quando": "Quando um texto for lido por mais gente ou usado por agentes.",
   "como": [
-   "Crie o documento e escreva.",
-   "Peça revisão a outra pessoa.",
+   "Crie o documento e escreva no modo Visual. Digite / para inserir tabela, imagem ou código.",
+   "Envie para revisão de outra pessoa.",
    "Publique e exporte no formato necessário."
   ],
   "exemplo": {

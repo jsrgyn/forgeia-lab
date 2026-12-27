@@ -118,8 +118,9 @@ export async function todos(t,caminho){
   return l
 }
 // Um registro da lista pelo valor de um campo, esteja ou não na parte que já veio.
-export async function acha(t,de,campos){
-  const perto=Object.values(lugar(t.data,[de])||{}).find(x=>Object.entries(campos).every(([k,v])=>igual(x[k])===v))
+// `fresco` pula o que já veio com a tela e pergunta ao servidor.
+export async function acha(t,de,campos,fresco){
+  const perto=!fresco&&Object.values(lugar(t.data,[de])||{}).find(x=>Object.entries(campos).every(([k,v])=>igual(x[k])===v))
   return perto||(await chama(t.session,t.area,'colecao',{caminho:[de],filtros:campos,tamanho:10})).itens[0]
 }
 // Leva ao registro pelo endereço, como o botão Ver registro.

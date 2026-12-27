@@ -78,6 +78,7 @@ refused(422,call,'draft',document=dict(doc(),rag=dict(base=alias,classification=
 recs=[x for x in call()['records'] if x['slug']==slug]
 v2=max(recs,key=lambda x:x['revision'])
 assert v2['status']=='Revisão'
+v2_texto=call('open',id=v2['id'])['markdown']
 # Rascunho em revisão não entra no índice.
 assert call('fragments',id=v2['id'])['indexed'] is False
 # Autora não aprova; revisora (Carla) aprova e o job de indexação roda em nome da dona da base.
@@ -90,17 +91,16 @@ hits=call('rag-test',id=v2['id'],question=f'plano de manutenção zirconita{tag}
 assert hits['cited'] and hits['cited'][0]['source']==f'md:{slug}' and hits['cited'][0]['version']==2,hits
 print('Citação real no RAG:',hits['cited'][0]['source'],'v',hits['cited'][0]['version'],hits['cited'][0]['section'],hits['cited'][0]['score'])
 # Exportações higienizadas.
-h=call('export-html',id=v2['id'])['html']
-assert '<script' not in h and 'onerror=alert' not in h.replace('onerror=alert(2)&gt;','') and '&lt;script&gt;' in h
-assert "Content-Security-Policy" in h and 'data:image/png' in h and 'href="https://exemplo.invalid' not in h and 'externo não seguido' in h
-assert '<table>' in h and 'type="checkbox" disabled checked' in h and '<svg' in h and 'language-sql' in h and '<th>tipo</th>' in h
+# A página é montada na tela pelo mesmo motor da leitura (tests/tela135.mjs confere o arquivo). Aqui sai só o conteúdo publicado.
+h=call('export-html',id=v2['id'])
+assert h['name']==slug+'.html' and h['title'] and h['markdown']==v2_texto and list(h['files'])==['p.png'] and 'html' not in h,h.keys()
 pdf=base64.b64decode(call('export-pdf',id=v2['id'])['pdf'])
 assert pdf.startswith(b'%PDF-') and len(pdf)>1000
 z=call('export',id=v2['id'])['zip']
 assert base64.b64decode(z)[:2]==b'PK'
 fz=call('export-folder',id=v2['id'])
 assert fz['folder']=='DBA '+tag and base64.b64decode(fz['zip'])[:2]==b'PK'
-print('Exportação HTML higienizado (CSP, sem script), PDF',len(pdf),'bytes e ZIP de documento e pasta OK')
+print('Conteúdo para a página HTML, PDF',len(pdf),'bytes e ZIP de documento e pasta OK')
 # Comentários e busca global no conteúdo.
 call('comment',actor='Carla',id=v2['id'],text='Incluir janela do MySQL também.')
 assert call('comments',id=v2['id'])['comments'][-1]['author']=='Carla'

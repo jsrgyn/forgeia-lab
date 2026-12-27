@@ -28,7 +28,7 @@ try{
  for(const [l,v] of [['Nome','Fila '+tag],['Alias da consulta (identificador)','fila-'+tag],['Descrição','Itens fictícios'],['Objetivo','Conferir a fila'],['Colunas esperadas (vírgula)','id, demand, state'],['Colunas mascaradas (vírgula)','demand']])await page.getByLabel(l,{exact:true}).fill(v)
  await page.getByLabel('Tipo de :minimo').selectOption('inteiro')
  await btn('Salvar versão e enviar à revisão').click()
- await page.getByText('v1 · Em revisão').first().waitFor()
+ await page.getByText('v1 · Em revisão').locator('visible=true').first().waitFor()
  await btn('Documentação').click()
  await page.getByRole('article',{name:'Documentação da consulta'}).getByRole('heading',{name:/Parâmetros/}).waitFor()
  assert.ok(!ops.some(o=>['run','sample','plan'].includes(o)))

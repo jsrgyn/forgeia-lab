@@ -4,7 +4,7 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {abrir,sobra} from './ui.mjs'
+import {abrir,emMarkdown,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 const origin='http://127.0.0.1:4232'
 const tag=Math.random().toString(16).slice(2,8)
@@ -56,7 +56,7 @@ const openDoc=async(page,re)=>{await lista(page);await page.getByRole('list',{na
 try{
  const ctx=await browser.newContext({acceptDownloads:true})
  const page=await ctx.newPage()
- page.setDefaultTimeout(10000)
+ page.setDefaultTimeout(10000);await emMarkdown(page)
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
@@ -66,7 +66,7 @@ try{
  await page.getByLabel('Pasta editorial').fill('DBA')
  await page.getByLabel(/Importar MD/).setInputFiles({name:'p.png',mimeType:'image/png',buffer:PNG})
  const editor=page.getByRole('textbox',{name:'Markdown',exact:true})
- await editor.fill(MD)
+ await editor.fill(MD);await page.getByRole('button',{name:'Lado a lado',exact:true}).click()
  const preview=page.locator('[aria-label="Prévia Markdown"]')
  await preview.locator('table').nth(1).waitFor()
  assert.equal(await preview.locator('input[type=checkbox]').count(),2)
@@ -107,7 +107,7 @@ try{
  await page.getByRole('button',{name:'Enviar para revisão'}).click()
  await page.getByText('Versão v1 enviada para revisão independente.').waitFor()
  // Edição concorrente: outra sessão grava v2 a partir da v1; esta sessão é recusada ao salvar.
- const other=await (await browser.newContext()).newPage() // outro dispositivo: sessão própria
+ const other=await (await browser.newContext()).newPage();await emMarkdown(other) // outro dispositivo: sessão própria
  await session(other,'Ana')
  await openDoc(other,new RegExp('Rotina DBA '+tag+' · v1'))
  await other.getByRole('textbox',{name:'Markdown',exact:true}).press('End')
@@ -145,11 +145,11 @@ try{
  const card=page.getByRole('article',{name:'Perfil DBA Multiplataforma',exact:true})
  await card.getByRole('button',{name:'Abrir perfil'}).click()
  const before=Number((await card.getByRole('heading').first().innerText()).match(/v(\d+)$/)[1])
- const md=card.getByRole('textbox',{name:'Instruções em Markdown'})
+ const md=card.getByRole('textbox',{name:'Instruções'})
  await md.press('Control+End')
  await md.pressSequentially(`\n\n## Revisão ${tag}\n\n- [x] Revisado pelo editor Markdown`)
  await card.getByRole('button',{name:'Prévia',exact:true}).click()
- await card.getByRole('article',{name:'Prévia · Instruções em Markdown'}).getByRole('heading',{name:'Revisão '+tag}).waitFor()
+ await card.getByRole('article',{name:'Prévia · Instruções'}).getByRole('heading',{name:'Revisão '+tag}).waitFor()
  await card.getByRole('button',{name:'Salvar nova versão'}).click()
  await page.getByRole('heading',{name:new RegExp(`^DBA Multiplataforma · Especialização · Ativo · v${before+1}$`)}).waitFor()
  console.log(`Especialização DBA editada pelo editor Markdown: v${before} → v${before+1}`)

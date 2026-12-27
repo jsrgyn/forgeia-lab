@@ -37,7 +37,7 @@ export const acessivel=page=>page.evaluate(()=>{
   for(const a of ['aria-controls','aria-labelledby','aria-describedby','aria-activedescendant'])for(const i of (e.getAttribute(a)||'').split(' ').filter(Boolean))if(!document.getElementById(i)&&!(a==='aria-controls'&&e.getAttribute('aria-expanded')==='false'||e.getAttribute('role')==='tab'))ruins.push(a+' sem destino '+onde(e))
   if(e.tagName==='IMG'&&!e.hasAttribute('alt'))ruins.push('imagem sem texto '+onde(e))
  }
- const h1=[...document.querySelectorAll('h1')].filter(ve);if(!document.querySelector('dialog[open]')&&h1.length!==1)ruins.push('títulos principais: '+h1.length)
+ const h1=[...document.querySelectorAll('h1')].filter(e=>ve(e)&&!e.closest('[contenteditable=true],.md84'));if(!document.querySelector('dialog[open]')&&h1.length!==1)ruins.push('títulos principais: '+h1.length)
  const cor=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),rgba=c=>{cor.clearRect(0,0,1,1);cor.fillStyle=c;cor.fillRect(0,0,1,1);const d=cor.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]},sobre=(a,b)=>[0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1)
  const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},fundo=e=>{const p=[];for(let x=e;x;x=x.parentElement){const c=rgba(getComputedStyle(x).backgroundColor);if(c[3]){p.push(c);if(c[3]===1)break}}return p.reverse().reduce((b,c)=>sobre(c,b),[255,255,255,1])}
  for(const e of todos){if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||e.closest(':disabled,svg,option'))continue
@@ -45,13 +45,15 @@ export const acessivel=page=>page.evaluate(()=>{
   if(c<(grande?3:4.5)-.01)ruins.push(`contraste ${c.toFixed(2)} `+onde(e))}
  return [...new Set(ruins)].slice(0,12)
 })
+// Os roteiros que preenchem o texto de uma vez usam o modo Markdown; o modo Visual tem roteiro próprio, a tela135.
+export const emMarkdown=page=>page.addInitScript(()=>localStorage.setItem('forgeia.editor.modo','Markdown'))
 export async function start(){
  const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
  const ctx=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:850}})
  const page=await ctx.newPage(),errors=[],external=[]
  page.setDefaultTimeout(10000)
  page.on('pageerror',e=>errors.push(e.message))
- page.on('dialog',d=>d.accept());await aceita(page)
+ page.on('dialog',d=>d.accept());await aceita(page);await emMarkdown(page)
  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin||['blob:','data:'].includes(u.protocol))return r.continue();external.push(u.origin);return r.abort()})
  // O portal aceita 30 acessos de sessão por minuto; a tela espera a janela em vez de falhar.
  let limited=false
@@ -88,5 +90,5 @@ export async function start(){
  // Lista com mais de uma página: o registro é achado pela busca da própria seção.
  async function procura(title,texto){const s=await box(title),c=s.getByLabel(/^Buscar em/).first();if(await c.count()){await c.fill(texto);await page.waitForTimeout(500);await s.locator('.colecao[aria-busy=true]').waitFor({state:'detached'})}return s}
  async function done(name){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(name+' OK')}
- return {browser,ctx,page,open,sizes,box,use,procura,done,assert}
+ return {browser,ctx,page,errors,external,open,sizes,box,use,procura,done,assert}
 }

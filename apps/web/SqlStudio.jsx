@@ -1,6 +1,7 @@
 // Biblioteca, editor e prévias de SQL. Só os botões de execução, amostra e plano acionam o banco.
 import React,{useContext,useEffect,useRef,useState} from 'react'
-import {CodeEditor,Preview} from './Markdown84.jsx'
+import {CodeEditor} from './Markdown84.jsx'
+import {Preview} from './Markdown.jsx'
 import {Field,Form,Marca,Marcas} from './campos.jsx'
 import {Campo,Dados,Procura,Tabela,Valor} from './Pecas.jsx'
 import {chama} from './chamada.js'

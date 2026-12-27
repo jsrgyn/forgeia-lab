@@ -8,7 +8,7 @@
 
 1. Na primeira vez, clique em **Criar dados iniciais**. A operação pode ser repetida sem duplicar perfis.
 2. Clique em **Novo perfil**, escolha o tipo **Personalidade** e informe nome, alias e responsável humano.
-3. Descreva objetivo, estilo de comunicação, metodologia, limites e nível de autonomia. Use **Editar Markdown** para as instruções.
+3. Descreva objetivo, estilo de comunicação, metodologia, limites e nível de autonomia. Escreva as **Instruções** no [editor de texto](editor-markdown.md).
 4. Marque os **Comportamentos** e clique em **Criar rascunho**.
 5. Confira **O que vale e de onde vem** e clique em **Ativar**.
 

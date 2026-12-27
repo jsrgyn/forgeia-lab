@@ -6,6 +6,7 @@ import {rotaDe} from './telas.js'
 import {allowed} from './permissao.js'
 import {dataHora} from './Colecao.jsx'
 import {Acoes} from './Acoes.jsx'
+import {Preview} from './Markdown.jsx'
 import {Dados,Detalhes,Estado} from './Pecas.jsx'
 import {avisar,Dialog} from './Dialogo.jsx'
 import Lista,{Quadro} from './Lista.jsx'
@@ -77,8 +78,8 @@ const Documento=({x,cuida,tirar,base})=><li data-documento={x.nome}><strong>{x.d
 // Texto novo sugerido por quem usa a base. Quem escreveu não publica.
 function Propostas({session,d,grava,feito}){
   const [novo,abre]=useState(false),[pub,publica]=useState(null),liga=(op,a)=>chama(session,LIGA,op,{alias:d.id,versao:d.versao,...a})
-  return <section><h3>Textos propostos</h3>{d.propostas.length?<ul className="ligados soltos">{d.propostas.map(x=><li key={x.id}><strong>{x.titulo}</strong><span className="selo">{x.publicada?'Publicado':'Espera revisão'}</span><small>{x.tipo} · escrito por {x.autor}</small><p className="quebras">{x.texto}</p>{x.decide&&grava&&<div className="acoes"><button type="button" className="principal" onClick={()=>publica(x)}>Aprovar e publicar</button></div>}</li>)}</ul>:<p>Nenhum.</p>}
-    {novo?<Formulario titulo="Propor um texto" botao="Enviar para revisão" fechar={()=>abre(false)} inicial={{kind:'Documento',title:'',text:''}} grupos={[{campos:[{nome:'kind',rotulo:'Tipo',obrigatorio:true,opcoes:[{id:'Documento',nome:'Documento'},{id:'Correção',nome:'Correção'},{id:'Regra',nome:'Regra'},{id:'DNA',nome:'Regra da fábrica'},{id:'Skill',nome:'Habilidade'}]},{nome:'title',rotulo:'Título',obrigatorio:true,max:75},{nome:'text',rotulo:'Texto',tipo:'longo',obrigatorio:true,max:2000}]}]} salvar={v=>liga('propose',v)} depois={()=>{abre(false);return feito('Texto enviado para revisão.')}}/>:grava&&<button type="button" onClick={()=>abre(true)}>Propor um texto</button>}
+  return <section><h3>Textos propostos</h3>{d.propostas.length?<ul className="ligados soltos">{d.propostas.map(x=><li key={x.id}><strong>{x.titulo}</strong><span className="selo">{x.publicada?'Publicado':'Espera revisão'}</span><small>{x.tipo} · escrito por {x.autor}</small><Preview value={x.texto} label={'Texto · '+x.titulo} indice={false}/>{x.decide&&grava&&<div className="acoes"><button type="button" className="principal" onClick={()=>publica(x)}>Aprovar e publicar</button></div>}</li>)}</ul>:<p>Nenhum.</p>}
+    {novo?<Formulario titulo="Propor um texto" botao="Enviar para revisão" fechar={()=>abre(false)} inicial={{kind:'Documento',title:'',text:''}} grupos={[{campos:[{nome:'kind',rotulo:'Tipo',obrigatorio:true,opcoes:[{id:'Documento',nome:'Documento'},{id:'Correção',nome:'Correção'},{id:'Regra',nome:'Regra'},{id:'DNA',nome:'Regra da fábrica'},{id:'Skill',nome:'Habilidade'}]},{nome:'title',rotulo:'Título',obrigatorio:true,max:75},{nome:'text',rotulo:'Texto',tipo:'markdown',compacta:true,rascunho:'base:'+d.id,obrigatorio:true,max:2000}]}]} salvar={v=>liga('propose',v)} depois={()=>{abre(false);return feito('Texto enviado para revisão.')}}/>:grava&&<button type="button" onClick={()=>abre(true)}>Propor um texto</button>}
     {pub&&<Dialog title={`Publicar ${pub.titulo}?`} confirm="Aprovar e publicar" close={()=>publica(null)} run={async()=>{await liga('publish',{id:pub.id});await feito('Texto publicado. Indexando.')}}><p>Você confirma que leu o texto. Ele entra na base e passa a ser encontrado pelos agentes ligados.</p></Dialog>}</section>
 }
 export function Trechos({r}){

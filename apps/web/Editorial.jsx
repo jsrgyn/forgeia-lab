@@ -1,6 +1,10 @@
 // Biblioteca editorial: rascunho, revisão por outra pessoa, publicação e entrada no conhecimento dos agentes.
 import React,{useContext,useEffect,useMemo,useRef,useState} from 'react'
-import {CodeEditor,Preview,frontMatter,wrap,linePrefix,insert,commands} from './Markdown84.jsx'
+import {Preview,paginaHtml} from './Markdown.jsx'
+import {frontMatter} from './arvore.js'
+import Escrever from './Escrever.jsx'
+import Diferenca from './Diferenca.jsx'
+import {reduzir} from './colar.js'
 import {Field,Form} from './campos.jsx'
 import {Campo} from './Pecas.jsx'
 import {confirmar} from './Dialogo.jsx'
@@ -22,14 +26,14 @@ function Varios({rotulo,valor,mudar,ajuda='Separe por vírgula.'}){
 export default function Editorial({data,send,ask,selectedAgent}){
  const t=useContext(Tela),blank={slug:'',folder:'Geral',title:'',priority:3,kind:data.kinds[0],markdown:'',files:{},tags:[],rag:{},base:0}
  const prefix=`forgeia84:${data.project}:${data.person||''}:`,author=data.role==='autor'
- const [tabs,setTabs]=useState([{key:'novo',doc:blank,saved:''}]),[cur,setCur]=useState('novo'),[mode,setMode]=useState('Lado a lado'),[papel,setPapel]=useState(()=>store.get(prefix+'papel','Como a plataforma'))
+ const [tabs,setTabs]=useState([{key:'novo',doc:blank,saved:''}]),[cur,setCur]=useState('novo'),[mode,setMode]=useState(data.role==='autor'?'Editar':'Leitura'),[papel,setPapel]=useState(()=>store.get(prefix+'papel','Como a plataforma'))
  const [width,setWidth]=useState(50),[sync,setSync]=useState(true),[full,setFull]=useState(false),[found,setFound]=useState(null)
  const [favorites,setFavorites]=useState(()=>store.get(prefix+'favoritas',[])),[recent,setRecent]=useState(()=>store.get(prefix+'recentes',[]))
- const [recover,setRecover]=useState(null),[notice,warn]=useState(''),[diff,setDiff]=useState(''),[notes,setNotes]=useState(null),[rag,setRag]=useState(null),[slide,setSlide]=useState(0),[visto,ver]=useState(null)
- const view=useRef(),preview=useRef(),root=useRef(),cursors=useRef({}),timer=useRef()
+ const [recover,setRecover]=useState(null),[notice,warn]=useState(''),[diff,setDiff]=useState(''),[notes,setNotes]=useState(null),[rag,setRag]=useState(null),[slide,setSlide]=useState(0),[busy,wait]=useState(false),[conflito,setConflito]=useState(null),[visto,ver]=useState(null)
+ const preview=useRef(),root=useRef(),timer=useRef(),modos=author?MODES:MODES.filter(m=>!['Editar','Lado a lado'].includes(m))
  const tab=tabs.find(x=>x.key===cur)||tabs[0],doc=tab.doc,dirty=doc.markdown!==tab.saved,perto=data.records.find(x=>x.id===doc.id),selected=doc.id?perto||(visto?.id===doc.id?visto:doc):null
  const published=data.records.filter(x=>x.status==='Publicado'),suggestions=[...published.map(x=>x.slug+'.md'),...Object.keys(doc.files||{}).map(k=>'anexos/'+k)]
- const patchTab=(patch,key=cur)=>setTabs(ts=>ts.map(x=>x.key===key?{...x,...patch}:x)),change=p=>patchTab({doc:{...doc,...p}})
+ const patchTab=(patch,key=cur)=>setTabs(ts=>ts.map(x=>x.key===key?{...x,...patch}:x)),patchDoc=(p,key=cur)=>setTabs(ts=>ts.map(x=>x.key===key?{...x,doc:{...x.doc,...(typeof p==='function'?p(x.doc):p)}}:x)),change=p=>patchDoc(p)
  // Rascunho automático por documento e versão de origem; sobrevive a recarga e troca de aba.
  useEffect(()=>{
   clearTimeout(timer.current);if(!author||!dirty)return
@@ -49,9 +53,8 @@ export default function Editorial({data,send,ask,selectedAgent}){
   if(drafts[0])setRecover(drafts[0])
  },[])
  function switchTo(key){
-  const v=view.current;if(v)cursors.current[cur]={sel:v.state.selection.main.anchor,top:v.scrollDOM.scrollTop}
-  setCur(key);setDiff('');setNotes(null);setRag(null);setSlide(0)
-  requestAnimationFrame(()=>{const s=cursors.current[key],v=view.current;if(s&&v){v.dispatch({selection:{anchor:Math.min(s.sel,v.state.doc.length)}});v.scrollDOM.scrollTop=s.top}})
+  // Cada documento aberto mantém o próprio editor montado: cursor, desfazer e rolagem voltam como estavam.
+  setCur(key);setDiff('');setNotes(null);setRag(null);setSlide(0);setConflito(null)
  }
  async function open(id){
   const r=await ask('open',{id});if(!r)return
@@ -80,35 +83,44 @@ export default function Editorial({data,send,ask,selectedAgent}){
   if(mds.length>1)return warn((await send('import-md',{folder:doc.folder||'Importados',items:await Promise.all(mds.map(async f=>({name:f.name,markdown:await f.text()})))}))?`${mds.length} arquivos em revisão.`:'')
   const f=files[0]
   if(f.name.endsWith('.md'))return change({slug:f.name.slice(0,-3).toLowerCase().replace(/[^a-z0-9-]/g,'-'),markdown:await f.text(),external:true})
-  if(f.size>16384)return warn('Um anexo pode ter até 16 KB.')
-  change({files:{...doc.files,[f.name]:await encode(f)}})
+  // Imagem grande é reduzida aqui mesmo; os outros tipos precisam caber.
+  if(f.size>60000&&!/\.png$/i.test(f.name))return warn('Um anexo pode ter até 60 KB.')
+  try{const dado=f.size>60000?await reduzir(f,60000):await encode(f);patchDoc(d=>({files:{...d.files,[f.name]:dado}}))}catch(e){warn(e.message)}
  }
  async function save(e){
   e.preventDefault()
-  const r=await send('draft',{document:Object.fromEntries(FIELDS.map(k=>[k,doc[k]])),external:!!doc.external,base:doc.base||0,...(doc.restored?{restored:doc.restored}:{})})
-  if(!r)return warn('Não salvo: confira a mensagem acima. Seu rascunho foi preservado.')
+  if(busy)return;wait(true);let r;try{r=await send('draft',{document:Object.fromEntries(FIELDS.map(k=>[k,doc[k]])),external:!!doc.external,base:doc.base||0,...(doc.restored?{restored:doc.restored}:{})})}finally{wait(false)}
+  if(!r){
+   const top=await acha(t,'records',{slug:doc.slug,atual:'True'},true).catch(()=>null)
+   if(top&&!top.critical&&top.revision>(doc.base||0)){const novo=await ask('open',{id:top.id});if(novo){setConflito(novo);return warn('Não salvo: há uma versão mais nova. Compare antes de enviar.')}}
+   return warn('Não salvo: confira a mensagem acima. Seu rascunho foi preservado.')
+  }
   store.del(prefix+'rascunho:'+(doc.slug||'novo'));store.del(prefix+'rascunho:novo')
   const key=doc.slug;setTabs(ts=>[...ts.filter(x=>x.key!==key&&x.key!==cur),{key,doc:{...doc,id:r.id,revision:r.revision,status:'Revisão',owner:data.person,base:r.revision,restored:undefined},saved:doc.markdown}])
   setCur(key);warn(`Versão v${r.revision} enviada para revisão independente.`)
  }
- function onScroll(v){
+ // Seguir com o próprio texto passa a valer sobre a versão mais nova; a outra continua no histórico.
+ function resolve(deles){
+  patchTab({doc:{...doc,...(deles?{markdown:conflito.markdown,files:conflito.files}:{}),id:conflito.id,revision:conflito.revision,status:conflito.status,owner:conflito.owner,base:conflito.revision},saved:conflito.markdown})
+  setConflito(null);warn(deles?`Texto da v${conflito.revision} carregado.`:`Seu texto continua aqui. Ao enviar, ele vira uma versão nova depois da v${conflito.revision}.`)
+ }
+ function onScroll(e){
   if(!sync||mode!=='Lado a lado'||!preview.current)return
-  preview.current.scrollTop=v.scrollDOM.scrollTop/Math.max(1,v.scrollDOM.scrollHeight-v.scrollDOM.clientHeight)*(preview.current.scrollHeight-preview.current.clientHeight)
+  preview.current.scrollTop=e.scrollTop/Math.max(1,e.scrollHeight-e.clientHeight)*(preview.current.scrollHeight-preview.current.clientHeight)
  }
  async function exportAs(kind){
   if(kind==='MD')return baixar(doc.markdown,doc.slug+'.md',false,'text/markdown')
   const r=await ask({HTML:'export-html',PDF:'export-pdf',Pasta:'export-folder',ZIP:'export'}[kind],{id:doc.id});if(!r)return
-  if(kind==='HTML')baixar(r.html,r.name,false,'text/html');else if(kind==='PDF')baixar(r.pdf,r.name,true,'application/pdf');else baixar(r.zip,(kind==='Pasta'?r.folder:doc.slug)+'.zip')
+  if(kind==='HTML')baixar(await paginaHtml(r),r.name,false,'text/html');else if(kind==='PDF')baixar(r.pdf,r.name,true,'application/pdf');else baixar(r.zip,(kind==='Pasta'?r.folder:doc.slug)+'.zip')
  }
  const toggleFull=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(root.current?.requestFullscreen)root.current.requestFullscreen().catch(()=>setFull(f=>!f));else setFull(f=>!f)}
  const fav=x=>{const f=favorites.some(y=>y.slug===x.slug)?favorites.filter(y=>y.slug!==x.slug):[...favorites,{slug:x.slug,title:x.title}];setFavorites(f);store.set(prefix+'favoritas',f)}
  const slides=useMemo(()=>{const [,body]=frontMatter(doc.markdown||'');return body.split(/\n(?=#{1,2}\s)/).filter(x=>x.trim())},[doc.markdown])
  const editing=['Editar','Lado a lado'].includes(mode),palette=PAPEIS[papel],ragOf=doc.rag||{},mudaRag=p=>change({rag:{...ragOf,...p}}),desc=ragOf.base&&selected?.status==='Publicado'
- const fx=(label,run,key)=><button type="button" key={label} aria-keyshortcuts={key} title={key} onClick={()=>run(view.current)}>{label}</button>
  const comenta=async()=>setNotes((await ask('comments',{id:doc.id}))?.comments||[])
  return <section ref={root} className="estudio" data-cheia={full||undefined}>
  <h2>Biblioteca editorial · Markdown</h2>
- <p>Escreva manuais e regras em texto simples. Outra pessoa revisa e publica, e só o que foi publicado chega aos agentes. {author?'Você escreve.':'Você revisa.'}</p>
+ <p>Escreva manuais, regras e procedimentos. Outra pessoa revisa e publica, e só o que foi publicado chega aos agentes. {author?'Você escreve.':'Você revisa.'}</p>
  <Bloco titulo="Documentos" aberto={!doc.id}>
   {[['Favoritos',favorites],['Abertos há pouco',recent]].map(([n,l])=>l.length>0&&<Consulta key={n} titulo={`${n} (${l.length})`}><div className="acoes">{l.map(x=><button key={x.slug} type="button" onClick={()=>abre(x.slug)}>{x.title}</button>)}</div></Consulta>)}
   <Colecao de="records" fixos={{atual:'True'}} nome={['documento','documentos']} ordem="recentes" filtros={{folder:'Pasta',status:'Situação',kind:'Tipo'}} vazio={['Nenhum documento','Escreva o primeiro no editor abaixo.']} desenha={l=><ul className="ligados" aria-label="Documentos">{l.map(x=>{const f=favorites.some(y=>y.slug===x.slug);return <li key={x.id}><button type="button" className="link" aria-current={x.slug===doc.slug||undefined} disabled={x.critical} onClick={()=>open(x.id)}>{x.title} · v{x.revision} · {x.status}</button> <span>{x.folder}{x.tags?.length?' · '+x.tags.join(', '):''}{x.comments?` · ${x.comments} comentário(s)`:''}</span> <button type="button" aria-label={(f?'Desfavoritar ':'Favoritar ')+x.title} aria-pressed={f} onClick={()=>fav(x)}>{f?'★':'☆'}</button></li>})}</ul>}/>
@@ -128,13 +140,13 @@ export default function Editorial({data,send,ask,selectedAgent}){
    <Campo rotulo="Base de conhecimento">{l=><select {...l} value={ragOf.base||''} onChange={e=>mudaRag({base:e.target.value})}><option value="">Não usar</option>{data.bases.map(b=><option key={b.alias} value={b.alias}>{b.name||b.alias}{b.active?'':' (inativa)'}</option>)}</select>}</Campo>
    <p className="ajuda">Quais agentes, setores e processos consultam o documento se decide na base. {ragOf.base&&<Elo para={rotaDe('Conhecimento · RAG',ragOf.base)+'?ver=usa'}>Ver quem usa esta base</Elo>}</p>
    <Campo rotulo="Classificação">{l=><select {...l} value={ragOf.classification||'Interno'} onChange={e=>mudaRag({classification:e.target.value})}>{data.classes.map(k=><option key={k}>{k}</option>)}</select>}</Campo><label><input type="checkbox" checked={!!ragOf.mandatory} onChange={e=>mudaRag({mandatory:e.target.checked})}/> Obrigatório em toda tarefa</label></fieldset></Bloco>
-  <div className="conteudo-acoes"><span role="group" aria-label="Modo de exibição">{MODES.map(m=><button key={m} type="button" aria-pressed={mode===m} onClick={()=>{setMode(m);setSlide(0)}}>{m}</button>)}</span><button type="button" onClick={toggleFull} aria-pressed={full}>{full?'Sair da tela cheia':'Tela cheia'}</button></div>
+  <div className="conteudo-acoes"><span role="group" aria-label="Modo de exibição">{modos.map(m=><button key={m} type="button" aria-pressed={mode===m} onClick={()=>{setMode(m);setSlide(0)}}>{m}</button>)}</span><button type="button" onClick={toggleFull} aria-pressed={full}>{full?'Sair da tela cheia':'Tela cheia'}</button></div>
   <Consulta titulo="Ajustes de leitura"><div className="consulta"><Campo rotulo="Papel da prévia">{l=><select {...l} value={papel} onChange={e=>setPapel(e.target.value)}>{Object.keys(PAPEIS).map(k=><option key={k}>{k}</option>)}</select>}</Campo><label>Largura do editor<input type="range" min="25" max="75" value={width} onChange={e=>setWidth(+e.target.value)}/></label><label><input type="checkbox" checked={sync} onChange={e=>setSync(e.target.checked)}/> Rolar editor e prévia juntos</label></div></Consulta>
-  {editing&&author&&<div role="toolbar" aria-label="Formatação" className="conteudo-acoes">
-   {fx('Negrito',v=>wrap(v,'**'),'Control+B')}{fx('Itálico',v=>wrap(v,'*'),'Control+I')}{fx('Título',v=>linePrefix(v,'## '))}{fx('Lista',v=>linePrefix(v,'- '))}{fx('Tarefa',v=>linePrefix(v,'- [ ] '))}{fx('Citação',v=>linePrefix(v,'> '))}{fx('Link',v=>wrap(v,'[','](arquivo.md)'),'Control+K')}{fx('Código',v=>wrap(v,'```sql\n','\n```'))}
-   {fx('Tabela',v=>insert(v,'\n| Coluna | Valor |\n|---|---|\n| a | 1 |\n'))}{fx('Diagrama',v=>insert(v,'\n```mermaid\ngraph TD\nA[Início] --> B[Fim]\n```\n'))}{fx('Buscar e substituir',commands.search,'Control+F')}{fx('Desfazer',commands.undo,'Control+Z')}{fx('Refazer',commands.redo,'Control+Shift+Z')}</div>}
+  {conflito&&<section className="conflito" role="alert" aria-label="Conflito de versão" tabIndex={-1} ref={e=>e&&!e.dataset.visto&&(e.dataset.visto=1,e.focus())}><h3>Outra pessoa salvou uma versão mais nova</h3><p>{conflito.owner} salvou a v{conflito.revision} enquanto você escrevia. Nada foi perdido: compare os dois textos e escolha.</p>
+   <Diferenca de={doc.markdown} para={conflito.markdown} nomes={['O seu texto',`A v${conflito.revision}, de ${conflito.owner}`]}/>
+   <div className="acoes"><button type="button" className="principal" onClick={()=>resolve(false)}>Continuar com o meu texto</button><button type="button" onClick={()=>resolve(true)}>Usar o texto da v{conflito.revision}</button></div></section>}
   <div className={mode==='Lado a lado'?'dupla':undefined} data-parte="" style={{'--parte':width+'%'}}>
-   <CodeEditor hidden={!editing} value={doc.markdown} onChange={markdown=>change({markdown})} readOnly={!author} viewRef={view} onScroll={onScroll} suggestions={suggestions}/>
+   {author&&<div hidden={!editing}>{tabs.map(x=><div key={x.key} hidden={x.key!==cur}><Escrever rotulo="Markdown" valor={x.doc.markdown} mudar={markdown=>patchDoc({markdown},x.key)} arquivos={x.doc.files} mudarArquivos={f=>patchDoc(d=>({files:f(d.files||{})}),x.key)} sugestoes={suggestions} max={16000} previa={false} modelo={x.doc.kind==='Skill'?'habilidade':x.doc.kind==='Personalidade'?'instrucao':x.doc.kind.toLowerCase()} estado={busy&&x.key===cur?'Salvando':x.doc.markdown===x.saved?(x.doc.id?'Salvo':''):'Não salvo'} aoRolar={onScroll}/></div>)}</div>}
    {mode==='Apresentação'?<div role="group" aria-label="Apresentação" aria-roledescription="apresentação" tabIndex={0} className="slides" onKeyDown={e=>{if(e.key==='ArrowRight')setSlide(s=>Math.min(slides.length-1,s+1));if(e.key==='ArrowLeft')setSlide(s=>Math.max(0,s-1))}}>
      <Preview value={slides[slide]||''} files={doc.files} follow={follow} style={palette} label={`Slide ${slide+1} de ${slides.length}`}/><p><button type="button" disabled={slide<=0} onClick={()=>setSlide(slide-1)}>Anterior</button> {slide+1} de {slides.length} <button type="button" disabled={slide>=slides.length-1} onClick={()=>setSlide(slide+1)}>Próximo</button></p></div>
    :mode!=='Editar'&&<Preview value={doc.markdown} files={doc.files} follow={follow} innerRef={preview} style={{...palette,...(mode==='Lado a lado'?{maxHeight:'65vh',overflow:'auto'}:mode==='Leitura'?{maxWidth:'72ch',margin:'auto'}:{})}}/>}</div>
@@ -150,8 +162,8 @@ export default function Editorial({data,send,ask,selectedAgent}){
   <div role="group" aria-label="Exportar" className="acoes">{['MD','HTML','PDF','ZIP','Pasta'].map(k=><button type="button" key={k} disabled={k!=='MD'&&selected.status!=='Publicado'} onClick={()=>exportAs(k)}>{k==='Pasta'?'Exportar pasta em ZIP':'Exportar '+k}</button>)}</div>
   <Consulta titulo="Versões deste documento"><Colecao de="records" fixos={{slug:doc.slug}} nome={['versão','versões']} ordem="recentes" desenha={l=><ul className="ligados">{l.map(x=><li key={x.id}><span>v{x.revision} · {x.status} · {x.owner} · {dataHora(x.created)}{x.restored?` · recuperada da v${x.restored}`:''}</span>
    {x.id!==doc.id&&!x.critical&&<> <button type="button" onClick={async()=>setDiff((await ask('compare',{id:doc.id,other:x.id}))?.diff||'Sem diferenças')}>Comparar com v{x.revision}</button>{author&&<> <button type="button" onClick={async()=>{const r=await ask('open',{id:x.id});if(r){change({markdown:r.markdown,restored:x.revision});warn(`Texto da v${x.revision} carregado. Envie para revisão para criar uma versão nova.`)}}}>Recuperar v{x.revision} como nova versão</button></>}</>}</li>)}</ul>}/>{diff&&<pre aria-label="Comparação" tabIndex={0}>{diff}</pre>}</Consulta>
-  <details onToggle={e=>{if(e.currentTarget.open&&!notes)comenta()}}><summary>Comentários ({selected.comments||0})</summary>{(notes||[]).map(n=><p key={n.id}><strong>{n.author}</strong> · v{n.revision} · {dataHora(n.created)}: {n.comment}</p>)}
-   <Form op="comment" send={send} title="Comentar" extra={{id:doc.id}} limpa depois={comenta}><Field name="text" label="Novo comentário" type="longo" maxLength={500}/></Form></details></section>}
+  <details onToggle={e=>{if(e.currentTarget.open&&!notes)comenta()}}><summary>Comentários ({selected.comments||0})</summary>{(notes||[]).map(n=><div key={n.id}><p><strong>{n.author}</strong> · v{n.revision} · {dataHora(n.created)}</p><Preview value={n.comment} label={'Comentário de '+n.author} indice={false}/></div>)}
+   <Form op="comment" send={send} title="Comentar" extra={{id:doc.id}} limpa depois={comenta}><Field name="text" label="Novo comentário" type="markdown" compacta maxLength={2000}/></Form></details></section>}
  <Colecao de="activities" nome={['trabalho','trabalhos']} titulo="Trabalhos que citaram documentos" vazio={['Nenhuma citação','Quando um agente usar um documento, aparece aqui.']} desenha={l=><ul className="ligados">{l.map(a=><li key={a.id}><span>Trabalho {a.id}</span> {a.citations.map(x=><button type="button" className="link" key={x.id} disabled={x.blocked} onClick={()=>open(x.id)}>{x.slug} v{x.revision}{x.blocked?' · bloqueada':''}</button>)}</li>)}</ul>}/>
  </section>
 }

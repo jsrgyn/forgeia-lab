@@ -1,10 +1,10 @@
 // Etapa 81, refeita na 134 · criar a base, incluir um texto, esperar o índice e achar o trecho, tudo pela tela.
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,acessivel,aceita,sobra} from './ui.mjs'
+import {abrir,acessivel,aceita,emMarkdown,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'}),origin='http://127.0.0.1:4232',errors=[]
 try{
- const page=await browser.newPage({viewport:{width:1280,height:850}});page.setDefaultTimeout(12000)
+ const page=await browser.newPage({viewport:{width:1280,height:850}});page.setDefaultTimeout(12000);await emMarkdown(page)
  page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});await aceita(page)
  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await page.goto(origin)
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')

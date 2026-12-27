@@ -13,7 +13,7 @@ Você vai publicar um documento com revisão de outra pessoa e encontrá-lo pela
 
 1. Como Ana, abra **Conhecimento → Documentos → aba Editorial** e clique em **Novo documento**.
 2. Use identificador `poda-01`, título `Poda de teste`, pasta `Horta` e tipo Procedimento.
-3. Escreva `# Poda` e, abaixo, `Podar a jabuticabeira em agosto.`
+3. No texto, clique em **Título 1** e escreva `Poda`. Tecle Enter e escreva `Podar a jabuticabeira em agosto.`
 4. Em **Uso pelos agentes**, escolha a base `Horta 01`. Clique em **Enviar para revisão**.
 5. Troque para Carla, abra o documento e clique em **Aprovar e publicar**.
 6. Volte para Ana e use **Testar recuperação** com `Quando podar a jabuticabeira?`.
@@ -24,7 +24,7 @@ O resultado cita `md:poda-01`, versão 1. Antes da aprovação, a mesma pergunta
 
 ## Se não der certo
 
-Se aparecer edição concorrente, compare as versões e reaplique sua alteração.
+Se outra pessoa salvou antes, compare os dois textos na tela e escolha qual continua.
 
 ## Limpeza
 

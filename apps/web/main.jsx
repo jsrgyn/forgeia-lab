@@ -1,3 +1,4 @@
+import {deQuem} from './rascunhos.js'
 import './tokens.css'
 import React,{Suspense,lazy,useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -57,7 +58,7 @@ function SemAcesso({nome,rights,exige}){return <section className="recado-tela">
 
 function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
   const [rights,setRights]=useState(null),[falha,fail]=useState(''),[fechados,setFechados]=useState({})
-  const quem=session.person+'@'+session.project
+  const quem=session.person+'@'+session.project;deQuem(quem)
   // Relido a cada tela: a mudança feita pelo administrador vale na próxima navegação.
   const ler=()=>session.extras?post('profiles/meu',{},session.csrf).then(r=>{setRights(r);fail('')}).catch(e=>fail(e.message)):setRights({paginas:null,modulos:null})
   useEffect(()=>{ler()},[rota.caminho,session.csrf])
