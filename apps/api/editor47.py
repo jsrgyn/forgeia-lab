@@ -141,19 +141,15 @@ def rag_title(x):
 
 def index(c,org,project,x):
     """Só a versão publicada entra no índice oficial; substitui a anterior do mesmo documento."""
-    import rag81
-    base=x.get('rag',{}).get('base')
-    if not base:return None
-    s=rag81.states(c,org,project).get(base)
-    require(s and s['active'],409,'Base RAG indisponível')
-    title=rag_title(x)
-    unindex(s,title)
-    s['versions'][title]=x['revision']-1
-    rag81.put(s,title,md84.text_for_index(x['slug'],x['revision'],x['markdown'])[:32000],x['rag'].get('category','Manuais'),'md','Própria')
-    s['job']=dict(id=catalog.digest([title,x['revision'],time.time()])[:32],status='Na fila',full=False,wizard=False)
-    rag81.store(c,org,project,s)
+    import rag81,saberes
+    base=x.get('rag',{}).get('base');states=rag81.states(c,org,project);out=[]
+    require(not base or base in states,409,'A base escolhida não existe mais')
+    # A base escolhida no documento e as que o incluíram depois recebem a mesma versão.
+    for s in states.values():
+        if s['alias']!=base and rag_title(x) not in s['docs']:continue
+        out.append(saberes.into(s,x));rag81.store(c,org,project,s)
     # O job roda em nome do dono da base (quem a gerencia); a aprovação do revisor só libera o conteúdo.
-    return dict(alias=base,ticket=s['job']['id'],runner=s['owner'])
+    return dict(out[0],outros=out[1:]) if out else None
 
 
 def unindex(s,title):
@@ -163,8 +159,16 @@ def unindex(s,title):
 
 def purge(c,org,project,x):
     import rag81
-    base=x.get('rag',{}).get('base')
-    s=rag81.states(c,org,project).get(base) if base else None
+    for s in rag81.states(c,org,project).values():
+        if rag_title(x) in s['docs']:
+            unindex(s,rag_title(x))
+            rag81.store(c,org,project,s)
+
+
+def leave(c,org,project,x):
+    """A versão nova escolheu outra base: a escolhida antes deixa de ter o documento. As que o incluíram por conta própria continuam."""
+    import rag81
+    s=rag81.states(c,org,project).get(x.get('rag',{}).get('base') or '')
     if s and rag_title(x) in s['docs']:
         unindex(s,rag_title(x))
         rag81.store(c,org,project,s)
@@ -184,7 +188,7 @@ def fragments(c,org,project,x):
 
 def bases(c,org,project):
     import rag81
-    try:return [dict(alias=k,agent=v['agent'],active=v['active']) for k,v in rag81.states(c,org,project).items()]
+    try:return [dict(alias=k,name=v['name'],agent=v['agent'],active=v['active']) for k,v in rag81.states(c,org,project).items()]
     except Exception:return []
 
 
@@ -227,7 +231,7 @@ def manage(c,org,project,actor,cmd,version,log):
             import rag81
             s=rag81.states(c,org,project).get(x.get('rag',{}).get('base',''))
             require(s and x['status']=='Publicado',409,'Documento fora do índice oficial')
-            r=rag81.search(c,org,project,actor,s,dict(agent=s['agent'],question=str(d.get('question',''))[:300]))
+            r=rag81.search(c,org,project,actor,s,dict(agent='' if s['owner']==actor or rag81.secrecy(s)!='Restrita' else s['agent'],question=str(d.get('question',''))[:300]))
             return dict(r,cited=[h for h in r['hits'] if h['source']==rag_title(x)])
         access.check(c,project,actor,'Exportar')
         require(x['status']=='Publicado',409,'Exportação somente da versão publicada')
@@ -303,7 +307,7 @@ def manage(c,org,project,actor,cmd,version,log):
         if old:
             require(x['revision']>old['revision'],409)
             log(c,org,actor,AREA,'archive',dict(old,status='Histórico'))
-            if old.get('rag',{}).get('base')!=x.get('rag',{}).get('base'):purge(c,org,project,old)
+            if old.get('rag',{}).get('base')!=x.get('rag',{}).get('base'):leave(c,org,project,old)
         x.update(status='Publicado',reviewer=actor,published=time.strftime('%Y-%m-%dT%H:%M:%S%z'))
         job=index(c,org,project,x)
     elif op=='reindex':

@@ -2,7 +2,7 @@
 import json,time,uuid
 from fastapi import HTTPException
 from pydantic import BaseModel,ConfigDict,Field
-import access,backlog,providers,rag81,roster
+import access,backlog,providers,rag81,roster,saberes
 from catalog import require,digest,connect,dict_row
 from retrieval81 import clean
 
@@ -29,6 +29,9 @@ class Binding(BaseModel):
     citations:bool=True
     suggest:bool=False
     condition:str=Field(default='',max_length=70)
+    # Ligação larga: vale para o agente, o setor ou o processo escolhido, e não só para o agente com que a base nasceu.
+    wide:bool=False
+    reason:str=Field(default='',max_length=300)
 
 
 def context(agent,project,activity,extra):
@@ -38,12 +41,15 @@ def context(agent,project,activity,extra):
         'Equipe':r.get('superior') or r['area'],'Líder':r['id'] if r['level']=='Líder' else r.get('superior',''),
         'Orquestrador':r['id'] if r['level']=='Orquestrador' else extra.get('orchestrator',''),
         'Atividade':activity,'Processo':extra.get('process',''),'Workflow':extra.get('workflow',''),
-        'Etapa':extra.get('stage',''),'Evento':extra.get('event',''),'Sessão':extra.get('session','')}
+        'Lugares':r.get('places',()),'Etapa':extra.get('stage',''),'Evento':extra.get('event',''),'Sessão':extra.get('session','')}
 
 
 def effective(s,ctx):
-    matching=[b for b in s.get('bindings',[]) if b['approved'] and
-              (not b['target'] or ctx.get(b['scope'])==b['target'])]
+    # Agente que não é o da criação só enxerga as ligações feitas para ele, para o setor dele ou para o processo.
+    mine=ctx['Agente']==s['agent']
+    matching=[b for b in s.get('bindings',[]) if b['approved'] and (
+              rag81.linked(b,ctx['Agente'],dict(places=ctx['Lugares']),ctx['Processo']) if b.get('wide') else
+              mine and (not b['target'] or ctx.get(b['scope'])==b['target']))]
     if not matching:return None
     matching.sort(key=lambda b:(SCOPES.index(b['scope']),b['priority'],b['id']))
     policy=dict(mode='Desativado',mandatory={},optional=[],deny=False,origins={},conflict=False,
@@ -70,7 +76,7 @@ def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake'):
     ctx=context(pool[agent],project,activity,extra or {})
     selected=[]
     for s in rag81.states(c,org,project).values():
-        if s['agent']!=agent:continue
+        if not rag81.serves(s,agent,pool,ctx['Processo']):continue
         policy=effective(s,ctx)
         if policy:selected.append((s,policy))
     if not selected:
@@ -91,7 +97,7 @@ def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake'):
         versions+=p['versions']
         must=p['mandatory']
         if p['conflict']:block('Conflito obrigatório')
-        if p['deny'] or not rag81.allowed(actor,s,agent,pool):
+        if p['deny'] or not rag81.allowed(actor,s,agent,pool,ctx['Processo']):
             if must or p['mode']=='Obrigatório':block('Fonte obrigatória negada')
             warnings.append('Acesso negado')
             continue
@@ -120,7 +126,7 @@ def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake'):
             hits=[dict(source=k,version=docs[k]['version'],text=docs[k]['text']) for k in p['optional'] if k in docs]
         else:
             try:
-                hits=rag81.search(c,org,project,actor,s,dict(agent=agent,question=question,mode=p['strategy']))['hits']
+                hits=rag81.search(c,org,project,actor,s,dict(agent=agent,question=question,mode=p['strategy'],process=ctx['Processo']))['hits']
             except HTTPException:
                 if p['mode']=='Obrigatório':block('Recuperação indisponível')
                 warnings.append('Recuperação indisponível')
@@ -168,6 +174,12 @@ def invoke(c,org,project,actor,agent,question,activity,extra=None):
     return proof
 
 
+def process_of(c,project,code):
+    """Processo em que a demanda está correndo. Sem um aberto, vale a fila geral."""
+    import designer
+    return next((x['template'] for x in designer.rows(c,project).values() if x.get('delivery')==code and x.get('status')=='Aberta' and x.get('template')),'Fila')
+
+
 def worker(job,mode):
     agent=roster.owner(job)
     if not agent:return None
@@ -179,7 +191,7 @@ def worker(job,mode):
         org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
         c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(str(org),))
         return resolve(c,org,project,actor,agent,job['payload']['entrada']['objetivo'],'job-'+str(job['id']),
-            dict(process='Fila',workflow=job['code'],stage=job['specialty'],event='execução'),mode)
+            dict(process=process_of(c,project,job['code']),workflow=job['code'],stage=job['specialty'],event='execução'),mode)
 
 
 def manage(c,org,project,actor,cmd,version,log,session):
@@ -187,10 +199,12 @@ def manage(c,org,project,actor,cmd,version,log,session):
     pool=rag81.agents(c,org,project)
     bases=rag81.states(c,org,project)
     a,op=cmd.args,cmd.op
+    if op in saberes.LINKS:return saberes.links(c,org,project,actor,op,a,pool,bases)
+    if op=='mostrar':return saberes.show(c,org,project,actor,a,pool)
     if op=='list':
         visible=[]
         for s in bases.values():
-            if not rag81.allowed(actor,s,s['agent'],pool) and access.jobs(project)[actor]!='Operações':continue
+            if not s['agent'] or not rag81.allowed(actor,s,s['agent'],pool) and access.jobs(project)[actor]!='Operações':continue
             ctx=context(pool[s['agent']],project,'prévia',dict(session=session)) if s['agent'] in pool else {}
             visible.append(dict(alias=s['alias'],agent=s['agent'],collection=s['collection'],active=s['active'],created=rag81.created(s),
                 documents=list(rag81.current(s)),bindings=[{k:v for k,v in b.items() if k not in ('target','fixed')} for b in s.get('bindings',[])],effective=effective(s,ctx),
@@ -198,11 +212,13 @@ def manage(c,org,project,actor,cmd,version,log,session):
         audit=c.execute("SELECT seq,actor,action,created FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30",(AREA,actor)).fetchall()
         return dict(version=version,audit=audit,bases=visible,agents={k:v['name'] for k,v in pool.items()},
             modes=MODES,scopes=SCOPES,kinds=KINDS)
-    require(version==cmd.expected,409,'Atualize os vínculos')
-    s=bases.get(a['alias'])
-    require(s and s['agent'] in pool,404)
-    agent=s['agent']
-    ctx=context(pool[agent],project,'prévia',dict(session=session))
+    s=bases.get(a.get('alias'));require(s,404,'Base indisponível');a=saberes.seen(cmd,version,s,op=='try' or op=='bind' and a.get('wide') is True)
+    if op=='bind' and a.get('wide'):return saberes.link(c,org,project,actor,s,a,log)
+    if op in ('approve','revoke') and any(x['id']==a.get('id') and x.get('wide') for x in s.get('bindings',[])):return saberes.decide(c,org,project,actor,s,op,a,log)
+    if op in ('try','propose','publish') and a.get('agent'):require(rag81.serves(s,a['agent'],pool),403,'Este agente não usa esta base')
+    agent=a.get('agent') if op in ('try','propose') and a.get('agent') else s['agent']
+    require(agent in pool or op=='publish' or (op=='propose' and not s['agent']),404)
+    ctx=context(pool[agent],project,'prévia',dict(session=session)) if agent in pool else {}
     result={}
     if op=='bind':
         access.check(c,project,actor,'Gerenciar modelo')
@@ -234,20 +250,22 @@ def manage(c,org,project,actor,cmd,version,log,session):
         require(proof,409,'Sem vínculo aprovado')
         return proof
     elif op=='propose':
-        policy=effective(s,ctx)
-        require(rag81.allowed(actor,s,agent,pool) and policy and policy['suggest'] and not policy['deny'],403)
+        policy=effective(s,ctx) if ctx else None
+        # Base sem agente de origem: quem responde por ela propõe. Pelo agente, só com ligação que aceite sugestões.
+        require((not s['agent'] and actor==s['owner']) or (rag81.allowed(actor,s,agent,pool) and policy and policy['suggest'] and not policy['deny']),403,'Só quem responde pela base ou um agente autorizado a sugerir propõe textos')
         require(a['kind'] in KINDS,422)
         proposal=dict(id=uuid.uuid4().hex,author=actor,kind=a['kind'],title=clean(a['title']),text=clean(a['text']),published=False)
         require(len(proposal['title'])<=100 and len(proposal['text'])<=2000,422)
         s.setdefault('proposals',[]).append(proposal)
         result={'id':proposal['id']}
     elif op=='publish':
-        access.check(c,project,actor,'Aprovar entrega')
+        require(saberes.decides(c,project,actor),403,'Publicar pede outra pessoa com permissão para aprovar')
         p=next((x for x in s.get('proposals',[]) if x['id']==a['id']),None)
         require(p and not p['published'] and p['author']!=actor,403)
-        rag81.put(s,p['title'],p['text'],{'Regra':'Regras','DNA':'DNA'}.get(p['kind'],'Manuais'),'md','Própria')
+        rag81.put(s,p['title'],p['text'],{'Regra':'Regras','DNA':'DNA'}.get(p['kind'],'Manuais'),'md','Própria',p['author'],'Proposta aprovada',actor)
         p.update(published=True,reviewer=actor)
-        if s['job']['status']=='Na fila':s['job']['status']='Cancelado'
+        # O texto aprovado já entra no índice, em nome de quem responde pela base.
+        s['job']=dict(id=uuid.uuid4().hex,status='Na fila',full=False,wizard=False);result=dict(alias=s['alias'],ticket=s['job']['id'],runner=s['owner'])
     else:require(False,422)
     rag81.store(c,org,project,s)
     log(c,org,actor,AREA,op,dict(agent=agent,alias=s['alias'],id=result.get('id',a.get('id'))))

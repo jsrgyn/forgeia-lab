@@ -17,6 +17,8 @@ PPT antigo não é aceito. DOC e XLS são convertidos em cópias DOCX e XLSX, se
 ## Ler PDF digitalizado ou imagem (OCR)
 
 1. Abra **PDF e imagens**, escolha idiomas e rotação e clique em **Processar cópia**. São aceitas até 12 páginas.
+   - **Corrigir a inclinação da página** endireita foto ou digitalização torta, até 12 graus.
+   - A opção de PDF pesquisável devolve o arquivo com o texto por baixo da imagem, até 2 MB. O texto é o da leitura automática, sem as suas correções.
 2. Compare o texto com o original, principalmente nas páginas marcadas com **revisar**. A confiança é uma estimativa do Tesseract, não garantia.
 3. Outra pessoa, com permissão de aprovar entrega (Davi), confirma em **Aprovar como outra pessoa**.
 4. Leve o texto aprovado para a [Biblioteca editorial](editor-markdown.md) e publique. Só então ele pode ser citado pelo RAG.

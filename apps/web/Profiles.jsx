@@ -1,8 +1,9 @@
-import React,{useState} from 'react'
+import React,{useContext,useState} from 'react'
+import Autoria from './Autoria.jsx'
 import {CodeEditor,Preview} from './Markdown84.jsx'
 import {Field,Form,Marcas} from './campos.jsx'
 import {Dados,Tabela} from './Pecas.jsx'
-import {Ato,Colecao,Consulta,EscolhaDe,Item,MarcasDe,Operacao,Paginas,baixar,dataHora,usePagina} from './Colecao.jsx'
+import {Ato,Colecao,Consulta,EscolhaDe,Item,MarcasDe,Operacao,Paginas,Tela,baixar,dataHora,usePagina} from './Colecao.jsx'
 // As instruções do perfil usam o mesmo editor da biblioteca editorial.
 function MdField({name,label,defaultValue}){
   const [value,setValue]=useState(defaultValue||''),[show,setShow]=useState(false)
@@ -25,8 +26,8 @@ function Editor({data,send,item,people}){
    <MdField name="instructions" label="Instruções em Markdown" defaultValue={v('instructions')}/></Form>
 }
 function Profile({p,data,send,people}){
-  const e=p.effective||{},x={id:p.id},vivo=p.state!=='Arquivado'
-  return <Item id={p.id} nome={'Perfil '+p.name} titulo={`${p.name} · ${p.type} · ${p.state} · v${p.version}`} selo={p.state} linhas={[`${p.function||'sem função'} · responsável ${p.owner}`,(e.chain||[]).length>1&&'Herda de '+e.chain.join(' → '),p.description]} rotulo="Abrir perfil" acoes={p.state==='Rascunho'||p.state==='Inativo'?<Ato op="activate" args={x} principal>Ativar</Ato>:null} detalhe={()=><>
+  const t=useContext(Tela),e=p.effective||{},x={id:p.id},vivo=p.state!=='Arquivado'
+  return <Item id={p.id} nome={'Perfil '+p.name} titulo={`${p.name} · ${p.type} · ${p.state} · v${p.version}`} selo={p.state} linhas={[`${p.function||'sem função'} · responsável ${p.owner}`,(e.chain||[]).length>1&&'Herda de '+e.chain.join(' → '),p.description]} rotulo="Abrir perfil" acoes={p.state==='Rascunho'||p.state==='Inativo'?<Ato op="activate" args={x} principal>Ativar</Ato>:null} detalhe={()=><><Autoria session={t.session} tipo="Personas" id={p.id}/>
    {e.conflicts?.length>0&&<p role="alert">Conflito em {e.conflicts.map(k=>NOMES[k]||k).join(', ')}. Escreva o valor neste perfil antes de ativar.</p>}
    <div className="acoes">{p.state==='Ativo'&&<Ato op="inactivate" args={x} confirma="Os agentes deixam de usar este perfil.">Inativar</Ato>}{vivo&&<Ato op="archive" args={x} perigo confirma="O perfil sai das listas. O histórico continua guardado.">Arquivar</Ato>}</div>
    <Consulta titulo="O que vale e de onde vem"><Tabela titulo="Valores do perfil" colunas={['Campo','Valor','Origem']} linhas={Object.entries(e.origins||{}).filter(([k])=>k!=='instructions').map(([k,o])=>[NOMES[k]||k,Array.isArray(e[k])?e[k].join(', '):String(e[k]).slice(0,300),o])}/><p>Comportamentos: {(e.behaviors||[]).join(', ')||'nenhum'} · bases de conhecimento: {(e.rag||[]).join(', ')||'nenhuma'}</p>{e.instructions&&<Preview value={e.instructions} label={'Instruções de '+p.name}/>}</Consulta>

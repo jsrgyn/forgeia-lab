@@ -11,6 +11,7 @@ import Lista,{Quadro} from './Lista.jsx'
 import Formulario from './Formulario.jsx'
 import Ficha,{Historico,useRegistro} from './Ficha.jsx'
 import Elo from './Elo.jsx'
+import {Quem} from './Ligacoes.jsx'
 import {Afetados,Antes,Vindo,voltar} from './Dependencias.jsx'
 
 const FATO={create:'Cadastrado',edit:'Dados alterados',place:'Mudou de setor',validate:'Conferido',activate:'Ativado',pause:'Pausado',drain:'Parou de receber trabalho',transfer:'Trabalhos passados',disable:'Inativado'}
@@ -48,7 +49,8 @@ export default function Agentes({session,registro,consulta}){
   else if(registro)painel=<Ficha {...r} titulo={d?.nome} resumo={d&&`${d.nivel} · ${d.funcao}${d.setor?' em '+d.setor:''}`} situacao={d?.situacao}
       acoes={grava&&d?[{nome:'Ativar',principal:true,some:d.situacao==='Ativo',fazer:()=>abre('Ativar')},{nome:'Mudar dados',some:edita,motivo:d.situacao==='Inativo'?'':'inative o agente para mudar os dados dele.',fazer:()=>editar(true)},{nome:'Mudar de setor',fazer:()=>abre('lugar')},...Object.keys(PARA).map(n=>({nome:n,some:d.situacao==='Inativo'||n==='Passar trabalhos'&&!d.trabalhos.length,fazer:()=>abre(n)}))]:[]}
       abas={d&&!edita?{dados:{nome:'Dados',mostra:()=><><Dados itens={[['Setor',d.setor||'Fábrica inteira'],['Responde a',d.superior_nome&&<Elo para={rotaDe('Pessoas e agentes',d.superior)}>{d.superior_nome}</Elo>],['Responsável',d.responsavel_nome],['Habilidades',d.habilidades],['Documentos que consulta',d.documentos],['O que não pode fazer',d.limites],['Ferramenta',d.ferramenta_nome],['Turno',d.turno],['Capacidade',d.capacidade+' trabalhos ao mesmo tempo'],['Prioridade',d.prioridade]]}/>
-            <p><Elo para={rotaDe('Conhecimento e RAG',registro)}>Ver o conhecimento ligado a este agente</Elo></p><Detalhes itens={{'Identificador':d.id,'Credencial de serviço':d.servico,'Autoria nos repositórios':d.git?.author,'Repositórios':d.git?.repositories?.join(', ')}}/></>},
+            <Detalhes itens={{'Identificador':d.id,'Credencial de serviço':d.servico,'Autoria nos repositórios':d.git?.author,'Repositórios':d.git?.repositories?.join(', ')}}/></>},
+        conhecimento:{nome:'Conhecimento',mostra:()=><><p className="ajuda">Bases que este agente consulta. As regras da fábrica entram sempre, sem precisar de ligação.</p><Quem session={session} agente={registro} liga={grava}/></>},
         equipe:{nome:'Equipe e trabalhos',mostra:()=><><h3>Quem responde a ele</h3>{d.equipe.length?<ul className="ligados">{d.equipe.map(x=><li key={x.id}><Elo para={rotaDe('Pessoas e agentes',x.id)}>{x.nome}</Elo><small>{x.situacao}</small></li>)}</ul>:<p>Ninguém.</p>}<h3>Trabalhos em andamento</h3>{d.trabalhos.length?<ul className="ligados">{d.trabalhos.map(x=><li key={x.id}><Elo para={rotaDe('Demandas',x.codigo)}>{x.codigo}</Elo><small>{x.estado}</small></li>)}</ul>:<p>Nenhum.</p>}</>},
         historico:{nome:'Histórico',mostra:()=><Historico key={d.versao} ler={p=>api('historico',{...p,registro})} frase={x=>FATO[x.action]}/>}}:{}}>
       {edita&&d&&o&&<Formulario key={d.versao} titulo={'Mudar dados de '+d.nome} grupos={grupos(o)} inicial={Object.fromEntries(Object.keys(DE).map(k=>[k,d[k]??'']))} versao={d.versao} botao="Salvar alterações" fechar={()=>editar(false)} reler={async()=>{const x=await api('ver',{id:registro});return {valores:Object.fromEntries(Object.keys(DE).map(k=>[k,x[k]??''])),versao:x.versao}}}

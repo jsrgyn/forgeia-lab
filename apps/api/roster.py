@@ -88,7 +88,7 @@ def dispatch(c,project,kind):
     require(choices,409,'Sem executor disponível')
     r=min(choices,key=lambda x:(-x['priority'],assigned.count(x['id']),x['id']))
     if r['tool']:
-        library.available(library.items(c),r['tool'])
+        library.serves(library.items(c),r['tool'],r['function'])
     return [dict(agent=r['id'],author=r['name'],service=r['service'])]
 
 
@@ -127,7 +127,7 @@ def options(c,org,project):
     return dict(funcoes=[dict(id=k,nome=k,setor=v) for k,v in SPECIALTIES.items()],niveis=LEVELS,pessoas=[dict(id=p,nome=named(project,p),funcao=j) for p,j in access.jobs(project).items() if j in access.SECTOR],
         chefes=[dict(id=r['id'],nome=r['name'],nivel=r['level']) for r in chiefs(c,org,project).values()],
         lugares=[dict(id=k,nome=n['name'],tipo=n['kind']) for k,n in sectors(c).items() if not n['archived'] and n['kind']!='Unidade'],
-        ferramentas=[dict(id=x['id'],nome=x['name']) for x in library.items(c).values() if x['tab']=='Ferramentas' and x['status']=='Publicado'],repositorios=['fixtures/clientes'] if access.ambiente.trial() else [])
+        ferramentas=[dict(id=x['id'],nome=x['name'],funcoes=x['functions']) for x in library.items(c).values() if x['tab']=='Ferramentas' and x['status']=='Publicado'],repositorios=['fixtures/clientes'] if access.ambiente.trial() else [])
 
 
 def record(c,org,project,key):
@@ -147,7 +147,7 @@ def locate(c,org,r,node):
 def usable(c,project,r):
     """Confere o que o agente precisa para trabalhar: responsável liberado e ferramenta publicada."""
     require(r['human'] in access.jobs(project) and not access.row(c,project,r['human'])['blocked'],409,'O responsável deste agente não está ativo. Escolha outro')
-    if r['tool']:library.available(library.items(c),r['tool'])
+    if r['tool']:library.serves(library.items(c),r['tool'],r['function'])
 
 
 def described(c,records,spec,people,chiefs,own=''):
@@ -158,7 +158,7 @@ def described(c,records,spec,people,chiefs,own=''):
     if bad:listas.wrong(**bad)
     if any(r['name'].casefold()==spec.name.casefold() and r['id']!=own for r in records.values()):listas.wrong(name='Já existe um agente com este nome')
     if spec.tool:
-        require(library.items(c).get(spec.tool,{}).get('tab')=='Ferramentas');library.available(library.items(c),spec.tool)
+        require(library.items(c).get(spec.tool,{}).get('tab')=='Ferramentas');library.serves(library.items(c),spec.tool,spec.function)
 
 
 def manage(c,org,project,actor,cmd,version,log):

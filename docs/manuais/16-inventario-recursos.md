@@ -65,7 +65,7 @@ O menu mostra só o que o perfil da pessoa abre. A lista de telas, categorias e 
 | Suporte e logs | [08](08-ferramentas-conexoes.md), [13](13-webhooks-n8n.md) | Real em memória mascarada |
 | Analistas e BI | [08](08-ferramentas-conexoes.md) | Cálculo real local; plataformas de BI por contrato |
 | Runtimes e formatos | [08](08-ferramentas-conexoes.md) | Python, Node.js, TypeScript e SQL reais; Java, C, C++, Pascal e R bloqueados |
-| Skills, Memórias, Designer, Biblioteca editorial (painéis abertos a partir de outros menus) | [06](06-ia-conhecimento.md), [07](07-processos-aprovacoes.md) | Real |
+| Habilidades, Memória, Processos e Documentos | [06](06-ia-conhecimento.md), [07](07-processos-aprovacoes.md) | Real |
 
 ## Execução durável
 

@@ -6,7 +6,7 @@ from hashlib import sha256
 import hmac
 from pydantic import BaseModel,Field
 from typing import Literal
-import access
+import access,listas
 from catalog import require,digest
 
 AREA='Biblioteca'
@@ -18,6 +18,9 @@ SCHEMAS={CAT:('prefixo: texto','itens: texto[]','Clientes'),FORM:('nome: texto',
          'Condição':('prioridade: inteiro de 0 a 10','atende: booleano','3'),
          'Referência':('nenhuma','nome: texto','Ficha')}
 OPTIONS={TABS[0]:[CAT,FORM],TABS[1]:['Conector local'],TABS[2]:['Condição'],TABS[3]:['Referência'],TABS[4]:['Referência']}
+# O que a peça faz com o que está fora dela. É da peça, não de quem cadastra.
+EFFECTS={'Conector local':'Envia para fora'}
+SOBRE={CAT:'Procura itens publicados pelo começo do nome.',FORM:'Confere se um nome está escrito do jeito aceito.','Conector local':'Manda o valor ao sistema ligado e devolve se ele foi aceito.','Condição':'Diz se uma prioridade passa pela regra.','Referência':'Aponta para algo guardado em outro lugar.'}
 STEPS={'validate':('Rascunho','Validado'),'review':('Validado','Revisado'),'publish':('Revisado','Publicado'),
        'suspend':('Publicado','Suspenso'),'deprecate':('Publicado','Depreciado')}
 
@@ -29,10 +32,13 @@ class Draft(BaseModel,extra='forbid'):
     dependency:str=''
     threshold:str=Field(default='1',pattern='^([0-9]|10)$')
     comparison:Literal['igual','mínimo','máximo']='mínimo'
+    about:str=Field(default='',max_length=300)
+    # Funções de agente que podem usar. Vazio: todas.
+    functions:list[str]=Field(default_factory=list,max_length=20)
 
 
 def items(c):
-    return {r['info']['item']['id']:r['info']['item'] for r in c.execute(
+    return {r['info']['item']['id']:dict(dict(about='',functions=[]),**r['info']['item']) for r in c.execute(
         "SELECT info FROM admin_log WHERE area=%s AND info ? 'item' ORDER BY seq",(AREA,))}
 
 
@@ -44,6 +50,12 @@ def available(records,key,existing=False):
                 (existing and item['status'] in ('Suspenso','Depreciado'))),409,'Vínculo indisponível')
         seen.add(key)
         key=item['dependency']
+
+
+def serves(records,key,function):
+    """Ferramenta em uso e aberta à função do agente."""
+    available(records,key);item=records[key]
+    require(not item['functions'] or function in item['functions'],409,f"A ferramenta {item['name']} não é liberada para a função {function}")
 
 
 def secret(org,project,ref):
@@ -82,12 +94,18 @@ def execute(c,org,project,actor,key,value):
 import telemetry
 @telemetry.span("tools")
 def manage(c,org,project,actor,cmd,version,log):
+    import responsaveis
     records=items(c)
-    op,d=cmd.op,cmd.args
+    op,d=cmd.op,dict(cmd.args)
+    if op in ('lista','ver','opcoes'):return tela(c,org,project,actor,op,d,records)
     if op=='list':
         return dict(version=version,options=OPTIONS,records=list(records.values()),
             audit=c.execute("SELECT seq,created,actor,action FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30",(AREA,)).fetchall())
-    require(cmd.expected==version,409,'Atualize a biblioteca')
+    seen,chave,charge=str(d.pop('versao','') or ''),str(d.pop('chave','') or ''),str(d.pop('responsavel','') or '')
+    before=listas.repetido(c,AREA,actor,chave)
+    if before:return before
+    if seen:require(d.get('id') in records and mark(records[d['id']])==seen,409,'Outra pessoa mudou este item enquanto você olhava')
+    else:require(cmd.expected==version or (chave and op=='draft'),409,'Atualize a biblioteca')
     if op=='run':
         require(set(d)<= {'id','value'},422)
         result=execute(c,org,project,actor,d['id'],d.get('value',''))
@@ -96,12 +114,13 @@ def manage(c,org,project,actor,cmd,version,log):
     access.check(c,project,actor,'Autorizar ferramenta' if op not in ('review','preview') else 'Ler')
     if op=='draft':
         spec=Draft.model_validate(d)
-        require(spec.adapter in OPTIONS[spec.tab] and spec.name.strip(),422)
+        from agents import SPECIALTIES
+        require(spec.tab in OPTIONS and spec.adapter in OPTIONS[spec.tab] and spec.name.strip() and set(spec.functions)<=set(SPECIALTIES),422)
         available(records,spec.dependency)
         entry,out,example=SCHEMAS[spec.adapter]
         connector=spec.tab==TABS[1]
         item=dict(**spec.model_dump(),id=str(uuid4()),owner=actor,status='Rascunho',version=1,scope=project,
-                  risk='Baixo',classification='Interna',limit='80 caracteres, 2 s, 20 itens',example=example,
+                  risk='Médio' if connector else 'Baixo',classification='Interna',limit='80 caracteres, 2 s, 20 itens',example=example,
                   permission='Usar conexão' if connector else 'Executar',input=entry,output=out,
                   destination='local:formulario' if connector else 'interno',ref=None)
     else:
@@ -111,7 +130,7 @@ def manage(c,org,project,actor,cmd,version,log):
         if op=='preview':
             return {'dependentes':[i['name'] for i in records.values() if i['dependency']==item['id']]}
         if op=='clone':
-            item={**Draft.model_validate({k:item[k] for k in Draft.model_fields}).model_dump(),
+            old=item['id'];item={**Draft.model_validate({k:item[k] for k in Draft.model_fields}).model_dump(),
                   **{k:item[k] for k in ('scope','risk','classification','limit','example','permission','input','output','destination')},
                   'id':str(uuid4()),'owner':actor,'status':'Rascunho','version':item['version']+1,'ref':None}
         elif op=='rotate':
@@ -134,5 +153,29 @@ def manage(c,org,project,actor,cmd,version,log):
             if op=='publish':
                 item['digest']=digest({k:v for k,v in item.items() if k not in ('ref','status')})
             item['status']=after
-    log(c,org,actor,AREA,op,{'item':item})
+    log(c,org,actor,AREA,op,{'item':item,**(dict(values=dict(chave=chave),result=dict(id=item['id'])) if chave else {})})
+    if op=='draft' and charge:responsaveis.assign(c,org,project,actor,'Ferramentas',item['id'],charge)
+    if op=='clone':responsaveis.carry(c,org,actor,'Ferramentas',old,item['id'])
     return {'id':item['id']}
+
+
+# ---------- Tela ----------
+SITUATIONS=('Rascunho','Validado','Revisado','Publicado','Suspenso','Depreciado','Revogado')
+def mark(item):return digest(item)[:20]
+def effect(item):return EFFECTS.get(item['adapter'],'Lê')
+def tela(c,org,project,actor,op,d,records):
+    import responsaveis,roster
+    from agents import SPECIALTIES
+    if op=='opcoes':
+        return dict(tipos=TABS,pecas={t:[dict(id=a,nome=a,sobre=SOBRE[a],efeito=EFFECTS.get(a,'Lê')) for a in v] for t,v in OPTIONS.items()},funcoes=list(SPECIALTIES),
+            publicados=[dict(id=x['id'],nome=x['name']+' v'+str(x['version'])) for x in records.values() if x['status']=='Publicado'],pessoas=responsaveis.able(c,project,'Ferramentas'),eu=actor)
+    who=responsaveis.current(c,org,project,'Ferramentas');label=lambda p:access.people.label(project,p) if p else ''
+    if op=='lista':
+        rows=[dict(id=x['id'],nome=x['name'],versao=x['version'],tipo=x['tab'],peca=x['adapter'],efeito=effect(x),risco=x['risk'],situacao=x['status'],responsavel_nome=label(who.get(x['id']) or responsaveis.key(project,x['owner'])),usa=', '.join(x['functions']) or 'Todos os agentes') for x in records.values()]
+        orders=dict(nome='nome',tipo='tipo',efeito='efeito',risco='risco',situacao=lambda x:SITUATIONS.index(x['situacao']));same=lambda k:lambda x,v:x[k]==v
+        p=listas.Pedido(d,orders,dict(tipo=tuple(TABS),situacao=SITUATIONS,efeito=('Lê','Grava','Envia para fora')),'nome')
+        return dict(listas.recorte(p,rows,'id',orders,('nome','peca'),{k:same(k) for k in ('tipo','situacao','efeito')}),opcoes=dict(tipo=TABS,situacao=list(SITUATIONS),efeito=['Lê','Envia para fora']))
+    require(set(d)=={'id'} and d['id'] in records,404,'Item indisponível');x=records[d['id']]
+    return dict(id=x['id'],versao=mark(x),nome=x['name'],numero=x['version'],tipo=x['tab'],peca=x['adapter'],sobre=x['about'] or SOBRE.get(x['adapter'],''),efeito=effect(x),risco=x['risk'],situacao=x['status'],exige=x['permission'],recebe=x['input'],entrega=x['output'],exemplo=x['example'],limite=x['limit'],classe=x['classification'],
+        destino=x['destination'],funcoes=x['functions'],credencial=bool(x['ref']),referencia=x['ref'],impressao=x.get('digest'),regra=f"{x['comparison']} {x['threshold']}" if x['tab']=='Regras' else '',depende=(records.get(x['dependency']) or {}).get('name',''),dependentes=[dict(id=i['id'],nome=i['name']) for i in records.values() if i['dependency']==x['id']],
+        agentes=[dict(id=r['id'],nome=r['name']) for r in roster.roster(c,org,project).values() if r['tool']==x['id']],revisor=label(x.get('reviewer')),meu=x['owner']==actor)

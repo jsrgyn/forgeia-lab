@@ -75,6 +75,14 @@ assert call('approve-ocr',actor='Davi',id=o['id'])['state']=='Aprovado'
 rot=io.BytesIO();img.rotate(90,expand=True).save(rot,'PNG')
 o2=call('ocr',name='girada.png',data=b64(rot.getvalue()),rotate=90)
 assert '40' in o2['pages'][0]['text'],o2['pages'][0]
+# Inclinação corrigida e PDF pesquisável: a página nativa segue intacta e a digitalizada ganha texto por baixo da imagem.
+for turn in (6,-3.4):
+    slant=io.BytesIO();img.rotate(turn,expand=True,fillcolor=255).save(slant,'PNG');o3=call('ocr',name='torta.png',data=b64(slant.getvalue()),straighten=True,searchable=True)
+    assert abs(o3['pages'][0]['angle']+turn)<=.6 and '40 DIAS' in o3['pages'][0]['text'].upper(),(turn,o3['pages'][0])
+assert call('ocr',name='reta.png',data=b64(jpg),straighten=True)['pages'][0]['angle']==0 and 'searchable' not in o2
+o4=call('ocr',name='misto.pdf',data=b64(mixed),searchable=True);again=call('ocr',name='pesquisavel.pdf',data=o4['searchable'])['pages']
+assert [p['origin'] for p in again]==['texto nativo']*2 and '40 DIAS' in again[1]['text'].upper() and 'quinze' in again[0]['text'],again
+print('Inclinação corrigida e PDF pesquisável OK')
 print('OCR: página nativa sem OCR, página digitalizada com confiança',p2['confidence'],', rotação corrigida, aprovação por outra pessoa')
 
 # XML: erro com posição, XSD, entidades externas e importações fora do catálogo.

@@ -21,7 +21,7 @@ O agente executa somente a versão liberada, identificada por versão e hash.
 | Sinal | O que fazer |
 |---|---|
 | O agente usa a versão antiga | Uma nova versão exige nova liberação. |
-| O resultado não aparece no RAG | Correto: só a definição é indexada, nunca o resultado. |
+| O resultado não aparece na busca | Correto: só a definição é indexada, nunca o resultado. |
 
 ## Desativar e desfazer
 

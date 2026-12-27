@@ -83,7 +83,7 @@ def history(c,project,person,role,area,args):
     where,values='area=%s',[area]
     if area in OWN:where+=' AND actor=%s';values.append(person)
     if args.get('registro'):
-        where+=" AND %s IN (info->>'id',info->'item'->>'id',info->'entry'->>'id',info->'result'->>'id',info->'values'->>'id')";values.append(str(args['registro'])[:120])
+        where+=" AND %s IN (info->>'id',info->'item'->>'id',info->'entry'->>'id',info->'result'->>'id',info->'values'->>'id',info->>'alias')";values.append(str(args['registro'])[:120])
     import people
     out=listas.diario(c,{k:v for k,v in args.items() if k!='registro'},where,values)
     for r in out['itens']:r['quem']=people.label(project,r['actor'])
@@ -104,7 +104,7 @@ def reading(area,op):
 
 # Consultas dos módulos que não têm lista própria de leituras.
 CONSULTS={(area,op) for area,ops in {'Estrutura':'preview arvore ausencias alcance','Nova unidade':'preview','Biblioteca':'preview','Biblioteca editorial':'comments compare find fragments open','Biblioteca de arquivos':'inspect openapi',
-    'Conhecimento · RAG':'search','Memórias':'search','Skills':'preview','Documentos locais':'inspect template','Personas e kits':'compare simulate','Personalidades e especializações':'card','Portabilidade':'preview',
+    'Conhecimento · RAG':'search conteudo','Conhecimento e RAG':'mostrar','Memórias':'search','Skills':'preview','Documentos locais':'inspect template','Personas e kits':'compare simulate','Personalidades e especializações':'card','Portabilidade':'preview',
     'Suporte e logs':'query','Analistas e BI':'report','Áudio local':'contracts','Estúdio de imagem':'contracts preview','E-mail':'preview','Vídeo local':'preview','Revisão de texto':'guide','Kit de Design':'files guide tokens',
     'Kit de Marketing':'files','Kit de Social & Conteúdo':'files','Kit de Vendas':'files','Kit de Finanças':'files','Kit Jurídico':'files','Kit de Operações':'report'}.items() for op in ops.split()}
 
@@ -349,7 +349,7 @@ def admin(project:str,command:Operation,request:Request):
     person=identity(request,project)
     if request.url.path.startswith('/api/evo/'):
         import evo,profiles83,library83
-        require(command.area in (*evo.MODULES,profiles83.AREA,library83.AREA))
+        require(command.area in (*evo.MODULES,profiles83.AREA,library83.AREA,skills.AREA))
     if request.url.path.startswith('/api/rag/'):
         require(command.area=='Conhecimento · RAG')
     if request.url.path.startswith('/api/documents/'):
@@ -374,7 +374,8 @@ def admin(project:str,command:Operation,request:Request):
         import evo
         if command.area in evo.MODULES:return evo.finish(result)
         import rag81
-        if command.area in (rag81.AREA,'Biblioteca editorial') and isinstance(result,dict) and result.get("ticket"):rag81.schedule(project,result.get("runner",person),result)
+        if command.area in (rag81.AREA,'Biblioteca editorial','Conhecimento e RAG') and isinstance(result,dict) and result.get("ticket"):
+            for job in (result,*result.get('outros',[])):rag81.schedule(project,job.get("runner",person),job)
         import webhooks41
         import video64
         import audio65

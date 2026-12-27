@@ -7,9 +7,12 @@ const antigos=registro.antigos||{}
 export const sem=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 // Página que não é módulo da API e a permissão de página que a abre.
 export const PAGINA={'Fábrica ao vivo':'Operação','Regras':'Conhecimento'}
+// Página que conversa com um módulo da API: abre para quem pode ler esse módulo.
+const DO_MODULO={'Conteúdo das bases':'Conhecimento · RAG','Testar conhecimento':'Conhecimento e RAG','Memória':'Memória e provas'}
 
 export function podeParte(p,rights,session){
-  if(p.modulo)return !rights?.modulos||p.modulo in rights.modulos
+  const modulo=p.modulo||DO_MODULO[p.pagina]
+  if(modulo)return !rights?.modulos||modulo in rights.modulos
   if(['Usuários','Perfis','Padrões','Telas','Fábricas'].includes(p.pagina))return !!session.admin
   if(p.pagina==='Regras'&&!session.editorial)return false
   // O roteiro fala da fábrica inteira: aparece para quem lê a estrutura.
@@ -30,6 +33,11 @@ export function resolver(caminho,consulta={}){
   const t=telas.find(x=>x.categoria===cat&&x.chave===chave)
   let registro=''
   try{registro=decodeURIComponent(resto.join('/'))}catch{}
+  if(t){
+    // Aba com nome antigo: leva à atual. O registro que ela abria vira filtro quando deixou de ser um registro.
+    const velha=consulta.aba&&t.partes.find(p=>consulta.aba in (p.antes||{}))
+    if(velha){const filtro=velha.antes[consulta.aba];return {ir:endereco(t,velha,filtro?'':registro)+(filtro&&registro?`&${filtro}=${encodeURIComponent(registro)}`:'')}}
+  }
   if(t)return {tela:t,parte:t.partes.find(p=>p.chave===consulta.aba)||t.partes[0],registro}
   const novo=antigos[`${cat}/${chave}`]
   if(novo){const [c,q]=novo.split('?');return {ir:'/'+c+(resto.length?'/'+resto.join('/'):'')+(q?'?'+q:'')}}

@@ -10,16 +10,15 @@ Você vai criar uma base, incluir um texto e receber um trecho com a fonte.
 
 ## Passos
 
-1. Abra **Conhecimento → Bases de conhecimento → aba Bases e coleções** e expanda **Assistente de configuração**.
-2. Informe nome `Horta de teste`, alias `horta-01`, agente `Rui agente` e mantenha os demais valores. Clique em **Criar e testar base**.
-3. Clique em **Atualizar indexação** até a base aparecer como **Ativa**.
-4. Em **Indexar fonte**, use título `Canteiro`, formato MD e o texto `# Rega` seguido de `Regar lavanda nas manhãs.` em outra linha.
-5. Marque a autorização, clique em **Indexar fonte** e atualize a indexação.
-6. Em **Buscar nesta base**, escolha Rui agente, pergunte `Quando regar lavanda?` e clique em **Buscar trechos**.
+1. Abra **Conhecimento → Bases de conhecimento** e clique em **Nova base**.
+2. Informe nome `Horta 01`, escreva o que ela contém, escolha Ana como responsável e sensibilidade Interna. Salve.
+3. Na base, abra **Conteúdo** e escolha incluir arquivo ou texto. Use título `Canteiro`, formato md e o texto `# Rega` seguido de `Regar lavanda nas manhãs.` em outra linha.
+4. Marque a autorização e clique em **Incluir e indexar**. Espere a base aparecer como **Ativa**.
+5. Abra a aba **Testar** da base, pergunte `Quando regar lavanda?` e clique em **Buscar trechos**.
 
 ## Resultado esperado
 
-O primeiro trecho vem da fonte `Canteiro`, versão 1, seção Rega.
+O primeiro trecho vem do documento `Canteiro`, versão 1, seção Rega.
 
 ## Se não der certo
 
@@ -27,4 +26,4 @@ Confira o [diagnóstico](../manuais/diagnostico-rag.md) a partir do passo 1.
 
 ## Limpeza
 
-Remova a fonte Canteiro e clique em **Desativar base**.
+Retire o documento Canteiro e clique em **Desativar**.

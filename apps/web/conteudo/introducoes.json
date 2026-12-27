@@ -448,33 +448,37 @@
   }
  },
  "Biblioteca": {
-  "o_que": "As ferramentas, regras e integrações que os agentes podem usar.",
-  "para_que": "Deixar claro o que cada item faz e quem pode acioná-lo.",
+  "o_que": "As ações que um agente pode executar, com o efeito de cada uma: lê, grava ou envia para fora.",
+  "para_que": "Deixar claro o risco e quem pode usar antes de dar acesso.",
   "quando": "Antes de dar uma capacidade nova a um agente.",
   "como": [
-   "Crie o item e descreva o que entra e o que sai.",
-   "Teste com dados inventados.",
-   "Peça aprovação para publicar."
+   "Cadastre o que ela executa e quem pode usar.",
+   "Se liga a outro sistema, vincule a credencial. Ela fica no cofre.",
+   "Outra pessoa revisa; depois publique.",
+   "Escolha a ferramenta no cadastro do agente."
   ],
   "exemplo": {
-   "Tipo de item": "Ferramenta",
-   "Nome do item": "Consultar prazo",
-   "Prioridade de 0 a 10": "5"
+   "Nome": "Conferir nome do cliente",
+   "Efeito": "Lê",
+   "Risco": "Baixo",
+   "Quem pode usar": "Analista"
   }
  },
  "Skills": {
-  "o_que": "Instruções reutilizáveis que ensinam uma tarefa ao agente.",
-  "para_que": "Escrever uma vez e usar em vários agentes, com versão.",
+  "o_que": "Instruções reutilizáveis, em texto formatado, que ensinam uma tarefa ao agente.",
+  "para_que": "Escrever uma vez e usar em vários agentes, com exemplo, teste e versão.",
   "quando": "Quando a mesma orientação aparecer em mais de um agente.",
   "como": [
-   "Escreva a instrução.",
-   "Escolha onde ela vale e as ferramentas de que precisa.",
-   "Compare com a versão anterior e publique."
+   "Escreva a finalidade, as instruções e um exemplo.",
+   "Diga onde vale e como testar.",
+   "Outra pessoa aprova; depois ative.",
+   "Para mudar, crie uma nova versão."
   ],
   "exemplo": {
    "Nome": "Resumir chamado",
-   "Vale para": "Setor de Atendimento",
-   "Ferramenta pedida": "Ler chamado"
+   "Finalidade": "Resumo para quem vai atender",
+   "Vale para": "Setor Atendimento",
+   "Como testar": "O resumo cita o prazo"
   }
  },
  "Catálogo de recursos": {
@@ -493,35 +497,69 @@
   }
  },
  "Conhecimento · RAG": {
-  "o_que": "As bases que os agentes consultam para responder com fonte.",
-  "para_que": "Fazer o agente citar os seus documentos em vez de supor.",
-  "quando": "Quando houver manuais ou regras que o agente deva seguir.",
+  "o_que": "Uma base reúne documentos para os agentes procurarem trechos. Documento é o texto aprovado; regra é obrigatória e não depende de busca; memória é o que se aprendeu no trabalho.",
+  "para_que": "Fazer o agente citar os documentos da fábrica em vez de supor.",
+  "quando": "Quando houver manuais ou procedimentos que o agente deva seguir.",
   "como": [
-   "Crie a base e a coleção.",
-   "Envie os documentos.",
-   "Teste uma pergunta e confira os trechos encontrados."
+   "Crie a base e escolha quem responde por ela.",
+   "Inclua um documento publicado e espere a indexação.",
+   "Em Quem usa, ligue a um agente, setor ou processo.",
+   "Em Testar, faça uma pergunta e confira os trechos."
   ],
   "exemplo": {
    "Nome": "Manual de atendimento",
-   "Alias único": "manual-atendimento",
-   "Coleção": "Procedimentos",
-   "Busca padrão": "Significado e palavras"
+   "O que contém": "Prazos e respostas para o cliente",
+   "Responsável": "Iara Souza",
+   "Sensibilidade": "Interna"
+  }
+ },
+ "Conteúdo das bases": {
+  "o_que": "A lista de documentos de todas as bases que você pode ver.",
+  "para_que": "Achar de onde vem um texto, qual versão está valendo e se já foi indexado.",
+  "quando": "Quando um agente citar algo antigo ou não achar o que deveria.",
+  "como": [
+   "Busque pelo nome do documento.",
+   "Confira a versão, a aprovação e a indexação.",
+   "Abra o documento para incluir ou tirar da base."
+  ],
+  "exemplo": {
+   "Documento": "Prazos de atendimento",
+   "Base": "Manual de atendimento",
+   "Aprovação": "Aprovado por Davi Nunes",
+   "Indexação": "No índice"
   }
  },
  "Conhecimento e RAG": {
-  "o_que": "A ligação entre um agente e as bases que ele pode consultar.",
-  "para_que": "Dar a cada agente só o conhecimento da função dele.",
+  "o_que": "A ligação entre uma base e quem a consulta: um agente, um setor ou um processo.",
+  "para_que": "Dar a cada um só o conhecimento de que precisa, com motivo escrito e aprovação.",
   "quando": "Depois de criar a base e antes de pôr o agente para trabalhar.",
   "como": [
-   "Escolha o agente e a base.",
-   "Diga quando buscar e quanto texto usar.",
-   "Teste uma pergunta e veja a origem."
+   "Escolha a base e quem vai usar.",
+   "Escreva o motivo.",
+   "Outra pessoa aprova.",
+   "Para retirar, use Tirar acesso. Vale na próxima atividade."
   ],
   "exemplo": {
-   "Escopo": "Agente",
-   "Qual": "Triagem",
-   "Modo": "Sempre buscar",
-   "Limite de texto, em bytes": "8000"
+   "Base": "Manual de atendimento",
+   "Quem usa": "Setor Atendimento",
+   "Motivo": "Responder prazos ao cliente",
+   "Situação": "Em vigor"
+  }
+ },
+ "Testar conhecimento": {
+  "o_que": "Uma simulação do que o agente recebe antes de responder.",
+  "para_que": "Conferir se a ligação funciona e se o trecho certo aparece.",
+  "quando": "Depois de ligar uma base ou de mudar um documento.",
+  "como": [
+   "Escolha o agente.",
+   "Escreva a pergunta com as palavras que o documento usa.",
+   "Confira os trechos e a fonte de cada um."
+  ],
+  "exemplo": {
+   "Agente": "Triagem",
+   "Pergunta": "Qual o prazo de resposta?",
+   "Trecho": "O prazo de resposta é de dois dias",
+   "Fonte": "Prazos de atendimento, versão 2"
   }
  },
  "Biblioteca editorial": {
@@ -571,34 +609,33 @@
   }
  },
  "Memória e provas": {
-  "o_que": "Os fatos que os agentes aprenderam, com a origem de cada um.",
-  "para_que": "Saber de onde veio uma afirmação, contestar e fazer esquecer.",
-  "quando": "Quando um agente usar um fato antigo, errado ou sem prova.",
+  "o_que": "Perguntas sobre assunto regulado, respondidas só com fonte em vigor e com a prova guardada.",
+  "para_que": "Mostrar depois em que texto a resposta se apoiou.",
+  "quando": "Quando a resposta puder ser cobrada em uma auditoria.",
   "como": [
-   "Busque o fato.",
-   "Leia a prova.",
-   "Conteste com um motivo ou proponha um novo."
+   "Defina o assunto regulado e o prazo da prova.",
+   "Cadastre o manual e peça a revisão de outra pessoa.",
+   "Pergunte. Sem fonte, a resposta é bloqueada e vai para uma pessoa."
   ],
   "exemplo": {
-   "Tipo": "projeto",
-   "Assunto": "Horário de atendimento",
-   "Texto": "O atendimento funciona das 8h às 18h",
-   "Origem": "Manual de atendimento"
+   "Assunto regulado": "Garantia",
+   "Pergunta": "Qual o prazo de garantia?",
+   "Guardar prova por": "180 dias"
   }
  },
  "Memórias": {
-  "o_que": "A busca no que os agentes já fizeram e o prazo de guarda.",
-  "para_que": "Reaproveitar trabalho feito e apagar no prazo o que não serve mais.",
-  "quando": "Antes de repetir uma análise ou ao definir por quanto tempo guardar.",
+  "o_que": "A política e o índice técnico da busca nas regras e nos documentos aprovados.",
+  "para_que": "Definir se cada agente busca, como busca e refazer o índice quando preciso.",
+  "quando": "Só ao mudar o modelo que lê os textos ou ao retirar uma fonte da busca.",
   "como": [
-   "Escreva a pergunta.",
-   "Escolha o alcance.",
-   "Abra a fonte para conferir."
+   "Defina a política por alcance.",
+   "Prepare o índice e ative quando estiver pronto.",
+   "Use Expurgar para apagar o índice. Os documentos continuam."
   ],
   "exemplo": {
-   "Pergunta": "Como resolvemos a lentidão da busca?",
    "Escopo": "Esta fábrica",
-   "Modo": "Significado e palavras"
+   "Modo": "Significado e palavras",
+   "Perfil": "Modelo local"
   }
  },
  "Grafo de conhecimento": {
@@ -1680,6 +1717,23 @@
   ],
   "exemplo": {
    "Nova amostra": "Exemplo"
+  }
+ },
+ "Memória": {
+  "o_que": "O que se aprendeu no trabalho, com origem, prazo e quem confirmou. Não substitui regra nem documento.",
+  "para_que": "Lembrar fatos e decisões sem repetir a conversa, e poder contestar ou esquecer.",
+  "quando": "Quando algo descoberto em um caso servir para os próximos.",
+  "como": [
+   "Proponha com assunto, texto e origem.",
+   "Outra pessoa confere e aprova.",
+   "Conteste se estiver errada. Ela sai de uso na hora.",
+   "Use Esquecer para apagar o texto."
+  ],
+  "exemplo": {
+   "Assunto": "Horário de atendimento",
+   "O que se aprendeu": "O cliente Lua Azul só responde à tarde",
+   "Origem": "Chamado de exemplo",
+   "Vale para": "Fábrica"
   }
  }
 }

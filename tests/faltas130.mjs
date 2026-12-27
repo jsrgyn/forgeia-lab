@@ -37,8 +37,8 @@ const CASOS={
  orquestrador:['/cadastros/agentes/novo?nivel=Orquestrador',['setor','responsavel'],adm('Pessoas e agentes','create',{level:'Orquestrador'})],
  agente:['/cadastros/agentes/novo',['setor','orquestrador','responsavel'],adm('Pessoas e agentes','create',{level:'Executor'})],
  processo:['/processos/modelos/novo',['agente','responsavel'],adm('Designer','draft',{})],
- base:['/conhecimento/bases',['responsavel','agente'],adm('Conhecimento · RAG','wizard',{})],
- ferramenta:['/cadastros/ferramentas',['responsavel'],adm('Biblioteca','draft',{})],
+ base:['/conhecimento/bases/novo',['responsavel'],adm('Conhecimento · RAG','wizard',{})],
+ ferramenta:['/cadastros/ferramentas/novo',['responsavel'],adm('Biblioteca','draft',{})],
  demanda:['/trabalho/demandas/novo',['processo'],['backlog/'+F,{action:'Cadastrar',code:'D01',expected:0,key:'k',reason:'m',evidence:'e',content:{problema:'a',objetivo:'a',perfis:'a',fluxo:'a',regras:'a',referencias:'a',prioridade:'Alta',responsavel:'a',dependencias:[]}}]],
 }
 const REGRAS=['catalog/'+F,{op:'start',first:'global',lines:'x'}]

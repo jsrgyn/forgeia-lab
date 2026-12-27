@@ -1,35 +1,46 @@
-# Vincular conhecimento a agentes
+# Dizer quem usa cada base
 
-- **Público:** administração (cria) e Operações (aprova)
-- **Menu:** Conhecimento → Bases de conhecimento → aba Ligar a agentes
+- **Público:** quem administra o conhecimento (pede) e Operações (aprova)
+- **Menu:** Conhecimento → Bases de conhecimento → aba Quem usa
 - **Situação:** real no laboratório, perfil de simulação
+
+A mesma ligação aparece em três lugares: na aba **Quem usa** da tela, na ficha da base e na aba **Conhecimento** do agente.
 
 ## Passos
 
-1. Como Ana, filtre o agente e abra **Adicionar vínculo**.
-2. Escolha o **Escopo**, do Global à Sessão, e o **Modo**: Herdar, Desativado, Automático, Obrigatório, Condicional ou Documentos fixos.
-3. Defina prioridade, orçamento em bytes, estratégia e as fontes. Marque **Citar fontes** para que a resposta aponte a origem.
-4. Clique em **Enviar vínculo para revisão**.
-5. Como Davi, abra o mesmo menu e clique em **Aprovar vínculo**. Quem criou não aprova.
-6. Volte como Ana, escreva a **Pergunta de teste** e clique em **Testar contexto**.
+1. Clique em **Nova ligação** e escolha a base.
+2. Escolha quem vai usar: um **Agente**, um **Setor** ou um **Processo**.
+3. Escreva o **Motivo**. Quem aprova lê este texto.
+4. Clique em **Pedir ligação**.
+5. Outra pessoa, de Operações, abre a ligação e aprova. Quem pediu não aprova.
+6. Confira na aba **Testar**.
 
-O escopo mais específico define modo e parâmetros; em empate vale a prioridade. Regras obrigatórias entram antes da busca e não dependem de relevância.
+Em **Como usar os documentos**, que é opcional, você define quando buscar, os documentos que entram sempre, a prioridade e o limite de texto por atividade.
+
+| Quando buscar | O que acontece |
+|---|---|
+| Automático | Busca em toda atividade. Sem trecho, ela segue sem ele |
+| Obrigatório | Sem trecho encontrado, a atividade não começa |
+| Condicional | Só busca quando aparece um termo na pergunta |
+| Documentos fixos | Usa só os documentos marcados |
+| Desativado | Não busca. Só entram os documentos obrigatórios |
+
+As regras da fábrica entram antes da busca e não dependem dela.
 
 ## Conferir
 
-**O que vale agora e de onde veio** mostra cada valor e o escopo que o definiu. O teste devolve impressão digital e contagem, sem expor o texto.
+A ligação aparece como **Em vigor**, com quem pediu e quem aprovou.
 
 ## Se algo falhar
 
 | Sinal | O que fazer |
 |---|---|
-| Sem vínculo aprovado | Falta a aprovação de Operações. |
-| Negação superior | Um escopo mais amplo negou o acesso, e a negação sempre prevalece. |
-| Conflito obrigatório | Dois vínculos fixam versões diferentes da mesma fonte. Revogue um deles. |
-| Esclarecimento necessário | Uma regra obrigatória mudou ou falta. Revise o vínculo antes de repetir a atividade. |
+| **Espera aprovação** | A ficha diz quem decide. |
+| O agente não recebe trecho | Outra ligação pode negar o acesso, e a negação sempre prevalece. |
+| Conflito obrigatório | Duas ligações fixam versões diferentes do mesmo documento. Tire uma delas. |
 
 ## Desativar e desfazer
 
-**Revogar vínculo** vale para as próximas atividades. O histórico permanece.
+**Tirar acesso** vale a partir da próxima atividade. O histórico permanece.
 
 Veja também: [segurança](seguranca-conhecimento.md)

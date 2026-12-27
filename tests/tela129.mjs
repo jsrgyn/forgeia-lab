@@ -8,12 +8,12 @@ try{
  await page.getByRole('link',{name:'Início',exact:true}).first().click();await titulo('Início');const menu=page.getByRole('navigation',{name:'Menu principal'})
  const folga=await menu.evaluate(e=>[e.scrollHeight-e.clientHeight,e.querySelectorAll('ul').length]);assert.deepEqual(folga,[0,0])
  // 2 · Categoria, tela e aba: no máximo três cliques, contando com o teclado também.
- for(const [cat,tela,aba,url] of [['Conhecimento','Bases de conhecimento','Ligar a agentes','/conhecimento/bases?aba=ligar-a-agentes'],['Cadastros da fábrica','Usuários','','/cadastros/usuarios'],['Produção por área','Kits','Marketing','/producao/kits?aba=marketing'],['Engenharia','Integração e entrega','Publicações','/engenharia/entrega?aba=publicacoes']]){
+ for(const [cat,tela,aba,url] of [['Conhecimento','Bases de conhecimento','Quem usa','/conhecimento/bases?aba=quem-usa'],['Cadastros da fábrica','Usuários','','/cadastros/usuarios'],['Produção por área','Kits','Marketing','/producao/kits?aba=marketing'],['Engenharia','Integração e entrega','Publicações','/engenharia/entrega?aba=publicacoes']]){
   await vai(page,'/');await titulo('Início');const c=menu.getByRole('button',{name:cat,exact:true});await c.focus();await page.keyboard.press('Enter');await menu.getByRole('link',{name:tela,exact:true}).click();await titulo(tela);if(aba)await page.getByRole('navigation',{name:'Partes de '+tela}).getByRole('link',{name:aba,exact:true}).click()
   await page.waitForFunction(u=>location.pathname+location.search===u,url);await page.reload();await titulo(tela);if(aba)await page.getByRole('navigation',{name:'Partes de '+tela}).locator('[aria-current=page]',{hasText:aba}).waitFor();await c.waitFor();await c.click()
  }
  // 3 · Endereço de antes leva ao mesmo assunto; o nome de antes continua na busca.
- for(const [de,para,nome] of [['/conhecimento/conhecimento-e-rag','/conhecimento/bases?aba=ligar-a-agentes','Conhecimento e RAG'],['/cadastros/pessoas-e-agentes','/cadastros/agentes','Pessoas e agentes'],['/trabalho/minha-fila','/trabalho/atividades','Minha fila']]){
+ for(const [de,para,nome] of [['/conhecimento/conhecimento-e-rag','/conhecimento/bases?aba=quem-usa','Conhecimento e RAG'],['/cadastros/pessoas-e-agentes','/cadastros/agentes','Pessoas e agentes'],['/trabalho/minha-fila','/trabalho/atividades','Minha fila']]){
   await page.goto(new URL(page.url()).origin+de);await page.waitForFunction(u=>location.pathname+location.search===u,para);await vai(page,'/');await abrir(page,nome);assert.equal(caminho(),para)}
  await page.getByRole('combobox',{name:'Buscar telas'}).fill('ligar um manual a um agente');await page.getByRole('option').first().waitFor();await page.keyboard.press('Enter');await page.waitForFunction(()=>location.pathname==='/conhecimento/bases')
  // 4 · Todas as telas, por natureza.

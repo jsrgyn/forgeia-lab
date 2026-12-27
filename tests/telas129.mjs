@@ -16,9 +16,13 @@ const vezes={};for(const x of partes)vezes[x.n]=(vezes[x.n]||0)+1;assert.deepEqu
 const noMenu=new Set(partes.filter(x=>x.p.modulo).map(x=>x.n)),FORA={'Avaliação de skills':'ação dentro de Habilidades'}
 assert.deepEqual(api.areas.filter(a=>!noMenu.has(a)&&!vezes[a]&&!(a in FORA)),[],'módulo sem destino');assert.deepEqual([...noMenu].filter(a=>!api.areas.includes(a)),[],'destino sem módulo')
 for(const n of ['Visão geral','Demandas','Minha fila','Agentes','Versões','Suporte','Operação','Fábrica ao vivo','Regras','Usuários','Perfis'])assert.equal(vezes[n],1,n)
+// O que era uma parte da tela de provas virou a tela da memória.
+const ASSUNTO={'Memória e provas':'Memória'}
 // 2 · Todo endereço antigo leva ao mesmo assunto, com o registro junto.
 const antes=JSON.parse(execFileSync('git',['show','5c79813:apps/web/telas.json'],{encoding:'utf8'}));let mudou=0
-for(const t of antes.telas){const p=t.partes[0],n=p.modulo||p.pagina;let r=resolver(`/${t.categoria}/${t.chave}/R1`);if(r?.ir){mudou++;const u=new URL(r.ir,'http://x');r=resolver(u.pathname,Object.fromEntries(u.searchParams))}assert.equal(r?.parte.modulo||r?.parte.pagina,n,t.chave);assert.equal(r.registro,'R1')}
+for(const t of antes.telas){const p=t.partes[0],n=p.modulo||p.pagina;let r=resolver(`/${t.categoria}/${t.chave}/R1`),fim='';if(r?.ir)mudou++;while(r?.ir){fim=r.ir;const u=new URL(r.ir,'http://x');r=resolver(u.pathname,Object.fromEntries(u.searchParams))}assert.equal(r?.parte.modulo||r?.parte.pagina,ASSUNTO[n]||n,t.chave);
+ // A tela de vínculos abria um agente; a de ligações abre uma ligação. O agente do endereço antigo vira filtro.
+ if(n==='Conhecimento e RAG')assert.ok(fim.endsWith('&agente=R1'),fim);else assert.equal(r.registro,'R1')}
 // 3 · Nomes: sem repetição e sem dois parecidos na mesma categoria.
 const nomes=telas.map(t=>sem(t.nome));assert.equal(new Set(nomes).size,nomes.length);const raiz=s=>new Set(sem(s).split(/[^a-z]+/).filter(w=>w.length>3).map(w=>w.slice(0,6)))
 for(const c of categorias){const l=telas.filter(t=>t.categoria===c.chave&&!t.simulacao);assert.ok(l.length&&l.length<=8,c.nome+' '+l.length);for(const a of l)for(const b of l)if(a!==b)assert.deepEqual([...raiz(a.nome)].filter(x=>raiz(b.nome).has(x)&&!raiz(c.nome).has(x)),[],a.nome+' / '+b.nome)}

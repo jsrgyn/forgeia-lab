@@ -1,23 +1,27 @@
 # 38 · Memória, provas, grafo e impacto no ERP
 
 - **Para quem:** Autoria, Engenharia, QA e quem responde por assuntos regulados.
-- **Menus:** **Memória e provas**, **Grafo de conhecimento**, **Impacto no ERP**.
+- **Menus:** **Memória** (abas **Memórias** e **Respostas com prova**), **Grafo de conhecimento**, **Impacto no ERP**.
 - **Situação:** real na simulação, com catálogos inventados. Nenhum ERP foi acessado.
 - **Campos:** [memória](31-referencia-operacoes.md#memória-e-provas), [grafo](31-referencia-operacoes.md#grafo-de-conhecimento) e [impacto](31-referencia-operacoes.md#impacto-no-erp).
 
 ## Memória
 
-Há oito tipos: curta, sessão, longo prazo, episódio, projeto, equipe, decisão e erro com solução. O escopo é pessoal, de equipe ou de projeto.
+Há oito tipos: curta, sessão, longo prazo, episódio, projeto, equipe, decisão e erro com solução. Ela vale para você, para a equipe ou para a fábrica.
 
-1. Use **Propor memória** com assunto, texto, origem, quem revisa e classe. Dado pessoal exige base ou consentimento.
-2. A pessoa indicada usa **Revisar**. Se já existir uma regra sobre o mesmo assunto, ela compara e marca a substituição.
-3. **Buscar memória** traz só o que está aprovado, no prazo e no seu escopo.
-4. **Contestar** suspende uma memória duvidosa até nova revisão.
+1. Use **Propor memória** com assunto, o que se aprendeu, de onde veio e quem confere. Dado pessoal exige base ou consentimento.
+2. A pessoa indicada usa **Decidir**. Se já valer outra com o mesmo assunto, a tela mostra as duas para comparar.
+3. **O que seria lembrado** mostra só o que está em vigor, no prazo e ao seu alcance.
+4. **Contestar** suspende uma memória duvidosa. Alguém usa **Começar revisão** e decide.
 5. **Esquecer** apaga o texto, o índice e as provas derivadas.
+
+Vencido o prazo, a memória é apagada sozinha. A lista filtra por situação, tipo e alcance.
 
 **Como confirmar:** depois de esquecer, a busca não devolve o texto. O diário guarda apenas que houve a exclusão.
 
 ## Manuais e provas
+
+Fica na aba **Respostas com prova**.
 
 1. **Nova revisão** registra um manual com `#` antes de cada seção e as equipes que leem. Outra pessoa revisa.
 2. Operações usa **Definir regime** para o assunto regulado.

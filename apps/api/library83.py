@@ -21,7 +21,7 @@ CAPABILITIES={
  'DOC':dict(ler='conversão isolada para DOCX',editar='na cópia DOCX',criar='indisponível: formato legado',converter='DOCX',exportar='DOCX'),
  'XLS':dict(ler='conversão isolada para XLSX',editar='na cópia XLSX',criar='indisponível: formato legado',converter='XLSX',exportar='XLSX'),
  'PPT':dict(ler='indisponível: LibreOffice Impress não instalado (exigiria atualizar o LibreOffice validado)',editar='indisponível',criar='indisponível',converter='indisponível',exportar='indisponível'),
- 'PDF':dict(ler='texto nativo e OCR por página',editar='—',criar='geração local',converter='TXT, Markdown, JSON',exportar='PDF pesquisável indisponível'),
+ 'PDF':dict(ler='texto nativo e OCR por página',editar='—',criar='geração local',converter='TXT, Markdown, JSON',exportar='PDF pesquisável, com o texto por baixo da imagem'),
  'PNG':dict(ler='OCR',editar='—',criar='—',converter='TXT, Markdown, JSON',exportar='—'),
  'JPEG':dict(ler='OCR',editar='—',criar='—',converter='TXT, Markdown, JSON',exportar='—'),
  'TIFF':dict(ler='OCR',editar='—',criar='—',converter='TXT, Markdown, JSON',exportar='—'),
@@ -147,8 +147,8 @@ def manage(c,org,project,actor,cmd,version,log):
             columns=r.get('columns'),formula_cells=r.get('formula_cells')),content=r.get('export')))
         return r
     if op=='ocr':
-        r=call(dict(format='LIB_OCR',data=data,languages=a.get('languages',['por','eng']),rotate=int(a.get('rotate',0)),pages=a.get('pages')))
-        doc=save('ocr',dict(name=name,original=original,pages=[{k:p[k] for k in ('page','origin','confidence','review')} for p in r['pages']],
+        r=call(dict(format='LIB_OCR',data=data,languages=a.get('languages',['por','eng']),rotate=int(a.get('rotate',0)),pages=a.get('pages'),straighten=a.get('straighten') is True,searchable=a.get('searchable') is True))
+        doc=save('ocr',dict(name=name,original=original,pages=[{k:p.get(k) for k in ('page','origin','confidence','review','angle')} for p in r['pages']],
             markdown=r['markdown'],state='Rascunho para revisão humana'))
         return dict(r,id=doc['id'])
     if op=='approve-ocr':

@@ -136,3 +136,10 @@ progress{width:min(100%,480px);height:12px;accent-color:var(--destaque)}
 .arvore li>div{display:flex;gap:var(--e2);align-items:center;padding:var(--e2);border-radius:var(--raio-g)}.arvore li>div[data-aberto]{background:var(--superficie-2,var(--superficie));outline:1px solid var(--borda)}
 .arvore li>div>i{flex:0 0 32px}.arvore li span{min-width:0;overflow-wrap:anywhere}.arvore small{display:block}.abre-ramo{flex:0 0 32px;min-height:32px;padding:0}
 [role=group]>button[aria-pressed=true]{font-weight:700;outline:2px solid currentColor;outline-offset:-3px}
+/* Conhecimento: ligações, trechos encontrados e autoria. */
+.ligados.soltos>li>*{flex:1 1 100%}.ligados.soltos>li>strong{flex:1 1 0;min-width:0;overflow-wrap:anywhere}.ligados.soltos>li>.selo{flex:0 0 auto}
+.trechos{margin:var(--e2) 0;padding:0;list-style:none;display:grid;gap:var(--e2)}.trechos li{padding:var(--e3);border:1px solid var(--borda);border-radius:var(--raio);background:var(--superficie)}.trechos small{display:block;color:var(--suave)}.trechos p{margin:var(--e2) 0 0}
+.quebras{white-space:pre-wrap;overflow-wrap:anywhere}.autoria .dados{margin-bottom:var(--e1)}.autoria{border-top:1px solid var(--borda)}
+.nota-limite{padding:var(--e2) var(--e3);border-left:4px solid var(--aviso);background:var(--superficie-2);color:var(--sobre-superficie-2)}
+.testar{display:grid;gap:var(--e4)}
+.previa .md84{padding:0 var(--e3)}

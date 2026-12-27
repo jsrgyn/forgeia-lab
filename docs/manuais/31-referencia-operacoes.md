@@ -418,24 +418,20 @@ Não listadas acima, porque dependem de um item na situação certa, ficam em um
 
 ## Memória e provas
 
-Uma memória só vale depois da revisão de outra pessoa e até o prazo definido.
+Resposta sobre assunto regulado, com o documento, a revisão, a seção e o trecho guardados como prova.
 
-Seções: Consultar, Memórias, Resposta com prova, Manuais e revisões, Revisão humana.
+Fica em **Memória → Respostas com prova**. As memórias têm tela própria, na aba **Memórias**.
+
+Seções: Resposta com prova, Manuais e revisões, Revisão humana.
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
-| Buscar memória | todos | Busca*<br>Sessão | grava |
-| Contestar | todos | Motivo* | grava |
-| Propor memória | todos | Tipo* (curta / sessão / longo prazo / episódio / projeto / equipe / decisão / erro e solução)<br>Escopo* (Pessoal / Equipe / Projeto)<br>Assunto*<br>Texto*<br>Origem*<br>Quem revisa (Lia / Rui / Carla / Davi)<br>Classe dos dados* (Pública / Interna / Pessoal)<br>Base ou consentimento<br>Prazo em minutos<br>Sessão | grava |
 | Reabrir prova | todos | — | grava |
 | Perguntar | todos | Assunto regulado* (lista)<br>Pergunta* | grava |
 | Definir regime | Produto, Operações | Assunto regulado*<br>Guardar prova por (dias)* (padrão 180)<br>Guardar o trecho citado* (marcar)<br>Ativo* (marcar) | grava |
 | Nova revisão | Produto, Engenharia, QA | Código*<br>Título*<br>Texto, com # antes de cada seção*<br>Classe dos dados* (Pública / Interna / Pessoal / Sensível)<br>Equipes que leem* (Produto / Autoria / Engenharia / QA / Operações) | grava |
 | Alterar leitores | Produto, Operações | Manual* (lista)<br>Equipes que leem* (Produto / Autoria / Engenharia / QA / Operações) | grava |
 | Registrar tratamento | Produto, Engenharia, QA | O que foi feito* | grava |
-| Esquecer | Autoria, QA, Operações | Motivo* | grava, pede confirmação |
-| Comparar com a vigente | Engenharia | — | consulta |
-| Revisar | Engenharia | Decisão* (aprovar / recusar)<br>Substituir a regra em conflito* (marcar)<br>Motivo* | grava |
 | Revisar | Engenharia, QA | Decisão* (aprovar / recusar) | grava |
 | Expurgar revisão | Operações | Motivo* | grava, pede confirmação |
 

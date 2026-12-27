@@ -32,7 +32,7 @@ export default function Jobs({session,item,edit}){
         {pergunta&&<p><strong>O agente pergunta:</strong> {pergunta}</p>}{j.waits&&<p role="status">Aguardando provedor. {j.waits}</p>}
         {j.state==='aguardando'&&!j.waits&&autor&&edit&&<button type="button" onClick={edit}>Responder em Regras e salvar nova versão</button>}
         {j.result&&<><Dados itens={[['Setor',j.result.setor],['Líder',j.result.lider],['Responsável',j.result.responsavel],['Tempo',j.result.duracao_ms+' ms']]}/><h3>Resultado</h3><Valor v={resto}/>
-          {fontes?.length>0&&<><h3>Fontes usadas</h3><ul className="ligados">{fontes.map((f,i)=><li key={i}><span><strong>{f.fonte} · v{f.versao}</strong>{f.obrigatoria?' · regra obrigatória':''}<br/>{f.trecho}</span></li>)}</ul></>}
+          {fontes?.length>0&&<><h3>Fontes usadas</h3><ul className="ligados">{fontes.map((f,i)=><li key={i}><span><strong>{f.titulo||f.fonte.replace(/^md:/,'')} · v{f.versao}</strong>{f.obrigatoria?' · regra obrigatória':''}<br/>{f.trecho}</span></li>)}</ul></>}
           {j.result.incertezas.length>0&&<><h3>O que ficou em dúvida</h3><ul>{j.result.incertezas.map(x=><li key={x}>{x}</li>)}</ul></>}</>}
         {atual&&proposta_DNA&&session.editorial==='autor'&&<button type="button" onClick={()=>load('rascunho','',j.id)}>Enviar sugestão de regra para revisão</button>}
         {atual&&<div className="acoes">{(j.waits?['retomar','cancelar']:CONTROLES[j.state]||[]).filter(x=>ops||(autor&&x!=='reprocessar')).map(x=><button type="button" key={x} onClick={()=>load(x,'',j.id)}>{verbo(x)} trabalho</button>)}</div>}

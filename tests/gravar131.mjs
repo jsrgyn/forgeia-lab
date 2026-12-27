@@ -8,8 +8,7 @@ const {browser,page,open,done,assert}=await start(),filtro=new RegExp(process.ar
 // pessoa, módulo, formulário (ou botão), campos. Campo sem valor aqui fica com o que a tela já traz; lista vazia recebe a primeira opção.
 const CASOS=[
  ['Ana','Nova unidade','=Conferir prévia'],['Ana','Nova unidade','=Importar escritório'],['Ana','Nova unidade','=Reverter'],
- ['Ana','Biblioteca','Criar rascunho',{'Nome do item':'Item '+t}],
- ['Ana','Skills','Criar habilidade',{Nome:'Resumir '+t,Finalidade:'Resumir um pedido','Instruções':'Leia e resuma em três frases.',Exemplos:'Pedido curto',Fontes:'Manual interno',Contratos:'Texto entra, resumo sai',Testes:'Resumo tem três frases',Destino:'Aurora'}],
+ // Habilidades e ferramentas têm roteiro próprio (tela134).
  ['Lia','Kit de Direção','Planejar trimestre',{'Orçamento em reais':'25000'}],['Lia','Kit Jurídico','Revisar contrato fictício'],['Lia','Kit de Operações','=Simular incidente na fila'],
  ['Lia','Kit de Finanças','Calcular fechamento'],['Lia','Kit de Vendas','Criar oportunidade',{Pessoas:'25','Valor em reais':'12000'}],
  ['Ana','IA · Local','Cadastrar no catálogo',{Modelo:'modelo-'+t,Origem:'Repositório de exemplo','Revisão':hex,'Licença':'MIT','Quantização':'Q4',Contexto:'4096','Memória em MiB':'512','Tamanho em MiB':'300','Pedidos ao mesmo tempo':'1','Tempo limite em segundos':'3'}],

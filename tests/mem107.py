@@ -1,7 +1,7 @@
 """Etapa 107 · conflito, prazo, sessão, equipe, projeto, esquecimento, prova por afirmação, revisões em conflito e revogação de leitura."""
 import uuid
 import evo,mem107 as M,obs103
-go,no=caller(M.AREA);tag=uuid.uuid4().hex[:6];W=lambda f,w='Davi',p='Aurora':evo.within(p,w,M.AREA,f);rows=lambda i:W(lambda x:x.c.execute('SELECT count(*) n FROM conteudo107 WHERE id=%s OR ref=%s',(i,i)).fetchone()['n'])
+go,no=caller(M.AREA);tag='a1'+uuid.uuid4().hex[:6];W=lambda f,w='Davi',p='Aurora':evo.within(p,w,M.AREA,f);rows=lambda i:W(lambda x:x.c.execute('SELECT count(*) n FROM conteudo107 WHERE id=%s OR ref=%s',(i,i)).fetchone()['n'])
 P=lambda who='Lia',rev='Rui',**k:go('propose',who,**dict(dict(kind='longo prazo',scope='Projeto',subject='Prazo do lote '+tag,origin='Reunião fictícia',reviewer=rev),**k))
 R=lambda q,who='Lia',s='':[m['id'] for m in (lambda r:r if isinstance(r,list) else [])(go('recall',who,query=q,session=s)['memorias'])]
 # Duas regras em conflito: só a revisão decide, e substituir exige marcação explícita.

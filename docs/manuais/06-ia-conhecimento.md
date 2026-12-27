@@ -1,10 +1,10 @@
 # 06 · IA e conhecimento
 
-Configuração de IA (modo simulado, modelo local, API e produtos com login próprio), teste de conexão, seleção de modelo por sessão e agente, custos e limites; e do conhecimento: memória, embeddings, DNA, regras, skills, documentos Markdown (Biblioteca editorial) e versões. Base conceitual: [MANUAL §7–§10](../MANUAL.md#7-biblioteca-ferramentas-regras-e-integrações).
+Configuração de IA (modo simulado, modelo local, API e produtos com login próprio), teste de conexão, seleção de modelo por sessão e agente, custos e limites; e do conhecimento: memória, embeddings, DNA, regras, habilidades, documentos Markdown (Biblioteca editorial) e versões. Base conceitual: [MANUAL §7–§10](../MANUAL.md#7-biblioteca-ferramentas-regras-e-integrações).
 
 Antes: [04](04-primeira-administracao.md) · [05](05-equipe-virtual.md). Depois: [07 · Processos e aprovações](07-processos-aprovacoes.md).
 
-> A IA sugere, o humano decide. Nenhuma saída de modelo, skill ou documento é autorização.
+> A IA sugere, o humano decide. Nenhuma saída de modelo, habilidade ou documento é autorização.
 
 ## Situação
 
@@ -20,7 +20,7 @@ Antes: [04](04-primeira-administracao.md) · [05](05-equipe-virtual.md). Depois:
 | Limites (cota, orçamento, tempo) | **Real e testado** | Políticas e conexões |
 | Memória e embeddings | **Real (embedding sintético)** | `tests/tela22.mjs`; vetor de 4 dimensões, cobertura "Parcial" |
 | DNA | **Real e testado** | Conhecimento → DNA, autor e revisor distintos |
-| Regras, skills | **Real e testado** | `tests/tela15.mjs`, `tests/tela16.mjs` |
+| Regras, habilidades | **Real e testado** | `tests/tela15.mjs`, `tests/tela16.mjs` |
 | Biblioteca editorial (Markdown) | **Real e testado em 4232** | `tests/tela47.mjs`, `editor47.py`, ensaio 54 ([etapa 47](../ciclo-3/etapa-47.md)) |
 
 Testes 15–22 na pilha `ciclo` (porta 4175); mesmo código em 4232, não reexecutados no [ensaio 54](../ciclo-3/etapa-54.md).
@@ -31,8 +31,8 @@ Testes 15–22 na pilha `ciclo` (porta 4175); mesmo código em 4232, não reexec
 |---|---|---|
 | Cadastrar conexão, modelo local, perfil, política; gerir memória | **Gerenciar modelo** | Ana, Bia |
 | Testar conexão; simular/reservar política | **Usar conexão** (+ **Executar** na política) | Operadores |
-| Criar/ativar skill | **Editar skill** | Ana, Bia |
-| Aprovar skill; revisar item da Biblioteca | Engenharia, pessoa diferente do autor | Rui, Bruno |
+| Criar e ativar habilidade | **Editar skill** | Ana, Bia |
+| Aprovar habilidade; revisar item da Biblioteca | Engenharia, pessoa diferente do autor | Rui, Bruno |
 | Criar/validar/publicar item da Biblioteca | **Autorizar ferramenta** | Ana, Bia |
 | Conhecimento (DNA, Busca, Memórias, Biblioteca editorial) | perfil do catálogo | autores Ana/Eva; revisores Carla/Bruno |
 
@@ -100,7 +100,7 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 
 ## Função 5 · Memória e embeddings
 
-- **Caminho:** **Conhecimento → Memória → aba Memória de trabalho** (Ana em Aurora).
+- **Caminho:** **Conhecimento → Memória → aba Avançado** (Ana em Aurora). Aqui fica o índice técnico das regras aprovadas. O que a equipe aprendeu fica na aba **Memórias**: veja o [guia 38](38-memoria-grafo-impacto.md#memória).
 - **Campos:** **Pergunta** e **Pesquisa** (`Textual`, `Híbrida`); **Escopo** (Organização, Projeto, Setor, Evento, Processo, Tarefa, Agente) e **Modo** (`Desativada`, `Textual`, `Híbrida`); **Perfil de embeddings**; **Fonte técnica**.
 
 1. Pergunta `C001`, Pesquisa `Textual` → **Buscar fontes**: Aurora retorna **Lua Azul**; Boreal, Sol Verde.
@@ -124,23 +124,28 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 2. Carla (revisora): abre a versão e usa **Aprovar**, com o motivo. A aba **Versão anterior** mostra como era.
 3. Confira em **Busca** e **Histórico**. A mudança crítica avisa quem tem atividade aberta com a versão anterior.
 
-**Regras e ferramentas** — **Cadastros da fábrica → Ferramentas e habilidades → aba Ferramentas** → abas **Ferramentas, Integrações, Regras, Documentos, Capacidades**.
-1. Ana: **Nome do item**, **Adaptador**, em Regras também **Comparação** e **Prioridade de 0 a 10**; **Dependência** opcional → **Criar rascunho**.
-2. Ana: **Validar**. Rui (Engenharia, outra pessoa): **Revisar**. Ana: **Publicar**.
-3. Desfazer: **Suspender novos usos**, **Depreciar**, **Revogar imediatamente**; consulte **Ver quem depende** antes.
+**Ferramentas** — **Cadastros da fábrica → Ferramentas e habilidades → aba Ferramentas**.
+1. Ana: **Nova ferramenta**. Escolha o tipo e o que ela executa; a tela mostra o efeito (só lê, grava ou envia para fora). Escreva o que ela faz e quem pode usar → **Salvar rascunho**.
+2. Ana: **Conferir**. Uma integração pede antes **Vincular credencial**; a tela mostra só a referência no cofre, nunca o segredo.
+3. Rui (Engenharia, outra pessoa): **Aprovar revisão**. Ana publica.
+4. A aba **Testar** executa um exemplo seguro. **Quem usa** lista agentes e itens que dependem dela.
+5. Desfazer: suspenda, marque como antiga ou use **Revogar**. **Nova versão** cria um rascunho igual, sem a credencial.
 
-## Função 7 · Skills e versões
+## Função 7 · Habilidades e versões
 
-- **Caminho:** Cadastros da fábrica → Ferramentas e habilidades → aba Habilidades → **Criar habilidade**.
-- **Campos (até 500 caracteres):** **Nome**, **Finalidade**, **Exemplos**, **Instruções**, **Variáveis** (só `demanda`, `projeto`), **Fontes**, **Contratos**, **Testes**, **Destino**, **Escopo** (Organização, Fábrica, Setor, Processo, Etapa, Evento, Perfil, Agente), **Ferramenta pedida**, **Depende da habilidade**. Escopo `Organização` exige Destino = nome da organização.
-- **Exemplo:** Nome `entrevista-requisitos`, Finalidade `Entrevistar requisitos`, Instruções `Pergunte a finalidade de {demanda} e peça um exemplo de aceite`, Escopo `Setor`, Destino `Requisitos`, Testes `Sem regra deve gerar pergunta`.
+Uma habilidade é uma instrução reutilizável que ensina uma tarefa ao agente.
 
-1. Ana: **Criar habilidade** (rascunho v1; o mesmo nome gera v2, v3…).
-2. **Experimentar** (substitui `{demanda}` por D01) e **Comparar e verificar conflitos**.
-3. Rui: **Aprovar**. Ana: **Ativar**.
-4. **Ver a combinação final** → **Compor** mostra a ordem; **Iniciar um trabalho com versões fixas** → **Fixar versões**; **Retomar …** reabre a fixação.
+- **Caminho:** Cadastros da fábrica → Ferramentas e habilidades → aba Habilidades → **Nova habilidade**.
+- **Campos:** **Nome**, **Finalidade**, **Instruções** em Markdown (até 8.000 caracteres), **Exemplos**, como testar, onde vale, a ferramenta que ela pede e o responsável. Em **Avançado**: de qual habilidade depende e as trocas automáticas (`demanda`, `projeto`).
+- **Exemplo:** Nome `Entrevista de requisitos`, Finalidade `Entrevistar requisitos`, Instruções `Pergunte a finalidade de {demanda} e peça um exemplo de aceite`, vale para o Setor `Requisitos`.
 
-- **Desfazer:** **Inativar**, **Bloquear por segurança**, **Restaurar como rascunho** (nova versão, nova revisão).
+1. Ana: **Nova habilidade** → **Salvar rascunho**. O rascunho pode ser editado.
+2. Na aba **Testar**, **Experimentar** mostra o texto que o agente recebe.
+3. Rui, de Engenharia: **Aprovar**. Ana: **Ativar**.
+4. **Combinar** mostra qual habilidade vale quando duas servem à mesma finalidade.
+5. A aba **Versões** compara uma versão com a anterior. **Baixar** e **Trazer de arquivo** levam a habilidade a outro ambiente, onde ela entra como rascunho.
+
+- **Desfazer:** inative, bloqueie ou traga uma versão antiga de volta como rascunho, que passa por nova revisão.
 
 ## Função 8 · Biblioteca editorial (documentos Markdown)
 
@@ -169,8 +174,8 @@ Os demais perfis veem "Catálogo restrito aos perfis de autoria e revisão do co
 | `Aguardar intervenção` | Nenhum candidato elegível ou empate | Inclua perfil `Simulador` compatível |
 | `Sem embedding local autorizado` | Perfil de embeddings sem conexão Simulador | Crie perfil Embeddings/Simulador |
 | `Índice expirado ou desatualizado` / `Reindexe o perfil` | Fonte mudou ou índice venceu (24 h) | **Preparar índice** e **Ativar** |
-| `Instrução insegura` | Skill com "ignorar", "sem aprovação", `<`, `;` etc. | Reescreva a instrução |
-| `Conflito de finalidade…` | Outra skill ativa com mesma finalidade, escopo e destino | Inative a versão sobreposta |
+| `Instrução insegura` | Habilidade com "ignorar", "sem aprovação", `<`, `;` etc. | Reescreva a instrução |
+| `Conflito de finalidade…` | Outra habilidade ativa com a mesma finalidade no mesmo lugar | Inative a versão sobreposta |
 | `Referência indisponível` / `Anexo ausente` | Link para documento não publicado ou anexo faltando | Publique a dependência ou anexe o arquivo |
 | 409 genérico | Dados alterados por outra pessoa | **Atualizar módulo** |
 

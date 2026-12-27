@@ -15,7 +15,7 @@ No celular o menu abre como gaveta pelo botão do topo.
 
 ## Categorias e abas
 
-O menu segue o trabalho: primeiro o que você faz, depois o que você configura. Quando vários recursos tratam do mesmo assunto, eles ficam em abas de uma só tela. **Bases de conhecimento**, por exemplo, tem **Bases e coleções** e **Ligar a agentes**.
+O menu segue o trabalho: primeiro o que você faz, depois o que você configura. Quando vários recursos tratam do mesmo assunto, eles ficam em abas de uma só tela. **Bases de conhecimento**, por exemplo, tem **Bases**, **Conteúdo**, **Quem usa** e **Testar**.
 
 | Natureza | O que esperar |
 |---|---|

@@ -115,7 +115,8 @@ def manage(c,org,project,actor,cmd,version,log):
     fn=mod.OPS.get(cmd.op)
     require(fn,422,'Operação inválida')
     reads=getattr(mod,'READS',())
-    require(cmd.op in reads or cmd.expected==version,409,'Dados alterados por outra pessoa. Atualize e repita.')
+    vista=getattr(mod,'vista',None)
+    require(cmd.op in reads or cmd.expected==version or vista and vista(x),409,'Dados alterados por outra pessoa. Atualize e repita.')
     result=fn(x) or {}
     if x.after:result=dict(result,_after=x.after)
     return result

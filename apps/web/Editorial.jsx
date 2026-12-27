@@ -4,6 +4,9 @@ import {CodeEditor,Preview,frontMatter,wrap,linePrefix,insert,commands} from './
 import {Field,Form} from './campos.jsx'
 import {Campo} from './Pecas.jsx'
 import {confirmar} from './Dialogo.jsx'
+import Elo from './Elo.jsx'
+import {rotaDe} from './telas.js'
+import Autoria from './Autoria.jsx'
 import {Ato,Bloco,Colecao,Consulta,Tela,acha,baixar,dataHora} from './Colecao.jsx'
 const MODES=['Editar','Prévia','Lado a lado','Leitura','Apresentação']
 const PAPEIS={'Como a plataforma':{},Claro:{background:'#fff',color:'#111'},Escuro:{background:'#1d1f21',color:'#e8e8e8'},'Sépia':{background:'#f4ecd8',color:'#3b2f1e'}}
@@ -39,7 +42,8 @@ export default function Editorial({data,send,ask,selectedAgent}){
  useEffect(()=>{if(doc.id&&!perto)acha(t,'records',{id:doc.id}).then(r=>r&&ver(r)).catch(()=>{})},[doc.id,data.version])
  // Rascunho de um documento que ainda não foi salvo: oferece o mais recente ao abrir a tela.
  useEffect(()=>{
-  if(selectedAgent)open(selectedAgent)
+  // O endereço traz o documento: a versão ou, vindo de Prontidão, o identificador que não muda.
+  if(selectedAgent)acha(t,'records',{slug:selectedAgent,atual:'True'}).catch(()=>null).then(x=>open(x?.id||selectedAgent))
   if(!author||doc.markdown)return
   const drafts=Object.keys(localStorage).filter(k=>k.startsWith(prefix+'rascunho:')).map(k=>store.get(k,null)).filter(d=>d?.doc?.markdown&&!d.base).sort((a,b)=>b.at-a.at)
   if(drafts[0])setRecover(drafts[0])
@@ -121,8 +125,8 @@ export default function Editorial({data,send,ask,selectedAgent}){
    <button type="button" disabled={!!doc.markdown} onClick={()=>change({markdown:data.templates[doc.kind]})}>Inserir modelo</button>
    {author&&<Campo rotulo="Importar MD (um ou vários), ZIP editorial ou anexar TXT, PNG, PDF">{l=><input {...l} type="file" multiple accept=".md,.zip,.txt,.png,.pdf" onChange={e=>upload(e.target.files)}/>}</Campo>}</fieldset></Bloco>
   <Bloco titulo="Uso pelos agentes" aberto={false}><p>Só a versão publicada entra no conhecimento dos agentes.</p><fieldset className="campos" disabled={!author}>
-   <Campo rotulo="Base de conhecimento">{l=><select {...l} value={ragOf.base||''} onChange={e=>mudaRag({base:e.target.value})}><option value="">Não usar</option>{data.bases.map(b=><option key={b.alias} value={b.alias}>{b.alias}{b.active?'':' (inativa)'}</option>)}</select>}</Campo>
-   <Varios key={'a'+cur} rotulo="Agentes" valor={ragOf.agents} mudar={agents=>mudaRag({agents})}/><Varios key={'s'+cur} rotulo="Setores" valor={ragOf.sectors} mudar={sectors=>mudaRag({sectors})}/>
+   <Campo rotulo="Base de conhecimento">{l=><select {...l} value={ragOf.base||''} onChange={e=>mudaRag({base:e.target.value})}><option value="">Não usar</option>{data.bases.map(b=><option key={b.alias} value={b.alias}>{b.name||b.alias}{b.active?'':' (inativa)'}</option>)}</select>}</Campo>
+   <p className="ajuda">Quais agentes, setores e processos consultam o documento se decide na base. {ragOf.base&&<Elo para={rotaDe('Conhecimento · RAG',ragOf.base)+'?ver=usa'}>Ver quem usa esta base</Elo>}</p>
    <Campo rotulo="Classificação">{l=><select {...l} value={ragOf.classification||'Interno'} onChange={e=>mudaRag({classification:e.target.value})}>{data.classes.map(k=><option key={k}>{k}</option>)}</select>}</Campo><label><input type="checkbox" checked={!!ragOf.mandatory} onChange={e=>mudaRag({mandatory:e.target.checked})}/> Obrigatório em toda tarefa</label></fieldset></Bloco>
   <div className="conteudo-acoes"><span role="group" aria-label="Modo de exibição">{MODES.map(m=><button key={m} type="button" aria-pressed={mode===m} onClick={()=>{setMode(m);setSlide(0)}}>{m}</button>)}</span><button type="button" onClick={toggleFull} aria-pressed={full}>{full?'Sair da tela cheia':'Tela cheia'}</button></div>
   <Consulta titulo="Ajustes de leitura"><div className="consulta"><Campo rotulo="Papel da prévia">{l=><select {...l} value={papel} onChange={e=>setPapel(e.target.value)}>{Object.keys(PAPEIS).map(k=><option key={k}>{k}</option>)}</select>}</Campo><label>Largura do editor<input type="range" min="25" max="75" value={width} onChange={e=>setWidth(+e.target.value)}/></label><label><input type="checkbox" checked={sync} onChange={e=>setSync(e.target.checked)}/> Rolar editor e prévia juntos</label></div></Consulta>
@@ -138,9 +142,9 @@ export default function Editorial({data,send,ask,selectedAgent}){
   {author&&<button className="principal">Enviar para revisão</button>}</form>}
  {desc&&<section aria-label="Conferir no conhecimento"><h3>Conferir no conhecimento</h3><div className="acoes"><button type="button" onClick={async()=>setRag(await ask('fragments',{id:doc.id}))}>Ver trechos guardados</button>{!author&&<Ato op="reindex" args={{id:doc.id}}>Reindexar</Ato>}</div>
   <Form send={ask} title="Testar recuperação" fazer={x=>ask('rag-test',{id:doc.id,...x})} depois={setRag}><Field name="question" label="Pergunta de teste"/></Form>
-  {rag&&<div role="status" aria-label="Resultado da busca no conhecimento">{'indexed' in rag&&<p>{rag.indexed?`Guardado: md:${doc.slug} v${rag.version} em ${rag.alias}`:'Ainda não foi para o conhecimento'+(rag.status?' ('+rag.status+')':'')}</p>}{(rag.parts||[]).map((p,i)=><blockquote key={i}><strong>{p.section}</strong> {p.text}</blockquote>)}
+  {rag&&<div role="status" aria-label="Resultado da busca no conhecimento">{'indexed' in rag&&<p>{rag.indexed?`Guardado: md:${doc.slug} v${rag.version} em ${data.bases.find(b=>b.alias===rag.alias)?.name||rag.alias}`:'Ainda não foi para o conhecimento'+(rag.status?' ('+rag.status+')':'')}</p>}{(rag.parts||[]).map((p,i)=><blockquote key={i}><strong>{p.section}</strong> {p.text}</blockquote>)}
    {rag.cited&&(rag.cited.length?<ul>{rag.cited.map((h,i)=><li key={i}>Citação: {h.source} v{h.version} · {h.section} · nota {h.score}</li>)}</ul>:<p>A busca não trouxe este documento.</p>)}</div>}</section>}
- {selected&&<section aria-label="Versão aberta"><h3>Versão aberta</h3><p>v{selected.revision} · {selected.status} · escrita por {selected.owner} em {dataHora(selected.created)} · {selected.reviewer?'revisão de '+selected.reviewer:'Revisão pendente'}</p>
+ {selected&&<section aria-label="Versão aberta"><h3>Versão aberta</h3><p>v{selected.revision} · {selected.status} · escrita por {selected.owner} em {dataHora(selected.created)} · {selected.reviewer?'revisão de '+selected.reviewer:'Revisão pendente'}</p><Autoria session={t.session} tipo="Documentos" id={doc.slug}/>
   <div className="acoes">{!author&&selected.status==='Revisão'&&<Ato op="approve" args={{id:doc.id}} principal>Aprovar e publicar</Ato>}{!author&&selected.status==='Publicado'&&<Ato op="archive" args={{id:doc.id}} confirma="O documento sai do conhecimento dos agentes.">Arquivar</Ato>}
    {!author&&['Publicado','Histórico'].includes(selected.status)&&<><Ato op="revoke" args={{id:doc.id,critical:false}} perigo confirma="Esta versão deixa de valer. O histórico continua guardado." depois={()=>closeTab(cur,true)}>Revogar</Ato><Ato op="revoke" args={{id:doc.id,critical:true}} perigo confirma="Ninguém mais consegue abrir esta versão. Use quando o conteúdo é perigoso." depois={()=>closeTab(cur,true)}>Bloqueio crítico</Ato></>}</div>
   <div role="group" aria-label="Exportar" className="acoes">{['MD','HTML','PDF','ZIP','Pasta'].map(k=><button type="button" key={k} disabled={k!=='MD'&&selected.status!=='Publicado'} onClick={()=>exportAs(k)}>{k==='Pasta'?'Exportar pasta em ZIP':'Exportar '+k}</button>)}</div>

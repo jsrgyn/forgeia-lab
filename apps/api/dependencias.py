@@ -24,7 +24,7 @@ MAPA={
     'escritorio':('criar um escritório','estrutura',[('fabrica','A fábrica é onde ficam os escritórios, as pessoas e o trabalho.')]),
     'setor':('criar um setor','estrutura',[('escritorio','O escritório é o lugar onde o setor fica.')]),
     'regras':('escrever as regras da fábrica','conhecimento',[('autor','É quem escreve a primeira versão.'),('revisor','Quem escreve não aprova: outra pessoa precisa conferir.')]),
-    'base':('criar uma base de conhecimento','conhecimento',[('responsavel','O responsável responde pelo conteúdo e recebe os avisos.'),('agente','A base responde às perguntas de um agente. É ele que usa os documentos.')]),
+    'base':('criar uma base de conhecimento','conhecimento',[('responsavel','O responsável responde pelo conteúdo e recebe os avisos.')]),
     'ferramenta':('cadastrar uma ferramenta ou habilidade','conhecimento',[('responsavel','Outra pessoa confere antes de publicar, e alguém precisa responder por ela.')]),
     'orquestrador':('cadastrar um orquestrador','agentes',[('setor','O setor define onde ele trabalha e quem responde por ele.'),('responsavel','O responsável responde pelo que o agente faz e recebe as pendências.')]),
     'agente':('cadastrar um agente','agentes',[('setor','O setor define onde ele trabalha e quem responde por ele.'),('orquestrador','O orquestrador divide o trabalho e recebe o que o agente entrega.'),('responsavel','O responsável responde pelo que o agente faz e recebe as pendências.')]),
@@ -119,6 +119,10 @@ def regras(c,project):
 def bases(c,org,project):
     import rag81
     return list(rag81.states(c,org,project).values())
+def usadas(c,org,project,ident):
+    """Bases que chegam a este agente por uma ligação em vigor."""
+    import rag81
+    pool=rag81.agents(c,org,project);return [s['name'] for s in bases(c,org,project) if s['agent']==ident or rag81.serves(s,ident,pool)]
 def documentos(c,org,project):
     """Conteúdo que já pode ser usado: documento em base, no editor ou arquivo publicado."""
     import rag81
@@ -240,6 +244,12 @@ def prontidao(c,project,person):
     import rag81
     add('base-sem-documento','Base sem documento publicado','O agente procura nela e não encontra nada.','Conhecimento · RAG',[it(s['name'],s['alias']) for s in bases(c,org,project) if not rag81.current(s)],'conhecimento')
     add('motor','Motor de IA indisponível','O trabalho destes agentes espera até haver um motor que atenda a função.','IA · Modelos e perfis',[it(f,sobre='Agentes: '+junta(n)) for f,(_,n) in parados(r).items()],'agentes')
+    import responsaveis
+    lost={}
+    for x in responsaveis.saberes(c,org,project):
+        if x['responsavel'] not in on:lost.setdefault(x['tipo'],[]).append(it(x['nome'],x['id'],'Responsável: '+(who(x['responsavel']) if x['responsavel'] else 'ninguém')))
+    for kind,items in lost.items():
+        tela,nome,recurso=responsaveis.SABERES[kind];add('sem-responsavel-'+responsaveis.SLUG[kind],nome+' sem responsável ativo','Ninguém responde pelo conteúdo nem recebe os avisos.',tela,items,recurso)
     act=[p for p in r.processos if p['status']=='Ativo']
     if not act:add('sem-processo','Nenhum processo ativo','Sem processo não dá para abrir demanda.','Designer',[it('Monte ou ative um processo')],'demandas')
     add('processo-sem-pessoa','Etapa de processo sem pessoa ativa','A etapa não tem quem decida.','Designer',[it(p['name']+' · '+(n.get('queue') or n['kind']),p['id'],who(n['owner']) or 'Sem pessoa') for p in act for n in p['nodes'] if n['owner'] not in on and n.get('substitute') not in on],'demandas')
@@ -264,7 +274,7 @@ def afetados(c,project,person,tipo,ident):
         a=next((x for x in r.agentes if x['id']==ident),None);require(a,404,'Agente indisponível')
         add('Trabalhos em andamento',[f"{j['code']} · {j['state']}" for j in roster.work(c) if roster.owner(j)==ident],'Escolha quem assume.')
         add('Agentes que respondem a ele',[x['name'] for x in r.agentes if x.get('superior')==ident and x['status']!='Inativo'])
-        add('Bases de conhecimento que ele usa',[s['name'] for s in bases(c,org,project) if s['agent']==ident])
+        add('Bases de conhecimento que ele usa',usadas(c,org,project,ident))
         a['status']='Inativo'
     else:
         p=next((x for x in r.processos if x['id']==ident),None);require(p,404,'Processo indisponível')
@@ -340,7 +350,7 @@ def aplicar(c,project,person,chave):
 
 
 # ---------- Rota ----------
-FORM=dict(conferir={'cadastro'},afetados={'tipo','id'},avisar={'item','para','cadastro'},lido={'id'},modelo={'id'},aplicar={'id'})
+FORM=dict(responsavel={'tipo','id'},trocar={'tipo','id','para'},conferir={'cadastro'},afetados={'tipo','id'},avisar={'item','para','cadastro'},lido={'id'},modelo={'id'},aplicar={'id'})
 @router.post('/roteiro/{project}')
 def guide(project:str,request:Request,body:dict):
     person=catalog.identity(request,project);op=body.pop('op','');require(op in ('ver','prontidao','avisos','modelos',*FORM) and set(body)==FORM.get(op,set()) and all(isinstance(v,str) and len(v)<=120 for v in body.values()),422,'Verifique os campos')
@@ -348,6 +358,11 @@ def guide(project:str,request:Request,body:dict):
     with connect() as db:
         c=db.cursor(row_factory=dict_row);access.check(c,project,person,'Ler',request.state.generation)
         if op in ('avisar','avisos','lido'):return dict(avisar=lambda:avisar(c,project,person,body['item'],body['para'],body['cadastro']),avisos=lambda:avisos(c,project,person),lido=lambda:lido(c,project,person,body['id']))[op]()
+        if op in ('responsavel','trocar'):
+            import gov116,responsaveis
+            require(body['tipo'] in responsaveis.SABERES,422,'Item desconhecido');recurso=responsaveis.SABERES[body['tipo']][2];require('Ler' in access.effective(c,access.row(c,project,person),resource=recurso),403,f'Seu perfil não abre {matriz.label(recurso)}')
+            if op=='responsavel':return responsaveis.autoria(c,org_of(c),project,person,body['tipo'],body['id'])
+            gov116.stop(c,project,person);org=org_of(c);c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(str(org),));return responsaveis.trocar(c,org,project,person,body['tipo'],body['id'],body['para'])
         if op=='conferir':
             require(body['cadastro'] in MAPA,404,'Cadastro desconhecido');resource=MAPA[body['cadastro']][1];row=access.row(c,project,person);mine=access.effective(c,row,resource=resource)
             require('Ler' in mine,403,f'Seu perfil não abre {matriz.label(resource)}. Quem pode conceder: {access.givers(c)}')

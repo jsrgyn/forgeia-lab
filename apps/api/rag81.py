@@ -5,7 +5,7 @@ from typing import Literal
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel,Field,ConfigDict
 from fastapi import HTTPException
-import access,backlog,gateway61,model_profiles,roster
+import access,backlog,gateway61,listas,model_profiles,roster
 from catalog import connect,dict_row,digest,require
 from retrieval81 import FORMATS,CATEGORIES,LocalTerms,clean,extract,index,terms
 import ambiente
@@ -22,7 +22,10 @@ class Settings(BaseModel):
     alias:str=Field(pattern='^[a-z][a-z0-9-]{2,39}$')
     name:str=Field(min_length=2,max_length=75)
     description:str=Field(default='',max_length=200)
-    agent:str
+    agent:str=''
+    # Restrita: só o responsável pela base e quem responde pelo agente consultam. É assim que as bases antigas valem.
+    sensitivity:Literal['Interna','Restrita']='Restrita'
+    owner:str=''
     scope:str='Agente'
     collection:str=Field(default='Manuais',min_length=1,max_length=64)
     dimension:Literal[128,256,512]=256
@@ -38,7 +41,14 @@ class Settings(BaseModel):
 
 
 def agents(c,org,project):
-    return {k:r for k,r in roster.roster(c,org,project).items() if r['status']=='Ativo' and r['validated']}
+    pool={k:r for k,r in roster.roster(c,org,project).items() if r['status']=='Ativo' and r['validated']}
+    # Setor do agente e tudo o que fica acima dele: a base ligada ao setor vale para quem trabalha ali dentro.
+    where={x['agent']:str(x['node']) for x in c.execute('SELECT agent,node FROM agent_nodes')};up={str(n['id']):str(n['parent'] or '') for n in c.execute('SELECT id,parent FROM nodes')}
+    for k,r in pool.items():
+        chain=[];n=where.get(k,'')
+        while n and n not in chain:chain.append(n);n=up.get(n,'')
+        pool[k]=dict(r,places=chain)
+    return pool
 
 
 def states(c,org,project):
@@ -57,8 +67,17 @@ def store(c,org,project,s):
         (org,project,ENV,s['alias'],Jsonb(s)))
 
 
-def allowed(actor,s,agent,pool):
-    return agent==s['agent'] and agent in pool and actor in (s['owner'],pool[agent]['human'])
+def secrecy(s):return s.get('sensitivity') or 'Restrita'
+def linked(b,agent,r,process=''):
+    """Ligação que vale para qualquer agente que se encaixe: por agente, setor ou processo."""
+    return bool(b.get('wide') and b['approved'] and b['target'] in {'Agente':(agent,),'Setor':r.get('places',()),'Processo':(process or '*',)}.get(b['scope'],()))
+def serves(s,agent,pool,process=''):
+    """A base atende este agente: é a dele desde a criação ou há uma ligação aprovada em vigor."""
+    return agent in pool and (agent==s['agent'] or any(linked(b,agent,pool[agent],process) for b in s.get('bindings',[])))
+
+
+def allowed(actor,s,agent,pool,process=''):
+    return serves(s,agent,pool,process) and (actor in (s['owner'],pool[agent]['human']) or secrecy(s)!='Restrita')
 
 
 def profile(c,org,project,actor,dim,log):
@@ -91,7 +110,8 @@ def visible(doc):
 def search(c,org,project,actor,s,a):
     access.check(c,project,actor,'Usar conexão')
     agent=a.get('agent')
-    require(allowed(actor,s,agent,agents(c,org,project)),403,'Agente fora do vínculo')
+    # Sem agente, é a conferência de quem cuida do conteúdo.
+    require((not agent and (actor==s['owner'] or secrecy(s)!='Restrita')) or allowed(actor,s,agent,agents(c,org,project),a.get('process','')),403,'Agente fora do vínculo')
     require(s['active'] and s['generation']['dimension']==s['dimension'],409,'Índice indisponível')
     require(a.get('collection',s['collection'])==s['collection'],403)
     mode=a.get('mode',s['mode'])
@@ -198,7 +218,7 @@ def schedule(project,actor,result):
     return gateway61.POOL.submit(finish,project,actor,result['alias'],result['ticket'])
 
 
-def put(s,title,text,category,fmt,license):
+def put(s,title,text,category,fmt,license,by='',origin='Arquivo ou texto enviado',reviewer=''):
     require(category in CATEGORIES and license in ('Própria','CC0'),422,'Confira a categoria e os direitos')
     require(len(s['docs'])<40 or title in s['docs'],409,'Limite local de fontes')
     h=digest(text)
@@ -206,7 +226,7 @@ def put(s,title,text,category,fmt,license):
     s['versions'][title]=s['versions'].get(title,0)+1
     s['docs'][title]=dict(title=title,text=text,version=s['versions'][title],hash=h,format=fmt,category=category,
         language='pt' if any(w in text.lower().split() for w in ('de','para','o','a','da','do')) else 'indeterminado',
-        license=license,expires=time.time()+86400*s['retention'])
+        license=license,expires=time.time()+86400*s['retention'],at=time.time(),by=by,origin=origin,reviewer=reviewer)
 
 
 def manager_permission(c,project,actor):
@@ -218,25 +238,32 @@ def manage(c,org,project,actor,cmd,version,log):
     a,op=cmd.args,cmd.op
     pool=agents(c,org,project)
     all_states=states(c,org,project)
+    import saberes
+    if op in saberes.OPS:return saberes.manage(c,org,project,actor,op,cmd,version,log,pool,all_states)
     if op=='list':
         rows=[]
         manager=manager_permission(c,project,actor)
         for s in all_states.values():
-            if not allowed(actor,s,s['agent'],pool) and actor!=s['owner']:continue
+            if not saberes.reads(actor,s,pool):continue
             gen=s['generation']
             docs=current(s)
             indexed=[x for k,x in gen.get('items',{}).items() if k in docs and docs[k]['hash']==x['hash'] and docs[k]['version']==x['version']]
             rows.append(dict({k:v for k,v in s.items() if k not in ('docs','generation','previous','versions','bindings','proposals')},
-                created=created(s),active=bool(s['active'] and s['online'] and indexed and s['agent'] in pool),count=len(indexed),
+                created=created(s),active=bool(s['active'] and s['online'] and indexed and (not s['agent'] or s['agent'] in pool)),count=len(indexed),
                 docs=[visible(d) for d in docs.values()],fragments=sum(len(x['parts']) for x in indexed),
                 bytes=len(json.dumps(s).encode()),updated=gen.get('at'),cost=None,rollback=bool(s['previous'])))
         audit=c.execute('SELECT seq,actor,created,action FROM admin_log WHERE area=%s AND actor=%s ORDER BY seq DESC LIMIT 30',(AREA,actor)).fetchall()
         return dict(version=version,audit=audit,configs=rows,agents={k:v['name'] for k,v in pool.items() if v['human']==actor or manager},scopes=SCOPES,categories=CATEGORIES,formats=FORMATS,modes=MODES,env=ENV)
-    require(cmd.expected==version,409,'Atualize o módulo')
-    alias=a['alias']
+    alias=cmd.args.get('alias')
     s=all_states.get(alias)
+    a=saberes.seen(cmd,version,s,op in ('search','rate') or op=='wizard' and bool(cmd.args.get('chave')))
+    if op=='wizard':
+        chave=str(a.pop('chave','') or '');done=listas.repetido(c,AREA,actor,chave)
+        if done:return done
+        if not a.get('alias'):alias=a['alias']=saberes.alias(a.get('name'),all_states)
+        s=all_states.get(alias)
     if op in ('search','rate'):
-        require(s and allowed(actor,s,a.get('agent'),pool),403)
+        require(s and (allowed(actor,s,a['agent'],pool,a.get('process','')) if a.get('agent') else saberes.reads(actor,s,pool)),403,'Você não pode consultar esta base')
         if op=='rate':
             require(type(a.get('useful')) is bool,422)
             log(c,org,actor,AREA,'rate',dict(alias=alias,agent=s['agent'],useful=a['useful']))
@@ -247,17 +274,21 @@ def manage(c,org,project,actor,cmd,version,log):
         return value
     access.check(c,project,actor,'Gerenciar modelo')
     if op=='wizard':
-        require(manager_permission(c,project,actor),403)
-        cfg=Settings.model_validate(a).model_dump()
-        require(not s and cfg['agent'] in pool and cfg['scope'] in SCOPES and cfg['overlap']<cfg['size']<=cfg['context'],422)
+        cfg=Settings.model_validate(a).model_dump();owner=cfg.pop('owner') or actor
+        # Quem cria em nome próprio usa a permissão de conhecimento; dar a base a outra pessoa também, desde que ela tenha acesso.
+        import responsaveis
+        if owner!=actor and not any(p['id']==owner for p in responsaveis.able(c,project,'Bases')):listas.wrong(owner='Escolha uma pessoa ativa que possa indexar documentos')
+        require(cfg['agent'] or cfg['scope']=='Agente',422)
+        require(not s,409,'Já existe uma base com este endereço')
+        require((cfg['agent'] in pool or not cfg['agent']) and cfg['scope'] in SCOPES and cfg['overlap']<cfg['size']<=cfg['context'],422)
         for f in ('name','description','collection'):
             if cfg[f]:clean(cfg[f])
-        if cfg['default']:require(not any(x['default'] and x['agent']==cfg['agent'] for x in all_states.values()),409,'Padrão já definido')
-        s=dict(**cfg,created=time.time(),id=uuid.uuid4().hex,owner=actor,env=ENV,project=project,sector=pool[cfg['agent']]['area'],
+        if cfg['default'] and cfg['agent']:require(not any(x['default'] and x['agent']==cfg['agent'] for x in all_states.values()),409,'Padrão já definido')
+        s=dict(**cfg,created=time.time(),id=uuid.uuid4().hex,author=actor,owner=owner,env=ENV,project=project,sector=pool[cfg['agent']]['area'] if cfg['agent'] else '',
             profile=profile(c,org,project,actor,cfg['dimension'],log),online=True,active=False,docs={},versions={},
             generation={},previous={},model='termos-pt',revision='1',normalization='L2',provider='local81',
             backend='PostgreSQL JSONB',strategy='Seção e parágrafo',privacy='Somente local',frequency='Por alteração')
-        if ambiente.trial():put(s,'Mudas',SAMPLE,'Manuais','txt','Própria')
+        if ambiente.trial() and cfg['agent']:put(s,'Mudas',SAMPLE,'Manuais','txt','Própria')
         else:s['job']=dict(id='',status='Aguardando documento',full=False,wizard=False)
     else:
         require(s and s['owner']==actor,403)
@@ -269,7 +300,7 @@ def manage(c,org,project,actor,cmd,version,log):
             try:text=extract(a['format'],a['body'])
             except HTTPException:raise
             except Exception:require(False,422,'Arquivo recusado')
-            put(s,title,text,a['category'],a['format'],a['license'])
+            put(s,title,text,a['category'],a['format'],a['license'],actor)
         elif op=='remove':
             title=a['title']
             require(title in s['docs'],404)
@@ -290,9 +321,9 @@ def manage(c,org,project,actor,cmd,version,log):
     result=dict(alias=alias)
     if op in ('wizard','ingest','reindex','dimension') and s['docs']:
         ticket=uuid.uuid4().hex
-        s['job']=dict(id=ticket,status='Na fila',full=op!='ingest',wizard=ambiente.trial() and (op=='wizard' or not s['generation']))
+        s['job']=dict(id=ticket,status='Na fila',full=op!='ingest',wizard=ambiente.trial() and bool(s['agent']) and (op=='wizard' or not s['generation']))
         result['ticket']=ticket
     elif s['job']['status']=='Na fila':s['job']['status']='Cancelado'
     store(c,org,project,s)
-    log(c,org,actor,AREA,op,dict(alias=alias,id=s['id'],dimension=s['dimension']))
+    log(c,org,actor,AREA,op,dict(alias=alias,id=s['id'],dimension=s['dimension'],**(dict(values=dict(chave=chave),result=result) if op=='wizard' and chave else {})))
     return result

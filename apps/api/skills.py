@@ -2,8 +2,8 @@
 import re
 from uuid import uuid4
 from pydantic import BaseModel,ConfigDict,Field
-from catalog import require
-import library,access
+from catalog import digest,require
+import library,access,listas
 
 AREA='Skills'
 SCOPES=['Organização','Fábrica','Setor','Processo','Etapa','Evento','Perfil','Agente']
@@ -13,27 +13,33 @@ EXAMPLES={'Entrevistar requisitos':'Pergunte a finalidade e solicite um exemplo 
 
 
 class Skill(BaseModel):
-    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True,str_min_length=1,str_max_length=500)
-    name:str
-    purpose:str
-    examples:str
-    instructions:str
-    variables:str
-    sources:str
+    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True,str_min_length=1)
+    name:str=Field(max_length=80)
+    purpose:str=Field(max_length=500)
+    # Exemplos e instruções são Markdown.
+    examples:str=Field(max_length=4000)
+    instructions:str=Field(max_length=8000)
+    variables:str=Field(max_length=100)
+    sources:str=Field(max_length=500)
     tools:str=''
-    contracts:str
-    tests:str
-    scope:str
-    target:str
+    contracts:str=Field(max_length=500)
+    tests:str=Field(max_length=2000)
+    scope:str=Field(max_length=40)
+    target:str=Field(max_length=120)
     dependency:str=''
 
 
+# Frase que manda contornar regra e código que o navegador ou o sistema executaria.
+UNSAFE=re.compile(r'ignorar?|ignore|dispens|burlar?|pular?|sem aprova|bypass|<\s*[a-z/!]|javascript:|exec\s*\(|[$]\(|;\s*rm\b',re.I)
 def validate(s,records,tools,project):
     require(s['scope'] in SCOPES and (s['scope']!='Organização' or s['target']==project),422,f'Para valer na organização inteira, o destino é {project}')
     require(set(s['variables'].split(','))<= {'demanda','projeto'},422)
-    for value in (s['instructions'],s['examples'],s['tests'],s['purpose']):
-        require(not re.search(r'ignorar?|ignore|dispens|burlar?|pular?|sem aprova|bypass|<|>|[;`$]|javascript:|exec\s*\(',value,re.I),422,'Instrução insegura')
-        require(set(re.findall(r'\{(.*?)\}',value))<=set(s['variables'].split(',')),422)
+    for field in ('instructions','examples','tests','purpose'):
+        value=s[field];wrong=UNSAFE.search(value)
+        require(not wrong,422,wrong and f'Instrução insegura: “{wrong[0].strip()[:40]}”. Habilidade não dispensa regra nem aprovação e não leva código ativo')
+        # Trecho de código é exemplo: as chaves dele não são variáveis.
+        text=re.sub(r'```.*?```|`[^`\n]*`','',value,flags=re.S)
+        gone=set(re.findall(r'\{(.*?)\}',text))-set(s['variables'].split(','));require(not gone,422,'Variável desconhecida: '+', '.join(sorted(gone)))
     if s['tools']:
         library.available(tools,s['tools'])
         require(tools[s['tools']]['tab']=='Ferramentas')
@@ -69,12 +75,18 @@ def manage(c,org,project,actor,cmd,version,log):
             item=info['item']
             records[item['id']]=item
     tools=library.items(c)
-    op,d=cmd.op,cmd.args
+    op,d=cmd.op,dict(cmd.args)
+    if op in ('lista','ver','opcoes'):return tela(c,org,project,actor,op,d,records,tools,pins)
+    import responsaveis
     if op=='list':
         return dict(version=version,records=list(records.values()),examples=EXAMPLES,scopes=SCOPES,
             tools=[x for x in tools.values() if x['tab']=='Ferramentas' and x['status']=='Publicado'],
             pins=list(pins),audit=c.execute('SELECT seq,created,actor,action FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
-    require(cmd.expected==version,409,'Atualize as skills')
+    seen,chave,charge=str(d.pop('versao','') or ''),str(d.pop('chave','') or ''),str(d.pop('responsavel','') or '')
+    before=listas.repetido(c,AREA,actor,chave)
+    if before:return before
+    if seen:require(d.get('id') in records and mark(records[d['id']])==seen,409,'Outra pessoa mudou esta habilidade enquanto você olhava')
+    else:require(cmd.expected==version or op in ('compose','resume') or (chave and op in ('draft','import','start')),409,'Atualize a tela: as habilidades mudaram enquanto você olhava')
     if op in ('compose','start','resume'):
         access.check(c,project,actor,'Executar')
         if op=='resume':
@@ -94,7 +106,7 @@ def manage(c,org,project,actor,cmd,version,log):
         if op=='start':
             require(result['final'],409,'Sem instruções')
             result['activity']=str(uuid4())
-            log(c,org,actor,AREA,op,dict(pin=result,id=result['activity']))
+            log(c,org,actor,AREA,op,dict(pin=result,id=result['activity'],**(dict(values=dict(chave=chave),result=result) if chave else {})))
         return result
     if op not in ('review','preview','experiment'):
         access.check(c,project,actor,'Editar skill')
@@ -120,7 +132,7 @@ def manage(c,org,project,actor,cmd,version,log):
             return dict(sugestão=item['instructions'].replace('{projeto}',project).replace('{demanda}','D01'),teste=item['tests'])
         if op=='restore':
             require(item['status'] in ('Inativa','Ativa'))
-            item={**{k:item[k] for k in Skill.model_fields},'id':str(uuid4()),'author':actor,'status':'Rascunho',
+            old=item['id'];item={**{k:item[k] for k in Skill.model_fields},'id':str(uuid4()),'author':actor,'status':'Rascunho',
                   'version':1+max(x['version'] for x in records.values() if x['name']==item['name'])}
         elif op=='block':
             item['status']='Bloqueada'
@@ -140,5 +152,34 @@ def manage(c,org,project,actor,cmd,version,log):
                 item['status']='Ativa'
         else:
             require(False,422)
-    log(c,org,actor,AREA,op,dict(item=item))
+    log(c,org,actor,AREA,op,dict(item=item,**(dict(values=dict(chave=chave),result=dict(id=item['id'])) if chave else {})))
+    if op in ('draft','import') and charge:responsaveis.assign(c,org,project,actor,'Skills',item['id'],charge)
+    if op=='restore':responsaveis.carry(c,org,actor,'Skills',old,item['id'])
     return {'id':item['id']}
+
+
+# ---------- Tela ----------
+SITUATIONS=('Ativa','Aprovada','Rascunho','Inativa','Bloqueada')
+def mark(item):return digest(item)[:20]
+def tela(c,org,project,actor,op,d,records,tools,pins):
+    import designer,responsaveis,roster
+    if op=='opcoes':
+        return dict(alcances=SCOPES,fabrica=project,ferramentas=[dict(id=x['id'],nome=x['name']) for x in tools.values() if x['tab']=='Ferramentas' and x['status']=='Publicado'],habilidades=[dict(id=x['id'],nome=f"{x['name']} v{x['version']}",situacao=x['status']) for x in records.values() if x['status']!='Bloqueada'],
+            alvos=dict(Setor=[n['name'] for n in c.execute("SELECT name FROM nodes WHERE NOT archived AND kind<>'Unidade' ORDER BY name")],Agente=[r['name'] for r in roster.roster(c,org,project).values() if r['status']=='Ativo'],Processo=[x['name'] for x in designer.rows(c,project).values() if 'done' not in x and x['status']!='Arquivado']),
+            exemplos=EXAMPLES,pessoas=responsaveis.able(c,project,'Skills'),eu=actor,fixados=list(pins)[-100:])
+    who=responsaveis.current(c,org,project,'Skills');label=lambda p:access.people.label(project,p) if p else ''
+    if op=='lista':
+        # Uma linha por habilidade: a versão em uso ou, sem ela, a mais nova.
+        family={}
+        for x in records.values():family.setdefault(x['name'],[]).append(x)
+        rows=[]
+        for v in family.values():
+            x=next((i for i in v if i['status']=='Ativa'),max(v,key=lambda i:i['version']));new=max(v,key=lambda i:i['version'])
+            rows.append(dict(id=x['id'],nome=x['name'],finalidade=x['purpose'][:160],alcance=x['scope'],alvo=x['target'],situacao=x['status'],versao=x['version'],espera=f"v{new['version']} em {new['status'].lower()}" if new['id']!=x['id'] and new['status'] in ('Rascunho','Aprovada') else '',responsavel_nome=label(who.get(x['id']) or responsaveis.key(project,x['author']))))
+        orders=dict(nome='nome',alcance=lambda x:SCOPES.index(x['alcance']),situacao=lambda x:SITUATIONS.index(x['situacao']),responsavel='responsavel_nome');same=lambda k:lambda x,v:x[k]==v
+        p=listas.Pedido(d,orders,dict(situacao=SITUATIONS,alcance=tuple(SCOPES)),'nome')
+        return dict(listas.recorte(p,rows,'id',orders,('nome','finalidade','alvo'),{k:same(k) for k in ('situacao','alcance')}),opcoes=dict(situacao=list(SITUATIONS),alcance=SCOPES))
+    require(set(d)=={'id'} and d['id'] in records,404,'Habilidade indisponível');x=records[d['id']];same=[i for i in records.values() if i['name']==x['name']]
+    return dict(id=x['id'],versao=mark(x),numero=x['version'],situacao=x['status'],autor=x['author'],autor_nome=label(responsaveis.key(project,x['author']) or x['author']),meu=x['author']==actor,revisor=label(x.get('reviewer')),**{k:x[k] for k in Skill.model_fields},
+        ferramenta_nome=(tools.get(x['tools']) or {}).get('name',''),depende_nome=(records.get(x['dependency']) or {}).get('name',''),conflitos=[i['name'] for i in records.values() if i['status']=='Ativa' and i['id']!=x['id'] and all(i[k]==x[k] for k in ('purpose','scope','target'))],
+        versoes=[dict(id=i['id'],numero=i['version'],situacao=i['status'],autor=label(i['author'])) for i in sorted(same,key=lambda i:-i['version'])])

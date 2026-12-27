@@ -6,7 +6,8 @@ export function Dialog({title,children,confirm,run,close,danger=false,cancel='Ca
   const box=useRef(null),s=useSend(async v=>{
     const falta=[...box.current.querySelectorAll('[required]')].filter(e=>!e.disabled&&!e.value.trim())
     if(falta.length){falta[0].focus();throw Error('Preencha: '+falta.map(e=>e.labels?.[0]?.textContent||e.name).join(', '))}
-    await run(v);close()
+    // 'fica' mantém a janela aberta para mostrar a resposta.
+    if(await run(v)!=='fica')close()
   })
   useEffect(()=>{box.current?.showModal()},[])
   return <dialog ref={box} className="acesso janela" data-confirma={ask||undefined} aria-labelledby="janela-titulo" onClose={close}>

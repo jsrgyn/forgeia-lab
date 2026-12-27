@@ -1,18 +1,20 @@
 import React,{useContext,useEffect,useState} from 'react'
 import {Field,Form} from './campos.jsx'
 import {Campo} from './Pecas.jsx'
+import Autoria from './Autoria.jsx'
 import {Ato,Colecao,Consulta,EscolhaDe,Item,MarcasDe,Operacao,Resultado,Tela,acha} from './Colecao.jsx'
 const TYPES={area:'Área',persona:'Persona',skill:'Habilidade',tool:'Ferramenta',kit:'Kit'},PLURAL={area:'Áreas',persona:'Personas',skill:'Habilidades',tool:'Ferramentas',kit:'Kits'}
 const ACTIONS={Rascunho:['submit','Enviar para revisão'],'Em revisão':['approve','Aprovar'],Aprovado:['activate','Ativar'],Suspenso:['resume','Retomar']}
 const SO={persona:'O papel do agente: quem ele é e como trabalha.',skill:'Uma instrução com versão e teste.',tool:'Algo que o agente pode usar, com risco e limites.',kit:'Junta habilidades e ferramentas.',area:'Agrupa personas e kits.'}
 function Registro({type,x,send}){
-  const o={send,extra:{type,id:x.id}},passo=ACTIONS[x.status]
+  const t=useContext(Tela),o={send,extra:{type,id:x.id}},passo=ACTIONS[x.status]
   return <Item titulo={x.name} selo={x.status} linhas={[`Versão ${x.version}${x.area?' · '+x.area:''} · autoria ${x.author}${x.approver?' · aprovado por '+x.approver:''}`,
     type==='persona'&&`${x.role} · tom ${x.tone} · responsável humano ${x.human} · revisão: ${x.reviewer}`,
     type==='tool'&&`Risco ${x.risk} · executor ${x.executor} · até ${x.limits?.calls_per_minute} chamadas por minuto, ${x.limits?.timeout_s} s cada · custo ${x.cost} · origem ${x.origin} · licença ${x.license}`,
     type==='kit'&&`Habilidades: ${x.skill_names.join(', ')||'nenhuma'} · Ferramentas: ${x.tool_names.join(', ')||'nenhuma'}`,
     type==='skill'&&x.test_results&&`Testes: ${x.test_results.filter(t=>t.passed).length} de ${x.test_results.length} aprovados`]}
     acoes={type!=='area'&&passo&&<Ato op={passo[0]} args={{type,id:x.id,reason:''}}>{passo[1]}</Ato>}>
+    {type==='persona'&&<Consulta titulo="Autor e responsável"><Autoria session={t.session} tipo="Personas" id={x.id}/></Consulta>}
     {type!=='area'&&x.status!=='Revogado'&&<Operacao titulo="Suspender ou revogar" op="revoke">
       {x.status==='Ativo'&&<Form {...o} op="suspend" title="Suspender" nome={'Suspender '+x.name}><Field name="reason" label="Motivo da suspensão"/></Form>}
       <Form {...o} op="revoke" title="Revogar" nome={'Revogar '+x.name} confirm="Não dá para voltar atrás. Quem usa este item deixa de ter acesso a ele."><Field name="reason" label="Motivo da revogação"/></Form></Operacao>}</Item>

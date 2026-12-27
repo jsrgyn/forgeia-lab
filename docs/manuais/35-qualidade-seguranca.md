@@ -1,7 +1,7 @@
 # 35 · Qualidade, segurança e privacidade
 
 - **Para quem:** QA, Engenharia, Produto e quem responde por dados pessoais.
-- **Menus:** **Central de qualidade**, **Segurança e privacidade**, **Memória e provas**.
+- **Menus:** **Central de qualidade**, **Segurança e privacidade**, **Memória → Respostas com prova**.
 - **Situação:** controles reais na simulação. Ferramentas externas entram por arquivo de resultado.
 - **Campos:** [qualidade](31-referencia-operacoes.md#central-de-qualidade) e [segurança](31-referencia-operacoes.md#segurança-e-privacidade).
 
@@ -66,7 +66,7 @@ Um texto apagado continua nas cópias de segurança anteriores até elas vencere
 
 ## Resposta com prova
 
-Para assuntos regulados, use **Memória e provas** → **Definir regime** e **Perguntar**. Cada afirmação leva o documento, a revisão, a seção e o trecho. Sem fonte, a resposta é bloqueada e vai para revisão humana. **Reabrir prova** confere se o documento ainda é o mesmo. Quem perdeu o acesso ao manual não vê a prova. Detalhes no [guia 38](38-memoria-grafo-impacto.md).
+Para assuntos regulados, use **Conhecimento → Memória → Respostas com prova** → **Definir regime** e **Perguntar**. Cada afirmação leva o documento, a revisão, a seção e o trecho. Sem fonte, a resposta é bloqueada e vai para revisão humana. **Reabrir prova** confere se o documento ainda é o mesmo. Quem perdeu o acesso ao manual não vê a prova. Detalhes no [guia 38](38-memoria-grafo-impacto.md).
 
 ## Se algo falhar
 

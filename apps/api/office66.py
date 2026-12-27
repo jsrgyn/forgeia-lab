@@ -284,7 +284,7 @@ def finance(folder,a,desk):
     ws.title='Finanças'
     ws.column_dimensions['A'].width=62
     ws.column_dimensions['B'].width=22
-    ws.append([f'BRL · {access.people.zone()} · Apoio, não substitui contador','Valor'])
+    ws.append([f'BRL · {str(a.get("zone") or "")[:60]} · Apoio, não substitui contador','Valor'])
     fields=['Capital inicial','Receita','Custos pagos','Despesas pagas','A receber','Orçamento de receita','Entradas mensais','Saídas mensais','Custo unitário']
     if len(a['values'])!=len(fields) or any(type(x)!=int or not 0<=x<=100000000 for x in a['values']):raise ValueError()
     for label,amount in zip(fields,a['values']):ws.append([label,amount/100])
@@ -401,26 +401,40 @@ def inspect_text(a):
     return out
 
 
-def tesseract(image,lang,rotate=0):
-    """OCR local. Retorna texto e confiança média por palavra (TSV do Tesseract)."""
+def skew(img):
+    """Inclinação da foto ou digitalização, em graus. Texto reto alterna linhas cheias e vazias: vence o ângulo em que essa alternância é mais forte."""
+    from PIL import Image,ImageOps
+    small=ImageOps.autocontrast(img.convert('L'));small.thumbnail((700,700));small=small.convert('L')
+    def score(angle):
+        turned=small.rotate(angle,resample=Image.BILINEAR,expand=True,fillcolor=255);rows=list(turned.resize((1,turned.height),Image.BOX).getdata())
+        return sum((x-y)**2 for x,y in zip(rows,rows[1:]))*(turned.width/small.width)**2
+    best=max(range(-12,13),key=score);best=max((best+n/5 for n in range(-5,6)),key=score)
+    return round(best,1) if abs(best)>=.6 and score(best)>score(0)*1.15 else 0
+
+
+def tesseract(image,lang,rotate=0,straighten=False,searchable=False):
+    """OCR local. Retorna texto, confiança média por palavra (TSV do Tesseract), palavras, inclinação corrigida e, se pedido, a página em PDF com o texto por baixo da imagem."""
     from PIL import Image
     with TemporaryDirectory() as root:
         src=Path(root)/'in.png'
         img=Image.open(image)
         if img.width*img.height>12_000_000:raise ValueError('imagem grande')
         if rotate:img=img.rotate(-rotate,expand=True)
-        img.convert('L').save(src)
-        r=subprocess.run(['tesseract',str(src),'stdout','-l',lang,'--psm','6','tsv'],capture_output=True,timeout=40,
+        img=img.convert('L');angle=skew(img) if straighten else 0
+        if angle:img=img.rotate(angle,resample=Image.BICUBIC,expand=True,fillcolor=255)
+        img.save(src);out=Path(root)/'out'
+        r=subprocess.run(['tesseract',str(src),str(out),'-l',lang,'--psm','6','--dpi','200','tsv',*(['pdf'] if searchable else [])],capture_output=True,timeout=40,
             env={'OMP_THREAD_LIMIT':'1','PATH':'/usr/bin:/bin'})
         if r.returncode:raise ValueError('ocr')
+        table=(out.with_suffix('.tsv')).read_text();page=out.with_suffix('.pdf').read_bytes() if searchable else None
     words,confs,lines,last=[],[],[],None
-    for row in csv.DictReader(io.StringIO(r.stdout.decode()),delimiter='\t',quoting=csv.QUOTE_NONE):
+    for row in csv.DictReader(io.StringIO(table),delimiter='\t',quoting=csv.QUOTE_NONE):
         if row.get('level')!='5' or not (row.get('text') or '').strip():continue
         key=(row['block_num'],row['par_num'],row['line_num'])
         if key!=last:lines.append([]);last=key
         lines[-1].append(row['text']);confs.append(float(row['conf']))
     text='\n'.join(' '.join(l) for l in lines)
-    return text,round(sum(confs)/len(confs),1) if confs else None,len(confs)
+    return text,round(sum(confs)/len(confs),1) if confs else None,len(confs),angle,page
 
 
 def ocr(a):
@@ -428,7 +442,11 @@ def ocr(a):
     lang='+'.join(x for x in a.get('languages',['por','eng']) if x in ('por','eng')) or 'por'
     rotate=int(a.get('rotate',0))
     if rotate not in (0,90,180,270):raise ValueError('rotação')
-    pages=[]
+    pages=[];how=dict(straighten=a.get('straighten') is True,searchable=a.get('searchable') is True);final=PdfWriter() if how['searchable'] else None
+    def read(image):
+        text,conf,count,angle,page=tesseract(image,lang,rotate,**how)
+        if final is not None:final.append(io.BytesIO(page))
+        return dict(origin='OCR '+lang,text=text,confidence=conf,words=count,angle=angle,review=conf is None or conf<80)
     if data.startswith(b'%PDF-'):
         reader=PdfReader(io.BytesIO(data),strict=True)
         if reader.is_encrypted or len(reader.pages)>12:raise ValueError('pdf')
@@ -437,19 +455,22 @@ def ocr(a):
             if not 1<=n<=len(reader.pages):raise ValueError('página')
             native=(reader.pages[n-1].extract_text() or '').strip()
             if native:
+                if final is not None:final.add_page(reader.pages[n-1])
                 pages.append(dict(page=n,origin='texto nativo',text=native,confidence=None,review=False));continue
             with TemporaryDirectory() as root:
                 src=Path(root)/'in.pdf';src.write_bytes(data)
                 subprocess.run(['pdftoppm','-r','200','-gray','-png','-f',str(n),'-l',str(n),'-singlefile',str(src),str(Path(root)/'p')],
                     check=True,timeout=40,capture_output=True)
-                text,conf,count=tesseract(Path(root)/'p.png',lang,rotate)
-            pages.append(dict(page=n,origin='OCR '+lang,text=text,confidence=conf,words=count,review=conf is None or conf<80))
+                pages.append(dict(page=n,**read(Path(root)/'p.png')))
     else:
         if not (data[:8]==b'\x89PNG\r\n\x1a\n' or data[:3]==b'\xff\xd8\xff' or data[:4] in (b'II*\x00',b'MM\x00*')):raise ValueError('imagem')
-        text,conf,count=tesseract(io.BytesIO(data),lang,rotate)
-        pages.append(dict(page=1,origin='OCR '+lang,text=text,confidence=conf,words=count,review=conf is None or conf<80))
+        pages.append(dict(page=1,**read(io.BytesIO(data))))
     md='\n\n'.join(f'## Página {p["page"]} · {p["origin"]}\n\n'+p['text'] for p in pages)
-    return dict(pages=pages,markdown=md,engine='Tesseract 5.5.0',status='Rascunho para revisão humana')
+    out=dict(pages=pages,markdown=md,engine='Tesseract 5.5.0',status='Rascunho para revisão humana')
+    if final is not None:
+        buf=io.BytesIO();final.write(buf);size=buf.tell()
+        out['searchable']=base64.b64encode(buf.getvalue()).decode() if size<=2_000_000 else '';out['searchable_size']=size
+    return out
 
 
 def xml_parser(schema=False):

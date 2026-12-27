@@ -48,6 +48,9 @@ cleanup()
 pool=rag()['agents']
 rui=next(k for k,v in pool.items() if v=='Rui agente')
 teo=next(k for k,v in pool.items() if v=='Téo agente')
+# Ligação deixada por roteiro de tela interrompido também conta para o agente.
+for agent in (rui,teo):
+    for x in link('lista',filtros=dict(agente=agent,situacao='Em vigor'))['itens']:link('revoke',actor='Davi',alias=x['base'],id=x['id'])
 bases={}
 for name,agent in (('rui',rui),('teo',teo)):
     alias=f'v82-{name}-{tag}'

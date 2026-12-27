@@ -1,17 +1,17 @@
 # Diagnóstico: por que não veio resultado
 
 - **Público:** quem administra o conhecimento
-- **Menu:** Conhecimento → Bases de conhecimento → aba Bases e coleções
+- **Menu:** Conhecimento → Bases de conhecimento
 - **Situação:** real no laboratório, perfil de simulação
 
 ## Passos
 
-1. A base está **Ativa** e **Disponível**? Se o provedor estiver indisponível, clique em **Restabelecer provedor** e reindexe.
-2. A fonte aparece na lista, com fragmentos e dentro da retenção? Se não, indexe de novo.
-3. O agente da consulta é o autorizado na base?
-4. Repita com palavras copiadas da fonte. Se funcionar, o problema é vocabulário.
-5. Baixe a **Relevância mínima** em uma base de teste para ver os trechos descartados.
-6. Se funciona aqui e falha na atividade, abra **Conhecimento e RAG** e confira a configuração efetiva do agente.
+1. Abra a base. Ela está **Ativa**? Se não, clique em **Indexar de novo**.
+2. Em **Conteúdo**, o documento aparece como indexado e dentro da validade?
+3. Em **Quem usa**, a ligação do agente está **Em vigor**?
+4. Em **Testar**, repita com palavras copiadas do documento. Se funcionar, o problema é vocabulário.
+5. Em **Avançado**, baixe a **Relevância mínima** de uma base de teste para ver os trechos descartados.
+6. Se funciona na base e falha na atividade, use a aba **Testar** da tela com o mesmo agente.
 
 ## Conferir
 
@@ -21,9 +21,9 @@ Anote em qual passo o resultado mudou. Esse passo aponta a causa.
 
 | Sinal | O que fazer |
 |---|---|
-| Índice preso em Na fila | A API reiniciou durante a tarefa. Clique em **Reindexar**. |
-| Prova de recuperação falhou | A primeira geração não encontrou a fonte de teste. Revise dimensão e relevância mínima. |
-| Atualize o módulo (409) | Outra pessoa alterou os dados. Clique em **Atualizar módulo** e repita. |
+| A base continua indexando | O servidor pode ter reiniciado durante a tarefa. Clique em **Indexar de novo**. |
+| Falha ao indexar | A ficha mostra o motivo. Confira o documento e indexe de novo. |
+| Aviso de que outra pessoa mudou o registro | Compare os valores na tela e salve de novo. |
 | Limite temporário (429) | Houve mais de 30 acessos de sessão em um minuto. Aguarde a janela passar. |
 
 ## Desativar e desfazer

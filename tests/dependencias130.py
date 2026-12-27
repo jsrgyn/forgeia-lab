@@ -37,9 +37,9 @@ steps=lambda c:{s['chave']:s['situacao'] for s in D.roteiro(c,F,OWNER)['passos']
 # 1 · Fábrica nova: cada cadastro diz o que falta, e a gravação é recusada com a mesma frase.
 def fresh(c):
     text=lambda k:' '.join(x['texto'] for x in D.faltas(c,F,k))
-    want=dict(escritorio=[],setor=[],regras=[],ferramenta=[],orquestrador=[],base=['agente'],agente=['orquestrador'],processo=['agente'],demanda=['processo'])
+    want=dict(escritorio=[],setor=[],regras=[],ferramenta=[],orquestrador=[],base=[],agente=['orquestrador'],processo=['agente'],demanda=['processo'])
     for k,v in want.items():assert [x['item'] for x in D.faltas(c,F,k)]==v,(k,D.faltas(c,F,k))
-    for area,name,k in (('Pessoas e agentes','create','agente'),('Designer','draft','processo'),('Designer','simulate','processo'),('Conhecimento · RAG','wizard','base')):
+    for area,name,k in (('Pessoas e agentes','create','agente'),('Designer','draft','processo'),('Designer','simulate','processo')):
         assert no(409,'Para ',lambda:op(c,OWNER,area,name))==text(k),k
     assert set(D.MAPA)==set(want) and all(i in D.ITENS for _,_,n in D.MAPA.values() for i,_ in n)
 tx(fresh,F,OWNER);ok('Nove cadastros no mapa, faltas certas na fábrica nova')
@@ -84,7 +84,7 @@ plant(lambda c:c.execute("UPDATE nodes SET archived=true WHERE kind='Setor'"),'s
 plant(lambda c:halt(c,one),'sem-agente')
 plant(lambda c:halt(c,boss),'agente-sem-orquestrador',gone=['motor'],deep=lambda x:x==['Analista '+S])
 plant(lambda c:off(c,P['QA']),'funcao-sem-pessoa',deep=lambda x:x==['QA'])
-plant(lambda c:op(c,OWNER,'Conhecimento · RAG','wizard',alias='vazia-'+S,name='Base vazia',agent=one),'base-sem-documento',deep=lambda x:x==['Base vazia'])
+plant(lambda c:op(c,OWNER,'Conhecimento · RAG','wizard',alias='vazia-'+S,name='Base vazia'),'base-sem-documento',deep=lambda x:x==['Base vazia'])
 plant(lambda c:op(c,OWNER,'Designer','archive',id=proc),'sem-processo')
 def quits(c):
     # Quem responde pelo agente e decide a etapa sai: são três problemas de verdade.

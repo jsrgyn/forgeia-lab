@@ -68,7 +68,7 @@ def workflow(rows,actor,op,a,me):
     s=r['financial-statements']
     v=r['variance-analysis']
     vals=[s[k] for k in ('inicial','receita','custos','despesas','receber')]+[v['orcado']]+[a.get(k,DEFAULT[k]) for k in ('income','outflow','unit')]
-    doc=documents66.generate(dict(format='FINANCE',values=vals))
+    doc=documents66.generate(dict(format='FINANCE',values=vals,zone=people.zone()))
     expected=[s[k] for k in ('lucro','caixa','ativo','patrimonio')]+[v['desvio'],s['fluxo']]+list(r['cash-flow-snapshot'].values())+[p['price'] for p in r['pricing']['plans']]
     require(s['ativo']==s['patrimonio']+s['passivo'] and expected==doc['checks']['cents'],409,'Divergência entre Calc e fechamento')
     return dict(id=digest([vals,r]),report=r,label=label(),files=doc,checked=len(expected))
