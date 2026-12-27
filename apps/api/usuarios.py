@@ -160,8 +160,13 @@ def create(c,actor,body):
     convite.log(c,actor,'usuário criado',person,dict(administrador=boss,acesso=changes));return dict(id=person,login=who['login'],senha=made,horas=HOURS)
 
 
+def dono(own,actor,what):
+    """Quem muda a senha ou o login do dono entra como dono. Só ele faz isso, em Minha conta ou pelo terminal da instância."""
+    require(not own['owner'] or own['person']==actor,403,'Só o próprio dono '+what)
+
+
 def save(c,actor,body):
-    only(body,'id','versao','nome','email','login');own,_=fresh(c,body)
+    only(body,'id','versao','nome','email','login');own,_=fresh(c,body);dono(own,actor,'muda os dados dele')
     who,bad=conta.identity_errors({k:str(body.get(k) or '')[:400] for k in ('nome','email','login')})
     if bad:conta.wrong(**bad)
     clash(c,who,own['person']);old=dict(nome=own['name'],login=own['login'],email=own['email'])
@@ -283,7 +288,7 @@ def resume(c,actor,body):
 
 def reset(c,actor,body):
     """Senha provisória nova. A antiga deixa de valer e as sessões caem."""
-    only(body,'id');own=one(c,body.get('id'));require(own['person']!=actor,403,'Troque a própria senha em Minha conta');require(own['status']=='Ativo',409,'Reative o usuário antes');require(own['login'],409,'Cadastre um login antes');require(not ambiente.trial(),409,'Na simulação não há senha')
+    only(body,'id');own=one(c,body.get('id'));require(own['person']!=actor,403,'Troque a própria senha em Minha conta');dono(own,actor,'define a senha dele: em Minha conta ou pelo código de recuperação do terminal');require(own['status']=='Ativo',409,'Reative o usuário antes');require(own['login'],409,'Cadastre um login antes');require(not ambiente.trial(),409,'Na simulação não há senha')
     import tentativas
     made=provisional(c,own['person']);n=sessao.end_all(c,own['person'],'Senha redefinida');convite.log(c,actor,'senha redefinida',own['person'],dict(encerradas=n))
     with connect() as db:tentativas.clear(db.cursor(row_factory=dict_row),'conta:'+own['login'].lower(),'conta:'+(own['email'] or '').lower())
