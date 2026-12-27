@@ -58,9 +58,9 @@ def _saberes(c,org,project):
 
 def key(project,value):
     """Chave do usuário para o que foi gravado como nome. Só vale quando o nome é de uma pessoa só; o evento antigo não muda."""
-    rows=people.factory(project).rows
-    if not value or any(r['person']==value for r in rows):return value or ''
-    same=[r['person'] for r in rows if r['name'].casefold()==str(value).casefold()];return same[0] if len(same)==1 else value
+    f=people.factory(project)
+    if not value or value in f.nomes:return value or ''
+    same=f.iguais.get(str(value).casefold(),[]);return same[0] if len(same)==1 else value
 def current(c,org,project,kind):
     """Responsável escolhido depois do cadastro, por item."""
     return {r['ref']:r['person'] for r in c.execute('SELECT ref,person FROM stewards WHERE org=%s AND kind=%s',(org,kind))}

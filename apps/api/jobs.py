@@ -101,7 +101,7 @@ def manage(c,project,person,order):
             versao=order.version,hash=event['hash']),entrada=event['content'],
             contexto=pinned(c,project,event),especialidade=kind,setor=team,lider=leader,responsavel=human,
             saida={},incertezas=[],evidencias=[event['evidence'],event['hash']],duracao_ms=0,erro=None))
-        weight=sum(order.code in events[-1]['content']['dependencias'] for events in items.values())*10
+        weight=c.execute("SELECT count(*) n FROM (SELECT DISTINCT ON(code) event->'content'->'dependencias' d FROM demand_events ORDER BY code,version DESC) u WHERE d ? %s",(order.code,)).fetchone()['n']*10
         weight+=dict(Alta=3,Média=2,Baixa=1)[event['content']['prioridade']]
         import access,roster,durable
         audit=roster.dispatch(c,project,kind,order.code) if access.extras(project) else []

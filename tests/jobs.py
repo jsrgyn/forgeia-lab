@@ -21,7 +21,7 @@ with connect() as db, db.transaction(force_rollback=True):
         print('Fila ativa. Repita o ensaio de capacidade quando estiver ociosa.')
         raise SystemExit(2)
     b.context(c,'Aurora','Lia')
-    existing=b.history(c)
+    existing=dict(b.history(c))
     ids=iter(f'D{i}' for i in range(800000,899999) if f'D{i}' not in existing)
     def create(rule='Exigir ativo',deps=None):
         code=next(ids)

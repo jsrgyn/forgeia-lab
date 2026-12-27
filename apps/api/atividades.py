@@ -531,24 +531,32 @@ def avisos(o,args):
 def avisa(c,project,now=None):
     """Compara o que espera decisão com o que já foi avisado. Repetir não avisa de novo. O texto traz o código, nunca o conteúdo."""
     now=now or datetime.now(timezone.utc);_zona.set(people.factory(project).zone);n=0;view=None;rows=None
+    recente=lambda x:x['movimento'] and now-datetime.fromisoformat(x['movimento'])<timedelta(days=1)
+    vence=lambda x:x['prazo'] and x['situacao'] not in FIM and timedelta(days=-1)<=fim_do_prazo(x['prazo'])-now<=timedelta(days=1)
+    vivo=lambda x:recente(x) or vence(x)
     for person in people.jobs(project):
         people.enter(c,project,person);r=access.row(c,project,person);profiles=access.held(c,r)
         if 'Ler' not in access.effective(c,r,resource='demandas',profiles=profiles):continue
         access.confine(c,access.reach(c,profiles,'demandas',('Ler',)));o=Olhar(c,project,person);view=view or filas.chosen(c)
-        # Quem enxerga a fábrica inteira divide a mesma leitura.
-        if o.limited:mine=projeta(o,True)
-        else:rows=mine=rows if rows is not None else projeta(o,True)
+        # Quem enxerga a fábrica inteira divide a mesma leitura. Só o que mudou há pouco ou vence agora pode virar aviso novo.
+        if o.limited:mine=projeta(o,True);soon=[x for x in mine if vivo(x)]
+        else:
+            if rows is None:rows=projeta(o,True);near=[x for x in rows if vivo(x)]
+            mine,soon=rows,near
         batch=[]
-        for x in mine:
-            fresh=x['movimento'] and now-datetime.fromisoformat(x['movimento'])<timedelta(days=1);waits=espera(o,x,view)
+        for x in soon:
+            fresh=recente(x);waits=espera(o,x,view)
             if waits and fresh:
                 kind='Resposta de agente' if x['situacao']=='Com dúvida' or x['tipo']=='Tarefa de plano' or x['etapa'] in WORK and x['situacao']=='Aguardando aprovação' else 'Decisão'
                 batch.append((kind,x['id'],x['versao'],f"{x['codigo']}: "+('o agente respondeu e espera você' if kind!='Decisão' else 'espera uma decisão sua')))
-            if x['prazo'] and x['situacao'] not in FIM and (waits or person==x['responsavel']) and timedelta(days=-1)<=fim_do_prazo(x['prazo'])-now<=timedelta(days=1):batch.append(('Prazo',x['id'],x['prazo'],f"{x['codigo']}: o prazo "+('venceu' if fim_do_prazo(x['prazo'])<now else 'termina em até um dia')))
+            if vence(x) and (waits or person==x['responsavel']):batch.append(('Prazo',x['id'],x['prazo'],f"{x['codigo']}: o prazo "+('venceu' if fim_do_prazo(x['prazo'])<now else 'termina em até um dia')))
         for kind,ref,mark,note in batch:
             c.execute('INSERT INTO activity_notices(org,id,person,kind,ref,note) VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',(o.org,digest([person,kind,ref,mark]),person,kind,ref,note[:200]));n+=c.rowcount
         # O que já foi decidido, por esta pessoa ou por outra, deixa de contar.
-        c.execute("UPDATE activity_notices SET seen=now() WHERE person=%s AND seen IS NULL AND kind NOT IN ('Prazo','Alerta de agente') AND ref<>ALL(%s)",(person,[x['id'] for x in mine if espera(o,x,view)]))
+        # Confere só o que ainda está por ler, em vez de testar a fábrica toda por pessoa.
+        left={r['ref'] for r in c.execute("SELECT DISTINCT ref FROM activity_notices WHERE person=%s AND seen IS NULL AND kind NOT IN ('Prazo','Alerta de agente')",(person,))}
+        gone=left-{x['id'] for x in mine if x['id'] in left and espera(o,x,view)} if left else set()
+        if gone:c.execute("UPDATE activity_notices SET seen=now() WHERE person=%s AND seen IS NULL AND kind NOT IN ('Prazo','Alerta de agente') AND ref=ANY(%s)",(person,list(gone)))
         access.confine(c,None)
     return n
 

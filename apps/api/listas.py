@@ -2,6 +2,7 @@
 Três fontes: consulta ao banco (`consulta`), registros já montados em memória (`recorte`) e diário por cursor (`diario`)."""
 import re,unicodedata
 from datetime import date
+from functools import lru_cache
 from fastapi import HTTPException
 from catalog import require
 
@@ -16,7 +17,10 @@ LATEST="SELECT DISTINCT ON (info->>'id') info,seq,created FROM admin_log WHERE a
 def wrong(**fields):
     """Recusa com a mensagem de cada campo, para a tela mostrar no lugar certo."""
     raise HTTPException(422,dict(campos=fields))
-def folded(text):return ''.join(ch for ch in unicodedata.normalize('NFKD',str(text).casefold()) if not unicodedata.combining(ch)).strip()
+def folded(text):return _folded(str(text))
+# As listas comparam os mesmos nomes milhares de vezes. A memória é curta e guarda só o texto dobrado.
+@lru_cache(20000)
+def _folded(text):return ''.join(ch for ch in unicodedata.normalize('NFKD',text.casefold()) if not unicodedata.combining(ch)).strip()
 def like(text):return '%'+re.sub(r'([%_\\])',r'\\\1',folded(text))+'%'
 
 

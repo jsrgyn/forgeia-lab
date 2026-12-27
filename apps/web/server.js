@@ -116,11 +116,11 @@ const handler=async (req,res)=>{
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
     for(const k of ['cookie','origin','x-csrf','x-lab','x-idle']) if(req.headers[k]) headers[k]=req.headers[k]
+    // Corpo grande só de quem já entrou: sem sessão, recusa antes de ler.
+    const grande=/^\/api\/(arquivos|evo|rag|documents|promotion|editor|runtimes)\//.test(req.url);if(grande&&!(headers.cookie&&headers.origin&&headers['x-lab']))return res.writeHead(401,{'Content-Type':'application/json',Connection:'close'}).end('{"detail":"Entre novamente"}')
     headers['x-agent']=String(req.headers['user-agent']||'').slice(0,300)
     try {
       let body=''
-    // Corpo grande só de quem já entrou: sem sessão, recusa antes de ler.
-    const grande=/^\/api\/(arquivos|evo|rag|documents|promotion|editor|runtimes)\//.test(req.url);if(grande&&!(headers.cookie&&headers.origin&&headers['x-lab']))return res.writeHead(401,{'Content-Type':'application/json',Connection:'close'}).end('{"detail":"Entre novamente"}')
       req.setEncoding('utf8')
       for await(const chunk of req){body+=chunk;if(body.length>(req.url.startsWith('/api/arquivos/')?14000000:req.url.startsWith('/api/evo/')?1500000:req.url.startsWith('/api/rag/')?420000:req.url.startsWith('/api/documents/')?420000:req.url.startsWith('/api/promotion/')?3000000:req.url.startsWith('/api/editor/')?260000:req.url.startsWith('/api/runtimes/')?65536:8192))return res.writeHead(413).end()}
       // A conta da senha é lenta de propósito e atende duas pessoas por vez: no começo do dia, há fila.

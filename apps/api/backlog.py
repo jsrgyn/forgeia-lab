@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Literal
 from fastapi import HTTPException, Request
@@ -78,12 +79,30 @@ def context(c,project,user):
     return people.enter(c,project,user)
 
 RECENTES=500
-def history(c):
-    items={}
-    for row in c.execute('SELECT event FROM demand_events ORDER BY code,version'):
-        event=row['event']
-        items.setdefault(event['code'],[]).append(event)
-    return items
+class History(Mapping):
+    """Código → eventos em ordem. Pedir um código lê só ele; percorrer tudo lê a fábrica inteira, uma vez."""
+    def __init__(self,c):self.c,self.part,self.whole=c,{},False
+    def _one(self,code):
+        if code not in self.part and not self.whole:
+            self.part[code]=[r['event'] for r in self.c.execute('SELECT event FROM demand_events WHERE code=%s ORDER BY version',(str(code),))]
+        return self.part.get(code) or None
+    def _all(self):
+        if not self.whole:
+            self.part={}
+            for row in self.c.execute('SELECT event FROM demand_events ORDER BY code,version'):
+                self.part.setdefault(row['event']['code'],[]).append(row['event'])
+            self.whole=True
+        return self.part
+    def __getitem__(self,code):
+        found=self._one(code)
+        if found is None:raise KeyError(code)
+        return found
+    def __contains__(self,code):return self._one(code) is not None
+    def __iter__(self):return iter(self._all())
+    def __len__(self):return len(self._all())
+
+
+def history(c):return History(c)
 
 import telemetry
 @telemetry.span("backlog")
@@ -96,7 +115,7 @@ def execute(c,project,user,cmd):
         return selection.toggle(c,items,project,user,cmd)
     if cmd.action=='Consultar':
         # As telas usam `filas`. Aqui sai no máximo o que mudou por último, com o total.
-        view=selection.read(c,items);total=len(items)
+        items=dict(items);view=selection.read(c,items);total=len(items)
         if total>RECENTES:items={k:items[k] for k in sorted(items,key=lambda k:items[k][-1]['utc'])[-RECENTES:]}
         options={}
         for code,events in items.items():
@@ -137,8 +156,9 @@ def execute(c,project,user,cmd):
     who,dst,_=transition
     require(role==who,403,f'Esta etapa é decidida pela função {who}')
     if cmd.action=='Congelar':
-        view=selection.read(c,items)
-        if view and view['enabled']:
+        # Conferir a fábrica inteira só faz sentido com a seleção ligada.
+        flag=c.execute('SELECT enabled FROM selection_flags ORDER BY revision DESC LIMIT 1').fetchone()
+        if flag and flag['enabled'] and (view:=selection.read(c,items)):
             require(cmd.code in view['codes'],409,'Versão sem evidências válidas')
     author=last.get('author',user)
     if cmd.action in ('Aprovar','Rejeitar','Devolver','Validar'):

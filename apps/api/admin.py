@@ -318,6 +318,7 @@ def run(c,project,person,command,session_key=None):
     require(editable)
     values=StructureInput.model_validate(command.args)
     # Quem informa a versão do registro, ou a chave de um envio novo, não depende do que mudou no resto da fábrica.
+    # Alocar leva a demanda ao lugar escolhido, qualquer que fosse o anterior: não há registro aberto a conferir.
     before=listas.repetido(c,area,person,values.chave)
     if before:return before
     require(command.expected==version or (values.versao and values.id) or (values.chave and (op=='create' or op=='afastar')) or op in ('retornar','conceder','allocate'),409,"Dados alterados. Atualize a tela.")

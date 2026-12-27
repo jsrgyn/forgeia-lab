@@ -31,6 +31,10 @@ class Factory:
         f.zone,f.active,f.manager=zone,active,manager
         f.project,f.name,f.module,f.vault,f.rows=project,name,module,vault,rows
         f.jobs={r['person']:r['responsibility'] or '' for r in rows if r['active']}
+        # Índices da mesma leitura: as listas procuram a pessoa milhares de vezes por tela.
+        f.nomes,f.iguais={},{}
+        for r in rows:
+            f.nomes.setdefault(r['person'],r['name']);f.iguais.setdefault(r['name'].casefold(),[]).append(r['person'])
 
 
 def _load(c,where='',args=()):
@@ -84,7 +88,7 @@ def jobs(project):
 def job(project,person):return jobs(project).get(person,'')
 def names(project):return list(jobs(project))
 def module(project):return factory(project).module
-def label(project,person):return next((r['name'] for r in factory(project).rows if r['person']==person),person)
+def label(project,person):return factory(project).nomes.get(person,person)
 
 
 def pick(f,function):
