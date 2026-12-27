@@ -497,13 +497,7 @@ Tela: **Processos e projetos → Execuções**.
 ## 14. Operação e Fábrica ao vivo
 
 - **Operação:** eventos em tempo real (SSE), métricas e rastros. Ao desconectar, a projeção fica marcada como desatualizada; reconecte e confira a fila antes de agir.
-- **Fábrica ao vivo:** escritório virtual com mesas por agente. O agente só aparece digitando quando há job executando, e a colaboração só aparece quando há delegação. Relógios usam o horário do servidor e o fuso IANA. Recursos:
-  - **Modo lista**, a alternativa acessível;
-  - movimento reduzido conforme a preferência do navegador;
-  - pausa com a aba oculta;
-  - panorâmica por rolagem, setas ou toque;
-  - 12 mesas por página;
-  - modo demonstração separado do histórico real.
+- **Fábrica ao vivo:** o escritório com cada agente em sua mesa, as passagens de trabalho entre elas e as bandejas de quem decide. Cada movimento corresponde a um fato gravado. Se a conexão cair, a cena para e avisa. Há modo lista, linha do tempo em texto, movimento reduzido, reprodução dos últimos 30 dias e, só na simulação, uma demonstração. Passo a passo em [Fábrica ao vivo](manuais/10-fabrica-animada.md).
 
 Tela: **Acompanhar → Fábrica ao vivo → aba Escritório**.
 

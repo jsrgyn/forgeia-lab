@@ -168,17 +168,17 @@
   }
  },
  "Fábrica ao vivo": {
-  "o_que": "Um desenho do escritório com cada agente em sua mesa.",
-  "para_que": "Ver quem trabalha, quem espera e quem parou por erro.",
-  "quando": "Quando quiser uma visão rápida da equipe virtual.",
+  "o_que": "O escritório da fábrica, com cada agente em sua mesa. O que se move na tela aconteceu e está registrado.",
+  "para_que": "Ver quem trabalha, quem passa o trabalho, quem tem dúvida e o que espera uma pessoa.",
+  "quando": "Quando quiser acompanhar a equipe virtual sem abrir cada atividade.",
   "como": [
-   "Escolha o setor.",
-   "Toque em um agente para abrir a ficha.",
-   "Use as setas do teclado para andar pelo mapa."
+   "Escolha o setor ou busque o agente.",
+   "Clique na mesa para saber o que ele faz e há quanto tempo.",
+   "Leia os mesmos fatos em texto na linha do tempo."
   ],
   "exemplo": {
-   "Setor observado": "Qualidade",
-   "Buscar agente": "Triagem"
+   "Setor": "Qualidade",
+   "Situação": "Com dúvida"
   }
  },
  "Agentes": {

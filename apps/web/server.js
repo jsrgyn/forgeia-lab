@@ -26,6 +26,8 @@ function pagina(url){
 const CSP="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 const tls=profile==='production'||profile==='staging'
 const protocol=tls?'https':'http'
+// A API pode cair com a resposta já começada. Aí só resta cortar a conexão: escrever outro cabeçalho derrubaria este servidor.
+const semApi=(req,res,e)=>{console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.headersSent?res.destroy():res.writeHead(502).end('{}')}
 const handler=async (req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Referrer-Policy','no-referrer')
@@ -48,7 +50,7 @@ const handler=async (req,res)=>{
       const r=await fetch('http://api:8000/mcp/',{method:'POST',headers,body:Buffer.concat(chunks),redirect:'error',signal:AbortSignal.timeout(10000)})
       for(const [k,v] of r.headers)if(['content-type','www-authenticate','x-request-id'].includes(k)||k.startsWith('mcp-'))res.setHeader(k,v)
       return res.writeHead(r.status).end(await r.text())
-    }catch{return res.writeHead(502).end()}
+    }catch(e){return semApi(req,res,e)}
   }
   // Etapa 111: cartão público e JSON-RPC do A2A. A identidade é conferida na API pela credencial do agente.
   const a2a=req.url==='/.well-known/agent-card.json'?'GET':/^\/a2a\/[A-Za-z]+$/.test(req.url)?'POST':''
@@ -63,7 +65,7 @@ const handler=async (req,res)=>{
       const r=await fetch('http://api:8000'+req.url,{method:a2a,headers:{'content-type':'application/json',authorization:req.headers.authorization||'','a2a-version':req.headers['a2a-version']||'','x-forgeia-host':host},body:a2a==='POST'?Buffer.concat(chunks):undefined,redirect:'error',signal:AbortSignal.timeout(15000)})
       if(r.headers.has('www-authenticate'))res.setHeader('WWW-Authenticate',r.headers.get('www-authenticate'))
       return res.writeHead(r.status,{'Content-Type':'application/json'}).end(await r.text())
-    }catch{return res.writeHead(502).end('{}')}
+    }catch(e){return semApi(req,res,e)}
   }
   // Arquivo binário: rota única que devolve bytes, em partes quando o reprodutor pede. A permissão é conferida na API a cada pedido.
   if(/^\/api\/arquivo\/[A-Za-z0-9-]{1,60}\/[0-9a-f-]{36}\/(ver|baixar|legenda)$/.test(req.url)){
@@ -105,9 +107,9 @@ const handler=async (req,res)=>{
       res.setHeader('Content-Type','application/json')
       if(r.headers.has('x-request-id'))res.setHeader('X-Request-ID',r.headers.get('x-request-id'))
       return res.writeHead(r.status).end(await r.text())
-    }catch(e){console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.writeHead(502).end('{}')}
+    }catch(e){return semApi(req,res,e)}
   }
-  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|fabricas|status|catalog|backlog|filas|atividades|monitor|arquivos|roteiro|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
+  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|fabricas|status|catalog|backlog|filas|atividades|monitor|cena|arquivos|roteiro|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
     for(const k of ['cookie','origin','x-csrf','x-lab','x-idle']) if(req.headers[k]) headers[k]=req.headers[k]
@@ -124,7 +126,7 @@ const handler=async (req,res)=>{
         return res.end()
       }
       return res.writeHead(r.status).end(await r.text())
-    } catch(e){console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.writeHead(502).end('{}')}
+    } catch(e){return semApi(req,res,e)}
   }
   if(req.method !== 'GET') return res.writeHead(405).end()
   if(['/api/health','/api/liveness','/api/readiness'].includes(req.url)){
@@ -132,7 +134,7 @@ const handler=async (req,res)=>{
     try {
       const r=await fetch('http://api:8000'+req.url,{signal:AbortSignal.timeout(5000)})
       return res.writeHead(r.status).end(await r.text())
-    } catch(e){console.error('proxy 502',req.url.split('/').slice(0,3).join('/'),e?.name,e?.cause?.code||'');return res.writeHead(502).end('{}')}
+    } catch(e){return semApi(req,res,e)}
   }
   const path=pagina(req.url)?'/index.html':req.url
   if(!/^\/(index\.html|assets\/[\w.-]+\.(js|css))$/.test(path)) return res.writeHead(404).end()

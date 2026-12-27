@@ -1,7 +1,8 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {abrir,sobra} from './ui.mjs'
-const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
+// PONTE=porta usa outra ponte aberta, quando o portal da 4232 é de uma versão antiga.
+const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell',args:process.env.PONTE?[`--host-resolver-rules=MAP 127.0.0.1:4232 127.0.0.1:${process.env.PONTE}`]:[]})
 const base='http://127.0.0.1:4232/'
 const portrait={width:390,height:844}, landscape={width:844,height:390}
 try{
@@ -15,41 +16,54 @@ try{
  await p.getByLabel(/PERFIL LOCAL/).selectOption('Ana')
  const {csrf}=await (await login).json()
  await abrir(p,'Operação')
- const office=p.waitForResponse(r=>r.url().endsWith('/admin/Aurora')&&r.request().postDataJSON()?.area==='Fábrica ao vivo')
+ const quadro=p.waitForResponse(r=>r.url().endsWith('/cena/Aurora')&&r.request().postDataJSON()?.op==='quadro')
  await abrir(p,'Fábrica ao vivo')
- const data=await (await office).json()
- await p.getByText(/Sincronizado/).waitFor()
+ const data=await (await quadro).json()
+ await p.getByText('Sincronizado com a fábrica.').waitFor()
+ // Em pé, no celular, começa pela lista.
+ await p.locator('.mesas-lista').waitFor()
  const queue=async()=>Number(await p.locator('[data-queue]').textContent())
- assert.equal(await queue(),data.work.filter(j=>j.state==='fila').length)
+ const fila=await (await p.request.post(base+'api/admin/Aurora',{headers:{'Origin':base.slice(0,-1),'X-Lab':'1','X-CSRF':csrf},data:{area:'Fábrica ao vivo',op:'list',args:{}}})).json()
+ assert.equal(await queue(),fila.work.filter(j=>j.state==='fila').length)
+ // A cena e a lista antiga do servidor dão a mesma situação.
+ assert.ok(data.mesas.length&&data.mesas.every(m=>fila.people.some(x=>x.id===m.id)||fila.cortes?.people>fila.people.length))
  await button('Desconectar').click()
- await p.getByText(/quadro congelado/).waitFor()
+ await p.getByText(/Sem conexão desde/).waitFor()
  await button('Reconectar').click()
- await p.getByText(/Sincronizado/).waitFor()
+ await p.getByText('Sincronizado com a fábrica.').waitFor()
+ // Demonstração: só aqui, sempre com o aviso, e sem tocar na fábrica.
  const start=performance.now()
  await p.getByLabel('Exibição').selectOption('Demonstração')
- assert.equal(await queue(),data.demo.filter(a=>a.state==='Esperando fila').length)
- assert.equal(data.demo.length,100)
- await button('Abrir mapa').tap()
- assert.equal(await p.locator('.desk').count(),12)
- await button('Próxima').click()
- await p.getByText('Exemplo 13',{exact:true}).waitFor()
- console.log('100 agentes, 12 mesas, abrir e paginar ms',Math.round(performance.now()-start))
+ await p.getByRole('note').getByText('Nada aqui aconteceu na fábrica.',{exact:false}).waitFor()
+ await p.getByText('100 agentes · página 1 de',{exact:false}).waitFor()
+ assert.equal(await queue(),20)
+ await button('Ver salas').click()
+ const mesas=()=>p.locator('.desk').count(),primeira=await mesas();assert.ok(primeira>=48&&primeira<=72,primeira)
+ await button('Próxima').click();await p.getByText('página 2 de',{exact:false}).waitFor();const segunda=await mesas();assert.equal(primeira+segunda,100)
+ console.log('100 agentes em duas páginas, abrir e paginar ms',Math.round(performance.now()-start));await button('Anterior').click()
  await button('Ampliar').click()
  await p.locator('.desk').first().click()
- const selected=await p.locator('.sheet h3').innerText()
+ const ficha=p.getByRole('region',{name:'Ficha do agente'}),selected=await ficha.locator('h3').innerText()
  for(const viewport of [landscape,portrait,landscape]){
    await p.setViewportSize(viewport)
-   assert.equal(await p.locator('.sheet h3').innerText(),selected)
-   assert.equal(await p.locator('.rooms').evaluate(el=>el.style.zoom),'1.2')
-   console.log(await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,...[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth&&!e.closest('.plan')).slice(0,5).map(e=>e.outerHTML.slice(0,90))]))
+   assert.equal(await ficha.locator('h3').innerText(),selected)
+   assert.equal(await p.locator('.piso').evaluate(el=>el.style.zoom),'1.2')
    assert.ok(await sobra(p)<=0)
  }
  await button('Fechar ficha').click()
+ // Carga: cem agentes e rajadas seguidas, em tela cheia de mesas. Quadros por segundo contados pelo navegador e memória pelo depurador.
+ await p.setViewportSize({width:1920,height:1080});await button('Mapa geral').click()
+ const cdp=await p.context().newCDPSession(p),memoria=async()=>{await cdp.send('HeapProfiler.collectGarbage');return Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize/1e5)/10}
+ const quadros=s=>p.evaluate(s=>new Promise(ok=>{let n=0,pior=0,antes=performance.now();const fim=antes+s*1000;const bate=t=>{n++;pior=Math.max(pior,t-antes);antes=t;t<fim?requestAnimationFrame(bate):ok({fps:Math.round(n/s*10)/10,pior:Math.round(pior)})};requestAnimationFrame(bate)}),s)
+ const m0=await memoria(),calmo=await quadros(5);for(let i=0;i<3;i++)await button('Simular rajada').click();const cheio=await quadros(10);await p.screenshot({path:'.local/tmp/tela35-rajada.png'})
+ const clique=performance.now();await p.locator('.desk').nth(5).click();await ficha.waitFor();const resposta=Math.round(performance.now()-clique);await button('Fechar ficha').click();await p.waitForTimeout(12000);const m1=await memoria(),nos=(await cdp.send('Memory.getDOMCounters')).nodes
+ console.log('CARGA',JSON.stringify({mesas:await mesas(),calmo,rajada:cheio,'900 fatos':true,'abrir ficha ms':resposta,'memória MB':[m0,m1],nos}))
+ assert.ok(cheio.fps>=20,'quadros por segundo em rajada: '+cheio.fps);assert.ok(resposta<1500);assert.ok(m1<m0+40,`memória ${m0} → ${m1}`)
+ // Fora da vista não anima.
+ await p.setViewportSize(landscape);await p.waitForTimeout(300);assert.ok(await p.locator('.desk.freeze').count()>0)
  await button('Modo lista').click()
  await button('Reduzir movimento').click()
- assert.ok(await p.locator('.office.freeze').count())
- const cdp=await p.context().newCDPSession(p)
- console.log('Heap JS em bytes',(await cdp.send('Runtime.getHeapUsage')).usedSize)
+ assert.ok(await p.locator('[data-quieto]').count())
  await p.getByRole('button',{name:/TV · encerrar/}).click()
  await p.getByText('Agentes 100').waitFor()
  await p.setViewportSize({width:1920,height:1080})

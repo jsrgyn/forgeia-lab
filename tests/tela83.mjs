@@ -2,7 +2,7 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {abrir,aceita,escolhe,sobra} from './ui.mjs'
-const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
+const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell',args:process.env.PONTE?[`--host-resolver-rules=MAP 127.0.0.1:4232 127.0.0.1:${process.env.PONTE}`]:[]})
 try{
  const page=await browser.newPage()
  const origin='http://127.0.0.1:4232'
@@ -45,7 +45,7 @@ try{
  const andre=page.getByRole('button',{name:/André DBA/}).first()
  await andre.waitFor({timeout:15000})
  await andre.click()
- await page.getByLabel('Ficha do agente').getByText(/Personalidade Analítico orientado a evidências/).waitFor()
+ await page.getByRole('region',{name:'Ficha do agente'}).getByText(/Personalidade Analítico orientado a evidências/).waitFor()
  await page.screenshot({path:'.local/tmp/perfis83-escritorio.png'})
  assert.deepEqual(errors,[])
  console.log('Perfis, avaliação 100/100, roteamento, matriz, ficha e escritório OK em 390, 850x390, 800 e 1280')

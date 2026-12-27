@@ -413,6 +413,7 @@ def display(project:str, request:Request, response:Response, body:dict):
         generation=request.state.generation
         require(body in ({'mode':'Ao vivo'},{'mode':'Demonstração'}))
         demo=body['mode']=='Demonstração'
+        require(not demo or ambiente.trial(),404,'A demonstração só existe na simulação')
     with connect() as db:
         c=db.cursor(row_factory=dict_row)
         access.check(c,project,person,'Ler',generation)

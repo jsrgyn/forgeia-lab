@@ -1,0 +1,63 @@
+/* Fábrica ao vivo. O personagem tem cores próprias com contorno; todo texto usa as cores do tema. A fase é dita em palavra, símbolo e gesto. */
+.relogio-cena{margin-left:auto;white-space:nowrap}.relogio-cena time{font:600 1.1rem/1.2 var(--mono)}
+.faixa{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e1) var(--e3);margin:var(--e3) 0;padding:var(--e2) var(--e4);border:2px dashed var(--aviso);border-radius:var(--raio)}
+.queda-cena{border-style:solid;border-color:var(--erro)}.sincronia{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--e4)}.sincronia p{margin:0;color:var(--suave)}
+.totais{display:flex;flex-wrap:wrap;gap:var(--e2);margin:var(--e2) 0 var(--e3);padding:0;list-style:none}.totais li{display:flex;align-items:center;gap:6px;padding:4px 12px;border:1px solid var(--borda);border-radius:99px;background:var(--superficie)}
+.escritorio .consulta .campo{flex:1 1 150px;max-width:240px;margin:0}.escritorio .consulta .acoes{margin:0}.escritorio [aria-pressed=true]:not(.desk){border-color:var(--destaque);box-shadow:inset 0 0 0 1px var(--destaque)}
+.icone-fase{flex:none;width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
+.cena-e-linha{display:grid;gap:var(--e4);grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:1180px){.cena-e-linha{grid-template-columns:minmax(0,1fr) 330px}}
+.cena-lado,.cena-ao-lado{min-width:0}.cena-ao-lado{display:grid;gap:var(--e4)}
+.cena,.cena-lista{overflow:auto;border:1px solid var(--borda);border-radius:var(--raio-g);background:var(--campo);overscroll-behavior:contain}
+.cena{max-height:min(74dvh,54rem);cursor:grab;touch-action:pan-x pan-y}.cena[data-arrasta]{cursor:grabbing;user-select:none}
+.piso{position:relative;min-width:300px;padding:16px;--piso:var(--superficie-2)}
+.piso h3{margin:26px 0 8px;font-size:1rem}.piso h4{margin:0 0 6px;font-size:.9rem;font-weight:650}.piso h4 small{font-weight:400}
+.salas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:30px 18px}
+.sala{position:relative;min-width:0;padding:10px 10px 16px;border:3px solid var(--borda-forte);border-radius:8px;background:var(--superficie)}
+.porta{position:absolute;left:calc(50% - 17px);bottom:-5px;width:34px;height:7px;border-radius:2px;background:var(--destaque);transform-origin:left}
+.recepcao{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:flex-start}.recepcao>div:not(.bandejas),.bandeja{display:grid;justify-items:center;width:128px;font-size:var(--p);text-align:center}.recepcao span{color:var(--suave)}
+.bandejas{display:flex;flex-wrap:wrap;gap:8px 14px;flex:1 1 200px}.bandejas>p{align-self:center;margin:0;font-size:var(--p)}
+.movel-svg{width:64px;height:44px;overflow:visible}
+.mesas{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}.mesas.vazias{opacity:.75;justify-items:center;color:var(--suave)}.mesas.vazias p{grid-column:1/-1;font-size:var(--p)}
+.padrao .desk{position:relative;display:grid;align-content:start;justify-items:center;gap:1px;min-width:0;padding:4px;background:none;border:2px solid transparent;color:var(--texto);font-weight:400;text-align:center;contain:layout style}
+.padrao .desk:hover{background:var(--campo)}.padrao .desk[aria-pressed=true]{border-color:var(--destaque)}
+.desk strong{max-width:100%;font-size:.9rem;line-height:1.2;overflow-wrap:anywhere}.fase-mesa{display:inline-flex;align-items:center;gap:5px;font-size:.84rem;line-height:1.25}.desk small{max-width:100%;line-height:1.2;font-size:.78rem}
+.desk:is([data-fase=Falha],[data-fase=Bloqueado]) .fase-mesa{color:var(--erro)}.desk:is([data-fase="Com dúvida"],[data-fase="Aguardando aprovação"],[data-fase=Pausado]) .fase-mesa{color:var(--aviso)}.desk[data-fase=Concluindo] .fase-mesa{color:var(--ok)}
+.desk[data-chegou],.bandeja[data-chegou],.entrada[data-chegou]{outline:3px solid var(--destaque);outline-offset:1px;border-radius:8px}
+.pessoa{width:104px;height:94px;overflow:visible}
+.pessoa :is(.movel,.tampo,.tela,.papel,.contorno),.movel-svg :is(.movel,.tampo,.tela,.papel),.andando .papel{stroke:#26364a;stroke-width:1.2}
+:is(.pessoa,.movel-svg) .movel{fill:#8c97a8}:is(.pessoa,.movel-svg) .tampo{fill:#c99c6e}:is(.pessoa,.movel-svg) .tela{fill:#46566c}:is(.pessoa,.movel-svg,.andando) .papel{fill:#fffdf4}
+.pessoa .fio,:is(.pessoa,.movel-svg,.andando) .traco{fill:none;stroke:#26364a;stroke-width:1.6;stroke-linecap:round}.pessoa .forte{stroke-width:2.6}.pessoa .pontos{fill:#26364a}
+.pessoa circle:not([class],[stroke]){stroke:#26364a;stroke-width:.8}
+.pessoa .corpo{transform-origin:60px 84px}
+:root:not([data-modo=claro]) .pessoa{filter:drop-shadow(0 0 1px #dfe9f7)}
+.mesas-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px;margin:0;padding:8px;list-style:none}.mesas-lista .desk{grid-template-columns:minmax(0,1fr) auto;width:100%;justify-items:start;text-align:left;border-color:var(--borda)}.mesas-lista .desk small{grid-column:1/-1}
+.legenda-cena{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:4px 16px;padding:0;list-style:none}
+.trajetos{position:absolute;inset:0;pointer-events:none;z-index:3}
+.andando{position:absolute;width:30px;height:25px;margin:-13px 0 0 -15px;font-style:normal}.andando svg{display:block;width:100%;height:100%;overflow:visible}.andando b{position:absolute;top:-9px;right:-16px;padding:0 5px;border-radius:9px;background:var(--destaque);color:var(--sobre-destaque);font-size:11px;line-height:17px}
+.andando.parado{width:auto;height:auto;margin:0;padding:1px 8px;border-radius:9px;background:var(--destaque);color:var(--sobre-destaque);font-size:12px;transform:translate(-50%,-60%)}
+.painel-agente,.linha-cena{position:relative;min-width:0;padding:var(--e3) var(--e4);border:1px solid var(--borda);border-radius:var(--raio-g);background:var(--superficie)}.painel-agente{border:2px solid var(--destaque)}.painel-agente h3,.linha-cena h3{margin-top:0}.painel-agente h4{margin:var(--e3) 0 var(--e1)}.painel-agente .dados{gap:var(--e2);grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.painel-agente .ligados small{display:block}
+.linha-cena .historico{max-height:min(60dvh,40rem);overflow:auto}.linha-cena .historico li{overflow-wrap:anywhere}.linha-cena .historico .icone-fase{margin-right:5px}.linha-cena [data-nivel=Aviso]{border-left-color:var(--aviso)}.linha-cena [data-nivel=Erro]{border-left:6px double var(--erro)}
+.so-este{display:flex;align-items:center;gap:var(--e2);margin-bottom:var(--e2)}
+.reproducao input[type=range]{width:100%;min-height:var(--alvo);padding:0;border:0;background:none;accent-color:var(--destaque)}
+@media(max-width:1179px){.linha-cena .historico{max-height:22rem}.cena{max-height:min(70dvh,40rem)}}
+/* Movimento. Só o que está à vista anima; parada, movimento reduzido e queda de conexão congelam. */
+.pessoa .corpo{animation:respira 4.5s ease-in-out infinite}
+[data-fase=Ocioso] .vapor{animation:sobe 3s ease-in-out infinite}
+[data-fase=Recebendo] .cai{animation:cai 1.5s ease-out infinite}
+[data-fase=Lendo] .folha{transform-origin:60px 78px;animation:folheia 1.8s ease-in-out infinite}
+[data-fase=Pesquisando] .lupa{animation:procura 2.4s ease-in-out infinite}
+[data-fase=Pensando] .pontos circle{animation:pisca 1.2s infinite}[data-fase=Pensando] .pontos circle:nth-child(2){animation-delay:.2s}[data-fase=Pensando] .pontos circle:nth-child(3){animation-delay:.4s}
+[data-fase=Trabalhando] .digita{animation:digita .28s alternate infinite}[data-fase=Trabalhando] .outra{animation-delay:.14s}
+[data-fase=Conversando] .fala{animation:pisca 1.4s infinite}
+[data-fase=Passando] .entrega{animation:entrega 1s ease-in-out infinite alternate}
+[data-fase="Com dúvida"] .acena{transform-origin:86px 66px;animation:acena 1s ease-in-out infinite alternate}
+[data-fase="Aguardando aprovação"] .espera{transform-origin:91px 15px;animation:vira 4s ease-in-out infinite}
+[data-fase=Revisando] .marca{animation:risca .8s ease-in-out infinite alternate}
+[data-fase=Pausado] .corpo{animation:none;transform:rotate(-3deg)}
+[data-fase=Bloqueado] .corpo{animation:none;transform:translateY(2px)}
+[data-fase=Falha] .corpo{animation:treme .5s 3}
+[data-fase=Concluindo] .feito{transform-origin:94px 15px;animation:salta .6s ease-out 2}
+.freeze *,[data-parada] .desk *,[data-quieto] .desk *{animation-play-state:paused!important}[data-quieto] .desk *{animation:none!important}
+@keyframes respira{50%{transform:translateY(-1.2px)}}@keyframes sobe{50%{transform:translateY(-3px);opacity:.4}}@keyframes cai{0%{transform:translate(12px,-46px);opacity:0}55%,100%{transform:none;opacity:1}}@keyframes folheia{0%,20%{transform:scaleX(1)}60%{transform:scaleX(-1)}100%{transform:scaleX(-1);opacity:0}}
+@keyframes procura{50%{transform:translate(-14px,-8px)}}@keyframes pisca{50%{opacity:.25}}@keyframes digita{to{transform:translateY(-4px)}}@keyframes entrega{to{transform:translate(9px,-5px)}}@keyframes acena{from{transform:rotate(-9deg)}to{transform:rotate(11deg)}}@keyframes vira{0%,70%{transform:none}90%,100%{transform:rotate(180deg)}}@keyframes risca{to{transform:translate(-9px,3px)}}@keyframes treme{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}@keyframes salta{40%{transform:scale(1.35)}}

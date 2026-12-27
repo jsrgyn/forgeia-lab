@@ -1,6 +1,6 @@
 # 09 · Comunicação
 
-Manual de contas de e-mail, modelos de mensagem e preferências de notificação (Web Push, SMS, WhatsApp, Equipe, Interna). Conectores de dados e serviços ficam em [08 · Ferramentas e conexões](08-ferramentas-conexoes.md); a fábrica animada em [10 · Fábrica animada](10-fabrica-animada.md).
+Manual de contas de e-mail, modelos de mensagem e preferências de notificação (Web Push, SMS, WhatsApp, Equipe, Interna). Conectores de dados e serviços ficam em [08 · Ferramentas e conexões](08-ferramentas-conexoes.md); o escritório dos agentes em [10 · Fábrica ao vivo](10-fabrica-animada.md).
 
 > **Push de notificação ≠ git push.** Neste manual, “push” é **Web Push**, um aviso ao navegador (aqui apenas simulado). **git push** é o envio de commits a um repositório e só existe para um repositório bare local, descrito em [08 §3](08-ferramentas-conexoes.md#3-serviços-e-git-glpi-trello-wiki-ads-github-forgejo-git) e na [etapa 46](../ciclo-3/etapa-46.md). Nenhum dos dois sai do laboratório.
 

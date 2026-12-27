@@ -105,6 +105,7 @@ Todas passam pelo portal do perfil (`http://127.0.0.1:4232`, `https://127.0.0.1:
 | `POST /api/admin/{projeto}` | Todos os módulos (corpo até 8 KiB) | módulos acima |
 | `POST /api/backlog/{projeto}`, `/api/catalog/{projeto}`, `/api/defects/{projeto}`, `/api/jobs/{projeto}` | Demandas, catálogo, defeitos e execuções | [07](07-processos-aprovacoes.md) |
 | `POST /api/live/{projeto}` | Eventos ao vivo (SSE) | [10](10-fabrica-animada.md) |
+| `POST /api/cena/{projeto}` | Escritório ao vivo: quadro, fatos novos (SSE), agente e reprodução. Só leitura | [10](10-fabrica-animada.md) |
 | `POST /api/display/{projeto}` | Modo TV privado, somente leitura | [10](10-fabrica-animada.md) |
 | `POST /api/editor/{projeto}` | Biblioteca editorial (até 260 KB) | [06](06-ia-conhecimento.md) |
 | `POST /api/promotion/{projeto}` | Comparação e promoção de pacotes (até 3 MB) | [14](14-portabilidade-recuperacao.md) |

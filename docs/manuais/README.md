@@ -47,7 +47,7 @@ Em todos os módulos: escreva o nome na busca do topo e escolha a tela. Veja [Na
 | Operador do laboratório (instala e mantém) | [01 · Instalação e simulação](01-instalacao-simulacao.md) | [02 · Homologação](02-homologacao.md), [15 · Operação contínua](15-operacao-continua.md), [14 · Portabilidade e recuperação](14-portabilidade-recuperacao.md) |
 | Operador autorizado de produção | [03 · Produção](03-producao.md) | [15 · Operação contínua](15-operacao-continua.md) |
 | Administrador da organização (Ana, Bia) | [04 · Primeira administração](04-primeira-administracao.md) | [05 · Equipe virtual](05-equipe-virtual.md), [06 · IA e conhecimento](06-ia-conhecimento.md) |
-| Produto, Engenharia, QA e Operações | [07 · Processos e aprovações](07-processos-aprovacoes.md) | [10 · Fábrica animada](10-fabrica-animada.md) |
+| Produto, Engenharia, QA e Operações | [07 · Processos e aprovações](07-processos-aprovacoes.md) | [10 · Fábrica ao vivo](10-fabrica-animada.md) |
 | Responsável por integrações | [08 · Ferramentas e conexões](08-ferramentas-conexoes.md) | [09 · Comunicação](09-comunicacao.md), [13 · Webhooks e n8n](13-webhooks-n8n.md) |
 | Desenvolvedor de cliente externo | [11 · API REST e GraphQL](11-api-rest-graphql.md) | [12 · MCP](12-mcp.md), [13 · Webhooks e n8n](13-webhooks-n8n.md) |
 | Suporte | [13 · Webhooks e n8n](13-webhooks-n8n.md) (entrada de incidentes) | [08 · Suporte e logs](08-ferramentas-conexoes.md#6-suporte-e-logs-etapa-51) |
@@ -69,7 +69,7 @@ Em todos os módulos: escreva o nome na busca do topo e escolha a tela. Veja [Na
 | 07 | [Processos e aprovações](07-processos-aprovacoes.md) | Demanda de ponta a ponta, revisão, QA, pacote semanal, rollback simulado, montar processo, Agência de Marketing |
 | 08 | [Ferramentas e conexões](08-ferramentas-conexoes.md) | Fichas de cada integração: bancos, Git, serviços, design, QA, suporte, BI, runtimes |
 | 09 | [Comunicação](09-comunicacao.md) | E-mail, notificações, Web Push (ausente), WhatsApp, SMS; push de notificação × git push |
-| 10 | [Fábrica animada](10-fabrica-animada.md) | Escritório virtual, setores, estados, modo TV, celular, reconexão, acessibilidade |
+| 10 | [Fábrica ao vivo](10-fabrica-animada.md) | Salas, situações, passagens de trabalho, linha do tempo, reprodução, reconexão, acessibilidade e modo TV |
 | 11 | [API REST e GraphQL](11-api-rest-graphql.md) | Clientes com escopo, token, consultas, alterações, paginação, idempotência, erros |
 | 12 | [MCP](12-mcp.md) | Servidor MCP, cliente compatível, ferramentas, recursos, bloqueio sem escopo, revogação |
 | 13 | [Webhooks e n8n](13-webhooks-n8n.md) | Entrada e saída assinadas, repetição segura, exemplo de incidente até a versão |

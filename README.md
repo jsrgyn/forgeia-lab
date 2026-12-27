@@ -180,7 +180,7 @@ Todos os dados, pessoas e empresas são **fictícios**.
 | **Coordenação** | Caixa de mensagens entre líderes e especialistas, delegação com limite de passos/profundidade/créditos, transferência, dúvida e retomada. |
 | **Programação** | Programador autônomo em contêiner sem rede (UID sem privilégio, CPU/memória/tempo limitados), diff e relatório de QA. |
 | **Fábrica de Software** | Pacote de domínio com seleção de versão, QA, release por digest, retorno local e suporte sem correção automática. |
-| **Fábrica ao vivo** | Escritório virtual animado: mesas, agentes digitando apenas quando há job real, relógios por fuso, modo lista acessível, movimento reduzido, paginação. |
+| **Fábrica ao vivo** | Escritório com cada agente em sua mesa e o trabalho passando entre elas. Cada movimento vem de um fato gravado. Tem linha do tempo em texto, modo lista, movimento reduzido e reprodução. |
 | **Novo escritório por modelo** | Assistente com modelos **Fábrica de Software** (11 etapas) e **Agência de Marketing** (5 etapas); exportar/importar configuração versionada, prévia, validação, reversão. |
 
 ## Ciclo 3: três perfis e integrações (31–55)

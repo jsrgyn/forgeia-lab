@@ -1,6 +1,6 @@
 # 08 · Ferramentas e conexões
 
-Manual para quem nunca usou o ForgeIA Lab. Explica como habilitar conectores, validar contas lógicas, mapear aliases e escopos de bancos, e consultar o que cada integração realmente faz neste laboratório. Comunicação (e-mail e notificações) fica em [09 · Comunicação](09-comunicacao.md). A fábrica animada fica em [10 · Fábrica animada](10-fabrica-animada.md).
+Manual para quem nunca usou o ForgeIA Lab. Explica como habilitar conectores, validar contas lógicas, mapear aliases e escopos de bancos, e consultar o que cada integração realmente faz neste laboratório. Comunicação (e-mail e notificações) fica em [09 · Comunicação](09-comunicacao.md). O escritório dos agentes fica em [10 · Fábrica ao vivo](10-fabrica-animada.md).
 
 > **Importante.** Nenhuma integração deste manual foi validada com um serviço externo real. Tudo roda em contêineres locais, com dados fictícios. Não informe tokens, senhas, chaves nem endereços de contas reais em nenhum campo.
 

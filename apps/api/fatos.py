@@ -73,16 +73,18 @@ ORDEM=(*ATIVAS,'Com dúvida','Falha','Bloqueado','Recebendo','Aguardando aprova�
 # Sinais breves: por quantos segundos ainda contam como a situação do agente.
 BREVES={'Passando':10,'Concluindo':10,'Conversando':120}
 RETENCAO=90
-ESTADO=f"""SELECT DISTINCT ON (atividade) n,utc,agente,atividade,tipo,demanda,execucao,tentativa,fato,fase,de,para,texto FROM agent_facts
+ESTADO=f"""SELECT DISTINCT ON (atividade) n,utc,agente,atividade,tipo,demanda,execucao,tentativa,fato,fase,marca,nivel,de,para,texto FROM agent_facts
     WHERE fase IS NOT NULL AND marca<>'fim' AND utc>now()-interval '{RETENCAO} days' ORDER BY atividade,n DESC"""
-def abertas(c):
-    """O trabalho que está com cada agente: o último fato de cada atividade que ainda não terminou para ele."""
+def abertas(c,ate=None):
+    """O trabalho que está com cada agente: o último fato de cada atividade que ainda não terminou para ele. `ate`: como era naquele fato."""
     out={}
-    for r in c.execute(f"SELECT * FROM ({ESTADO}) u WHERE fase<>ALL(%s) ORDER BY n",(list(PASSAGEIRA),)):out.setdefault(r['agente'],[]).append(r)
+    for r in c.execute(f"SELECT * FROM ({ESTADO.replace('WHERE ','WHERE n<=%s AND ',1) if ate is not None else ESTADO}) u WHERE fase<>ALL(%s) ORDER BY n",(*([] if ate is None else [ate]),list(PASSAGEIRA))):out.setdefault(r['agente'],[]).append(r)
     return out
-def breves(c):
-    """O último sinal breve de cada agente."""
-    return {r['agente']:r for r in c.execute("SELECT DISTINCT ON (agente) n,utc,agente,atividade,tipo,demanda,execucao,tentativa,fato,fase,de,para,texto,extract(epoch FROM clock_timestamp()-utc)::float8 ha FROM agent_facts WHERE utc>now()-interval '150 seconds' AND fase=ANY(%s) ORDER BY agente,n DESC",(list(BREVES),)) if r['ha']<BREVES[r['fase']]}
+def breves(c,ate=None,antigo=False):
+    """O último sinal breve de cada agente. `antigo`: o tempo é contado a partir do fato `ate`, e não de agora."""
+    agora=c.execute('SELECT utc t FROM agent_facts WHERE n<=%s ORDER BY n DESC LIMIT 1',(ate,)).fetchone() if antigo else c.execute('SELECT clock_timestamp() t').fetchone()
+    if not agora:return {}
+    return {r['agente']:r for r in c.execute("SELECT DISTINCT ON (agente) n,utc,agente,atividade,tipo,demanda,execucao,tentativa,fato,fase,marca,nivel,de,para,texto,extract(epoch FROM %s-utc)::float8 ha FROM agent_facts WHERE utc>%s-interval '150 seconds' AND n<=coalesce(%s::bigint,n) AND fase=ANY(%s) ORDER BY agente,n DESC",(agora['t'],agora['t'],ate,list(BREVES))) if r['ha']<BREVES[r['fase']]}
 def situacao(status,open_,brief=None):
     """Uma situação por agente, sempre com o fato que a originou. O cadastro só responde quando não há trabalho com ele."""
     if open_:

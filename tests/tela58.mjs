@@ -5,7 +5,7 @@ import {abrir,sobra} from './ui.mjs'
 // Carla aprova como persona revisora e o escritório virtual mostra a árvore e o progresso. 390 px e 1280 px.
 // Pré-requisito: tests/orch58.py rodou antes (personas com kit atribuídas a João, Rosa e Caio).
 const tag=Math.random().toString(16).slice(2,8)
-const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
+const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell',args:process.env.PONTE?[`--host-resolver-rules=MAP 127.0.0.1:4232 127.0.0.1:${process.env.PONTE}`]:[]})
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}})

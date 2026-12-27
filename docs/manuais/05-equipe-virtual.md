@@ -163,7 +163,7 @@ O agente continua com o trabalho em andamento, mas não pode ser ativado de novo
 ## Onde acompanhar
 
 - **Agentes** (menu principal): execuções, tentativas, falhas, bytes de saída. "Consumo · indisponível (tokens reais)".
-- **Acompanhar → Fábrica ao vivo → aba Escritório**: mesas por agente; só aparece digitando quando há execução real ([MANUAL §14](../MANUAL.md#14-operação-e-fábrica-ao-vivo)).
+- **Acompanhar → Fábrica ao vivo → aba Escritório**: cada agente em sua mesa, com o que faz agora ([Fábrica ao vivo](10-fabrica-animada.md)).
 - **Demandas → (demanda) → Contexto, evidências e tentativas**: histórico do job, com o agente designado.
 
 ## Erros comuns

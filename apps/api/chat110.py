@@ -125,18 +125,6 @@ def minutes(x):
     r=room(x);require(r['kind_']=='Reunião',409,'Só reunião gera ata');x.save('ata',dict(id='ata-'+r['id'],room=r['id'],agenda=r['agenda'],people=r['people'],decisions=[dict(assunto=d['topic'],resultado=d['result'],tipo='formal' if d['formal'] else 'escolha da sala',por=d['author']) for d in x.items('decisao').values() if d['room']==r['id']],open=[a['need'] for a in x.items('ajuda').values() if a['room']==r['id'] and a['state']=='Aberto'],messages=len(log_of(x,r)),notes=evo.mask(x.text('notes',2000,3)),state='Em revisão',by=x.actor),'gerar ata')
 def minutes_ok(x):
     a=x.get('ata',x.text('id',30));room(x,a['room']);require(a['by']!=x.actor,403,'Outra pessoa confere a ata');require(a['state']=='Em revisão',409);x.save('ata',dict(a,state='Aprovada',approved=x.actor),'aprovar ata')
-def talking(c,project,seconds=300):
-    """Para o escritório: agentes do quadro com fala recente. Não leva o texto."""
-    out={};R={}
-    for q in c.execute("SELECT info FROM admin_log WHERE area=%s AND info->>'project'=%s AND info->>'env'=%s AND (info->>'kind'='sala' OR info->>'kind'='mensagem' AND created>now()-make_interval(secs=>%s)) ORDER BY seq",(AREA,project,evo.ENV,seconds)).fetchall():
-        i=q['info']
-        if i['kind']=='sala':R[i['id']]=i
-        else:
-            a=R.get(i['room'],{}).get('agents',{}).get(i['by'])
-            if a and a['agent']:out[a['agent']]='Em conversa'+(' sobre '+R[i['room']]['demand'] if R[i['room']]['demand'] else '')
-    return out
-
-
 def view(x):
     import personas88,roster
     F=evo.field;mem107.expire(x);S=[r for r in x.items('sala').values() if x.actor in r['people']];cards=[];P=people(x);A=[a for a in x.items('aviso').values() if a['to']==x.actor and not a['read']];names={r['id']:r['name'] for r in S};bots=[dict(id=k,name=v['label']) for k,v in roster.roster(x.c,x.org,x.project).items() if v['status']=='Ativo'];per=[dict(id=k,name=v['name']) for k,v in personas88.personas(x).items() if v['profile']['state']=='Ativo']

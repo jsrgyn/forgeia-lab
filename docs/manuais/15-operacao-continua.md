@@ -69,7 +69,7 @@ O cabeçalho `X-Request-ID` de cada resposta POST corresponde ao `trace=` do log
 
 ## Métricas
 
-- Portal: **Painel** (indicadores) e **Acompanhar → Fábrica ao vivo → aba Escritório** (gargalos: agentes em falha, bloqueio ou espera humana). Modo TV mostra só totais e saúde, atualizando a cada 10 s.
+- Portal: **Painel** (indicadores) e **Acompanhar → Fábrica ao vivo → aba Escritório** (gargalos: agentes em falha, bloqueio, dúvida ou espera de decisão). Modo TV mostra só totais e saúde, atualizando a cada 10 s.
 - Contadores Prometheus da API em `/api/internal/metrics` (texto `forgeia_calls_total{operation="…"}`). A rota **não** é repassada pelo proxy web; só é acessível de dentro da rede do perfil.
 
 ## Falhas, reprocessamento e recuperação do worker
