@@ -102,7 +102,7 @@ def current(x):
     p=x.get('pipeline',x.text('id',20));require(x.num('base',0,99999)==p['version'],409,f"O pipeline está na v{p['version']}: atualize antes de salvar");return p
 def save_yaml(x):
     x.check('Editar');d,notes=parse(x.args.get('yaml'));c,err=canonical(d);require(not err,422,'; '.join(err[:6]));c,_=split(c);p=current(x) if x.args.get('id') else None
-    if not p:x.get('projeto',x.text('target',20),ci93.AREA);require(not any(q['target']==x.args['target'] for q in x.items('pipeline').values()),409,'O projeto já tem pipeline: edite o existente')
+    if not p:require(not x.get('projeto',x.text('target',20),ci93.AREA).get('technology'),409,'Projeto React ou React Native tem sequência fixa de verificação');require(not any(q['target']==x.args['target'] for q in x.items('pipeline').values()),409,'O projeto já tem pipeline: edite o existente')
     q=store(x,p,c,'salvar YAML',notes,x.args['yaml']);return dict(id=q['id'],versao=q['version'],comentarios=notes)
 def visual(x):
     """O diagrama altera etapas e ligações; matriz, segredos e demais campos do YAML são mantidos pelo id."""

@@ -3,7 +3,7 @@ import uuid
 import evo,personas88,eng91 as M
 go,no=caller(M.AREA);P=personas88.AREA;tag=uuid.uuid4().hex[:5]
 cat=pack('91',31)
-assert {v[0] for v in M.TECH.values()}<=set(cat)
+assert {v[0] for v in M.TECH.values()}<=set(cat)|set(personas88.catalog('136'))
 go('stack','Rui',technology='Delphi',version='11',compiler='dcc32 28',tools='FireDAC, DUnitX',standards='Unidades com prefixo do módulo');no(422,'version','stack','Rui',technology='Delphi',version='3.2',compiler='fpc',tools='',standards='não se aplica')
 no(403,'sua e ativa','stack','Rui',technology='Delphi',version='11',compiler='dcc32',tools='',standards='padrão x',base='inexistente')
 L=go('project','Lia',name='ERP legado '+tag,files='erp/Principal.dpr\nerp/uPedido.pas\nerp/uPedido.dfm\nvendor/rel.bpl\nsql/pedido.sql');print(L)
@@ -12,6 +12,7 @@ W=go('project','Lia',name='Portal web '+tag,files='api/main.py\nweb/src/App.tsx\
 for n in ('React','Python','Frontend','Backend','Full Stack','Integração'):assert any(n in e for e in W['equipe']),n
 D=go('project','Lia',name='Unidades soltas '+tag,files='a/uCalc.pas\na/uTela.pas');assert D['tecnologias']==[] and 'Delphi ou Free Pascal' in D['duvida'] and not any('Especialista Delphi' in e for e in D['equipe'])
 assert M.detect(['x.lpr','x.pas'])[0].keys()=={'Free Pascal'}
+k=lambda *f:set(M.detect(list(f))[0]);assert 'Node.js' in k('package.json','server.js','web/package.json','web/a.tsx') and 'Node.js' not in k('package.json','src/a.tsx') and k('app/package.json','app/metro.config.js','app/a.tsx')=={'React Native'}
 r=go('build','Rui',id=L['id'],technology='Delphi');assert r['status']=='Compilação pendente' and 'não está instalado' in r['detail'];assert not go('ready',id=L['id'])['compilado']
 assert go('build','Rui',id=W['id'],technology='Python',source='def f(:\n pass')['status']=='Falhou' and go('build','Rui',id=W['id'],technology='Python',source='def f():\n return 1')['status']=='Sintaxe verificada'
 s=go('ready',id=W['id']);assert not s['compilado'] and any('React' in p for p in s['pendencias']) and not any('Python' in p for p in s['pendencias']),s

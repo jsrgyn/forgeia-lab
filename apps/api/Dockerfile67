@@ -1,6 +1,13 @@
+# Node 22 do portal, só para o React Native, que pede 22.13 ou mais novo. Roda com a biblioteca C dele.
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS node22
+RUN mkdir /n && cp /usr/local/bin/node /lib/ld-musl-aarch64.so.1 /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /n/
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS pacotes
+COPY npm /npm
+COPY pacotes136.py pacotes136.lock /
+RUN python3 -B /pacotes136.py montar /npm /saida
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /packages
-COPY checksums *.deb hadolint-linux-arm64 powershell-7.7.1-linux-arm64.tar.gz PSScriptAnalyzer.1.25.0.nupkg playwright-core-1.56.1.tgz ./
+COPY checksums *.deb hadolint-linux-arm64 powershell-7.7.1-linux-arm64.tar.gz PSScriptAnalyzer.1.25.0.nupkg playwright-core-1.56.1.tgz react-19.2.4.tgz react-dom-19.2.4.tgz scheduler-0.27.0.tgz linux-arm64-0.27.7.tgz common-1.5.7.tgz lr-1.4.14.tgz highlight-1.2.5.tgz javascript-1.5.8.tgz ./
 RUN sha256sum -c checksums --quiet && export DEBIAN_FRONTEND=noninteractive \
  && apt-get install -y --no-install-recommends /packages/*.deb \
  && install -m 0555 hadolint-linux-arm64 /usr/local/bin/hadolint \
@@ -9,9 +16,17 @@ RUN sha256sum -c checksums --quiet && export DEBIAN_FRONTEND=noninteractive \
  && python3 -c "import zipfile;zipfile.ZipFile('PSScriptAnalyzer.1.25.0.nupkg').extractall('/opt/psmodules/PSScriptAnalyzer/1.25.0')" \
  && rm -f /opt/psmodules/PSScriptAnalyzer/1.25.0/'[Content_Types].xml' && rm -rf /opt/psmodules/PSScriptAnalyzer/1.25.0/_rels /opt/psmodules/PSScriptAnalyzer/1.25.0/package \
  && mkdir -p /opt/webtest/node_modules/playwright-core && tar -xzf playwright-core-1.56.1.tgz -C /opt/webtest/node_modules/playwright-core --strip-components=1 \
+ && for p in react-19.2.4:react react-dom-19.2.4:react-dom scheduler-0.27.0:scheduler common-1.5.7:@lezer/common lr-1.4.14:@lezer/lr highlight-1.2.5:@lezer/highlight javascript-1.5.8:@lezer/javascript; do mkdir -p "/opt/react/node_modules/${p#*:}" && tar -xzf "${p%%:*}.tgz" -C "/opt/react/node_modules/${p#*:}" --strip-components=1; done \
+ && tar -xzf linux-arm64-0.27.7.tgz -C /opt/react --strip-components=2 package/bin/esbuild && chmod 0555 /opt/react/esbuild \
  && useradd -u 10001 -M -d /tmp -s /bin/sh lab && mkdir -p /tools /run/sshd && chown 10001:10001 /tools \
  && rm -rf /packages /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
-COPY tools67.py webtest68.mjs /srv/
+COPY --from=node22 /n /opt/node22
+COPY --from=pacotes /saida/web/node_modules /opt/react/node_modules
+COPY --from=pacotes /saida/movel /opt/movel
+COPY tools67.py webtest68.mjs react136.mjs movel136.cjs teste136.tsx /srv/
+COPY modelo-movel /tmp/a/projeto
+# A pasta tem a mesma profundidade da usada em cada pedido, porque o caminho relativo entra na chave.
+RUN cd /tmp/a/projeto && for p in android ios; do AQUECER=1 NODE_ENV=production /opt/node22/ld-musl-aarch64.so.1 --library-path /opt/node22 /opt/node22/node /srv/movel136.cjs pacote $p || exit 1; done && chmod -R a+rX /opt/movel/guardado && rm -rf /tmp/a
 WORKDIR /
 USER 10001:10001
 ENV HOME=/tmp DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 POWERSHELL_TELEMETRY_OPTOUT=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 PSModulePath=/opt/psmodules

@@ -16,6 +16,7 @@ Uma persona descreve como um especialista trabalha: finalidade, regras, ferramen
 | Segurança e operação | 18 | Segurança, DevOps, SRE, infraestrutura, observabilidade, custos de IA e privacidade |
 | Engenharia | 12, mais 19 por tecnologia | Arquitetura, backend, frontend, legado, Delphi, Free Pascal, Python, React e outras |
 | Produto e planejamento | 11 | Produto, requisitos, processos, documentação, implantação e treinamento |
+| Páginas e aplicativos | 3 | Aplicativo React Native, revisão de interface web e revisão de aplicativo |
 | Dados e relatórios | 6 | Dados, painéis e capacidade |
 
 ## Colocar um especialista para trabalhar

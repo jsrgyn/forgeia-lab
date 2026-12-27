@@ -136,6 +136,7 @@ Siga primeiro os [tutoriais](../tutoriais/README.md). A parte técnica está em 
 | Preparar especialistas em banco | [Agentes DBA](agentes-dba.md) |
 | Medir e escolher especialistas | [Avaliação](avaliacao-agentes.md) · [Roteamento](roteamento-por-competencia.md) |
 | Escrever e publicar documentos | [Editor de texto](editor-markdown.md) |
+| Criar páginas React e aplicativos React Native com agentes | [React e React Native](react-e-react-native.md) |
 | Escrever, publicar e liberar consultas | [Editor SQL](editor-sql.md) · [Biblioteca SQL](biblioteca-sql.md) |
 | Ler arquivos, OCR, REST, SOAP e criar landing page | [Arquivos e contratos](arquivos-ocr-contratos.md) |
 | Conectar Google Drive e Workspace | [Google Workspace](google-workspace.md) |

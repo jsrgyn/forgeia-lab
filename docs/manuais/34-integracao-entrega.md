@@ -25,7 +25,7 @@ A implantação automática está desligada neste ciclo. Enviar código ao servi
 
 **Resultado:** a execução passa por compilar, testar, medir cobertura, qualidade, regressão de IA, empacotar e aguardar aprovação. Depois da decisão aparece "Pacote aprovado".
 
-O executor aceita projetos Python de até sete arquivos. Ele roda sem rede, sem credenciais e sem acesso ao motor de contêineres.
+O executor aceita projetos Python de até sete arquivos. Projetos em [React e React Native](react-e-react-native.md) têm envio e etapas próprios. Ele roda sem rede, sem credenciais e sem acesso ao motor de contêineres.
 
 ## 2. Editar o pipeline
 

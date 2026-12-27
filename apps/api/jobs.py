@@ -91,7 +91,7 @@ def manage(c,project,person,order):
         weight=sum(order.code in events[-1]['content']['dependencias'] for events in items.values())*10
         weight+=dict(Alta=3,Média=2,Baixa=1)[event['content']['prioridade']]
         import access,roster,durable
-        audit=roster.dispatch(c,project,kind) if access.extras(project) else []
+        audit=roster.dispatch(c,project,kind,order.code) if access.extras(project) else []
         c.execute("""INSERT INTO jobs(project,code,version,specialty,emergency,priority,requested_by,payload,audit)
             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
             (*args,kind,order.emergency,weight,person,Jsonb(data.model_dump()),Jsonb(audit)))

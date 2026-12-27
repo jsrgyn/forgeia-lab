@@ -497,7 +497,7 @@
   }
  },
  "Conhecimento · RAG": {
-  "o_que": "Uma base reúne documentos para os agentes procurarem trechos. Documento é o texto aprovado; regra é obrigatória e não depende de busca; memória é o que se aprendeu no trabalho.",
+  "o_que": "Uma base reúne documentos para os agentes procurarem trechos. Documento é o texto aprovado; regra vale sempre, sem busca; memória é o que se aprendeu no trabalho.",
   "para_que": "Fazer o agente citar os documentos da fábrica em vez de supor.",
   "quando": "Quando houver manuais ou procedimentos que o agente deva seguir.",
   "como": [
@@ -969,10 +969,10 @@
  "Engenharia e tecnologias": {
   "o_que": "Os projetos de software, suas tecnologias e as decisões técnicas.",
   "para_que": "Escolher quem atende cada projeto e guardar o motivo das decisões.",
-  "quando": "Ao receber um projeto ou escolher uma tecnologia.",
+  "quando": "Ao receber um projeto, escolher uma tecnologia ou começar uma página React ou um aplicativo React Native.",
   "como": [
-   "Informe o nome e a lista de arquivos.",
-   "Confira a tecnologia reconhecida.",
+   "Informe o nome e a lista de arquivos, ou comece pelo modelo React ou React Native.",
+   "Confira a tecnologia reconhecida e o que falta preparar.",
    "Registre a decisão com o contexto."
   ],
   "exemplo": {
@@ -1031,8 +1031,8 @@
   "quando": "Ao cadastrar um projeto ou investigar uma verificação que falhou.",
   "como": [
    "Cadastre o projeto e a cobertura mínima.",
-   "Simule uma mudança.",
-   "Abra a execução para ver o que falhou."
+   "Envie uma mudança. Em projeto React ou React Native, troque um arquivo por vez.",
+   "Abra a execução para ver o que passou, falhou ou ficou pendente."
   ],
   "exemplo": {
    "Nome": "Portal de pedidos",

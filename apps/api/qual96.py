@@ -75,7 +75,7 @@ def add(x,results,sha,dig,**k):
 def from_ci(x):
     """Execução real da central de integração: SHA, digest, casos e cobertura vêm do servidor, não do formulário."""
     x.role('QA','Engenharia');r=x.get('execucao',x.text('run',20),ci93.AREA);t=r['stages'].get('testes') or next((v for v in r['stages'].values() if v.get('tipo')=='testes'),{});require(t.get('cases'),409,'A execução não tem casos');cov=next((v for v in r['stages'].values() if v.get('tipo')=='cobertura' and 'lines' in v),None);d,_=ci93.package(r['files'],r['name'],r['sha'][:12])
-    return add(x,[dict(name=c['name'],status=c['status'],detail='') for c in t['cases']],r['sha'],d,mode='execução real',tool='unittest em contêiner isolado',environment='tools67 · Python '+t.get('python',''),coverage=dict(covered=cov['lines'][0],total=cov['lines'][1],unit='linhas') if cov else None,run=r['id'],attachments=[dict(name='junit.xml',hash=digest(t.get('junit','')))])
+    return add(x,[dict(name=c['name'],status=c['status'],detail='') for c in t['cases']],r['sha'],d,mode='execução real',tool='testes de componente no Chromium isolado' if r.get('technology') else 'unittest em contêiner isolado',environment='tools67 · '+(r['technology'] if r.get('technology') else 'Python '+t.get('python','')),coverage=dict(covered=cov['lines'][0],total=cov['lines'][1],unit='linhas') if cov else None,run=r['id'],attachments=[dict(name='junit.xml',hash=digest(t.get('junit','')))])
 def web(x):
     """Teste real de interface no Chromium isolado, sobre página enviada como texto."""
     x.role('QA');import tech67
@@ -145,6 +145,8 @@ def gate(x,code,sha,dig):
     # Falha de teste que ninguém ligou a um caso também bloqueia: não pode passar despercebida.
     known={c['name'] for c in cs};loose={r['name']:r['status'] for e in x.items('execucao',AREA).values() if e['sha']==sha and e['digest']==dig for r in e['results'] if r['name'] not in known};why+=[f'{n}: falhou, sem caso registrado' for n,s in loose.items() if s=='falhou']
     kinds={c['scenario'] for c in cs};why+=[f'Falta cenário {k}' for k in ('positivo','negativo') if k not in kinds];open_=[d for d in x.items('defeito',AREA).values() if d['requirement']==code and d['state']!='Fechado'];why+=[f"Defeito {d['severity'].lower()} aberto: {d['title']}" for d in open_]
+    import react136
+    late=react136.motivo(x,code,sha,dig);why+=[late] if late else []
     return dict(ok=not why,motivos=why,matriz=rows,cobertura=f"{covered}/{len(r['criteria'])}")
 def check(x):
     g=gate(x,x.text('requirement',20),x.text('sha',64,40),x.text('digest',80,71));return dict(situacao='Completa' if g['ok'] else 'Bloqueada',motivos=g['motivos'] or ['nenhum'],criterios_com_caso=g['cobertura'],matriz=[dict(zip(('criterio','texto','caso','cenario','situacao','execucao'),r)) for r in g['matriz']])

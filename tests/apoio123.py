@@ -23,17 +23,17 @@ class Instance:
     def __init__(s,name):
         s.name,s.project=name,'forgeia121-'+name;s.env=(ROOT/'.local/share/33/instancias'/name/'ambiente').read_text()
         assert s.docker('inspect',s.project+'-api-1','--format','{{index .Config.Labels "forgeia.instancia"}}')==name,'não é instância descartável'
-    def docker(s,*a,data=None,check=True):
-        r=subprocess.run(['docker',*a],input=data,capture_output=True,text=True,timeout=170)
+    def docker(s,*a,data=None,check=True,prazo=170):
+        r=subprocess.run(['docker',*a],input=data,capture_output=True,text=True,timeout=prazo)
         assert not check or not r.returncode,r.stdout[-1500:]+r.stderr[-1500:]
         return r.stdout.strip()
     def sql(s,text):return s.docker('exec',s.project+'-db-1','psql','-XAtq','-v','ON_ERROR_STOP=1','-U','postgres','-d','lab','-c',text)
     def full(s,jobs):return json.loads(s.docker('exec','-i',s.project+'-api-1','python','-B','-c',CLIENT,data=json.dumps(jobs)+'\n'))
     def many(s,jobs):return [r[:3] for r in s.full(jobs)]
     def post(s,path,body,cookie='',csrf='',head={}):return s.many([[path,body,cookie,csrf,head]])[0]
-    def python(s,code,**env):
+    def python(s,code,prazo=170,**env):
         """Trecho dentro da API, para preparar dados pelo serviço."""
-        return s.docker('exec','-i',*[x for k,v in env.items() for x in ('-e',k+'='+v)],s.project+'-api-1','python','-B','-',data=code)
+        return s.docker('exec','-i',*[x for k,v in env.items() for x in ('-e',k+'='+v)],s.project+'-api-1','python','-B','-',data=code,prazo=prazo)
     def restart(s):
         s.docker('restart',s.project+'-api-1')
         for _ in range(60):

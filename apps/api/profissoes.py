@@ -24,7 +24,11 @@ BASE={k:dict(id=k,nome=n,funcao=f,nivel=l,sobre=s,origem='Plataforma',ativa=True
     ('especialista-acessibilidade','Especialista em acessibilidade','Acessibilidade','Executor','Confere se todas as pessoas conseguem usar o produto.'),
     ('analista-dados','Analista de dados','Analista de dados','Executor','Responde perguntas com números e mostra a fonte.'),
     ('revisor-dados','Revisor de dados','Revisor de dados','Executor','Confere os números de outra pessoa.'),
-    ('dba','Administrador de banco de dados','DBA','Executor','Revisa consultas, índices e modelos, somente para leitura.'))}
+    ('dba','Administrador de banco de dados','DBA','Executor','Revisa consultas, índices e modelos, somente para leitura.'),
+    ('desenvolvedor-react','Desenvolvedor React','Programador','Executor','Faz páginas em React, com testes e verificação antes de entregar. Não aprova o próprio trabalho nem publica.'),
+    ('desenvolvedor-react-native','Desenvolvedor React Native','Programador','Executor','Faz aplicativos em React Native, só com componentes nativos. Não gera instalador nem publica em loja.'),
+    ('revisor-interface-web','Revisor de interface web','QA','Executor','Confere código, acesso, testes e evidência de páginas React. A decisão continua com uma pessoa.'),
+    ('revisor-aplicativo-movel','Revisor de aplicativo móvel','QA','Executor','Confere aplicativos React Native e registra o que ainda depende de aparelho, SDK ou conta.'))}
 
 
 def all_(c):

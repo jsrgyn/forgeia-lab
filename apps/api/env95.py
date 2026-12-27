@@ -13,7 +13,7 @@ DATA=[dict(pedido='P-001',peso=2,distancia=10),dict(pedido='P-002',peso=5,distan
 
 def due(e):return e['state'] in OPEN and e['expires']<=time.time()
 def request(x):
-    x.check('Executar');minutes=x.num('minutes',1,240,60);r=x.get('execucao',x.text('run',20),ci93.AREA);require(r['stages'].get('compilar',{}).get('status')=='passou',409,'A revisão precisa ao menos compilar');live=[e for e in x.items('ambiente').values() if e['state'] in OPEN];require(len(live)<MAX,409,f'Limite de {MAX} ambientes: encerre um antes')
+    x.check('Executar');minutes=x.num('minutes',1,240,60);r=x.get('execucao',x.text('run',20),ci93.AREA);require(not r.get('technology'),409,'O ambiente temporário atende a serviços em Python');require(r['stages'].get('compilar',{}).get('status')=='passou',409,'A revisão precisa ao menos compilar');live=[e for e in x.items('ambiente').values() if e['state'] in OPEN];require(len(live)<MAX,409,f'Limite de {MAX} ambientes: encerre um antes')
     i=evo.new();slug=re.sub('[^a-z0-9]+','-',r['branch'].lower()).strip('-')[:20] or 'rev';e=x.save('ambiente',dict(id=i,name=f'{slug}-{i[:6]}',run=r['id'],purpose=r['event'],branch=r['branch'],sha=r['sha'],files={k:v for k,v in r['files'].items() if not k.startswith('test')},data=DATA,limits=LIMITS,state='Solicitado',minutes=minutes,expires=time.time()+60*minutes,renewed=0,evidence={}),'solicitar ambiente');return dict(id=i,nome=e['name'],proximo='No terminal do laboratório: sh efemero95 sync')
 def renew(x):
     x.check('Executar');e=x.get('ambiente',x.text('id',20));require(e['state']=='Ativo' and not due(e),409,'Só ambiente ativo e dentro do prazo');require(e['renewed']<2,409,'Limite de duas renovações');x.save('ambiente',dict(e,renewed=e['renewed']+1,expires=time.time()+60*x.num('minutes',1,240,60)),'renovar')
@@ -41,7 +41,7 @@ def host(command,**a):
 
 
 def view(x):
-    F=evo.field;R=[r for r in sorted(x.items('execucao',ci93.AREA).values(),key=lambda r:r['created'],reverse=True) if r['stages'].get('compilar',{}).get('status')=='passou'][:20];cards=[]
+    F=evo.field;R=[r for r in sorted(x.items('execucao',ci93.AREA).values(),key=lambda r:r['created'],reverse=True) if not r.get('technology') and r['stages'].get('compilar',{}).get('status')=='passou'][:20];cards=[]
     for e in sorted(x.items('ambiente').values(),key=lambda e:e['created'],reverse=True)[:500]:
         left=round((e['expires']-time.time())/60);v=e['evidence'];act=[]
         if e['state'] in OPEN and x.can('Executar'):act=[evo.action('end','Encerrar',True,id=e['id'])]+([evo.action('expire','Antecipar expiração',True,id=e['id'])] if ambiente.trial() and x.job in ('QA','Operações') else [])

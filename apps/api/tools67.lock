@@ -267,3 +267,11 @@ cb90058f2a082b7e5c21e701949fca68980b30d53958359d24bbfd88ef29e3fa debian/pool/mai
 e406d329edfec0a7c14b97acfce69c58365a4c709c8b682f1b4f71c0988d8ea1 https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/powershell-7.7.1-linux-arm64.tar.gz
 14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60 https://github.com/PowerShell/PSScriptAnalyzer/releases/download/1.25.0/PSScriptAnalyzer.1.25.0.nupkg
 fa648e5442796d4160c68dcfc3914ed5224f147852264993e6376e29f0228238 https://registry.npmjs.org/playwright-core/-/playwright-core-1.56.1.tgz
+3f84c05e1a4701dd5981145e5c766e2517b74e8babc8e131749b9b9b22409279 https://registry.npmjs.org/react/-/react-19.2.4.tgz
+8e26a635367df9b583622a4b24bf7b068505c4b58a6e94876275b7b52731c842 https://registry.npmjs.org/react-dom/-/react-dom-19.2.4.tgz
+ab26ce35ce4032f04b78cfc5bbb4cfe13358e9fe7a5433a8aa6315c3debc5095 https://registry.npmjs.org/scheduler/-/scheduler-0.27.0.tgz
+d49d9f2f856b2c1b91144ab3552f305943f4ff8ea71fb4e51b53c22721e2d888 https://registry.npmjs.org/@esbuild/linux-arm64/-/linux-arm64-0.27.7.tgz
+86538f2eddc95599553ee04b6d61eb757a144d35f97a981c945e71ba02befe2f https://registry.npmjs.org/@lezer/common/-/common-1.5.7.tgz
+9be3b175622c32d1c253317cfd37eface2e3d4e8f221e93b9c2d01a7c9fcd8cd https://registry.npmjs.org/@lezer/lr/-/lr-1.4.14.tgz
+e349eec1ff4382439c1e6286ae937e0203a8349c5192e2e133863391775ac7ff https://registry.npmjs.org/@lezer/highlight/-/highlight-1.2.5.tgz
+2dc00906b8485e4d0ddce14aca740b2e8fdc913138de9cc1205f7846c16b4500 https://registry.npmjs.org/@lezer/javascript/-/javascript-1.5.8.tgz

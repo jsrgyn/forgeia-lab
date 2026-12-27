@@ -71,7 +71,7 @@ tools = {t['name'].split('-')[-1]: t for t in api('Lia', 'generate', id=conn['id
 assert tools['listarProdutos']['risk'] == 'leitura' and tools['criarPedido']['risk'] == 'efeito externo'
 for t in tools.values():
     kit('Lia', 'submit', type='tool', id=t['id']); kit('Ana', 'approve', type='tool', id=t['id']); kit('Davi', 'activate', type='tool', id=t['id'])
-agents = {v['name']: k for k, v in kit('Ana')['agents'].items() if v['status'] == 'Ativo'}
+agents = {v['name'].split(' · ')[0]: k for k, v in kit('Ana')['agents'].items() if v['status'] == 'Ativo'}
 made = {}
 for label, agent, names in (('leitura', 'João', ['listarProdutos', 'obterProduto']), ('escrita', 'Rosa', ['criarPedido'])):
     p = kit('Lia', 'create', type='persona', data=dict(name=f'Compras {label} {tag}', area='Operações', role='comprador',

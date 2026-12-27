@@ -63,7 +63,7 @@ def assign(items,label):
     kit('Ana','assign',type='kit',persona=p['id'],kit=k['id'],scope='organização',mode='conceder')
 
 assign(tools,'a')
-agent=next(k for k,v in kit('Ana')['agents'].items() if v['name']=='João')
+agent=next(k for k,v in kit('Ana')['agents'].items() if v['name'].split(' · ')[0]=='João' and v['status']=='Ativo')
 binding=kit('Ana','assign',type='agent',agent=agent,persona=p['id'])
 
 def run(s,t):

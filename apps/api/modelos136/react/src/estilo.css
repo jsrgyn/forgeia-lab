@@ -1,0 +1,80 @@
+:root {
+  color: #1c2b22;
+  background: #f6f8f5;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+a {
+  color: #14532d;
+}
+button,
+.botao {
+  display: inline-block;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  margin: 0.5rem 0.5rem 0.5rem 0;
+  padding: 0.6rem 1rem;
+  border: 1px solid #14532d;
+  border-radius: 0.5rem;
+  background: #14532d;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.claro {
+  background: #fff;
+  color: #14532d;
+}
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.lista {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.lista li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #c9d3cb;
+}
+.lista a {
+  min-height: 1.5rem;
+  font-weight: 600;
+}
+label {
+  display: block;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid #5b6b60;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+.erro,
+.aviso p {
+  color: #991b1b;
+}
+dt {
+  font-weight: 600;
+}
+dd {
+  margin: 0 0 0.75rem;
+}

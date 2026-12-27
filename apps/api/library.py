@@ -12,15 +12,17 @@ from catalog import require,digest
 AREA='Biblioteca'
 TABS=['Ferramentas','Integrações','Regras','Documentos','Capacidades']
 CAT='Consultar catálogo'
+WEB136,APP136='Verificar projeto React','Verificar projeto React Native'
 FORM='Validar formulário'
 SCHEMAS={CAT:('prefixo: texto','itens: texto[]','Clientes'),FORM:('nome: texto','válido: booleano','Lua Azul'),
+         WEB136:('nenhuma','disponível: booleano',''),APP136:('nenhuma','disponível: booleano',''),
          'Conector local':('nome: texto','válido: booleano','Sol Verde'),
          'Condição':('prioridade: inteiro de 0 a 10','atende: booleano','3'),
          'Referência':('nenhuma','nome: texto','Ficha')}
-OPTIONS={TABS[0]:[CAT,FORM],TABS[1]:['Conector local'],TABS[2]:['Condição'],TABS[3]:['Referência'],TABS[4]:['Referência']}
+OPTIONS={TABS[0]:[CAT,FORM,WEB136,APP136],TABS[1]:['Conector local'],TABS[2]:['Condição'],TABS[3]:['Referência'],TABS[4]:['Referência']}
 # O que a peça faz com o que está fora dela. É da peça, não de quem cadastra.
 EFFECTS={'Conector local':'Envia para fora'}
-SOBRE={CAT:'Procura itens publicados pelo começo do nome.',FORM:'Confere se um nome está escrito do jeito aceito.','Conector local':'Manda o valor ao sistema ligado e devolve se ele foi aceito.','Condição':'Diz se uma prioridade passa pela regra.','Referência':'Aponta para algo guardado em outro lugar.'}
+SOBRE={CAT:'Procura itens publicados pelo começo do nome.',FORM:'Confere se um nome está escrito do jeito aceito.',WEB136:'Confere código, testes, pacote e tela de um projeto React, sem rede.',APP136:'Confere o código de um aplicativo React Native, sem rede.','Conector local':'Manda o valor ao sistema ligado e devolve se ele foi aceito.','Condição':'Diz se uma prioridade passa pela regra.','Referência':'Aponta para algo guardado em outro lugar.'}
 STEPS={'validate':('Rascunho','Validado'),'review':('Validado','Revisado'),'publish':('Revisado','Publicado'),
        'suspend':('Publicado','Suspenso'),'deprecate':('Publicado','Depreciado')}
 
@@ -80,6 +82,9 @@ def execute(c,org,project,actor,key,value):
             credential=secret(org,project,item['ref'])
             require(len(credential)==32)
         result={'válido':2<=len(value.strip())<=60 and all(x.isalpha() or x==' ' for x in value)}
+    elif adapter in (WEB136,APP136):
+        import os,tech67
+        result={'disponível':os.path.exists(tech67.SOCKET),'uso':'A verificação roda quando uma revisão é enviada em Integração e entrega'}
     elif adapter=='Condição':
         require(value.isascii() and value.isdigit() and 0<=int(value)<=10,422,'Prioridade de 0 a 10')
         n,t=int(value),int(item['threshold'])

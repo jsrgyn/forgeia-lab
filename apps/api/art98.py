@@ -40,7 +40,7 @@ def store(x,raw,name,version,kind,platform,**meta):
     x.log(x.c,x.org,x.actor,STORE,'guardar conteúdo',dict(evo=1,project=x.project,env=evo.ENV,kind='conteudo',id=a['id'],digest=dig,body=base64.b64encode(raw).decode()));return dict(id=a['id'],digest=dig,repetido=False)
 def from_ci(x):
     x.check('Executar');r=x.get('execucao',x.text('run',20),ci93.AREA);require(r['state']=='Pacote aprovado',409,'Só pacote aprovado na integração');p=x.get('projeto',r['target'],ci93.AREA);d,raw=ci93.package(r['files'],p['name'],r['sha'][:12]);require(d==r['digest'],409,'Digest divergente da aprovação')
-    return store(x,raw,x.text('name',60,2),x.text('version',40,5),'Pacote Python','qualquer',commit=r['sha'],provenance=dict(origem='Integração contínua',execucao=r['id'],pipeline=r['pipeline'],autor=r['author'],aprovador=r['decided']),deps=x.many('deps'),retention=x.num('retention',30,3650,365))
+    return store(x,raw,x.text('name',60,2),x.text('version',40,5),'Pacote npm' if r.get('technology') else 'Pacote Python','qualquer',commit=r['sha'],provenance=dict(origem='Integração contínua',execucao=r['id'],pipeline=r['pipeline'],autor=r['author'],aprovador=r['decided']),deps=x.many('deps'),retention=x.num('retention',30,3650,365))
 def upload(x):
     x.check('Editar')
     try:raw=base64.b64decode(x.args.get('file') or '',validate=True)

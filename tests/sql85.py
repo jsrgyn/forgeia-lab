@@ -33,7 +33,7 @@ assert t.fmt(f)==f
 assert t.bind("SELECT ':a %' FROM t WHERE x=:a",'PostgreSQL')=="SELECT ':a %%' FROM t WHERE x=%(a)s"
 print('Análise léxica: sete dialetos, 9 comandos com efeito recusados, formatação estável')
 pg,lite='pg85-'+tag,'lite85-'+tag
-agent=next(k for k,v in go(area=databases48.AREA)['agents'].items() if v=='João')
+agent=next(k for k,v in go(area=databases48.AREA)['agents'].items() if v.split(' · ')[0]=='João')
 for alias,engine in ((pg,'PostgreSQL'),(lite,'SQLite')):
     go('register',area=databases48.AREA,**databases48.template(engine),alias=alias,sector='Requisitos',default=False,agents=[agent])
 SQL="SELECT id, demand, state FROM work_items WHERE id > :minimo ORDER BY id"

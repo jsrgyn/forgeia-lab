@@ -28,9 +28,9 @@ with connect() as db,db.transaction(force_rollback=True):
     assert out['counts']==dict(passou=31,falhou=0,bloqueado=10),out
     view=send('Rui')
     assert view['runtimes']['Python']['installed'] and not view['runtimes']['Java']['installed'] and view['runtimes']['Java']['image'] is None
-    agent=next(k for k,v in view['agents'].items() if v=='João')
+    agent=next(k for k,v in view['agents'].items() if v.split(' · ')[0]=='João')
     send('Rui',op='assign',report=view['reports'][0]['id'],agent=agent)
-    assert send('Rui')['assignments'][0]['name']=='João'
+    assert send('Rui')['assignments'][0]['name'].split(' · ')[0]=='João'
     q=send('Carla',qa50.AREA,'import',format='junit',content=REPORT['content'],sha=REPORT['sha'],artifact=REPORT['artifact'],
            environment='runner isolado',tests=REPORT['runner'],pipeline='runtimes53',tool='Runtimes isolados')
     assert q['counts']['passou']==31 and q['counts']['pulado']==10 and not q['defects'],q

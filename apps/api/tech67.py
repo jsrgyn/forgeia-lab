@@ -38,7 +38,7 @@ LINTERS={'HTML5':'HTML Tidy 5.8.0 (W3C)','CSS':'tinycss2 1.4.0 (BSD-3-Clause)','
  'Git':'git 2.47.3 (GPL-2.0) em repositório e bare descartáveis','shell':'ShellCheck 0.10.0 (GPL-3.0) + sh isolado',
  'bash':'ShellCheck 0.10.0 (GPL-3.0) + bash 5.2 isolado','PowerShell':'PSScriptAnalyzer 1.25.0 (MIT) + PowerShell 7.7.1 (MIT) isolado',
  'SSH':'OpenSSH 10.0 (BSD) com host e chave efêmeros','Prompts':'biblioteca versionada local'}
-TIMEOUT={'PowerShell':90,'SQL':60,'SSH':30}
+TIMEOUT={'react':270,'PowerShell':90,'SQL':60,'SSH':30}
 ABUSE=[
  ('fuga de diretório',r'\.\.[/\\]|/etc/(passwd|shadow)|/proc/self|(^|\s)~/'),
  ('saída de rede',r'https?://|\bcurl\b|\bwget\b|/dev/tcp|/dev/udp|\bnc\s|\bInvoke-(WebRequest|RestMethod)\b|\bscp\s|\bftp\b|@import|url\(\s*["\']?//'),
@@ -68,7 +68,7 @@ def sidecar(kind,source):
         sock.settimeout(TIMEOUT.get(kind,30))
         sock.connect(SOCKET)
         sock.sendall(json.dumps(dict(tool=kind,source=source)).encode()+b'\n')
-        r=json.loads(sock.makefile('rb').readline(400000))
+        r=json.loads(sock.makefile('rb').readline(6_000_000 if kind=='react' else 400000))
     require('error' not in r,502,'Serviço técnico indisponível')
     return r
 

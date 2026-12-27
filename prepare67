@@ -7,7 +7,7 @@ mkdir -p "$dest"
 awk '{print $1, $2}' apps/api/tools67.lock | xargs -P 6 -n 2 sh -ec '
   case "$2" in
     debian/pool/main/*|debian-security/pool/updates/main/*) url="https://deb.debian.org/$2";;
-    https://github.com/hadolint/hadolint/releases/download/*|https://github.com/PowerShell/PowerShell/releases/download/*|https://github.com/PowerShell/PSScriptAnalyzer/releases/download/*|https://registry.npmjs.org/playwright-core/-/*) url="$2";;
+    https://github.com/hadolint/hadolint/releases/download/*|https://github.com/PowerShell/PowerShell/releases/download/*|https://github.com/PowerShell/PSScriptAnalyzer/releases/download/*|https://registry.npmjs.org/playwright-core/-/*|https://registry.npmjs.org/react/-/*|https://registry.npmjs.org/react-dom/-/*|https://registry.npmjs.org/scheduler/-/*|https://registry.npmjs.org/@esbuild/linux-arm64/-/*|https://registry.npmjs.org/@lezer/*/-/*) url="$2";;
     *) echo "origem fora da lista: $2"; exit 2;;
   esac
   name=$(basename "$2" | sed "s/%7e/~/g; s/%3a/:/g")
@@ -19,6 +19,9 @@ awk '{print $1, $2}' apps/api/tools67.lock | xargs -P 6 -n 2 sh -ec '
   fi
 ' fetch67
 cp apps/api/Dockerfile67 "$dest/Dockerfile"
-cp apps/api/tools67.py apps/api/webtest68.mjs "$dest/"
+# Etapa 136: pacotes npm travados por SHA-512 em pacotes136.lock.
+python3 -B apps/api/pacotes136.py baixar "$dest/npm"
+cp apps/api/tools67.py apps/api/webtest68.mjs apps/api/react136.mjs apps/api/movel136.cjs apps/api/teste136.tsx apps/api/pacotes136.py apps/api/pacotes136.lock "$dest/"
+rm -rf "$dest/modelo-movel" && cp -R apps/api/modelos136/react-native "$dest/modelo-movel"
 awk '{n=split($2,p,"/"); f=p[n]; gsub("%7e","~",f); gsub("%3a",":",f); print $1 "  " f}' apps/api/tools67.lock > "$dest/checksums"
 docker build --network none --iidfile .local/share/33/tools.id "$dest"

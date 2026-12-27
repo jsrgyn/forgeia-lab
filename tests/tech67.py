@@ -174,7 +174,7 @@ tools = {t['name']: t for t in reg['tools']} or {}
 view = call(A, 'Lia')['registered']
 shell_tool, json_tool = view['shell'], view['JSON']
 assert shell_tool['status'] in ('Rascunho', 'Ativo') and item('tool', shell_tool['id'])['risk'] == 'escrita local'
-agent = next(k for k, v in kit('Ana')['agents'].items() if v['name'] == 'João')
+agent = next(k for k, v in kit('Ana')['agents'].items() if v['name'].split(' · ')[0] == 'João' and v['status'] == 'Ativo')
 if shell_tool['status'] == 'Rascunho':
     refused(lambda: call(A, 'Ana', 'agent', agent=agent, tool=shell_tool['id'], source='echo x'), 403, 'não ativa')
 

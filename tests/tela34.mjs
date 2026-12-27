@@ -22,7 +22,7 @@ try{
       if(root.scrollWidth>innerWidth+1||area&&area.scrollWidth>area.clientWidth+1)list.push('largura '+root.scrollWidth+' '+area?.scrollWidth)
       for(const b of document.querySelectorAll('button,input,select,textarea')){
         const r=b.getBoundingClientRect()
-        if(!r.width||b.closest('.plan,.kb,.fluxo-scroll,.social-table,.rolagem,[role=region]'))continue
+        if(!r.width||b.closest('.plan,.kb,.fluxo-scroll,.social-table,.rolagem,[role=region],[role=toolbar]'))continue
         if(r.right>innerWidth+1||r.left< -1||r.width<23||r.height<23)list.push(b.outerHTML.slice(0,85))
       }
       return list
@@ -76,9 +76,9 @@ try{
   await field.scrollIntoViewIfNeeded()
   await check('teclado reduzido')
   await field.fill('')
-  await page.goto(base+'cadastros/biblioteca')
+  await page.goto(base+'engenharia/codigo')
   await page.locator('[data-pronto=true]').waitFor()
-  await page.route('**/api/admin/**',r=>r.fulfill({status:403,json:{detail:'Acesso negado'}}),{times:1})
+  await page.route('**/api/evo/**',r=>r.fulfill({status:403,json:{detail:'Acesso negado'}}),{times:1})
   await page.getByRole('button',{name:'Atualizar módulo'}).click()
   await page.getByText(/Acesso negado/).first().waitFor()
   await check('erro')

@@ -301,20 +301,28 @@ def webtest(src,d):
                 steps=out.get('steps',[]),screenshot=out.get('screenshot'),browser=out.get('browser'),blocked=out.get('blocked',0))
 
 
-TOOLS={'HTML5':html,'CSS':css,'Markdown':markdown,'YAML':yaml,'Compose':yaml,'SQL':sql,'Dockerfile':dockerfile,
+def react(src,d):
+    """source: JSON {op, tipo, arquivos}. Projeto React ou React Native verificado sem rede; os pacotes são os travados na imagem."""
+    spec=json.loads(src);files=spec.get('arquivos') or {}
+    if spec.get('op')!='versoes' and not (spec.get('tipo') in ('React','React Native') and files and all(re.fullmatch(r'(?:[\w-][\w.-]*/){0,6}[\w-][\w.-]*',k) and isinstance(v,str) for k,v in files.items())):raise ValueError('projeto inválido')
+    r=run(['node','/srv/react136.mjs'],d,data=json.dumps(spec),seconds=250,memory=0,fsize=0,limit=6_000_000)
+    return dict(json.loads(r['stdout'].strip().splitlines()[-1]),ok=True,findings=[],formatted='')
+
+
+TOOLS={'react':react,'HTML5':html,'CSS':css,'Markdown':markdown,'YAML':yaml,'Compose':yaml,'SQL':sql,'Dockerfile':dockerfile,
        'tdd':tdd,'webtest':webtest,'shell':lambda s,d:shell(s,d,'sh'),'bash':lambda s,d:shell(s,d,'bash'),'PowerShell':powershell,'Git':git,'SSH':ssh}
 
 
 class Handler(socketserver.StreamRequestHandler):
     def handle(self):
         try:
-            req=json.loads(self.rfile.readline(140000))
+            req=json.loads(self.rfile.readline(260000))
             tool,src=req.get('tool'),req.get('source','')
             with tempfile.TemporaryDirectory(dir='/tmp') as folder:
                 d=Path(folder)
                 if tool=='versions':out=versions(d)
                 else:
-                    if tool not in TOOLS or not isinstance(src,str) or len(src)>(60000 if tool in ('tdd','webtest') else 16000):raise ValueError('pedido inválido')
+                    if tool not in TOOLS or not isinstance(src,str) or len(src)>(120000 if tool=='react' else 60000 if tool in ('tdd','webtest') else 16000):raise ValueError('pedido inválido')
                     out=TOOLS[tool](src,d)
             out['cleaned']=not Path(folder).exists()
         except Exception as e:  # o chamador recebe apenas a classe do erro

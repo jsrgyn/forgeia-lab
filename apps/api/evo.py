@@ -60,13 +60,14 @@ class Ctx:
         item=x.alguns(kind,[str(ident)],area).get(str(ident))
         require(item,404,f'{kind} indisponível neste projeto')
         return item
-    def save(x,kind,item,action='registrar',area=None):
+    def save(x,kind,item,action='registrar',area=None,livre=()):
+        """`livre`: campos com código-fonte, já conferidos por regra própria. Ali, `senha: string` é tipo, não segredo."""
         area=area or x.area
         # Campos do núcleo não podem ser reaproveitados com outro sentido: o valor seria trocado em silêncio.
         assert item.get('env',ENV)==ENV and item.get('kind',kind)==kind and item.get('project',x.project)==x.project,'campo reservado em '+kind
         item={**item,'id':item.get('id') or new(),'kind':kind,'evo':1,'project':x.project,'env':ENV,'at':now()}
         item.setdefault('author',x.actor);item.setdefault('created',item['at'])
-        safe(item)
+        safe({k:v for k,v in item.items() if k not in livre})
         x.log(x.c,x.org,x.actor,area,action,item)
         # Sem leitura anterior não há o que atualizar: a próxima consulta já traz esta gravação.
         if (area,kind) in x._cache:x._cache[area,kind][item['id']]=item

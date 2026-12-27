@@ -209,7 +209,7 @@ def can_close(c,project,actor,s,b,pool):
 def link(c,org,project,actor,s,a,log):
     import bindings82,rag81
     access.check(c,project,actor,'Gerenciar modelo');pool=rag81.agents(c,org,project);names=targets(c,org,project);bad={}
-    b=bindings82.Binding.model_validate(dict(a,agent='')).model_dump()
+    b=bindings82.Binding.model_validate(dict(a,agent='',alias=s['alias'])).model_dump()
     require(b['scope'] in WIDE and b['mode'] in bindings82.MODES[1:] and b['strategy'] in rag81.MODES,422)
     if b['target'] not in {'Agente':pool,'Setor':names['vivos'],'Processo':names['Processo']}[b['scope']]:bad['target']='Escolha uma opção da lista'
     if len(b['reason'].strip())<5:bad['reason']='Escreva por que a ligação é preciso, com pelo menos 5 caracteres'

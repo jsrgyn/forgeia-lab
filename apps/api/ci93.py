@@ -1,7 +1,7 @@
 """Etapa 93 · integração contínua (testa cada mudança), entrega contínua (pacote pronto para aprovação) e implantação por política (desligada).
 Os testes rodam no serviço tools67: contêiner sem rede, sem privilégios e sem credenciais."""
 import ast,base64,difflib,io,json,re,time,zipfile
-import evo,telemetry
+import evo,telemetry,react136
 from catalog import digest,require
 import ambiente
 
@@ -25,7 +25,8 @@ SAMPLE={'frete.py':'def frete(peso, distancia):\n    if peso <= 0:\n        rais
  'test_frete.py':'import unittest\nfrom frete import frete\n\n\nclass T(unittest.TestCase):\n    def test_perto(self):\n        self.assertEqual(frete(2, 10), 12)\n\n    def test_longe(self):\n        self.assertEqual(frete(2, 200), 22)\n\n    def test_invalido(self):\n        with self.assertRaises(ValueError):\n            frete(0, 1)\n'}
 
 
-def clean_files(files):
+def clean_files(files,technology=''):
+    if technology:return react136.limpa(files)
     require(isinstance(files,dict) and 1<=len(files)<=7 and all(isinstance(k,str) and re.fullmatch(r'[a-z_][a-z0-9_]{0,30}\.py',k) and isinstance(v,str) and len(v)<=12000 for k,v in files.items()) and sum(map(len,files.values()))<=40000,422,'Envie de 1 a 7 arquivos Python, até 40 KB no total');return files
 def normalize(provider,p):
     """Evento de cada provedor → formato único. Fixture local; assinatura do provedor é conferida antes, na entrada de webhooks."""
@@ -42,6 +43,9 @@ def normalize(provider,p):
             return dict(kind='commit',branch=r['refUpdates'][0]['name'].removeprefix('refs/heads/'),commit=r['refUpdates'][0]['newObjectId'],target='')
     except (KeyError,TypeError,AttributeError,IndexError):require(False,422,'Evento sem os campos esperados')
     require(False,422,'Este conector não envia commit ou PR')
+
+
+LIVRE=('files',)  # código-fonte: o conferidor de segredos dele é o da tecnologia
 
 
 # ---------- Etapas executáveis ----------
@@ -113,7 +117,7 @@ def project(x):
     return dict(id=x.save('projeto',dict(name=x.text('name',60,3),files=files,sha=digest(files),test=test,branches=x.many('branches') or ['*'],coverage=dict(projeto=x.num('coverage',50,100,80),alterado=x.num('changed',50,100,80)),runner='tools67',environments=['laboratório'],state='Ativo'),'cadastrar projeto')['id'])
 def sign_event(x):
     """Emissor local: assina commit ou PR com a chave do perfil, como um provedor faria."""
-    x.check('Editar');p=x.get('projeto',x.text('id',20));files=clean_files(x.args.get('files') or p['files']);e=dict(project=p['id'],kind=x.pick('type',['commit','pr']),branch=x.text('branch',80),target=x.args.get('target') or 'main',files=files,delivery=x.args.get('delivery') or evo.new(),provider='Local')
+    x.check('Editar');p=x.get('projeto',x.text('id',20));files=clean_files(x.args.get('files') or p['files'],p.get('technology'));e=dict(project=p['id'],kind=x.pick('type',['commit','pr']),branch=x.text('branch',80),target=x.args.get('target') or 'main',files=files,delivery=x.args.get('delivery') or evo.new(),provider='Local')
     return dict(event=e,signature=evo.sign(evo.encode(e)))
 def receive(x):
     """Identidade antes de conteúdo; entrega repetida devolve a mesma execução."""
@@ -122,15 +126,16 @@ def receive(x):
     if seen:
         require(seen['hash']==digest(e),409,'Mesma entrega com conteúdo diferente');return dict(execucao=seen['run'],repetido=True)
     import fnmatch
-    files=clean_files(e['files'])
+    files=clean_files(e['files'],p.get('technology'))
     if not any(fnmatch.fnmatchcase(e['branch'],b) for b in p['branches']):x.save('entrega',dict(id=key,hash=digest(e),run=None),'evento fora do filtro');return dict(execucao=None,motivo='Ramificação fora do filtro')
-    flow=pipeline(x,p['id']);run=x.save('execucao',dict(target=p['id'],name=p['name'],event=e['kind'],branch=e['branch'],into=e['target'],files=files,sha=digest(files),state='Na fila',stages={},pipeline=flow['version'],nodes=flow['nodes'],need=flow['coverage'] or p['coverage'],delivery=e['delivery'],trace=telemetry.current()),'enfileirar')
+    tie=react136.vinculo(x,p) if p.get('technology') else {};flow=pipeline(x,p['id'],p.get('technology'));run=x.save('execucao',dict(tie,target=p['id'],name=p['name'],event=e['kind'],branch=e['branch'],into=e['target'],files=files,sha=digest(files),state='Na fila',stages={},pipeline=flow['version'],nodes=flow['nodes'],need=flow['coverage'] or p['coverage'],delivery=e['delivery'],trace=telemetry.current()),'enfileirar',livre=LIVRE)
     x.save('entrega',dict(id=key,hash=digest(e),run=run['id']),'receber evento');x.after.append(lambda pr=x.project,a=x.actor,i=run['id'],t=run['trace']:work(pr,a,i,t));return dict(execucao=run['id'],repetido=False)
 def push(x):
     """Atalho da tela: emite, assina e recebe pelo mesmo caminho verificado."""
     y=sign_event(x);x.args=y;return receive(x)
-def pipeline(x,ident):
-    """Pipeline publicado na etapa 94; sem um, vale a sequência padrão completa."""
+def pipeline(x,ident,technology=''):
+    """Pipeline publicado na etapa 94; sem um, vale a sequência padrão completa. React e React Native têm sequência fixa."""
+    if technology:return dict(version=0,nodes=react136.NOS[technology],coverage=None)
     f=next((p for p in x.items('pipeline','Pipelines').values() if p['target']==ident and p.get('active')),None) if 'Pipelines' in evo.MODULES else None
     return dict(version=f['active'],nodes=f['published']['etapas'],coverage=f['published'].get('cobertura')) if f else dict(version=0,nodes=DEFAULT,coverage=None)
 
@@ -146,15 +151,17 @@ def _work(project_,actor,ident):
         import gov116
         # Escopo parado: continua na fila e segue uma vez na retomada.
         if gov116.blocked(x.c,x.project,x.actor,tool=AREA):return None
-        x.save('execucao',dict(r,state='Executando',started=time.time()),'iniciar');p=x.get('projeto',r['target']);return r,p
+        x.save('execucao',dict(r,state='Executando',started=time.time()),'iniciar',livre=LIVRE);p=x.get('projeto',r['target']);return r,p
     got=evo.within(project_,actor,AREA,reserve)
     if not got:return
     r,p=got;kinds={n['tipo'] for n in r['nodes']}
-    try:res=execute(r['files'],p['test'],p['files'],r['need'],bool(kinds&{'testes','cobertura'}))
-    except Exception as e:res=dict(compilar=dict(status='indisponível',log='Falha do executor: '+type(e).__name__))
+    tech=r.get('technology')
+    try:res=react136.executa(tech,r['files']) if tech else execute(r['files'],p['test'],p['files'],r['need'],bool(kinds&{'testes','cobertura'}))
+    except Exception as e:res=dict([('sintaxe' if tech else 'compilar',dict(status='indisponível',log='Falha do executor: '+type(e).__name__))])
     def finish(x):
         q=x.get('execucao',ident)
         if q['state']!='Executando':return
+        if res.get('_guarda'):react136.guarda(x,ident,res['_guarda'])
         out={};state='Aguardando aprovação';ok=lambda n:all(out.get(d,{}).get('status') in ('passou','não se aplica','passou com ressalva') for d in n['depende'])
         for n in order(q['nodes']):
             t=n['tipo']
@@ -163,6 +170,7 @@ def _work(project_,actor,ident):
             elif t=='regressao_ia':s=ia_gate(x,p['id'])
             elif t=='pacote':d,_b=package(q['files'],p['name'],q['sha'][:12]);s=dict(status='passou',digest=d,log=d)
             elif t=='aprovacao':s=dict(status='aguardando',log='Decisão humana pendente')
+            elif t=='nativa':s=dict(status='pendente',log=react136.NATIVA)
             elif t=='publicar':s=dict(status='bloqueada',log='Implantação automática desligada pela política deste ciclo')
             else:s=res.get(t,dict(status='indisponível',log='Etapa sem resultado'))
             # Versões pedidas na matriz e ausentes do executor não contam como testadas.
@@ -173,7 +181,7 @@ def _work(project_,actor,ident):
         failed=[k for k,v in out.items() if v['status'] in ('falhou','indisponível','sem teste')]
         if failed:state='Indisponível' if all(out[k]['status']=='indisponível' for k in failed) else 'Reprovada'
         elif not any(v['tipo']=='aprovacao' for v in out.values()):state='Concluída'
-        x.save('execucao',dict(q,state=state,stages=out,failed=failed,digest=next((v['digest'] for v in out.values() if 'digest' in v),None),finished=time.time(),seconds=round(time.time()-q['started'],2)),'concluir')
+        x.save('execucao',dict(q,state=state,stages=out,failed=failed,digest=next((v['digest'] for v in out.values() if 'digest' in v),None),finished=time.time(),seconds=round(time.time()-q['started'],2)),'concluir',livre=LIVRE)
     evo.within(project_,actor,AREA,finish)
 def order(nodes):
     done=[];left=list(nodes)
@@ -181,14 +189,14 @@ def order(nodes):
         ready=[n for n in left if all(d in [k['id'] for k in done] for d in n['depende'])];require(ready,422,'Ciclo entre etapas');done+=ready;left=[n for n in left if n not in ready]
     return done
 def cancel(x):
-    x.check('Executar');r=x.get('execucao',x.text('id',20));require(r['state'] in ('Na fila','Executando','Aguardando aprovação'),409,'Execução já encerrada');x.save('execucao',dict(r,state='Cancelada',cancelled=x.actor),'cancelar')
+    x.check('Executar');r=x.get('execucao',x.text('id',20));require(r['state'] in ('Na fila','Executando','Aguardando aprovação'),409,'Execução já encerrada');x.save('execucao',dict(r,state='Cancelada',cancelled=x.actor),'cancelar',livre=LIVRE)
 def decide(x):
     """Promoção exige evidência completa da mesma execução e pessoa diferente de quem enviou."""
-    r=x.get('execucao',x.text('id',20));x.role('QA','Operações');require(r['state']=='Aguardando aprovação',409,'Execução sem evidência completa: '+(', '.join(r.get('failed') or []) or r['state']));x.independent(r);p=x.get('projeto',r['target'])
-    if x.pick('result',['aprovar','recusar'])=='recusar':x.save('execucao',dict(r,state='Recusada',decided=x.actor,note=x.text('note',400,3)),'recusar');return
+    r=x.get('execucao',x.text('id',20));x.role('QA','Operações');require(r['state']=='Aguardando aprovação',409,'Execução sem evidência completa: '+(', '.join(r.get('failed') or []) or r['state']));x.independent(r);p=x.get('projeto',r['target']);require(not r.get('technology') or react136.ultima(x,p)['id']==r['id'],409,'Há revisão mais nova. Decida sobre ela')
+    if x.pick('result',['aprovar','recusar'])=='recusar':x.save('execucao',dict(r,state='Recusada',decided=x.actor,note=x.text('note',400,3)),'recusar',livre=LIVRE);return
     require(ia_gate(x,p['id'])['status'] in ('passou','não se aplica'),409,'A regressão de IA deixou de valer')
-    x.save('execucao',dict(r,state='Pacote aprovado',decided=x.actor,note=x.text('note',400,3)),'aprovar pacote')
-    if r['event']=='commit' and r['branch']=='main' or r['into']=='main':x.save('projeto',dict(p,files=r['files'],sha=r['sha']),'atualizar base')
+    x.save('execucao',dict(r,state='Pacote aprovado',decided=x.actor,note=x.text('note',400,3)),'aprovar pacote',livre=LIVRE)
+    if r['event']=='commit' and r['branch']=='main' or r['into']=='main':x.save('projeto',dict(p,files=r['files'],sha=r['sha']),'atualizar base',livre=LIVRE)
     return dict(pacote=r['digest'],entrega='pronto para implantação autorizada')
 def detail(x):
     r=x.get('execucao',x.text('id',20));return {k:v for k,v in r.items() if k not in ('files','nodes','evo','kind')}|dict(arquivos=list(r['files']))
@@ -226,20 +234,21 @@ def event_sample(x):return normalize(x.pick('connector',list(CONNECTORS)),x.args
 
 
 def view(x):
-    F=evo.field;P=sorted(x.items('projeto').values(),key=lambda p:p['created'],reverse=True)[:500];R=sorted(x.items('execucao').values(),key=lambda r:r['created'],reverse=True)[:500];O=[dict(id=p['id'],name=p['name']) for p in P];cards=[]
+    F=evo.field;P=sorted(x.items('projeto').values(),key=lambda p:p['created'],reverse=True)[:500];R=sorted(x.items('execucao').values(),key=lambda r:r['created'],reverse=True)[:500];O=[dict(id=p['id'],name=p['name']) for p in P if not p.get('technology')];W=[dict(id=p['id'],name=f"{p['name']} · {p['technology']}") for p in P if p.get('technology')];base=next((p['files'] for p in P if not p.get('technology')),None);cards=[]
     for r in R:
         e=dict(id=r['id']);acts=[evo.action('detail','Ver detalhes e logs',**e)]
         if r['state'] in ('Na fila','Executando','Aguardando aprovação') and x.can('Executar'):acts.append(evo.action('cancel','Cancelar',True,**e))
         if r['state']=='Pacote aprovado':acts.append(evo.action('download','Baixar pacote',**e))
-        cards.append(evo.card(f"{r['name']} · {r['event']} em {r['branch']}",f"Revisão {r['sha'][:12]} · pipeline v{r['pipeline'] or 'padrão'} · por {r['author']}",r.get('digest') and 'Pacote '+r['digest'][:23]+'…',badge=r['state'],key=r['id'],actions=acts,table=evo.table(['Etapa','Situação','Motivo'],[[k,v['status'],v['log'].strip().splitlines()[-1][:160] if v['log'].strip() else ''] for k,v in r['stages'].items()]) if r['stages'] else None,
+        if r.get('technology') and r['stages']:acts.append(evo.action('arquivos','Baixar arquivos da atividade',**e))
+        cards.append(evo.card(f"{r['name']} · {r['event']} em {r['branch']}",f"Revisão {r['sha'][:12]} · pipeline {'v'+str(r['pipeline']) if r['pipeline'] else 'padrão'} · por {r['author']}",r.get('technology') and f"{r['technology']} · demanda {r['demand']} · atividade {r['job']} · feita por {r['agent']['name']} ({r['agent']['code']})",r.get('digest') and 'Pacote '+r['digest'][:23]+'…',badge=r['state'],key=r['id'],actions=acts,table=evo.table(['Etapa','Situação','Motivo'],[[k,v['status'],v['log'].strip().splitlines()[-1][:160] if v['log'].strip() else ''] for k,v in react136.feitas(r)]) if r['stages'] else None,
             forms=[evo.form('decide','Decidir promoção',F('result','Decisão','text',['aprovar','recusar']),F('note','Motivo'),extra=e)] if r['state']=='Aguardando aprovação' and x.job in ('QA','Operações') and r['author']!=x.actor else []))
     return dict(title=AREA,intro='Integração testa cada mudança. Entrega deixa o pacote pronto para aprovação. A implantação automática está desligada.',sections=[
         evo.section(f'Execuções · {len(cards)}',cards=cards),
-        evo.section('Projetos',open=False,forms=[evo.form('push','Simular commit ou PR' if ambiente.trial() else 'Enviar mudança',F('id','Projeto','text',O),F('type','Evento','text',['commit','pr']),F('branch','Ramificação',value='main'),F('files','Arquivos em JSON (opcional: usa a base)','json',optional=True,value=json.dumps(P[0]['files'],ensure_ascii=False,indent=1) if P else '')),evo.form('project','Cadastrar projeto',F('name','Nome'),F('files','Arquivos em JSON','json',value=json.dumps(SAMPLE,ensure_ascii=False,indent=1)),F('test','Módulo de teste',value='test_frete'),F('branches','Ramificações aceitas',value='*'),F('coverage','Cobertura mínima do projeto (%)','number',value=80),F('changed','Cobertura mínima do código alterado (%)','number',value=80))],cards=[evo.card(p['name'],f"Base {p['sha'][:12]} · ramificações {', '.join(p['branches'])} · executor {p['runner']}",f"Cobertura mínima: projeto {p['coverage']['projeto']}%, alterado {p['coverage']['alterado']}%",badge=p['state'],key=p['id']) for p in P]),
+        evo.section('Projetos',open=False,forms=[evo.form('push','Simular commit ou PR' if ambiente.trial() else 'Enviar mudança',F('id','Projeto','text',O),F('type','Evento','text',['commit','pr']),F('branch','Ramificação',value='main'),F('files','Arquivos em JSON (opcional: usa a base)','json',optional=True,value=json.dumps(base,ensure_ascii=False,indent=1) if base else '')),*([evo.form('mudar','Enviar mudança em projeto React',F('id','Projeto','text',W),F('type','Evento','text',['commit','pr'],'pr'),F('branch','Ramificação',value='mudanca'),F('path','Arquivo',optional=True,help='Exemplo: src/telas/Lista.tsx. Deixe em branco para verificar o projeto como está.'),F('content','Conteúdo novo do arquivo','textarea',rows=12,optional=True),F('remove','Retirar este arquivo','checkbox'))] if W else []),evo.form('project','Cadastrar projeto',F('name','Nome'),F('files','Arquivos em JSON','json',value=json.dumps(SAMPLE,ensure_ascii=False,indent=1)),F('test','Módulo de teste',value='test_frete'),F('branches','Ramificações aceitas',value='*'),F('coverage','Cobertura mínima do projeto (%)','number',value=80),F('changed','Cobertura mínima do código alterado (%)','number',value=80))],cards=[evo.card(p['name'],f"Base {p['sha'][:12]} · ramificações {', '.join(p['branches'])} · executor {p['runner']}",f"{p['technology']} · demanda {p['demand']} · {len(p['files'])} arquivos" if p.get('technology') else f"Cobertura mínima: projeto {p['coverage']['projeto']}%, alterado {p['coverage']['alterado']}%",badge=p['state'],key=p['id']) for p in P]),
         evo.section('Regressão de IA','Mudar qualquer componente cria outra revisão e exige novo resultado.',open=False,forms=[evo.form('candidate','Propor versão',F('scope','Escopo'),F('target','Projeto','text',O,optional=True),F('parts','Componentes alterados','json',value='{"prompt":"Responda com a fonte"}')),*([evo.form('fixture','Registrar resultado sintético',F('scope','Escopo'),F('score','Acerto de 0 a 1','number',value=.95),F('status','Situação','text',['concluído','indisponível'],'concluído'))] if x.job=='QA' and ambiente.trial() else [])],
             cards=[evo.card(c['scope'],f"v{c['version']} · revisão {c['revision'][:12]}",ia_decision(x,c['scope'])['motivo'],badge=(c['active_state'] if c['active']==c['revision'] else 'Candidato'),key=c['id'],actions=[evo.action('preview','Prévia isolada',scope=c['scope']),evo.action('activate','Ativar',True,scope=c['scope'])]) for c in evo.novos(x.items('candidato').values())]),
         evo.section('Conectores por operação','Nenhuma conta externa foi conectada neste ambiente.',open=False,forms=[evo.form('contract','Ver pedido',F('connector','Conector','text',list(CONNECTORS)),F('operation','Operação','text',['disparar','ler situação','cancelar','ler logs']))],table=evo.table(['Conector','Função','Disparar','Situação','Cancelar','Logs','Verificado em conta real'],[[k,v[0],*['contrato local' if o['method'] else 'não confirmado' for o in v[1]],'não'] for k,v in CONNECTORS.items()]))])
 
 
-OPS={'project':project,'sign':sign_event,'receive':receive,'push':push,'cancel':cancel,'decide':decide,'detail':detail,'download':download,'candidate':candidate,'fixture':fixture,'activate':activate,'preview':preview,'contract':contract,'event':event_sample}
-READS=('sign','detail','download','preview','contract','event')
+OPS={'mudar':react136.mudar,'arquivos':react136.arquivos,'project':project,'sign':sign_event,'receive':receive,'push':push,'cancel':cancel,'decide':decide,'detail':detail,'download':download,'candidate':candidate,'fixture':fixture,'activate':activate,'preview':preview,'contract':contract,'event':event_sample}
+READS=('sign','arquivos','detail','download','preview','contract','event')

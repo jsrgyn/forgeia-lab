@@ -158,12 +158,15 @@ def card(c,r):
 def ticket(r,**more):return dict(agent=r['id'],author=r['name'],code=r['code'],version=r['version'],service=r['service'],**more)
 
 
-def dispatch(c,project,kind):
+def dispatch(c,project,kind,code=''):
     org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
     c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(str(org),))
     pool=[r for r in roster(c,org,project).values() if r['function']==kind and r['level']=='Executor' and r['status'] not in ('Rascunho','Em avaliação')]
     if not pool:
         return []
+    if kind=='Programador' and code:
+        import react136
+        pool=react136.escolhe(c,project,code,pool)
     assigned=[owner(j) for j in work(c)]
     choices=[r for r in pool if r['status']=='Ativo' and r['validated'] and assigned.count(r['id'])<r['capacity']]
     require(choices,409,'Sem executor disponível')
@@ -274,9 +277,9 @@ def options(c,org,project):
     """O que os campos de escolha oferecem. Só registros em uso. Chefia: só quem está ativo e acima do nível escolhido."""
     import editor47,gov116,model_profiles,profiles83,providers,rag81,saberes,skills
     where,nodes=places(c),sectors(c);P=profiles83.state(c,project)['profile'].values();e=providers.engine()
-    parent=lambda n:nodes.get(str(n['parent'] or ''),{}).get('name','')
+    parent=lambda n:nodes.get(str(n['parent'] or ''),{}).get('name','');import react136;have,tools=skills.records(c),library.items(c)
     return dict(funcoes=[dict(id=k,nome=k,setor=v) for k,v in SPECIALTIES.items()],niveis=LEVELS,cores=COLORS,autonomias=AUTONOMY,acoes=[dict(id=a,nome=a[0].upper()+a[1:],risco=v[2]) for a,v in gov116.ACTIONS.items()],
-        profissoes=[p for p in profissoes.all_(c).values() if p['ativa']],pessoas=[dict(id=p,nome=named(project,p),funcao=j) for p,j in access.jobs(project).items() if j in access.SECTOR],
+        profissoes=[react136.sugere(c,p,have,tools) for p in profissoes.all_(c).values() if p['ativa']],pessoas=[dict(id=p,nome=named(project,p),funcao=j) for p,j in access.jobs(project).items() if j in access.SECTOR],
         chefes=[dict(id=r['id'],nome=r['label'],nivel=r['level'],lugar=where.get(r['id'],'')) for r in chiefs(c,org,project).values()],
         lugares=[dict(id=k,nome=n['name'],tipo=n['kind'],escritorio=parent(n)) for k,n in nodes.items() if not n['archived'] and n['kind']!='Unidade'],
         ferramentas=[dict(id=x['id'],nome=x['name'],sobre=x['about'],efeito=library.effect(x),funcoes=x['functions']) for x in library.items(c).values() if x['tab']=='Ferramentas' and x['status']=='Publicado'],
