@@ -151,7 +151,7 @@ def exception(x):x.check('Editar');until=day(x.args.get('until'),'validade').iso
 def exception_decide(x):e=x.get('excecao',x.text('id',20));x.role('QA','Produto');x.independent(e);require(e['state']=='Pendente',409);x.save('excecao',dict(e,state='Aprovada' if x.pick('result',['aprovar','recusar'])=='aprovar' else 'Recusada',decided=x.actor),'decidir exceção')
 def sign(x):
     """ECDSA P-256 com a chave de exportação do perfil (biblioteca cryptography)."""
-    x.role('Operações');dig=x.text('digest',80,71);require(re.fullmatch('sha256:[0-9a-f]{64}',dig),422);x.save('assinatura',dict(digest=dig,env=evo.ENV,signature=evo.sign(dig.encode())),'assinar pacote');return dict(digest=dig,origem=evo.ENV)
+    x.role('Operações');dig=x.text('digest',80,71);require(re.fullmatch('sha256:[0-9a-f]{64}',dig),422);x.save('assinatura',dict(digest=dig,env=evo.ENV,signature=evo.sign(dig.encode())),'assinar pacote',livre=('signature',));return dict(digest=dig,origem=evo.ENV)
 def assess(x,dig,artifact=True):
     """Situação de segurança de um pacote. Ausência de relatório, relatório velho ou assinatura ruim bloqueiam."""
     why=[];rs=list(x.items('relatorio',AREA).values());exc=[e for e in x.items('excecao',AREA).values() if e['state']=='Aprovada']
