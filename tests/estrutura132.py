@@ -192,6 +192,12 @@ def queue(c):
     people.enter(c,A,OWNER);c.execute("INSERT INTO demand_events VALUES(%s,'D99',1,%s,'k','f',%s)",(A,OWNER,Jsonb(dict(code='D99',version=1,state='Rascunho',role='Produto',actor=OWNER,project=A,hash='h'))));c.execute("INSERT INTO jobs(project,code,version,specialty,emergency,priority,requested_by,payload,audit) VALUES(%s,'D99',1,'Analista',false,1,%s,%s,'[]')",(A,OWNER,Jsonb(dict(setor='X'))))
     assert scheduler.claim(c) is None;people.enter(c,A,OWNER);c.execute('UPDATE factories SET active=true WHERE project=%s',(A,));got=scheduler.claim(c);assert got and got['code']=='D99',got
 tx(queue,keep=False)
+# Alocar não depende do que mudou em outro cadastro: a tela pode estar com a versão antiga.
+def leva(c):
+    from psycopg.types.json import Jsonb
+    people.enter(c,A,OWNER);c.execute("INSERT INTO demand_events VALUES(%s,'D98',1,%s,'k98','f',%s)",(A,OWNER,Jsonb(dict(code='D98',version=1,state='Rascunho',role='Produto',actor=OWNER,project=A,hash='h'))));alvo=str(c.execute('SELECT id FROM nodes WHERE NOT archived LIMIT 1').fetchone()['id'])
+    admin.manage(c,A,OWNER,admin.Operation(area='Estrutura',op='allocate',args=dict(name='D98',target=alvo),expected=0));assert str(c.execute("SELECT node FROM assignments WHERE code='D98'").fetchone()['node'])==alvo
+tx(leva,keep=False);ok('Demanda alocada mesmo com o cadastro alterado por outra pessoa')
 f=inst(fabricas.record,dict(id=A));inst(fabricas.state,dict(id=A,versao=f['versao'],ativa=True));assert access.entrance(OWNER,A)['open'];ok('Fábrica inativa recusa trabalho novo, mantém consulta e volta')
 print('estrutura132 OK')
 '''

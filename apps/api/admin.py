@@ -320,7 +320,7 @@ def run(c,project,person,command,session_key=None):
     # Quem informa a versão do registro, ou a chave de um envio novo, não depende do que mudou no resto da fábrica.
     before=listas.repetido(c,area,person,values.chave)
     if before:return before
-    require(command.expected==version or (values.versao and values.id) or (values.chave and (op=='create' or op=='afastar')) or op in ('retornar','conceder'),409,"Dados alterados. Atualize a tela.")
+    require(command.expected==version or (values.versao and values.id) or (values.chave and (op=='create' or op=='afastar')) or op in ('retornar','conceder','allocate'),409,"Dados alterados. Atualize a tela.")
     if op in ('afastar','retornar','relogio','conceder'):
         result=special(c,org,project,person,op,values)
         log(c,org,person,area,op,dict(values=values.model_dump(mode='json'),result=result));return result
