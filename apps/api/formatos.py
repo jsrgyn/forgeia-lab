@@ -102,14 +102,31 @@ def svg(raw):
     try:return design49.svg(raw,ARQUIVO)[0].encode()
     except (ET.ParseError,UnicodeDecodeError,RecursionError):require(False,422,'O SVG está malformado')
 def pdf_ativo(raw):
-    """PDF que pede para executar algo ao abrir não é mostrado: só baixa."""
-    return bool(re.search(rb'/(JavaScript|JS|Launch|EmbeddedFile|RichMedia|XFA)\b',raw))
+    """PDF que pede para executar algo ao abrir não é mostrado: só baixa. O que está dentro de objeto comprimido não é visto aqui; o navegador abre o PDF isolado."""
+    return bool(re.search(rb'/(JavaScript|JS|Launch|EmbeddedFile|RichMedia|XFA)\b',re.sub(rb'#([0-9A-Fa-f]{2})',lambda m:bytes([int(m[1],16)]),raw)))
 
 
 # ---------- Planilha ----------
 M='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}';Q='{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
 def arvore(z,name):
-    data=z.read(name);require(not re.search(rb'<!DOCTYPE|<!ENTITY',data[:4000],re.I),422,'Conteúdo ativo recusado');return ET.fromstring(data)
+    require(z.getinfo(name).file_size<=PARTE,422,GRANDE);return ET.fromstring(limpo(z.read(name)))
+PARTE,FOLHA,VIVOS=2_000_000,20_000_000,100_000
+GRANDE='A planilha é grande demais para mostrar aqui. Baixe o arquivo para abrir'
+def limpo(data):
+    """XML sem definição própria, em codificação que a procura abaixo consegue ler."""
+    code=re.match(rb'(?:\xef\xbb\xbf)?\s*<\?xml[^>]*?encoding\s*=\s*["\']([\w.-]+)',data[:400])
+    require(b'\0' not in data[:400] and data[:2] not in (b'\xff\xfe',b'\xfe\xff') and (not code or code[1].lower() in (b'utf-8',b'us-ascii',b'iso-8859-1',b'windows-1252')) and not re.search(rb'<!(DOCTYPE|ENTITY)',data,re.I),422,'Conteúdo ativo recusado');return data
+def pedacos(z,name,tag):
+    """Um elemento por vez, solto da memória em seguida. O arquivo aberto pode ser centenas de vezes maior que o enviado."""
+    require(z.getinfo(name).file_size<=FOLHA,422,GRANDE);up=[];live=0
+    for step,e in ET.iterparse(io.BytesIO(limpo(z.read(name))),events=('start','end')):
+        if step=='start':
+            up.append(e);live+=1;require(live<=VIVOS,422,GRANDE);continue
+        up.pop()
+        if e.tag==tag:
+            yield e
+            if up:up[-1].clear()
+            live=len(up)
 def coluna(ref):
     n=0
     for ch in re.match('[A-Z]+',ref)[0]:n=n*26+ord(ch)-64
@@ -133,11 +150,10 @@ def planilha(raw,formato,aba=0,pagina=1):
     try:
         z,names=pacote(raw);book=arvore(z,'xl/workbook.xml');rels={r.get('Id'):r.get('Target') for r in arvore(z,'xl/_rels/workbook.xml.rels')};sheets=[(s.get('name') or '',rels.get(s.get(Q+'id'),'')) for s in book.iter(M+'sheet')][:ABAS]
         require(0<=aba<len(sheets),404,'Planilha não encontrada');strings=[]
-        if 'xl/sharedStrings.xml' in names:strings=[''.join(t.text or '' for t in i.iter(M+'t')) for i in arvore(z,'xl/sharedStrings.xml').iter(M+'si')]
+        if 'xl/sharedStrings.xml' in names:strings=[''.join(t.text or '' for t in i.iter(M+'t')) for i in pedacos(z,'xl/sharedStrings.xml',M+'si')]
         dates=datas(z,names);old=(book.find(M+'workbookPr') is not None and book.find(M+'workbookPr').get('date1904') in ('1','true'));path=sheets[aba][1].lstrip('/');path=path if path.startswith('xl/') else 'xl/'+path
-        arvore_curta=z.read(path);require(not re.search(rb'<!DOCTYPE|<!ENTITY',arvore_curta[:4000],re.I),422,'Conteúdo ativo recusado');rows={};n=0;formulas=cut=False
-        for _,e in ET.iterparse(io.BytesIO(arvore_curta)):
-            if e.tag!=M+'row':continue
+        rows={};n=0;formulas=cut=False
+        for e in pedacos(z,path,M+'row'):
             n=int(e.get('r') or n+1)
             if first<n<=first+LINHAS:
                 cells=[]
@@ -154,7 +170,6 @@ def planilha(raw,formato,aba=0,pagina=1):
                     while len(cells)<k:cells.append(dict(v=''))
                     cells.append(cell)
                 rows[n]=cells
-            e.clear()
     except (ET.ParseError,KeyError,ValueError,TypeError,RuntimeError,zipfile.BadZipFile):require(False,422,'A planilha está malformada. Baixe o arquivo para conferir')
     last=min(n,first+LINHAS);return dict(abas=[s[0] for s in sheets],aba=aba,pagina=pagina,linhas=[rows.get(i,[]) for i in range(first+1,last+1)],inicio=first+1,total=n,paginas=max(1,-(-n//LINHAS)),cortada=cut,formulas=formulas)
 def datas(z,names):

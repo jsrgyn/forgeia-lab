@@ -85,6 +85,19 @@ mau='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" onload="alert(1)"
 s,r=envia('Íris','mau.svg',mau);assert s==200;s,body,h=pega('Noé',r['id'],'ver');t=body.decode();assert s==200 and '<rect' in t.replace('ns0:','') and not re_find(r'script|onload|javascript|example|foreignObject|style',t),t;assert pega('Noé',r['id'])[1]==mau
 recusa('entidade.svg',b'<!DOCTYPE svg [<!ENTITY a "x">]><svg xmlns="http://www.w3.org/2000/svg">&a;</svg>','recusada')
 s,r=envia('Íris','ativo.pdf',X['relatorio.pdf']+b'\n/OpenAction /JavaScript (x)');v=quer('Noé','ver',id=r['id']);assert v['modo']=='nenhum' and 'segurança' in v['aviso'];assert pega('Noé',r['id'],'ver')[0]==422
+s,r=envia('Íris','ativo2.pdf',X['relatorio.pdf']+b'\n/OpenAction /J#61vaScript (x)');assert quer('Noé','ver',id=r['id'])['modo']=='nenhum'
+# Planilha pequena que abre enorme e definição escondida depois do começo: recusadas sem gastar memória.
+import random,tracemalloc
+from fastapi import HTTPException
+AB='<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';PECA='xl/sharedStrings.xml'
+def abre_mal(texto,parte):
+    raw=refaz(X['mudas.xlsx'],{PECA:texto.encode()},{'xl/media/enche.bin':random.Random(1).randbytes(150_000)});tracemalloc.start()
+    try:formatos.planilha(raw,'XLSX')
+    except HTTPException as e:assert e.status_code==422 and parte in e.detail,e.detail
+    else:raise AssertionError('planilha aceita: '+parte)
+    top=tracemalloc.get_traced_memory()[1];tracemalloc.stop();assert top<90_000_000,(parte,top)
+assert PECA in zipfile.ZipFile(io.BytesIO(X['mudas.xlsx'])).namelist()
+abre_mal(AB+'<si>'+'<t/>'*3_000_000+'</si></sst>','grande demais');abre_mal('<!--'+' '*4100+'--><!DOCTYPE sst [<!ENTITY a "x">]>'+AB+'</sst>','ativo recusado')
 s,r=envia('Íris','../../etc/pass\u202ewd nota.txt',b'oi');assert s==200 and quer('Íris','ver',id=r['id'])['nome']=='passwd nota.txt';s,r=envia('Íris','pagina.html',b'<h1>Oi</h1><script>1</script>');assert quer('Noé','ver',id=r['id'])['modo']=='texto' and pega('Noé',r['id'],'ver')[0]==422
 ok('Extensão trocada, macro, executável, compactado exagerado, imagem gigante e PDF ativo recusados ou sem exibição; SVG exibido sem script')
 
