@@ -162,6 +162,10 @@ data48.configure(config,folder,name,action)
 import data52
 data52.configure(config,folder,name,action)
 services['web']['ports'] = [f'127.0.0.1:{place.port}:4173']
+# Processo que cai por erro ou falta de memória volta sozinho. Parada pedida por uma pessoa continua parada.
+for service, spec in services.items():
+    if service != 'migrate':
+        spec['restart'] = 'on-failure:10'
 if place.instance:
     # O rótulo é o que autoriza a remoção: só sai o que este comando criou.
     mark = {'forgeia.instancia':place.instance}
