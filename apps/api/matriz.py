@@ -57,7 +57,7 @@ def lacks(area,grants,job=None):
     gone=[a for a in actions if a not in grants.get('acesso' if a=='Acesso' else AREA[area],())]
     return 'a permissão '+' e '.join('administrar acesso' if a=='Acesso' else a for a in gone) if gone else ''
 # Cadastros da fábrica inteira que quem tem alcance limitado ainda precisa ler para trabalhar no seu pedaço.
-SHARED=('Biblioteca','Skills','Personalidades e especializações','Personas e kits','Biblioteca de personas','IA · Modelos e perfis','IA · Políticas de seleção','IA · Local','IA · Conexões','Governança e emergência')
+SHARED=('Designer','Biblioteca','Skills','Personalidades e especializações','Personas e kits','Biblioteca de personas','IA · Modelos e perfis','IA · Políticas de seleção','IA · Local','IA · Conexões','Governança e emergência')
 
 R=('Ler',);RE=('Ler','Exportar');RC=READ
 WORK=(*READ,'Editar','Executar','Usar conexão')

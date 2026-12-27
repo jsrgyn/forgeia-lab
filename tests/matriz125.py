@@ -162,6 +162,10 @@ assert E('seta','Pessoas e agentes','validate',id=G['b'])[0]==404 and E('seta','
 r=E('agt','Pessoas e agentes','create',name='Agente Novo',function='Analista',human=P['op']);assert r[0]==409 and 'fora do seu alcance' in r[1]['detail'];assert E('seta','Pessoas e agentes','create',name='Agente Novo',function='Analista',human=P['op'])[0]==200 and 'Agente Novo' in look('seta')['a'] and 'Agente Novo' not in look('setb')['a']
 assert E('esc','Estrutura','edit',id=N['sb'],name='Tomado',owner=O)[0]==404 and E('esc','Estrutura','create',kind='Unidade',name='Outro',owner=O)[0]==403 and E('esc','Estrutura','create',kind='Setor',name='Setor A2',parent=N['ua'],owner=O)[0]==200 and E('esc','Estrutura','create',kind='Setor',name='Setor X',parent=N['ub'],owner=O)[0]==404
 assert W('seta','backlog/'+F,dict(action='Cancelar',code='D02',expected=1,key='z',reason='x',evidence='x'))[0]==409 and W('seta','jobs/'+F,dict(action='listar',code='D02',version=1))[1].get('jobs',[])==[];ok('Gravação fora do alcance recusada em agentes, estrutura, demanda e execução')
+# Processo é da fábrica inteira: quem cuida de um setor também precisa vê-lo para mandar demanda por ele.
+r=E('dona','Designer','draft',name='Atender',nodes=[dict(id='n1',kind='Triagem',owner=P['op'],queue='Triagem')]);assert r[0]==200,r
+for who in ('dona','esc','seta','setb'):r=W(who,'admin/'+F,dict(area='Designer'));assert r[0]==200 and [x['name'] for x in r[1]['records']]==['Atender'],(who,r)
+ok('Processo da fábrica aparece para responsável de escritório e de setor')
 # Exportação: trilha do auditor completa; a de quem tem alcance limitado não abre.
 import base64
 x=W('aud','admin/'+F,dict(area='Trilha de registros',op='export'));assert x[0]==200,x;csv=base64.b64decode(x[1]['content']).decode();total=int(t.sql("select count(*) from admin_log"));assert abs(len(csv.splitlines())-1-total)<=1 and 'Pessoa Seta' in csv,(len(csv.splitlines()),total)
