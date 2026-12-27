@@ -17,6 +17,18 @@ class Order(BaseModel,extra='forbid'):
     id:int=0
     reason:str=Field(default='',max_length=350)
 
+def nomes(c,project,jobs):
+    """Quem lê o resultado vê pessoas e agentes do cadastro, não a chave interna nem um nome de exemplo."""
+    import access,roster
+    pool=roster.roster(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],project) if access.extras(project) and any(j['result'] for j in jobs) else {}
+    for j in jobs:
+        if not j['result']:
+            continue
+        agent=(j['result']['saida'].get('agente') or {}).get('id')
+        boss=pool.get((pool.get(agent) or {}).get('superior') or '')
+        j.update(entrega=providers.corpo(j['result']['saida']),responsavel_nome=b.people.label(project,j['result']['responsavel']),
+            chefe_nome=boss['label'] if boss else '' if agent else j['result']['lider'])
+
 def allowed(event):
     state=event['state']
     if state in ('Cancelada','Rejeitada'):
@@ -136,6 +148,7 @@ def manage(c,project,person,order):
       result,audit,payload->'contexto' AS contexto FROM jobs WHERE project=%s AND code=%s ORDER BY id DESC LIMIT 100""",args[:2]).fetchall()
     for j in jobs:
         j['waits']=reason(j)
+    nomes(c,project,jobs)
     return dict(jobs=jobs,choices=choices,blocked=blocked,role=role,engines={k:providers.engine(k) for k in choices})
 
 @router.post('/jobs/{project}')

@@ -27,16 +27,16 @@ export default function Jobs({session,item,edit}){
     {!session.trial&&Object.entries(d.engines||{}).map(([k,e])=><p key={k}>{k} · quem responde: <strong>{e.name}</strong>{e.apt?'.':'. Se você solicitar, o trabalho fica aguardando: '+e.reason}</p>)}
     {!d.jobs.length&&<Estado titulo="Nenhum trabalho ainda" texto="Quando um agente trabalhar nesta demanda, o resultado aparece aqui."/>}
     {d.jobs.map(j=>{
-      const pergunta=j.audit.find(a=>a.saida?.pergunta)?.saida.pergunta,s=j.result?.saida,{fontes,proposta_DNA,...resto}=s||{},atual=j.version===item.version
+      const pergunta=j.audit.find(a=>a.saida?.pergunta)?.saida.pergunta,s=j.result?.saida,{fontes,agente,metricas,recuperacao,sugestao}=s||{},{proposta_DNA,...resto}=j.entrega||{},atual=j.version===item.version
       return <section key={j.id} className="execucao" aria-label={`Trabalho ${j.id}`}><h3>{j.specialty} · {NOME[j.state]||j.state}</h3><p className="ajuda">Trabalho {j.id} · versão {j.version} · tentativa {j.attempts} de 3{j.emergency?' · emergência':''}{j.lease?' · em uso até '+new Date(j.lease).toLocaleTimeString('pt-BR',{timeZone:zone}):''}</p>
         {pergunta&&<p><strong>O agente pergunta:</strong> {pergunta}</p>}{j.waits&&<p role="status">Aguardando provedor. {j.waits}</p>}
         {j.state==='aguardando'&&!j.waits&&autor&&edit&&<button type="button" onClick={edit}>Responder em Regras e salvar nova versão</button>}
-        {j.result&&<><Dados itens={[['Setor',j.result.setor],['Líder',j.result.lider],['Responsável',j.result.responsavel],['Tempo',j.result.duracao_ms+' ms']]}/><h3>Resultado</h3><Valor v={resto}/>
+        {j.result&&<><Dados itens={[['Setor',j.result.setor],agente&&['Agente',agente.nome],['Responde a',j.chefe_nome],['Responsável',j.responsavel_nome],['Tempo',j.result.duracao_ms+' ms']]}/><h3>Resultado</h3><Valor v={resto}/>
           {fontes?.length>0&&<><h3>Fontes usadas</h3><ul className="ligados">{fontes.map((f,i)=><li key={i}><span><strong>{f.titulo||f.fonte.replace(/^md:/,'')} · v{f.versao}</strong>{f.obrigatoria?' · regra obrigatória':''}<br/>{f.trecho}</span></li>)}</ul></>}
           {j.result.incertezas.length>0&&<><h3>O que ficou em dúvida</h3><ul>{j.result.incertezas.map(x=><li key={x}>{x}</li>)}</ul></>}</>}
         {atual&&proposta_DNA&&session.editorial==='autor'&&<button type="button" onClick={()=>load('rascunho','',j.id)}>Enviar sugestão de regra para revisão</button>}
         {atual&&<div className="acoes">{(j.waits?['retomar','cancelar']:CONTROLES[j.state]||[]).filter(x=>ops||(autor&&x!=='reprocessar')).map(x=><button type="button" key={x} onClick={()=>load(x,'',j.id)}>{verbo(x)} trabalho</button>)}</div>}
         <details><summary>Regras da fábrica usadas</summary><ul>{Object.entries(j.contexto.documentos).map(([n,x])=><li key={n}>{n} · versão {x.version}</li>)}</ul></details>
-        <Detalhes itens={{'Impressão das regras usadas':Object.entries(j.contexto.documentos).map(([n,x])=>`${n} #${x.id} · ${x.hash}`).join('\n'),'Contexto':j.contexto,'Evidências':j.result?.evidencias,'Proposta de regra':proposta_DNA,'Tentativas':j.audit}}/></section>
+        <Detalhes itens={{'Impressão das regras usadas':Object.entries(j.contexto.documentos).map(([n,x])=>`${n} #${x.id} · ${x.hash}`).join('\n'),'Contexto':j.contexto,'Evidências':j.result?.evidencias,'Proposta de regra':proposta_DNA,'Agente como estava':agente,'Medidas':metricas,'Busca nas fontes':recuperacao,'Sugestão de regra':sugestao,'Tentativas':j.audit}}/></section>
     })}</fieldset>
 }

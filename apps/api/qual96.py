@@ -165,7 +165,7 @@ def cleared(x,code,sha=None,dig=None,version=None):
     g=gate(x,code,d['sha'],d['digest']);return g['ok'],'; '.join(g['motivos'][:5]) or d['id']
 def queue(c,project,actor,code,version):
     """Chamada pela fila antes da aprovação de QA."""
-    org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'];x=evo.Ctx(c,org,project,actor,AREA,{},0,None);ok,why=cleared(x,code,version=version);require(ok,409,'Portão de qualidade: '+why)
+    org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'];x=evo.Ctx(c,org,project,actor,AREA,{},0,None);ok,why=cleared(x,code,version=version);require(ok,409,f'Portão de qualidade: {why}. Quem cuida da qualidade registra requisito, casos, resultado e decisão em Qualidade › Qualidade e evidências.')
 
 
 def view(x):

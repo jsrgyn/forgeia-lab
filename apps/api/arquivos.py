@@ -5,7 +5,7 @@ from urllib.parse import quote
 from fastapi import HTTPException,Request
 from fastapi.responses import Response
 from psycopg.types.json import Jsonb
-import access,ambiente,ausencias,formatos as F,listas,people,roster
+import access,ambiente,ausencias,formatos as F,listas,people,providers,roster
 from catalog import authorize,connect,cookie_name,dict_row,identity,require,router
 
 AREA='Arquivos'
@@ -292,8 +292,8 @@ def guardar(o,args):
     campos(args,('execucao',));require(args['execucao'].isdigit() and len(args['execucao'])<=18,422,'Escolha uma execução');j=o.c.execute('SELECT id,code,version,specialty,state,result,audit FROM jobs WHERE id=%s',(int(args['execucao']),)).fetchone();require(j,404,'Execução não encontrada');require(j['state']=='concluído' and (j['result'] or {}).get('saida'),409,'Esta execução ainda não entregou nada')
     chave=f"execucao|{j['id']}";old=o.every(lambda:o.c.execute('SELECT id FROM files WHERE chave=%s',(chave,)).fetchone())
     if old:return dict(id=str(old['id']),repetida=True)
-    out=dict(j['result']['saida']);who=(out.pop('agente',None) or {}).get('id') or next((a['agent'] for a in reversed(j['audit']) if a.get('agent')),None);[out.pop(k,None) for k in ('fontes','recuperacao')]
-    raw=escrito(j,out).encode();guarda(o.c,o.org,raw);code=j['code'] if o.c.execute('SELECT 1 FROM demand_events WHERE code=%s LIMIT 1',(j['code'],)).fetchone() else None
+    raw=j['result']['saida'];who=(raw.get('agente') or {}).get('id') or next((a['agent'] for a in reversed(j['audit']) if a.get('agent')),None)
+    raw=escrito(j,providers.corpo(raw)).encode();guarda(o.c,o.org,raw);code=j['code'] if o.c.execute('SELECT 1 FROM demand_events WHERE code=%s LIMIT 1',(j['code'],)).fetchone() else None
     id,_=o.every(lambda:registra(o.c,o.org,nome=F.nome_seguro(f"entrega-{j['code']}-{j['specialty'].lower()}.md"),formato='MD',tamanho=len(raw),hash=sha(raw),origem=dict(de='execucao'),chave=chave,agente=who and uuid.UUID(who),demanda=code,execucao=j['id'],node=lugar(o.c,o.org,code,who,None)));return dict(id=str(id))
 def escrito(j,out):
     lines=[f"# {j['code']} · {j['specialty']}",'',f"Versão {j['version']} da demanda.",'']

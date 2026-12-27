@@ -53,6 +53,13 @@ def admit(c,job):
     return False
 
 
+def corpo(output):
+    """A entrega como se lê: sem ficha do agente, fontes, medidas e recibos, que têm lugar próprio."""
+    out={k:v for k,v in (output or {}).items() if k not in ("agente","fontes","recuperacao","metricas","sugestao")}
+    hint=((output or {}).get("sugestao") or {}).get("criterio")
+    return {**out,**({"critério sugerido":hint} if hint else {})}
+
+
 def cite(knowledge):
     """Fontes entregues ao agente, com versão e trecho, para quem lê o resultado."""
     return [dict(fonte=p["source"],versao=p["version"],obrigatoria=p["required"],trecho=p["text"][:400]) for p in knowledge["parts"]]

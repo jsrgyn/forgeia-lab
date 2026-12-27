@@ -3,7 +3,7 @@ Aqui não há outro motor. A situação comum é calculada a partir da origem, e
 from contextvars import ContextVar
 from datetime import date,datetime,timedelta,timezone
 from fastapi import HTTPException,Request
-import access,ausencias,backlog,delegation,filas,jobs,listas,orch58,people,responsaveis,roster
+import access,ausencias,backlog,delegation,filas,jobs,listas,orch58,people,providers,responsaveis,roster
 from agents import SPECIALTIES
 from backlog import MATRIX,Z,A,V,D,I,T,U,L,E,F,S,P,R
 from catalog import authorize,connect,dict_row,digest,identity,require,router
@@ -288,8 +288,8 @@ def ver(o,key):
     _zona.set(people.factory(o.project).zone);x=acha(o,key);view=filas.chosen(o.c);out=dict(limpa(o,x,view),substitui=substitui(o));more=dict(pedido=[],criterios=[],resultados=[],fontes=[],quem=[],linha=[],anterior=None,feito=[],pergunta='')
     c=o.c;n=o.name;line=more['linha'];done=more['feito'];code=x.get('demanda')
     def entrega(j):
-        s=dict((j['result'] or {}).get('saida') or {});src=s.pop('fontes',[]);who=s.pop('agente',None);s.pop('recuperacao',None)
-        more['resultados'].append(dict(titulo=f"{j['specialty']} · versão {j['version']}",conteudo=s,execucao=j['id']));more['fontes']+=[dict(titulo=f.get('titulo') or str(f.get('fonte','')).removeprefix('md:'),versao=f.get('versao'),trecho=str(f.get('trecho',''))[:600],obrigatoria=bool(f.get('obrigatoria'))) for f in src if isinstance(f,dict)]
+        s=(j['result'] or {}).get('saida') or {};src=s.get('fontes',[]);who=s.get('agente')
+        more['resultados'].append(dict(titulo=f"{j['specialty']} · versão {j['version']}",conteudo=providers.corpo(s),execucao=j['id']));more['fontes']+=[dict(titulo=f.get('titulo') or str(f.get('fonte','')).removeprefix('md:'),versao=f.get('versao'),trecho=str(f.get('trecho',''))[:600],obrigatoria=bool(f.get('obrigatoria'))) for f in src if isinstance(f,dict)]
         more['quem'].append(dict(nome=(who or {}).get('nome') or next((a['author'] for a in reversed(j['audit']) if 'author' in a),j['specialty']),codigo=(who or {}).get('codigo',''),versao=(who or {}).get('versao'),papel=j['specialty'],execucao=j['id']))
     def ask(j):
         last=j['audit'][-1] if j['audit'] else {};return (last.get('saida') or {}).get('pergunta','') if j['state']=='aguardando' else ''
