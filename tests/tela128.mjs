@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import {abrir,acessivel,origin,sobra,vai} from './ui.mjs'
-const so=process.argv[2],tag=Date.now().toString(36).slice(-5),browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'}),erros=[]
+const so=process.argv[2],tag=Date.now().toString(36).slice(-5),browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell',args:process.env.PONTE?[`--host-resolver-rules=MAP 127.0.0.1:4232 127.0.0.1:${process.env.PONTE}`]:[]}),erros=[]
 async function abre(pessoa,colorScheme='light'){
  const c=await browser.newContext({viewport:{width:1280,height:850},colorScheme}),page=await c.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>erros.push(e.message));page.on('response',r=>{if(r.status()>=500||r.status()===429)console.log(r.status(),r.url().slice(0,120),r.request().postData()?.slice(0,120)||'')});page.on('requestfailed',r=>console.log('falhou',r.url().slice(0,120),r.failure()?.errorText));page.on('dialog',d=>{erros.push('janela do navegador: '+d.message());d.accept()})
  for(let i=0;;i++){await page.goto(origin);const r=page.waitForResponse(r=>r.url().includes('/api/session/')&&!r.url().endsWith('/mode'));await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(pessoa);if((await r).status()!==429||i>6)break;await page.waitForTimeout(8000)}

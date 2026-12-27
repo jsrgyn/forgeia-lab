@@ -70,7 +70,13 @@ def arquivos():
     r=ana.le('arquivos/Aurora',dict(op='lista',tamanho=100));curta(r);assert r['total']>=len(r['itens'])
     for bad in (101,5000,'100'):ana.le('arquivos/Aurora',dict(op='lista',tamanho=bad),422)
     k=r['itens'][0]['id'];curta(ana.le('arquivos/Aurora',dict(op='ver',id=k)),onde=k);curta(ana.le('arquivos/Aurora',dict(op='trilha',id=k)),onde='trilha')
+def monitor():
+    r=ana.le('monitor/Aurora',dict(op='lista',tamanho=100));curta(r);assert r['total']>=len(r['itens'])
+    for bad in (101,5000,'100'):ana.le('monitor/Aurora',dict(op='lista',tamanho=bad),422)
+    k=next((x['id'] for x in r['itens'] if x['concluidas']),r['itens'][0]['id'])
+    for op in ('ver','atividades','erros','qualidade','registros'):curta(ana.le('monitor/Aurora',dict(op=op,id=k,periodo='90')),onde='monitor '+op)
 MEDIDAS={
+ '/api/monitor/{project}':monitor,
  '/api/arquivos/{project}':arquivos,'/api/arquivo/{project}/{id}/{como}':FORA+'entrega um arquivo em trechos de até 1 MB',
  '/api/atividades/{project}':atividades, '/api/filas/{project}':filas,'/api/backlog/{project}':backlog,'/api/catalog/{project}':catalogo,'/api/display/{project}':display,
  '/api/jobs/{project}':lambda:curta(ana.le('jobs/Aurora',dict(action='listar',code=code,version=versao))),

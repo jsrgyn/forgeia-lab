@@ -15,7 +15,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from catalog import require, digest
 import access, roster, kits57, providers
-import ambiente
+import ambiente, fatos
 
 AREA = 'Orquestração'
 ENV = os.getenv('FORGEIA_ENV')
@@ -155,15 +155,20 @@ def build(c, org, project, actor, a):
 def execute(c, org, project, p, t, now):
     """Uma tentativa. Retorna o efeito (novo ou já existente) ou levanta falha simulada."""
     key = f'{t["id"]}:{t["cycle"]}'
+    tell = lambda *a, **k: fatos.de_tarefa(c, org, p, t, *a, **k)
     if t.get('agent') and key not in p['effects']:
         import bindings82
         proof=bindings82.invoke(c,org,project,p['requester'],t['agent'],sanitize(p['request'],400),key,
             dict(process='Orquestração',workflow=p['id'],stage=t['area'],orchestrator=t['orchestrator'],event='execução'))
-        if proof:t['retrieval']=proof
+        if proof:
+            t['retrieval']=proof
+            tell('busca','Pesquisando',texto='Consultou as fontes ligadas',info=dict(trechos=len(proof.get('refs') or [])))
+            tell('motor','Pensando',texto='Chamou o motor de IA')
     if key in p['effects']:
         return p['effects'][key], False
     if t['tool']:
         kits57.authorize(c, org, project, t['agent'], t['tool'])
+        tell('ferramenta', 'Revisando' if t['feedback'] else 'Trabalhando', texto='Usou ' + t['tool_name'])
     if t['fail'] > 0:
         t['fail'] -= 1
         raise RuntimeError('Falha simulada do executor')
@@ -188,6 +193,7 @@ def tick(c, org, project, p, now, interrupt):
             t['status'] = 'fila'
             t['available'] = 0
             events.append(f'Retomada de {t["title"]} a partir do ponto de verificação')
+            fatos.de_tarefa(c, org, p, t, 'retomada', 'Recebendo', texto='Voltou do ponto gravado depois de uma interrupção')
     ready = [t for t in p['tasks'] if t['status'] == 'fila' and t['available'] <= now
              and all(by[d]['status'] == 'aprovada' for d in t['depends'])]
     for t in ready[:lim['parallel']]:
@@ -201,6 +207,8 @@ def tick(c, org, project, p, now, interrupt):
         used['steps'] += 1
         used['credits'] += 1
         t['attempts'] += 1
+        tell = lambda *a, **k: fatos.de_tarefa(c, org, p, t, *a, **k)
+        tell('iniciada', 'Lendo', marca='início', texto='Abriu a entrada', info=dict(entrada=fatos.pediu(p, t)))
         run = dict(attempt=t['attempts'], cycle=t['cycle'], at=now, tools=[t['tool_name']],
                    reasoning=f'Plano "{p["title"]}": {t["title"]} com {t["tool_name"]} do kit {t["kit_name"]}; '
                              f'critério: {t["criteria"][0]}', input=sanitize(p['request'] + (' · ' + t['feedback'] if t['feedback'] else '')),
@@ -213,15 +221,18 @@ def tick(c, org, project, p, now, interrupt):
             p['detections'].append(dict(kind='fora do kit', at=now, task=t['id'], detail=sanitize(e.detail)))
             p['status'] = 'Intervenção humana'
             events.append(f'Chamada fora do kit recusada em {t["title"]}: {e.detail}')
+            tell('bloqueada', 'Bloqueado', marca='início', nivel='Erro', texto='Recusada fora do kit: ' + str(e.detail))
         except RuntimeError as e:
             run.update(result='falhou', output=str(e))
             if t['attempts'] >= ATTEMPTS:
                 t['status'] = 'falhas'
                 events.append(f'{t["title"]} esgotou {ATTEMPTS} tentativas; aguarda reprocessamento por Operações')
+                tell('esgotada', 'Falha', nivel='Erro', texto=str(e))
             else:
                 t['status'] = 'fila'
                 t['available'] = now + 2 * 2 ** (t['attempts'] - 1)
                 events.append(f'{t["title"]} falhou; nova tentativa em {2 * 2 ** (t["attempts"] - 1)} s')
+                tell('falhou', 'Falha', nivel='Erro', texto=str(e))
         else:
             run.update(result='efeito gravado' if new else 'efeito reaproveitado', effect=effect['key'],
                        output=sanitize(effect['output']['texto']))
@@ -230,16 +241,33 @@ def tick(c, org, project, p, now, interrupt):
                 t['status'] = 'executando'
                 run['result'] = 'interrompida após gravar efeito'
                 events.append(f'Interrupção simulada em {t["title"]} após o ponto de verificação')
+                tell('falhou', 'Falha', nivel='Aviso', texto='Interrompida depois de gravar o resultado')
             elif not verify(t['verifier'], effect['output']):
                 devolve(p, t, 'Verificador automático: ' + t['verifier'], 'verificador', now)
+                voltou(c, org, p, t, 'verificador')
                 events.append(f'Verificador {t["verifier"]} devolveu {t["title"]}')
             else:
                 t['status'] = 'revisão'
                 events.append(f'{t["title"]} aguarda revisão de {t["reviewer_name"]}')
+                tell('entregue', 'Passando', de=t['agent'], para=t['reviewer_human'], texto='Entregou o resultado', info=dict(entrada=fatos.pediu(p, t), resultado=digest(effect['output'])[:32]))
+                tell('aguarda decisão', 'Aguardando aprovação', marca='início', de=t['agent'], para=t['reviewer_human'], texto='Espera a revisão de uma pessoa')
         run['ms'] = int((time.monotonic() - start) * 1000)
         used['ms'] += run['ms']
         t['runs'].append(run)
     return events
+
+
+def voltou(c, org, p, t, quem):
+    """A entrega não passou: o agente corrige, ou o laço é interrompido."""
+    fatos.de_tarefa(c, org, p, t, 'devolvida', 'Revisando', nivel='Aviso', de=quem, para=t['agent'], texto='A entrega voltou para correção')
+    if t['status'] == 'laço detectado':
+        fatos.de_tarefa(c, org, p, t, 'laço', 'Bloqueado', marca='início', nivel='Erro', texto=f'{t["rework"]} devoluções seguidas; o limite é {MAX_REWORK}', info=dict(regra='devoluções', vezes=t['rework'], limite=MAX_REWORK))
+
+
+def todas(c, org, p, *a, **k):
+    for t in p['tasks']:
+        if t['status'] not in (*DONE, 'planejada'):
+            fatos.de_tarefa(c, org, p, t, *a, **k)
 
 
 def devolve(p, t, reason, by, now):
@@ -336,6 +364,7 @@ def manage(c, org, project, actor, cmd, version, log):
             p['approvals'].append(dict(actor=actor, decision='aprovado', plan_version=p['plan_version'], at=now))
             for t in p['tasks']:
                 t['status'] = 'fila'
+                fatos.de_tarefa(c, org, p, t, 'atribuída', 'Recebendo', de='orquestrador', para=t['agent'], texto='Recebeu do orquestrador: ' + t['area'])
             event(f'Plano v{p["plan_version"]} aprovado por {actor}')
         return save(p, op)
     if op in ('tick', 'pause', 'resume', 'cancel', 'reprocess'):
@@ -363,6 +392,7 @@ def manage(c, org, project, actor, cmd, version, log):
     if op == 'pause':
         require(p['status'] in ('Aprovado', 'Executando'), 409)
         p['status'] = 'Pausado'
+        todas(c, org, p, 'pausada', 'Pausado', marca='início', nivel='Aviso', de=actor, texto='Plano pausado por uma pessoa')
         event(f'Pausado por {actor}' + (': ' + sanitize(a['reason'], 120) if isinstance(a.get('reason'), str) and a['reason'].strip() else ''))
         return save(p, op)
     if op == 'resume':
@@ -373,12 +403,18 @@ def manage(c, org, project, actor, cmd, version, log):
         require(not any(t['status'] in ('bloqueada', 'laço detectado') for t in p['tasks']), 409,
                 'Resolva tarefas bloqueadas antes de retomar')
         p['status'] = 'Executando'
+        for t in p['tasks']:
+            if t['status'] == 'fila':
+                fatos.de_tarefa(c, org, p, t, 'retomada', 'Recebendo', de=actor, para=t['agent'], texto='Plano retomado')
+            elif t['status'] == 'revisão':
+                fatos.de_tarefa(c, org, p, t, 'aguarda decisão', 'Aguardando aprovação', marca='início', de=t['agent'], para=t['reviewer_human'], texto='Espera a revisão de uma pessoa')
         event(f'Retomado por {actor}')
         return save(p, op)
     if op == 'cancel':
         require(p['status'] not in ('Entregue', 'Cancelado'), 409)
         require(isinstance(a.get('reason'), str) and a['reason'].strip(), 422, 'Motivo obrigatório')
         p['status'] = 'Cancelado'
+        todas(c, org, p, 'cancelada', 'Ocioso', nivel='Aviso', de=actor, texto='Plano cancelado por uma pessoa')
         for t in p['tasks']:
             if t['status'] not in DONE:
                 t['status'] = 'cancelada'
@@ -400,6 +436,7 @@ def manage(c, org, project, actor, cmd, version, log):
         if p['status'] in ('Intervenção humana',) and not any(x['status'] in ('bloqueada', 'laço detectado') for x in p['tasks']):
             p['status'] = 'Executando'
         event(f'{t["title"]} reprocessada por {actor} (novo ciclo de tentativas)')
+        fatos.de_tarefa(c, org, p, t, 'retomada', 'Recebendo', de=actor, para=t['agent'], texto='Voltou para a fila')
         return save(p, op)
     if op == 'review':
         require(t['status'] == 'revisão', 409, 'Tarefa não aguarda revisão')
@@ -414,9 +451,11 @@ def manage(c, org, project, actor, cmd, version, log):
             t['status'] = 'aprovada'
             t['approved'] = dict(reviewer=reviewer, actor=actor, at=now, cycle=t['cycle'])
             event(f'{t["title"]} aprovada por {t["reviewer_name"]} ({actor})')
+            fatos.de_tarefa(c, org, p, t, 'aceita', 'Concluindo', de=actor, para=t['agent'], texto='A entrega foi aceita')
         else:
             require(isinstance(a.get('reason'), str) and a['reason'].strip(), 422, 'Motivo obrigatório')
             devolve(p, t, a['reason'], 'revisor', now)
+            voltou(c, org, p, t, actor)
             event(f'{t["title"]} devolvida por {t["reviewer_name"]}: {sanitize(a["reason"], 120)}')
         if p['status'] == 'Executando' and all(x['status'] == 'aprovada' for x in p['tasks']):
             p['status'] = 'Aguardando aprovação final'
@@ -431,6 +470,7 @@ def manage(c, org, project, actor, cmd, version, log):
             p['detections'].append(dict(kind='delegação circular', at=now, task=t['id'], detail=' → '.join(
                 [by_name(pool, x) for x in t['chain'] + [target]])))
             event('Delegação circular detectada e recusada em ' + t['title'])
+            fatos.de_tarefa(c, org, p, t, 'laço', nivel='Erro', texto='Delegação circular recusada: ' + p['detections'][-1]['detail'], info=dict(regra='delegação circular', vezes=len(t['chain']) + 1, limite=0))
             # Recusa registrada: devolve o plano com o motivo em vez de exceção, para a detecção ficar no diário.
             return dict(save(p, 'detect'), refused='Delegação circular detectada')
         require(len(t['chain']) < p['limits']['depth'], 409, f'Profundidade máxima {p["limits"]["depth"]} atingida')
@@ -442,10 +482,14 @@ def manage(c, org, project, actor, cmd, version, log):
             event('Escalonamento indevido recusado em ' + t['title'])
             return dict(save(p, 'detect'), refused='Escalonamento indevido: delegação fora da área')
         require(y['persona'] != t['reviewer'], 409, 'Revisor não pode virar autor')
+        old = t['agent']
         t.update(persona=y['persona'], persona_name=y['persona_name'], agent=y['agent'], agent_name=y['agent_name'],
                  author=y['persona'], kit=y['kit'], kit_name=y['kit_name'], tool=y['tool'], tool_name=y['tool_name'],
                  chain=t['chain'] + [y['persona']])
         event(f'{t["title"]} delegada a {y["persona_name"]}')
+        if old != y['agent']:
+            fatos.de_tarefa(c, org, p, dict(t, agent=old), 'transferida', 'Passando', de=old, para=y['agent'], texto='Passou a tarefa para outro agente')
+            fatos.de_tarefa(c, org, p, t, 'atribuída', 'Recebendo', de=old, para=y['agent'], texto='Recebeu a tarefa por delegação')
         return save(p, op)
     require(False, 422, 'Operação inválida')
 

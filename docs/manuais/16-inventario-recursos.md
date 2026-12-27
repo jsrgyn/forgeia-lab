@@ -23,6 +23,7 @@ Para as etapas 85 a 116, use a [referência 31](31-referencia-operacoes.md), ger
 | Minhas atividades | Decisões que esperam a pessoa e o andamento de demandas, execuções, planos e delegações | [Atividades](atividades.md) |
 | Arquivos produzidos | Documentos, planilhas, imagens, áudios e vídeos com versão, decisão e trilha | [Arquivos](arquivos.md) |
 | Agentes | Equipe virtual e estados | [05](05-equipe-virtual.md), [10](10-fabrica-animada.md) |
+| Monitor de agentes | Situação, passo a passo, erros, qualidade e registros de cada agente | [Monitor](monitor-agentes.md) |
 | Conhecimento | Memórias, DNA e fontes aprovadas | [06](06-ia-conhecimento.md) |
 | Versões | Versões, pacote semanal e retorno simulado | [07](07-processos-aprovacoes.md) |
 | Suporte | Incidentes registrados e encaminhados, sem correção automática | [13](13-webhooks-n8n.md) |

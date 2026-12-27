@@ -71,6 +71,7 @@ def turn(x,r,h,q,chain,out):
         p=personas88.personas(x).get(a['persona']);f=p and p['profile']['state']=='Ativo' and personas88.answer(p,q);t+=' Orientação: '+'; '.join(f['achados'])+'.' if f and f['achados'] else ''
     kind='proposta' if 'propor' in a['skills'] and ok else '';m=say(x,r,h,t,a['forward'],hop=len(chain)+1,request=rec['id'],trace=rec['trace'],calls=max(1,rec['attempts']),cost=rec['usage']['custos'].get('BRL'),human=a['human'],answer=kind)
     out.append(dict(agente=h,situacao='abstenção' if res and res['abstained'] else 'respondeu',resposta=t))
+    import fatos;fatos.registra(x.c,x.org,a.get('agent'),'Conversa','conversa-'+r['id'],'conversa','Conversando',de=a.get('agent'),para=r['agents'][chain[-1]].get('agent') if chain else x.actor,texto='Respondeu em uma sala',demanda=r['demand'] or None)
     if kind:p=x.save('proposta',dict(room=r['id'],message=m['id'],agent=h,human=a['human'],approval=ok['id'],state='Aguardando validação'),'propor alteração',AREA);out[-1]['proposta']=p['id']
     for f in a['forward']:
         if f in r['agents']:turn(x,r,f,q,[*chain,h],out)

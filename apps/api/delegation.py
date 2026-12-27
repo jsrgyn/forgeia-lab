@@ -32,7 +32,7 @@ def manage(c,org,project,actor,cmd,version,log):
         (rows if row['area']==AREA else policies)[x['id']]=x
     history=backlog.history(c)
     now=time()
-    op,d=cmd.op,cmd.args
+    op,d=cmd.op,cmd.args;asked,before=op,None
     def rank(x):
         return (not x['emergency'],-(x['priority']+int((now-x['created'])/60)),x['deadline'],x['id'])
     ordered=sorted(rows.values(),key=rank)
@@ -55,7 +55,7 @@ def manage(c,org,project,actor,cmd,version,log):
                context=digest([event['hash'],pack]),source=event['hash'],steps=0,credits=0)
     else:
         r=rows.get(d['id'])
-        require(r,404)
+        require(r,404);before=r['owner']
         require(r['status'] not in ('Entregue','Cancelada'),409)
         require(op in TEXT,422)
         if op in ('claim','delegate','transfer','resume','deliver','doubt'):
@@ -117,4 +117,6 @@ def manage(c,org,project,actor,cmd,version,log):
     r['messages'].append(dict(type=op,summary=TEXT[op],recipient=r['owner'] if op not in ('doubt','escalate','fail') else actor,
                               activity=r['id'],context=r['context'],utc=now,**(dict(answer=d['answer'].strip()[:350],by=actor) if op=='resume' and isinstance(d.get('answer'),str) and d['answer'].strip() else {})))
     log(c,org,actor,AREA,op,dict(item=r))
+    import fatos
+    fatos.de_delegacao(c,org,r,asked,before,actor)
     return dict(id=r['id'],status=r['status'],owner=r['owner'],context=r['context'])

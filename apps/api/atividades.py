@@ -548,7 +548,7 @@ def avisa(c,project,now=None):
         for kind,ref,mark,note in batch:
             c.execute('INSERT INTO activity_notices(org,id,person,kind,ref,note) VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',(o.org,digest([person,kind,ref,mark]),person,kind,ref,note[:200]));n+=c.rowcount
         # O que já foi decidido, por esta pessoa ou por outra, deixa de contar.
-        c.execute("UPDATE activity_notices SET seen=now() WHERE person=%s AND seen IS NULL AND kind<>'Prazo' AND ref<>ALL(%s)",(person,[x['id'] for x in mine if espera(o,x,view)]))
+        c.execute("UPDATE activity_notices SET seen=now() WHERE person=%s AND seen IS NULL AND kind NOT IN ('Prazo','Alerta de agente') AND ref<>ALL(%s)",(person,[x['id'] for x in mine if espera(o,x,view)]))
         access.confine(c,None)
     return n
 

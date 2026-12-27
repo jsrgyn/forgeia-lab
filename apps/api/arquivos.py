@@ -328,20 +328,21 @@ def decidir(o,args):
         else:
             to=next((dict(agente=None,pessoa=r['id'],nome=r['nome']) for r in revisores(o,f) if r['id']==args.get('pessoa')),None)
             if not to:listas.wrong(pessoa='Escolha quem vai revisar')
-        id=uuid.uuid4();o.c.execute("INSERT INTO file_requests(org,id,arquivo,tipo,autor,pessoa,agente,node,demanda,texto,ponto,situacao) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'Aberto')",(o.org,id,f['id'],'Ajuste' if k=='ajustes' else 'Revisão',o.person,to['pessoa'],to['agente'],f['node'],f['demanda'],text,point));info.update(pedido=str(id),para=to['nome']);phrase[k]=(f"{to['nome']} recebeu o pedido de ajuste." if k=='ajustes' else f"{to['nome']} recebeu o pedido de revisão.")
+        id=uuid.uuid4();o.c.execute("INSERT INTO file_requests(org,id,arquivo,tipo,autor,pessoa,agente,node,demanda,texto,ponto,situacao) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'Aberto')",(o.org,id,f['id'],'Ajuste' if k=='ajustes' else 'Revisão',o.person,to['pessoa'],to['agente'],f['node'],f['demanda'],text,point));ajuste(o.c,o.org,to['agente'],id,f,'atribuída','Recebendo',de=o.person,para=to['agente'] and str(to['agente']),texto='Recebeu um pedido de ajuste de arquivo');info.update(pedido=str(id),para=to['nome']);phrase[k]=(f"{to['nome']} recebeu o pedido de ajuste." if k=='ajustes' else f"{to['nome']} recebeu o pedido de revisão.")
     if k!='revisao':o.c.execute("UPDATE file_requests SET situacao='Concluído',mudou=now() WHERE arquivo=%s AND tipo='Revisão' AND situacao='Aberto'",(f['id'],))
     else:o.c.execute("UPDATE file_requests SET situacao='Concluído',mudou=now() WHERE arquivo=%s AND tipo='Revisão' AND situacao='Aberto' AND id<>%s",(f['id'],id))
+    if f['pedido'] and f['agente'] and k!='revisao':ajuste(o.c,o.org,f['agente'],f['pedido'],f,*dict(aprovar=('aceita','Concluindo'),reprovar=('reprovada','Ocioso'),ajustes=('devolvida','Ocioso'))[k],nivel='Informação' if k=='aprovar' else 'Aviso',de=o.person,para=str(f['agente']),texto=dict(aprovar='A entrega foi aceita',reprovar='A versão foi reprovada',ajustes='A entrega voltou para correção')[k])
     o.c.execute('UPDATE files SET situacao=%s,mudou=now() WHERE id=%s',(new,f['id']));marca(o.c,o.org,f['id'],f['versao'],f['hash'],o.person,ATO[k],dict(info,frase=phrase[k]));return dict(id=str(f['id']),situacao=new,frase=phrase[k])
 
 
 def responder(o,args):
     """Resposta à dúvida do agente: o pedido volta para ele com o texto novo."""
     campos(args,('pedido','texto'));text=texto_de(args,'texto');require(len(text)>=3,422,'Escreva a resposta');r=trava(o,args['pedido']);require(r['autor'] in o.me or o.admin,403,'Quem responde é quem pediu o ajuste');require(r['situacao']=='Com dúvida',409,'Este pedido não espera resposta')
-    o.c.execute("UPDATE file_requests SET situacao='Aberto',texto=%s,pergunta='',mudou=now() WHERE id=%s",(text,r['id']));f=acha(o,r['arquivo']);marca(o.c,o.org,f['id'],f['versao'],f['hash'],o.person,'Dúvida respondida',dict(texto=text,pedido=str(r['id'])));return dict(id=str(r['id']),frase='O agente recebeu a resposta.')
+    o.c.execute("UPDATE file_requests SET situacao='Aberto',texto=%s,pergunta='',mudou=now() WHERE id=%s",(text,r['id']));f=acha(o,r['arquivo']);marca(o.c,o.org,f['id'],f['versao'],f['hash'],o.person,'Dúvida respondida',dict(texto=text,pedido=str(r['id'])));ajuste(o.c,o.org,r['agente'],r['id'],f,'retomada','Recebendo',de=o.person,para=str(r['agente']),texto='A dúvida foi respondida');return dict(id=str(r['id']),frase='O agente recebeu a resposta.')
 def cancelar(o,args):
     """Desiste do pedido: o arquivo volta a esperar decisão."""
     campos(args,('pedido',),('texto',));r=trava(o,args['pedido']);require(r['autor'] in o.me or o.admin,403,'Quem cancela é quem pediu');require(r['situacao'] in ('Aberto','Com dúvida'),409,'Este pedido já terminou')
-    o.c.execute("UPDATE file_requests SET situacao='Cancelado',mudou=now() WHERE id=%s",(r['id'],));f=acha(o,r['arquivo'],True)
+    o.c.execute("UPDATE file_requests SET situacao='Cancelado',mudou=now() WHERE id=%s",(r['id'],));f=acha(o,r['arquivo'],True);ajuste(o.c,o.org,r['agente'],r['id'],f,'cancelada','Ocioso',nivel='Aviso',de=o.person,texto='Pedido cancelado por uma pessoa')
     if f['situacao'] in ('Ajustes pedidos','Em revisão'):o.c.execute("UPDATE files SET situacao='Aguardando decisão',mudou=now() WHERE id=%s",(f['id'],))
     marca(o.c,o.org,f['id'],f['versao'],f['hash'],o.person,'Pedido cancelado',dict(texto=texto_de(args,'texto'),pedido=str(r['id'])));return dict(id=str(r['id']),frase='Pedido cancelado. O arquivo voltou a esperar uma decisão.')
 def trava(o,id):
@@ -362,12 +363,17 @@ def ajusta(raw,formato,texto):
         if a not in text:return None,f'Não encontrei "{a[:80]}" no arquivo. Qual é o trecho exato?'
         text=text.replace(a,b)
     new=text.encode();return (new,'') if new!=raw else (None,'A troca pedida não muda nada. O que devo mudar?')
+def ajuste(c,org,agente,pedido,f,fato,fase=None,**k):
+    """O pedido de ajuste também é trabalho do agente."""
+    import fatos
+    fatos.registra(c,org,agente,'Ajuste de arquivo',f'arquivo-{pedido}',fato,fase,demanda=f['demanda'],**k)
 def trabalha(c,project,org,r):
     f=c.execute('SELECT * FROM files WHERE id=%s FOR UPDATE',(r['arquivo'],)).fetchone();agent=str(r['agente']);who=dict(agente=agent,pedido=str(r['id']))
+    tell=lambda *a,**k:ajuste(c,org,agent,r['id'],f,*a,**k);ask=sha(r['texto'].encode())[:32];tell('iniciada','Lendo',marca='início',texto='Abriu o arquivo e o pedido',tentativa=1,info=dict(entrada=ask));tell('produção','Revisando',texto='Corrige a versão devolvida')
     raw,doubt=ajusta(conteudo(c,f),f['formato'],r['texto'])
-    if doubt:c.execute("UPDATE file_requests SET situacao='Com dúvida',pergunta=%s,mudou=now() WHERE id=%s",(doubt,r['id']));marca(c,org,f['id'],f['versao'],f['hash'],None,'Agente perguntou',dict(who,texto=doubt));return 'Com dúvida'
+    if doubt:c.execute("UPDATE file_requests SET situacao='Com dúvida',pergunta=%s,mudou=now() WHERE id=%s",(doubt,r['id']));marca(c,org,f['id'],f['versao'],f['hash'],None,'Agente perguntou',dict(who,texto=doubt));tell('pergunta','Com dúvida',marca='início',nivel='Aviso',de=agent,para=r['autor'],texto='Fez uma pergunta');return 'Com dúvida'
     h=guarda(c,org,raw);id,_=registra(c,org,nome=f['nome'],formato=f['formato'],tamanho=len(raw),hash=h,origem=dict(de='agente'),chave=f"ajuste|{r['id']}",agente=r['agente'],demanda=f['demanda'],execucao=f['execucao'],node=f['node'],grupo=f['grupo'],pedido=r['id'],sensibilidade=f['sensibilidade'],legenda=f['legenda'])
-    c.execute("UPDATE file_requests SET situacao='Concluído',entrega=%s,mudou=now() WHERE id=%s",(id,r['id']));return 'Concluído'
+    c.execute("UPDATE file_requests SET situacao='Concluído',entrega=%s,mudou=now() WHERE id=%s",(id,r['id']));tell('entregue','Passando',de=agent,para=r['autor'],texto='Entregou a nova versão',info=dict(entrada=ask,resultado=h[:32]));tell('aguarda decisão','Aguardando aprovação',marca='início',de=agent,para=r['autor'],texto='Espera uma pessoa conferir');return 'Concluído'
 def tick(connect):
     """Relógio do executor: pedidos de ajuste que esperam um agente, um por transação."""
     import gov116

@@ -137,6 +137,7 @@ Siga primeiro os [tutoriais](../tutoriais/README.md). A parte técnica está em 
 | Medir e escolher especialistas | [Avaliação](avaliacao-agentes.md) · [Roteamento](roteamento-por-competencia.md) |
 | Decidir o que espera por você | [Minhas atividades](atividades.md) |
 | Ver, baixar e decidir sobre um arquivo | [Arquivos produzidos](arquivos.md) |
+| Entender o que um agente fez e onde falhou | [Monitor de agentes](monitor-agentes.md) |
 | Escrever e publicar documentos | [Editor de texto](editor-markdown.md) |
 | Criar páginas React e aplicativos React Native com agentes | [React e React Native](react-e-react-native.md) |
 | Escrever, publicar e liberar consultas | [Editor SQL](editor-sql.md) · [Biblioteca SQL](biblioteca-sql.md) |

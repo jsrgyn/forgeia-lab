@@ -182,17 +182,18 @@
   }
  },
  "Agentes": {
-  "o_que": "As execuções dos agentes, com tempo, tentativas e falhas.",
-  "para_que": "Descobrir por que um trabalho demorou ou falhou.",
-  "quando": "Quando um agente parar ou repetir a mesma tarefa.",
+  "o_que": "O histórico de cada agente: situação de agora, atividades, passo a passo, erros, qualidade e registros.",
+  "para_que": "Entender o que um agente fez, com que resultado e onde falhou.",
+  "quando": "Quando um agente parar, repetir a mesma tarefa ou for muito devolvido.",
   "como": [
-   "Filtre por situação.",
-   "Abra a execução.",
-   "Leia o motivo da falha antes de tentar de novo."
+   "Escolha o período e filtre por situação, setor, responsável ou alerta.",
+   "Abra o agente e leia primeiro o que merece atenção.",
+   "Em Passo a passo, siga uma atividade do recebimento à decisão.",
+   "Para pausar, passar trabalhos ou corrigir, use o cadastro do agente."
   ],
   "exemplo": {
-   "Situação": "Falhou",
-   "Buscar execuções": "Triagem"
+   "Período": "Últimos 7 dias",
+   "Alerta": "Com alerta"
   }
  },
  "Métricas e capacidade": {

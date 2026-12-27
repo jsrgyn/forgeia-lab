@@ -26,7 +26,7 @@
 
 Quem não tem ação de gravar no recurso roda em transação somente leitura. Uma gravação esquecida em um módulo falha no banco.
 
-O alcance vai para a transação em `lab.reach*`. Políticas restritivas em `nodes`, `assignments`, `agent_nodes`, `demand_events`, `jobs`, `defects`, `live_events`, `event_outbox` e `admin_log` filtram toda leitura.
+O alcance vai para a transação em `lab.reach*`. Políticas restritivas em `nodes`, `assignments`, `agent_nodes`, `demand_events`, `jobs`, `defects`, `live_events`, `agent_facts`, `event_outbox` e `admin_log` filtram toda leitura.
 
 Um módulo novo precisa entrar em `matriz.py`. Uma consulta nova, em `READS` do módulo ou em `admin.CONSULTS`; fora dali, conta como gravação.
 

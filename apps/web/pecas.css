@@ -22,7 +22,7 @@
 @media(min-width:1180px){.quadro[data-registro]{grid-template-columns:minmax(300px,2fr) minmax(0,3fr)}.quadro[data-registro]>.registro{position:sticky;top:0;max-height:calc(100dvh - 190px);overflow:auto}}
 @media(max-width:1179px){.quadro[data-registro]>.lista-padrao{display:none}}
 /* Ao lado de um registro, a lista mostra só o essencial de cada linha. */
-.quadro[data-registro] .tabela :is(td,th):nth-child(n+4){display:none}
+.quadro[data-registro]>.lista-padrao .tabela :is(td,th):nth-child(n+4){display:none}
 
 .lista-padrao{container-type:inline-size;min-width:0}
 .consulta{display:flex;flex-wrap:wrap;align-items:end;gap:var(--e2) var(--e3);margin-bottom:var(--e4)}

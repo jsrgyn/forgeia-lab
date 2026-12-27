@@ -68,7 +68,7 @@ def effective(s,ctx):
     return policy
 
 
-def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake',papers=()):
+def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake',papers=(),conta=None):
     from admin import log
     started=time.monotonic()
     pool=rag81.agents(c,org,project)
@@ -84,6 +84,8 @@ def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake',p
                       (AREA,digest([project,agent,activity]))).fetchone()
         require(not old,409,'Esclarecimento necessário. Vínculo revogado')
         return None
+    # A busca só é contada quando há mesmo fonte ligada.
+    if conta:conta('início')
     selected.sort(key=lambda x:(-x[1]['priority'],not x[0]['default'],x[0]['alias']))
     fragments=[]
     optional=[]
@@ -185,7 +187,7 @@ def process_of(c,project,code):
     return next((x['template'] for x in designer.rows(c,project).values() if x.get('delivery')==code and x.get('status')=='Aberta' and x.get('template')),'Fila')
 
 
-def worker(job,mode):
+def worker(job,mode,conta=None):
     agent=roster.owner(job)
     if not agent:return None
     project=job['project']
@@ -199,7 +201,7 @@ def worker(job,mode):
         r=roster.roster(c,org,project).get(agent);require(r,409,'Esclarecimento necessário. Agente indisponível');r=roster.pinned(c,r,roster.started(job));docs=roster.readable(c)
         job['agente']=roster.card(c,r)
         return resolve(c,org,project,actor,agent,job['payload']['entrada']['objetivo'],'job-'+str(job['id']),
-            dict(process=process_of(c,project,job['code']),workflow=job['code'],stage=job['specialty'],event='execução'),mode,[docs[k] for k in r['docs'] if k in docs])
+            dict(process=process_of(c,project,job['code']),workflow=job['code'],stage=job['specialty'],event='execução'),mode,[docs[k] for k in r['docs'] if k in docs],conta)
 
 
 def manage(c,org,project,actor,cmd,version,log,session):

@@ -63,7 +63,7 @@ Marque a caixa das atividades e escolha **Aprovar**, **Pausar** ou **Retomar as 
 ## Prazo e avisos
 
 - **Combinar prazo** fica na ficha da demanda, para Produto e Autoria. Vale também para as execuções dela.
-- **Avisos** aparecem no alto da tela quando algo passa a esperar você, quando um agente responde e quando o prazo vence em até dois dias. O aviso não mostra o conteúdo do pedido.
+- **Avisos** aparecem no alto da tela quando algo passa a esperar você, quando um agente responde e quando o prazo vence em até dois dias. O aviso não mostra o conteúdo do pedido. Quem responde por um agente também recebe os alertas do [monitor](monitor-agentes.md).
 
 ## Quando alguém está fora
 

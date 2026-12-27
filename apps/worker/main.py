@@ -11,6 +11,7 @@ import ambiente
 import ausencias
 import atividades
 import arquivos
+import monitor
 
 stopping=False
 
@@ -24,10 +25,11 @@ def process(job):
     from durable import recover,checkpoint
     mode=os.environ.get("ANALISTA_PROVIDER","fake")
     knowledge=None
+    import fatos
     from bindings82 import worker
     from fastapi import HTTPException
     try:
-        knowledge=worker(job,mode)
+        knowledge=worker(job,mode,lambda marca,**k:fatos.fase(job,'busca','Pesquisando',marca,'Consultou as fontes ligadas',**k))
     except HTTPException as refused:
         from agents import Contract
         blocked=Contract.model_validate(job["payload"])
@@ -36,6 +38,7 @@ def process(job):
         blocked.saida={"pergunta":"Confirme as regras e as fontes obrigatórias da atividade. Motivo: "+why}
         blocked.incertezas=[blocked.saida["pergunta"]]
         return blocked.model_dump()
+    if knowledge:fatos.fase(job,'busca','Pesquisando','fim',trechos=len(knowledge['parts']))
     prior=recover(job)
     if prior is not None:
         return prior
@@ -48,7 +51,11 @@ def process(job):
         if not data['bloqueado']:
             providers.fake(data)
             knowledge['receipt']['input']=digest(data['conhecimento'])
+    fatos.fase(job,'motor','Pensando','início','Chamou o motor de IA')
     result=run(job["payload"],mode,knowledge)
+    fatos.fase(job,'motor','Pensando','fim',ms=int((time.monotonic()-start)*1000))
+    doing='Revisando' if fatos.correcao(job) else 'Trabalhando'
+    fatos.fase(job,'produção',doing,'início','Corrige a entrega devolvida' if doing=='Revisando' else 'Monta o resultado')
     if job.get('agente'):
         result.saida['agente']=job['agente']
     if knowledge:
@@ -60,6 +67,7 @@ def process(job):
             return None
         time.sleep(.25)
     result.duracao_ms=int((time.monotonic()-start)*1000)
+    fatos.fase(job,'produção',doing,'fim',ms=result.duracao_ms)
     return checkpoint(job,result.model_dump())
 
 def main():
@@ -111,7 +119,7 @@ def main():
                     ausencias.tick(connect)
                     # Conferir avisos lê a fábrica inteira: corre à parte, para não atrasar a renovação dos trabalhos em curso.
                     if notes is None or notes.done():
-                        notes=side.submit(atividades.tick,connect)
+                        notes=side.submit(atividades.tick,connect);side.submit(monitor.tick,connect)
                 # Ajuste de arquivo pedido a um agente: fila própria, sem ocupar a vez dos trabalhos.
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-turn>=3 and (desk is None or desk.done()) and not stopping:
                     turn=time.monotonic()

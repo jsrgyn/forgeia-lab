@@ -9,6 +9,7 @@ import {Acoes} from './Acoes.jsx'
 import {Dados,Detalhes,Estado} from './Pecas.jsx'
 import {avisar,Dialog} from './Dialogo.jsx'
 import Lista,{Quadro} from './Lista.jsx'
+import Limites from './Limites.jsx'
 import Formulario from './Formulario.jsx'
 import Ficha,{Historico,useRegistro} from './Ficha.jsx'
 import Elo from './Elo.jsx'
@@ -126,7 +127,7 @@ export default function Agentes({session,registro,consulta}){
   else if(registro)painel=<Ficha {...r} titulo={d&&<><Avatar nome={d.nome} cor={d.cor}/> {d.nome}</>} resumo={d&&`${d.codigo} · ${[d.nomes.profissao,d.setor&&'em '+d.setor].filter(Boolean).join(' ')} · versão ${d.numero}`} situacao={d?.situacao}
       acoes={grava&&d?[{nome:d.proxima?'Conferir mudança':VIVO.includes(d.situacao)?'Voltar ao trabalho':d.falta.length?'Continuar cadastro':'Conferir e ativar',principal:true,some:d.situacao==='Ativo'&&!d.proxima,fazer:()=>d.falta.length?vai(d.falta[0].passo):!d.proxima&&VIVO.includes(d.situacao)?abre('Voltar'):vai('conferencia')},{nome:'Mudar dados',fazer:()=>vai('quem')},{nome:'Duplicar',fazer:()=>abre('Duplicar')},
         ...Object.keys(PARA).map(n=>({nome:n,some:!VIVO.includes(d.situacao)&&!(n==='Inativar'&&d.situacao!=='Inativo')||n==='Encerrar'&&d.situacao==='Encerrando'||n==='Pausar'&&d.situacao==='Pausado'||n==='Passar trabalhos'&&!d.trabalhos.length,fazer:()=>abre(n)}))]:[]}
-      abas={d?{dados:{nome:'Dados',mostra:()=><>{d.apresentacao&&<p>{d.apresentacao}</p>}<Dados itens={resumo(d,d).filter(([k])=>k!=='Apresentação')}/><p><Elo para={rotaDe('Agentes')}>Ver no monitor de agentes</Elo></p>
+      abas={d?{dados:{nome:'Dados',mostra:()=><>{d.apresentacao&&<p>{d.apresentacao}</p>}<Dados itens={resumo(d,d).filter(([k])=>k!=='Apresentação')}/><p><Elo para={rotaDe('Agentes',registro)}>Ver no monitor de agentes</Elo></p>
             <Detalhes itens={{'Identificador':d.id,'Código':d.codigo,'Credencial de serviço':d.servico,'Autoria nos repositórios':d.git?.author,'Repositórios':d.git?.repositories?.join(', ')}}/></>},
         conhecimento:{nome:'Conhecimento',mostra:()=><><p className="ajuda">Bases que este agente consulta. As regras da fábrica entram sempre, sem precisar de ligação.</p><Quem session={session} agente={registro} liga={grava}/></>},
         acesso:{nome:'Acesso',mostra:()=><Acesso {...{api}} id={registro} versao={d.versao}/>},
@@ -136,7 +137,7 @@ export default function Agentes({session,registro,consulta}){
       {d?.proxima&&<section role="note" className="atencao"><h3>A versão {d.proxima.numero} espera</h3><p>Mudou: {d.proxima.muda.map(k=>NOME[k]||k).join(', ')}. O agente continua trabalhando com a versão {d.numero}.</p>{grava&&<button type="button" onClick={()=>abre('Descartar')}>Descartar mudança</button>}</section>}
       {d&&d.situacao!=='Inativo'&&d.falta.length>0&&<section role="note" className="atencao"><h3>{VIVO.includes(d.situacao)?'Precisa de correção':'Falta para ativar'}</h3><ul>{d.falta.map(x=><li key={x.campo}>{x.texto}</li>)}</ul></section>}</Ficha>
   const parar=PARA[janela],rascunho=d&&!VIVO.includes(d.situacao)
-  return <><Acoes>{grava&&<button type="button" className="principal" onClick={()=>ir(comConsulta({passo:'',nivel:''},comRegistro('novo')))}>Novo agente</button>}</Acoes><Quadro lista={lista} registro={painel}/>
+  return <><Acoes>{grava&&<button type="button" className="principal" onClick={()=>ir(comConsulta({passo:'',nivel:''},comRegistro('novo')))}>Novo agente</button>}{!registro&&<button type="button" onClick={()=>ir(comConsulta({limites:'sim'}))}>Limites dos alertas</button>}</Acoes>{consulta.limites&&!registro&&<Limites session={session} fechar={()=>ir(comConsulta({limites:''}),{trocar:true})}/>}<Quadro lista={lista} registro={painel}/>
     {janela==='Voltar'&&<Dialog title={`Pôr ${d.nome} de volta ao trabalho?`} confirm="Voltar ao trabalho" close={()=>abre('')} run={async()=>{await api('activate',{id:registro,conferir:true,versao:d.versao});await feito('Agente em trabalho.')}}><p>O cadastro e a pessoa responsável são conferidos de novo agora.</p></Dialog>}
     {janela==='Descartar'&&<Dialog title="Descartar a mudança?" confirm="Descartar" danger close={()=>abre('')} run={async()=>{await api('descartar',{id:registro,versao:d.versao});await feito('Mudança descartada.')}}><p>O agente continua como está, na versão {d.numero}.</p></Dialog>}
     {janela==='Duplicar'&&<Dialog title={`Duplicar ${d.nome}?`} confirm="Duplicar" close={()=>abre('')} run={async()=>{const x=await api('duplicar',{id:registro,versao:d.versao});recarrega(n=>n+1);avisar('Cópia guardada como rascunho, com o código '+x.codigo+'.');await ir(comConsulta({passo:'quem'},comRegistro(x.id)),{forcar:true})}}><p>A cópia nasce como rascunho, com outro código. Credencial, histórico, exercício e aprovações não vão junto.</p></Dialog>}
