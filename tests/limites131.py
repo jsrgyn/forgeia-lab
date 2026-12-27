@@ -62,8 +62,12 @@ def catalogo():
 def display():
     grande('display/read',{})
 FORA='não devolve lista: '
+def atividades():
+    for v in ('decidir','meus','tudo'):
+        grande('atividades/Aurora',dict(op='lista',visao=v,tamanho=5000));curta(ana.le('atividades/Aurora',dict(op='lista',visao=v,modo='quadro')),onde='quadro '+v)
+    curta(ana.le('atividades/Aurora',dict(op='avisos')));k=ana.le('atividades/Aurora',dict(op='lista',visao='tudo',filtros=dict(tipo='Demanda')))['itens'][0]['id'];curta(ana.le('atividades/Aurora',dict(op='ver',id=k)),onde=k)
 MEDIDAS={
- '/api/filas/{project}':filas,'/api/backlog/{project}':backlog,'/api/catalog/{project}':catalogo,'/api/display/{project}':display,
+ '/api/atividades/{project}':atividades, '/api/filas/{project}':filas,'/api/backlog/{project}':backlog,'/api/catalog/{project}':catalogo,'/api/display/{project}':display,
  '/api/jobs/{project}':lambda:curta(ana.le('jobs/Aurora',dict(action='listar',code=code,version=versao))),
  '/api/live/{project}':lambda:curta(ana.le('live/Aurora',dict()),150),
  '/api/roteiro/{project}':lambda:[curta(ana.le('roteiro/Aurora',dict(op=o)),onde=o) for o in ('ver','prontidao','avisos','modelos')],

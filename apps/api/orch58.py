@@ -297,10 +297,34 @@ def manage(c, org, project, actor, cmd, version, log):
     def event(text):
         p['events'] = (p.get('events') or [])[-60:] + [dict(at=now, text=text)]
 
-    if op in ('approve_plan', 'return_plan'):
+    def stands(owner):
+        """A própria pessoa ou quem a substitui em um afastamento em curso."""
+        import ausencias
+        return actor == owner or owner in ausencias.replaced(c, actor)
+
+    if op == 'revise':
+        access.check(c, project, actor, 'Editar')
+        require(p['status'] == 'Devolvido', 409, 'Só um plano devolvido volta para aprovação')
+        require(stands(p['requester']), 403, 'Quem pediu o plano faz a correção')
+        text = a.get('request', p['request'])
+        require(isinstance(text, str) and 10 <= len(text) <= 2000, 422, 'Descreva o pedido (10 a 2000 caracteres)')
+        if actor != p['requester']:
+            p['editors'] = sorted({*p.get('editors', []), actor})
+        p.update(request=sanitize(text, 2000), plan_version=p['plan_version'] + 1, status='Aguardando aprovação')
+        event(f'Plano corrigido por {actor}: versão {p["plan_version"]} aguarda nova aprovação')
+        return save(p, op)
+    if op in ('approve_plan', 'return_plan', 'reject_plan'):
         require(p['status'] == 'Aguardando aprovação', 409, 'Plano não aguarda aprovação')
         require(job(project, actor) == 'Engenharia', 403, 'Plano é aprovado por Engenharia')
-        require(actor != p['requester'], 403, 'Quem pediu não aprova o próprio plano')
+        require(actor not in (p['requester'], *p.get('editors', [])), 403, 'Quem pediu não aprova o próprio plano')
+        if op == 'reject_plan':
+            require(isinstance(a.get('reason'), str) and a['reason'].strip(), 422, 'Motivo obrigatório')
+            p['status'] = 'Cancelado'
+            p['approvals'].append(dict(actor=actor, decision='reprovado', reason=sanitize(a['reason'], 200), plan_version=p['plan_version'], at=now))
+            for t in p['tasks']:
+                t['status'] = 'cancelada'
+            event(f'Plano reprovado por {actor}: {sanitize(a["reason"], 120)}')
+            return save(p, op)
         if op == 'return_plan':
             require(isinstance(a.get('reason'), str) and a['reason'].strip(), 422, 'Motivo obrigatório')
             p['status'] = 'Devolvido'
@@ -339,7 +363,7 @@ def manage(c, org, project, actor, cmd, version, log):
     if op == 'pause':
         require(p['status'] in ('Aprovado', 'Executando'), 409)
         p['status'] = 'Pausado'
-        event(f'Pausado por {actor}')
+        event(f'Pausado por {actor}' + (': ' + sanitize(a['reason'], 120) if isinstance(a.get('reason'), str) and a['reason'].strip() else ''))
         return save(p, op)
     if op == 'resume':
         require(p['status'] in ('Pausado', 'Intervenção humana', 'Limite atingido'), 409)
@@ -363,7 +387,7 @@ def manage(c, org, project, actor, cmd, version, log):
     if op == 'final':
         require(p['status'] == 'Aguardando aprovação final', 409)
         access.check(c, project, actor, 'Aprovar entrega')
-        require(actor != p['requester'], 403, 'Quem pediu não aprova a entrega final')
+        require(actor not in (p['requester'], *p.get('editors', [])), 403, 'Quem pediu não aprova a entrega final')
         p['status'] = 'Entregue'
         p['approvals'].append(dict(actor=actor, decision='entrega aprovada', at=now))
         event(f'Entrega aprovada por {actor}; uso externo segue proibido sem nova decisão')
@@ -383,7 +407,7 @@ def manage(c, org, project, actor, cmd, version, log):
         require(reviewer != t['author'], 403, 'Autor não revisa a própria entrega')
         require(not str(reviewer).startswith('Orquestrador'), 403, 'Orquestrador não aprova a própria entrega')
         require(reviewer == t['reviewer'], 403, 'Revisor diferente do designado no plano')
-        require(actor == t['reviewer_human'] or admin(c, project, actor), 403, 'Só o responsável humano do revisor decide')
+        require(stands(t['reviewer_human']) or admin(c, project, actor), 403, 'Só o responsável humano do revisor decide')
         decision = a.get('decision')
         require(decision in ('aprovar', 'devolver'), 422)
         if decision == 'aprovar':

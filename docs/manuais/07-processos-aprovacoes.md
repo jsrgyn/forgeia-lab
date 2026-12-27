@@ -34,7 +34,7 @@ Só aparecem os botões da sua função no estado atual. Ninguém aprova a próp
 ## Função 1 · Demanda de ponta a ponta
 
 - **Pré-requisitos:** simulação em http://127.0.0.1:4232; acessos conferidos ([04](04-primeira-administracao.md)).
-- **Caminho:** **Demandas** (lista e detalhe). **Minhas atividades** mostra só o que espera você.
+- **Caminho:** **Demandas** (lista e detalhe). **[Minhas atividades](atividades.md)** mostra o que espera você e permite decidir ali mesmo.
 - **Campos ao cadastrar/editar:** **Código** (`D` + 2 a 6 dígitos, já sugerido), **Problema**, **Objetivo**, **Quem usa**, **Passo a passo**, **Regras** (opcional; sem regra a demanda fica `Bloqueada`), **Referências**, **Prioridade** (`Alta`, `Média`, `Baixa`), **Responsável** (descritivo, não dá permissão), **Depende de** (opcional, ex.: `D01, D02`). Em toda decisão: **Motivo** e **Evidência**.
 - **Exemplo:** Código `D105`, Problema `Busca de clientes não filtra inativos`, Objetivo `Filtrar por situação`, Quem usa `Atendimento`, Passo a passo `Clientes > Buscar`, Regras `Ativo, Inativo e Todos`, Referências `DNA módulo Clientes`, Prioridade `Média`, Responsável `Lia`.
 

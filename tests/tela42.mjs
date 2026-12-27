@@ -13,8 +13,8 @@ try {
  await row.waitFor()
  const code=(await row.innerText()).match(/D[0-9]{6}/)[0]
  assert.ok(await sobra(page)<=0)
- await abrir(page,'Minha fila')
- await page.getByLabel('Buscar por código ou texto').fill(code);await page.locator('tr[data-id='+code+']').waitFor()
+ await abrir(page,'Minha fila');await page.getByRole('link',{name:'Tudo',exact:true}).click()
+ await page.getByLabel('Buscar por código, texto, setor, agente ou pessoa').fill(code);await page.locator('tr[data-id=demanda-'+code+']').waitFor()
  await abrir(page,'Suporte')
  await page.getByLabel('Buscar por código ou texto').fill(code);await page.locator('tr[data-id='+code+']').waitFor()
  await abrir(page,'Operação')

@@ -61,17 +61,19 @@
   }
  },
  "Minha fila": {
-  "o_que": "A lista do que depende de você agora.",
-  "para_que": "Juntar em um lugar as decisões e tarefas espalhadas pelas telas.",
-  "quando": "Ao entrar na plataforma e depois de cada decisão.",
+  "o_que": "Demandas, execuções, planos e delegações em uma lista só, com a situação de cada uma.",
+  "para_que": "Decidir o que depende de você e acompanhar os setores e agentes pelos quais você responde.",
+  "quando": "Ao entrar na plataforma e sempre que o número do menu mudar.",
   "como": [
-   "Comece pelo item mais antigo.",
-   "Abra o item e leia o que se pede.",
-   "Decida ali mesmo. O item sai da lista."
+   "Comece por “Para eu decidir”.",
+   "Abra a atividade e leia o pedido, o resultado e o efeito de cada decisão.",
+   "Decida e escreva o motivo quando for pedido.",
+   "Use “Meus setores e agentes” para acompanhar o resto."
   ],
   "exemplo": {
-   "O que chegou": "Aprovar a análise da busca de clientes",
-   "Sua resposta": "Aprovar"
+   "O que chegou": "D12 aguarda aprovação do plano",
+   "Decisão": "Devolver para revisão",
+   "O que corrigir": "Falta dizer quem usa o relatório"
   }
  },
  "Demandas": {

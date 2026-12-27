@@ -101,3 +101,4 @@
 @media(max-width:620px){.barra{flex-wrap:wrap}.barra .marca{display:none}.barra .ambiente{flex:1}.busca{order:9;flex-basis:100%;max-width:none}.cabeca h1{font-size:1.25rem}}
 @media(max-height:480px){.exemplo{padding-block:2px}.cabeca{padding-top:var(--e1)}.trilha{display:none}.cabeca .nome,.acoes-tela{padding-bottom:var(--e1)}}
 .inicio button.principal{background:var(--destaque);border-color:var(--destaque);color:var(--sobre-destaque)}
+.numero{display:inline-block;min-width:22px;margin-left:var(--e2);padding:1px 7px;border-radius:99px;background:var(--destaque);color:var(--sobre-destaque);font-size:.8125rem;font-weight:700;text-align:center}

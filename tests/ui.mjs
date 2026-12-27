@@ -48,7 +48,8 @@ export const acessivel=page=>page.evaluate(()=>{
 // Os roteiros que preenchem o texto de uma vez usam o modo Markdown; o modo Visual tem roteiro próprio, a tela135.
 export const emMarkdown=page=>page.addInitScript(()=>localStorage.setItem('forgeia.editor.modo','Markdown'))
 export async function start(){
- const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
+ // PONTE=porta usa outra ponte aberta com ponte.serve, quando o portal da 4232 é de uma versão antiga.
+ const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell',args:process.env.PONTE?[`--host-resolver-rules=MAP 127.0.0.1:4232 127.0.0.1:${process.env.PONTE}`]:[]})
  const ctx=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:850}})
  const page=await ctx.newPage(),errors=[],external=[]
  page.setDefaultTimeout(10000)

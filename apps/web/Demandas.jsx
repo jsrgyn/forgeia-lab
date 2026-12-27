@@ -14,7 +14,7 @@ import Jobs from './Jobs.jsx'
 import {Antes,Vindo} from './Dependencias.jsx'
 
 const CAMPOS={problema:'Problema',objetivo:'Objetivo',perfis:'Quem usa',fluxo:'Passo a passo',regras:'Regras',referencias:'Referências',prioridade:'Prioridade',responsavel:'Responsável',dependencias:'Depende de'}
-const VISAO={'Minha fila':'minhas','Versões':'versoes','Suporte':'suporte'}
+const VISAO={'Versões':'versoes','Suporte':'suporte'}
 const LADO=['Editar','Bloquear','Falhar','Cancelar'],DESFAZ=['Editar','Rejeitar','Devolver','Cancelar','Bloquear','Falhar','Retomar']
 const EFEITO={Rejeitar:'Encerra a demanda.',Cancelar:'Encerra a demanda. Não dá para reabrir; se precisar, duplique.',Devolver:'Volta para quem escreveu corrigir.',Bloquear:'Pausa a demanda até alguém retomar.',Retomar:'Volta para a análise.',Falhar:'Registra a falha e para o andamento.'}
 const diz=v=>Array.isArray(v)?v.join(', '):v
@@ -28,7 +28,7 @@ export default function Demandas({session,rights,page,registro,consulta}){
     colunas={[{chave:'id',nome:'Demanda',ordem:'codigo',abaixo:x=>x.problema},{chave:'estado',nome:'Situação',ordem:true,mostra:x=><>{x.estado}{x.avisos.map(a=><span key={a} className="alerta">Atenção: {a}</span>)}</>},{chave:'desde',nome:'Nesta etapa há',mostra:x=>duration(Math.max(0,Date.now()-Date.parse(x.desde)))},{chave:'prioridade',nome:'Prioridade',ordem:true},{chave:'responsavel',nome:'Responsável',ordem:true,mostra:x=>x.quem},{chave:'movimento',nome:'Última mudança',ordem:true,mostra:x=>local(x.movimento)}]}
     filtros={[{chave:'estado',nome:'Situação',todos:'Todas'},{chave:'prioridade',nome:'Prioridade',todos:'Todas'},{chave:'responsavel',nome:'Responsável'},{chave:'corte',nome:'Mostrar só',todos:'Tudo'},{chave:'de',nome:'Com atividade de',tipo:'data'},{chave:'ate',nome:'Até',tipo:'data'}]}
     topo={d=>visao==='versoes'&&d?.selecao&&<Selecao {...{s:d.selecao,session,mudou}} opera={d.funcao==='Operações'}/>}
-    vazio={visao==='minhas'?{titulo:'Nada espera por você agora',texto:session.job?'Quando uma demanda chegar à sua etapa, ela aparece aqui.':'Você não tem função no processo, por isso nenhuma etapa espera por você.'}:visao==='versoes'?{titulo:'Nenhuma versão pronta',texto:'Aparecem aqui as demandas já documentadas, prontas para congelar.'}:visao==='suporte'?{titulo:'Nada para acompanhar',texto:'Aparecem aqui as versões publicadas e as demandas de suporte.'}:{titulo:'Nenhuma demanda ainda',texto:cria?'Crie a primeira com o botão Nova demanda.':'Quem tem a função Autoria cria as demandas.'}}/>
+    vazio={visao==='versoes'?{titulo:'Nenhuma versão pronta',texto:'Aparecem aqui as demandas já documentadas, prontas para congelar.'}:visao==='suporte'?{titulo:'Nada para acompanhar',texto:'Aparecem aqui as versões publicadas e as demandas de suporte.'}:{titulo:'Nenhuma demanda ainda',texto:cria?'Crie a primeira com o botão Nova demanda.':'Quem tem a função Autoria cria as demandas.'}}/>
   return <>{cria&&!['Suporte'].includes(page)&&<Acoes><button type="button" className="principal" onClick={()=>ir(rotaDe('Demandas','novo'))}>Nova demanda</button></Acoes>}
     {rights.limitado?.length>0&&<p>Você vê só o que está no seu alcance em {rights.limitado.join(', ')}.</p>}
     <Quadro lista={lista} registro={novo?<Nova key={consulta.de||''} {...{session,filas,mudou}} de={consulta.de}/>:registro?<Registro key={registro} {...{session,filas,mudou}} codigo={registro}/>:null}/></>

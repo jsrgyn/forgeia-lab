@@ -10,7 +10,7 @@ AREA='Coordenação'
 TEXT={'claim':'Posse exclusiva concedida','pause':'Execução pausada','transfer':'Responsabilidade transferida',
       'resume':'Contexto retomado','doubt':'Qual regra precisa de confirmação humana?',
       'fail':'Especialista indisponível','escalate':'Encaminhada ao responsável humano',
-      'deliver':'Entrega registrada sem aprovação','delegate':'Delegação aceita','create':'Tarefa na fila'}
+      'deliver':'Entrega registrada sem aprovação','delegate':'Delegação aceita','cancel':'Delegação cancelada por uma pessoa','create':'Tarefa na fila'}
 
 
 class Task(BaseModel,extra='forbid'):
@@ -56,7 +56,7 @@ def manage(c,org,project,actor,cmd,version,log):
     else:
         r=rows.get(d['id'])
         require(r,404)
-        require(r['status']!='Entregue',409)
+        require(r['status'] not in ('Entregue','Cancelada'),409)
         require(op in TEXT,422)
         if op in ('claim','delegate','transfer','resume','deliver','doubt'):
             event=history[r['code']][-1]
@@ -85,14 +85,19 @@ def manage(c,org,project,actor,cmd,version,log):
                 r['owner']=target['id']
                 r['chain']=[target['id']] if op=='transfer' else r['chain']+[target['id']]
                 r['status']='Pausada' if op=='transfer' else 'Executando'
+        elif op=='cancel':
+            require(isinstance(d.get('reason'),str) and d['reason'].strip(),422,'Escreva o motivo')
+            r['status']='Cancelada';r['reason']=d['reason'].strip()[:350]
         elif op=='resume':
             require(r['status'] in ('Pausada','Intervenção humana') and r['owner'] in agents,409)
             r['status']='Executando'
         else:
             require(r['status']=='Executando',409)
             r['status']={'pause':'Pausada','fail':'Falha','doubt':'Intervenção humana','escalate':'Intervenção humana','deliver':'Entregue'}[op]
-        owner=agents.get(r['owner'])
-        require(owner and (owner['human']==actor or access.row(c,project,actor)['admin']))
+        owner=agents.get(r['owner']);boss=access.row(c,project,actor)['admin'] or op=='cancel' and access.jobs(project).get(actor)=='Operações'
+        import ausencias
+        require(boss or owner and (owner['human']==actor or owner['human'] in ausencias.replaced(c,actor)),403,'Quem responde pelo agente decide')
+        require(owner or op=='cancel',409,'O agente desta delegação não está ativo')
         if op in ('claim','delegate','resume','deliver','doubt'):
             access.check(c,project,actor,'Usar conexão')
             policy=policies[r['policy']]
@@ -102,7 +107,7 @@ def manage(c,org,project,actor,cmd,version,log):
             r['model']=route['selected']
             r['credits']+=1
             r['tokens']+=len(TEXT[op].encode())
-        if r['steps']>=8 or r['credits']>min(6,policies[r['policy']]['budget']) or now>=r['deadline'] or r['tokens']>512:
+        if op!='cancel' and (r['steps']>=8 or r['credits']>min(6,policies[r['policy']]['budget']) or now>=r['deadline'] or r['tokens']>512):
             op='escalate'
             r['status']='Limite atingido'
         if op=='deliver':
@@ -110,6 +115,6 @@ def manage(c,org,project,actor,cmd,version,log):
             r['evidence']=digest([r['context'],d['evidence']])
         r['steps']+=1
     r['messages'].append(dict(type=op,summary=TEXT[op],recipient=r['owner'] if op not in ('doubt','escalate','fail') else actor,
-                              activity=r['id'],context=r['context'],utc=now))
+                              activity=r['id'],context=r['context'],utc=now,**(dict(answer=d['answer'].strip()[:350],by=actor) if op=='resume' and isinstance(d.get('answer'),str) and d['answer'].strip() else {})))
     log(c,org,actor,AREA,op,dict(item=r))
     return dict(id=r['id'],status=r['status'],owner=r['owner'],context=r['context'])

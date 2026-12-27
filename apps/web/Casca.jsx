@@ -18,7 +18,18 @@ function useMedia(q){
 export const Faixa=()=>{const d=document.getElementById('root').dataset;return d.ambiente?<p className="ambiente">{d.ambiente}<span> · {d.endereco}</span></p>:null}
 
 // Menu por categoria. A categoria da tela aberta fica sempre aberta; as outras, como a pessoa deixou.
-function Menu({rights,session,rota,fechados,estreito,expandir}){
+// O que espera uma decisão da pessoa. O número também sai na descrição do endereço, para quem ouve a tela.
+function useEspera(session,rights){
+  const [n,set]=useState(0),tem=!rights?.paginas||rights.paginas.includes('Minha fila')
+  useEffect(()=>{
+    if(!tem||session.extras===false)return
+    let vivo=true
+    const ver=()=>document.hidden||post('atividades/'+session.project,{op:'contagem'},session.csrf).then(r=>{if(vivo)set(r.decidir)}).catch(()=>{})
+    ver();const t=setInterval(ver,60000);addEventListener('forgeia-atividades',ver);return ()=>{vivo=false;clearInterval(t);removeEventListener('forgeia-atividades',ver)}
+  },[session.csrf,tem])
+  return n
+}
+function Menu({rights,session,rota,fechados,estreito,expandir,espera}){
   const [abertas,abrir]=useState(()=>guarda('menu.abertas')||[]),caixa=useRef(null),lista=visiveis(rights,session)
   useEffect(()=>{
     const e=caixa.current;if(!e)return
@@ -35,8 +46,8 @@ function Menu({rights,session,rota,fechados,estreito,expandir}){
       const dela=lista.filter(t=>t.categoria===c.chave);if(!dela.length)return null
       const minha=rota.tela?.categoria===c.chave,on=!estreito&&(minha||abertas.includes(c.chave)),id='menu-'+c.chave
       return <div key={c.chave} className="grupo"><button type="button" className="item" aria-expanded={on} aria-controls={on?id:undefined} data-atual={minha||undefined} title={estreito?c.nome:undefined}
-          onClick={()=>{if(estreito){expandir();if(!abertas.includes(c.chave))vira(c.chave)}else if(!minha)vira(c.chave)}}><Icone nome={c.chave}/><span>{c.nome}</span></button>
-        {on&&<ul id={id}>{dela.map(t=>{const ps=partes(t,rights,session),fora=ps.every(p=>p.modulo&&fechados[p.modulo]);return <li key={t.chave}><Elo para={endereco(t,ps[0])} aria-current={rota.tela===t?'page':undefined}>{t.nome}{fora&&<small> · indisponível</small>}</Elo></li>})}
+          onClick={()=>{if(estreito){expandir();if(!abertas.includes(c.chave))vira(c.chave)}else if(!minha)vira(c.chave)}}><Icone nome={c.chave}/><span>{c.nome}</span>{c.chave==='trabalho'&&!on&&espera>0&&<b className="numero" aria-hidden="true">{espera>99?'99+':espera}</b>}</button>
+        {on&&<ul id={id}>{dela.map(t=>{const ps=partes(t,rights,session),fora=ps.every(p=>p.modulo&&fechados[p.modulo]);return <li key={t.chave}><Elo para={endereco(t,ps[0])} aria-current={rota.tela===t?'page':undefined} aria-description={t.chave==='atividades'&&espera?espera+(espera===1?' espera':' esperam')+' por você':undefined}>{t.nome}{t.chave==='atividades'&&espera>0&&<b className="numero" aria-hidden="true">{espera>999?'999+':espera}</b>}{fora&&<small> · indisponível</small>}</Elo></li>})}
           {c.chave==='sistema'&&<li><Elo para="/status">Status</Elo></li>}</ul>}</div>})}
     {!lista.some(t=>t.categoria==='sistema')&&<Elo para="/status" className="item" title={estreito?'Status':undefined}><Icone nome="sistema"/><span>Status</span></Elo>}
   </nav>
@@ -106,8 +117,8 @@ export default function Casca({session,rights,rota,fechados,trocar,sair,erro,exe
   // Trocou de tela: o leitor de tela e o teclado começam pelo título novo.
   useEffect(()=>{if(primeira.current){primeira.current=false;return}conteudo.current.scrollTop=0;h1.current?.focus({preventScroll:true});abrir(false)},[lugar.split('/').slice(0,3).join('/')])
   useEffect(()=>{document.title=titulo+' · ForgeIA Lab'},[titulo])
-  const vira=v=>{encolher(v);guarda('menu.estreito',v)}
-  const menu=<Menu {...{rights,session,rota,fechados}} estreito={largo&&estreito} expandir={()=>vira(false)}/>
+  const espera=useEspera(session,rights),vira=v=>{encolher(v);guarda('menu.estreito',v)}
+  const menu=<Menu {...{rights,session,rota,fechados,espera}} estreito={largo&&estreito} expandir={()=>vira(false)}/>
   return <div className="casca" data-menu={!largo?'gaveta':estreito?'estreito':'aberto'}>
     <a className="pular" href="#conteudo" onClick={e=>{e.preventDefault();h1.current?.focus()}}>Ir para o conteúdo</a>
     <header className="barra"><button type="button" className="botao-topo" aria-label={!largo?'Abrir menu':estreito?'Mostrar os nomes do menu':'Recolher o menu'} aria-expanded={largo?!estreito:gaveta} onClick={()=>largo?vira(!estreito):abrir(true)}><Icone nome="menu"/></button>

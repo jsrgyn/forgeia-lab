@@ -54,7 +54,7 @@ def cut(c,name,role,view,can,span=None):
 def options(role,person,last,view,can):
     """Ações possíveis agora para esta pessoa. A gravação confere de novo."""
     if not can:return {}
-    out={act:proof for (src,act),(who,_,proof) in MATRIX.items() if src==last['state'] and who==role and not (act=='Aprovar' and person==last['author'])}
+    out={act:proof for (src,act),(who,_,proof) in MATRIX.items() if src==last['state'] and who==role and not (act=='Aprovar' and person in (last['author'],*last.get('editors',[])))}
     if view and view['enabled'] and last['code'] not in view['codes']:out.pop('Congelar',None)
     return out
 

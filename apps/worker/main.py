@@ -9,6 +9,7 @@ import os
 from providers import run,cite,admit as apt
 import ambiente
 import ausencias
+import atividades
 
 stopping=False
 
@@ -63,8 +64,8 @@ def process(job):
 def main():
     signal.signal(signal.SIGTERM,stop)
     signal.signal(signal.SIGINT,stop)
-    futures={};shift=-60
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    futures={};shift=-60;notes=None
+    with ThreadPoolExecutor(max_workers=3) as pool,ThreadPoolExecutor(max_workers=1) as side:
         while not stopping:
             try:
                 with connect() as db:
@@ -107,6 +108,9 @@ def main():
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-shift>=60:
                     shift=time.monotonic()
                     ausencias.tick(connect)
+                    # Conferir avisos lê a fábrica inteira: corre à parte, para não atrasar a renovação dos trabalhos em curso.
+                    if notes is None or notes.done():
+                        notes=side.submit(atividades.tick,connect)
             except psycopg.Error as exc:
                 print('PostgreSQL:',type(exc).__name__)
             time.sleep(1)

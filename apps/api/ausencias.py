@@ -31,6 +31,11 @@ def listing(c,project,args):
 def today(project,at=None):return (at or datetime.now(timezone.utc)).astimezone(people.ZoneInfo(people.factory(project).zone)).date()
 
 
+def replaced(c,person):
+    """Quem está fora agora e tem esta pessoa como substituta."""
+    return {r['person'] for r in c.execute("SELECT person FROM absences WHERE substitute=%s AND state='Em curso'",(person,))}
+
+
 def able(c,project,person):return any(r['person']==person and r['active'] and not r['blocked'] for r in people.factory(project).rows)
 
 

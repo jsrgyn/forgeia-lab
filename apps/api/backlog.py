@@ -142,12 +142,14 @@ def execute(c,project,user,cmd):
             require(cmd.code in view['codes'],409,'Versão sem evidências válidas')
     author=last.get('author',user)
     if cmd.action in ('Aprovar','Rejeitar','Devolver','Validar'):
-        require(user!=author,403,f'A decisão exige outra pessoa com a função {who}. Quem escreveu não decide')
+        require(user not in (author,*last.get('editors',[])),403,f'A decisão exige outra pessoa com a função {who}. Quem escreveu não decide')
     changed=cmd.action in ('Cadastrar','Editar')
     require(changed==(cmd.content is not None),422,'Ficha permitida apenas no cadastro e na edição')
     content=cmd.content.model_dump() if changed else last['content']
     if changed:
-        require(user==author)
+        if user!=author:
+            import ausencias
+            require(author in ausencias.replaced(c,user),403,'Só quem escreveu muda a ficha, ou quem substitui essa pessoa no afastamento')
         require(all(value for k,value in content.items() if k not in ('regras','dependencias')),422,'Ficha incompleta')
         require(content!=last.get('content'),409,'Sem alteração material')
         def check(dep,path):
@@ -178,6 +180,9 @@ def execute(c,project,user,cmd):
                content=content,reviewedVersion=len(events),reviewedHash=last.get('hash'),
                decisions=decisions,invalidated=last.get('decisions',{}) if reset else {},
                pending=missing)
+    # Quem mudou a ficha no lugar de quem escreveu também fica impedido de decidir sobre ela.
+    editors=sorted({*last.get('editors',[]),*([user] if changed and user!=author else [])})
+    if editors:event['editors']=editors
     event['hash']=digest(event)
     c.execute('INSERT INTO demand_events VALUES (%s,%s,%s,%s,%s,%s,%s)',
               (project,cmd.code,event['version'],user,cmd.key,signature,Jsonb(event)))

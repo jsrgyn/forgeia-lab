@@ -12,13 +12,13 @@ const ATALHOS=[['Portal do solicitante','Fazer um pedido'],['Minha fila','Ver o 
 // O começo do dia: o que espera a pessoa, o que está parado e os atalhos do trabalho dela.
 export default function Inicio({session,rights}){
   const [data,set]=useState(null),[erro,fail]=useState(''),le=!rights?.paginas||rights.paginas.includes('Demandas')
-  useEffect(()=>{if(le)post('filas/'+session.project,{op:'inicio'},session.csrf).then(set).catch(e=>fail(e.message))},[session.csrf])
+  useEffect(()=>{if(le)Promise.all([post('filas/'+session.project,{op:'inicio'},session.csrf),post('atividades/'+session.project,{op:'lista',visao:'decidir',tamanho:10,ordem:'prioridade'},session.csrf)]).then(([f,a])=>set({...f,minhas:{total:a.total,itens:a.itens.slice(0,6).map(x=>({id:x.id,codigo:x.codigo,problema:x.titulo,estado:x.situacao+' · '+x.etapa,desde:x.movimento,avisos:x.atrasada?['Prazo vencido']:[]}))}})).catch(e=>fail(e.message))},[session.csrf])
   const [guia,setGuia]=useState(null),[avisos,setAvisos]=useState([]),guiado=podeParte({pagina:'Roteiro'},rights,session)
   useEffect(()=>{if(session.extras===false)return;if(guiado)roteiro(session,'ver').then(setGuia).catch(()=>{});roteiro(session,'avisos').then(r=>setAvisos(r.avisos)).catch(()=>{})},[session.csrf])
   const li=a=>roteiro(session,'lido',{id:a.id}).then(()=>setAvisos(l=>l.filter(x=>x.id!==a.id))).catch(e=>avisar(e.message)),proximo=guia?.passos.find(s=>s.chave===guia.proximo)
   const pode=n=>{const x=achar(n);return x&&podeParte(x.parte,rights,session)?endereco(x.tela,x.parte):''}
   const atalhos=ATALHOS.map(([n,t])=>[pode(n),t,n]).filter(([p])=>p).slice(0,6)
-  const lista=(x,vazio,onde)=>x.total?<><ul className="fila">{x.itens.map(r=><li key={r.id}><Elo para={pode('Demandas').split('?')[0]+'/'+r.id}><strong>{r.id} · {r.problema}</strong><small>{r.estado} · há {duration(Math.max(0,Date.now()-Date.parse(r.desde)))}{r.avisos.length?' · '+r.avisos.join(' · '):''}</small></Elo></li>)}</ul>
+  const lista=(x,vazio,onde)=>x.total?<><ul className="fila">{x.itens.map(r=><li key={r.id}><Elo para={pode(r.codigo?'Minha fila':'Demandas').split('?')[0]+'/'+encodeURIComponent(r.id)}><strong>{r.codigo||r.id} · {r.problema}</strong><small>{r.estado} · há {duration(Math.max(0,Date.now()-Date.parse(r.desde)))}{r.avisos.length?' · '+r.avisos.join(' · '):''}</small></Elo></li>)}</ul>
     {x.total>x.itens.length&&<p><Elo para={onde}>Ver as {x.total}</Elo></p>}</>:<p>{vazio}</p>
   return <div className="inicio"><p className="ola">Olá, {session.name.split(' ')[0]}. Você está em <strong>{session.factory}</strong>{session.job?` com a função ${session.job}`:''}.</p>
     {erro&&<p role="alert">{erro}</p>}

@@ -1,6 +1,6 @@
 from typing import Literal
 from fastapi import Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 import backlog as b
@@ -15,6 +15,7 @@ class Order(BaseModel,extra='forbid'):
     specialty:str=''
     emergency:bool=False
     id:int=0
+    reason:str=Field(default='',max_length=350)
 
 def allowed(event):
     state=event['state']
@@ -127,9 +128,9 @@ def manage(c,project,person,order):
         row=c.execute("""UPDATE jobs SET state=%s,slot=NULL,lease=NULL,token=NULL,
           attempts=CASE WHEN %s='reprocessar' THEN 0 WHEN state='executando' THEN attempts-1 ELSE attempts END,
           available=clock_timestamp(),
-          audit=audit||jsonb_build_array(jsonb_build_object('ator',%s::text,'ação',%s::text,'utc',now()))
+          audit=audit||jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('ator',%s::text,'ação',%s::text,'utc',now(),'motivo',nullif(%s::text,''))))
           WHERE project=%s AND code=%s AND version=%s AND id=%s AND state=ANY(%s)
-          RETURNING id""",(target,order.action,person,order.action,*args,order.id,states)).fetchone()
+          RETURNING id""",(target,order.action,person,order.action,order.reason.strip(),*args,order.id,states)).fetchone()
         require(row,409,'Controle indisponível')
     jobs=c.execute("""SELECT id,version,specialty,emergency,state,attempts,available,beat,lease,
       result,audit,payload->'contexto' AS contexto FROM jobs WHERE project=%s AND code=%s ORDER BY id DESC LIMIT 100""",args[:2]).fetchall()
