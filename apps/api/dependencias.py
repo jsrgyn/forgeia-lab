@@ -197,8 +197,12 @@ def passos(r,org):
 
 
 def roteiro(c,project,person):
-    r=Retrato(c,org_of(c),project);steps=passos(r,org_of(c));names={k:t for k,t,*_ in PASSOS}
+    # O roteiro é da fábrica inteira: quem cuida de um setor só não pode ler como pendente o que já existe fora dele.
+    steps=access.aberta(c,lambda:passos(Retrato(c,org_of(c),project),org_of(c)));names={k:t for k,t,*_ in PASSOS}
     for s in steps:s['espera']=[names[k] for k in s['espera']]
+    # Fora do alcance se sabe que existe, nunca quem nem quantos.
+    if access.confined(c):
+        for s in steps:s['detalhe']='Pronto na fábrica.' if s['situacao']=='feito' else 'Quem cuida da fábrica inteira vê o que falta.'
     must=[s for s in steps if s['obrigatorio']];nxt=next((s['chave'] for s in must if s['situacao']=='pendente'),None)
     return dict(passos=steps,proximo=nxt,feitos=sum(s['situacao']=='feito' for s in must),total=len(must),completo=all(s['situacao']=='feito' for s in must))
 
@@ -360,7 +364,7 @@ def guide(project:str,request:Request,body:dict):
     person=catalog.identity(request,project);op=body.pop('op','');require(op in ('ver','prontidao','avisos','modelos',*FORM) and set(body)==FORM.get(op,set()) and all(isinstance(v,str) and len(v)<=120 for v in body.values()),422,'Verifique os campos')
     require(access.extras(project),404,'Recursos desativados')
     with connect() as db:
-        c=db.cursor(row_factory=dict_row);access.check(c,project,person,'Ler',request.state.generation)
+        c=db.cursor(row_factory=dict_row);access.reading(op not in ('avisar','lido','trocar','aplicar'));access.check(c,project,person,'Ler',request.state.generation)
         if op in ('avisar','avisos','lido'):return dict(avisar=lambda:avisar(c,project,person,body['item'],body['para'],body['cadastro']),avisos=lambda:avisos(c,project,person),lido=lambda:lido(c,project,person,body['id']))[op]()
         if op in ('responsavel','trocar'):
             import gov116,responsaveis

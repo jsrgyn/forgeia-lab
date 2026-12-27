@@ -69,6 +69,10 @@ def rest(c):
     op(c,OWNER,'Designer','publish',id=proc);op(c,OWNER,'Designer','activate',id=proc)
 tx(rest,F,OWNER)
 got=tx(now,F,OWNER);assert set(got)=={'regras','motor'} and len(got['regras'])==1 and got['motor']==['Líder técnico'],got
+# Quem cuida de um setor só vê o mesmo andamento: o que existe fora do alcance não é pendência.
+def perto(c):
+    all_=steps(c);access.confine(c,dict(nodes=[str(place)],agents=[]));assert access.confined(c) and steps(c)==all_ and access.confined(c),(steps(c),all_);assert not any(S in s['detalhe'] or any(ch.isdigit() for ch in s['detalhe']) for s in D.roteiro(c,F,OWNER)['passos'])
+tx(perto,F,OWNER,keep=False)
 write('QA',op='approve',id=docs['codigo'],text='Conferido');assert set(tx(now,F,OWNER))=={'motor'};ok('Fábrica completa: só o motor que não atende uma função')
 
 # 3 · Uma falha de cada vez: a prontidão mostra essa e nenhuma a mais.
