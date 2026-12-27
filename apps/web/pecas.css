@@ -39,6 +39,8 @@
 .tabela tr[data-aberto]{background:var(--superficie-2);color:var(--sobre-superficie-2);box-shadow:inset 4px 0 var(--destaque)}.tabela tr[data-aberto] :is(small,a){color:inherit}
 .tabela .celula-acoes button{min-height:36px;padding:4px 10px;margin:0 6px 4px 0}
 .tabela .alerta{display:block;color:var(--aviso)}.tabela tr[data-aberto] .alerta{color:inherit}
+/* Tabela larga em janela média: menos folga entre colunas antes de virar cartão. */
+@container(max-width:820px){.tabela :is(th,td){padding-inline:var(--e2)}}
 @container(max-width:719px){
  .tabela,.tabela tbody,.tabela tr,.tabela :is(tbody th,td){display:block}.tabela thead{display:none}.tabela{border:0;background:none}
  .tabela tr{margin-bottom:var(--e3);padding:var(--e2) var(--e3);border:1px solid var(--borda);border-radius:var(--raio-g);background:var(--superficie)}
