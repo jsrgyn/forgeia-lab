@@ -136,7 +136,7 @@ def compare(x):
     p=x.get('plano',x.text('id',20));W={w.casefold():w for w in x.many('expected',limit=100)};require(W,422,'Informe os consumidores esperados');H={o['consumidor'].casefold():o['consumidor'] for o in p['impacts'] if o['tipo'] in FORMS};lost=[W[k] for k in W if k not in H];x.save('conferencia',dict(plan=p['id'],missing=lost,total=len(W)),'conferir com gabarito');return dict(encontrados=f'{len(W)-len(lost)}/{len(W)}',ausentes=lost or 'nenhum',alem_do_gabarito=[H[k] for k in H if k not in W] or 'nenhum')
 def accept(x):
     """Cada ponto sem prova precisa de uma pessoa que o investigue e registre o que achou."""
-    x.role('Engenharia','QA');p=x.get('plano',x.text('id',20));require(p['state']=='Em revisão',409);x.independent(p);n=x.num('gap',1,len(p['gaps']) or 1);require(p['gaps'],409,'Não há ponto sem prova');x.save('plano',dict(p,accepted={**p['accepted'],str(n):dict(by=x.actor,note=x.text('note',400,10))}),'investigar ponto sem prova')
+    x.role('Engenharia','QA');p=x.get('plano',x.text('id',20));require(p['state']=='Em revisão',409);x.independent(p);require(p['gaps'],409,'Não há ponto sem prova');n=int(x.pick('gap',[str(i) for i in range(1,len(p['gaps'])+1)]+list(range(1,len(p['gaps'])+1))));x.save('plano',dict(p,accepted={**p['accepted'],str(n):dict(by=x.actor,note=x.text('note',400,10))}),'investigar ponto sem prova')
 def decide(x):
     x.role('Engenharia');p=x.get('plano',x.text('id',20));x.independent(p);require(p['state']=='Em revisão',409,'Plano já decidido');ok=x.pick('result',['liberar','devolver'])=='liberar'
     if ok:

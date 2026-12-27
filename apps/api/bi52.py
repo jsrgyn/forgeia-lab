@@ -44,7 +44,7 @@ PLATFORMS={
         source='https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api.htm'),
     'Looker':dict(edition='Looker (Google Cloud core) ou Looker original',api='API 4.0',
         read='POST /api/4.0/queries/run/{result_format}',refresh='Regeneração de tabela derivada persistente pela API 4.0. Endpoint a confirmar na versão instalada',
-        publish='LookML versionado em Git, sem publicação pela API neste ciclo',auth='client_id e client_secret da API',
+        publish='LookML versionado em Git, sem publicação pela API',auth='client_id e client_secret da API',
         alternative='CSV local e modelo LookML revisado',source='https://cloud.google.com/looker/docs/reference/looker-api/latest'),
     'Qlik':dict(edition='Qlik Cloud ou Qlik Sense Enterprise client-managed',api='REST e Engine API',
         read='Engine API (JSON-RPC sobre WebSocket)',refresh='Cloud: POST /api/v1/reloads · client-managed: POST /qrs/app/{id}/reload',

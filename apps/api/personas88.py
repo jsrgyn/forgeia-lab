@@ -42,7 +42,7 @@ def personas(x):
 
 def install(x):
     x.check('Gerenciar modelo');pack=x.pick('pack',list(PACKS));s=profiles83.state(x.c,x.project);made=0
-    require(s['level'],409,'Crie antes os dados iniciais em Personalidades e especializações')
+    require(s['level'],409,'Crie antes os dados iniciais na aba Personalidades, em Personas e especialidades')
     aliases={p['alias'] for p in s['profile'].values()}
     for alias,p in catalog(pack).items():
         owner=evo.access.responsible(x.project,p['human'],x.actor)
@@ -175,7 +175,7 @@ def view(x):
     F=evo.field;items=personas(x);agents=[dict(id=k,name=r['label']) for k,r in roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'];last={}
     for d in x.items('demonstracao').values():last[d['persona']]=d
     opts=[dict(id=k,name=p['name']) for k,p in items.items()];tools=sorted({t for p in items.values() for t in p['tools']});out=[]
-    out.append(evo.section('Instalar pacotes','Cria perfis editáveis em Personalidades e especializações. Repetir não duplica.',forms=[evo.form('install','Instalar pacote',F('pack','Pacote','text',[dict(id=k,name=v) for k,v in PACKS.items()]))]))
+    out.append(evo.section('Instalar pacotes','Cria perfis editáveis na aba Personalidades. Repetir não duplica.',forms=[evo.form('install','Instalar pacote',F('pack','Pacote','text',[dict(id=k,name=v) for k,v in PACKS.items()]))]))
     for pack,label in PACKS.items():
         mine=[p for p in items.values() if p['pack']==pack]
         if mine:out.append(evo.section(f'{label} · {len(mine)} personas',open=pack==max(PACKS),cards=[evo.card(p['name'],p['purpose'],'Competências declaradas: '+', '.join(p['competences']),'Ferramentas possíveis: '+', '.join(p['tools']),'Responsável: '+p['owner']+' · escalona para '+(items[p['escalate']]['name'] if p['escalate'] in items else p['escalate'].replace('humano:','pessoa de ')),

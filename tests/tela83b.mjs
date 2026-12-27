@@ -43,6 +43,21 @@ try{
  }
  const [zip]=await Promise.all([page.waitForEvent('download'),click('Exportar ZIP')])
  assert.match(zip.suggestedFilename(),/horta-ficticia\.zip/)
+ // Leitura automática: quem processou não aprova; outra pessoa abre o registro, corrige e aprova.
+ const papel=await browser.newPage();await papel.setContent('<body style="font:64px Arial;margin:60px;background:#fff">Nota ficticia 42</body>')
+ const foto=await papel.screenshot();await papel.close()
+ await page.setViewportSize({width:1280,height:850})
+ await page.getByRole('button',{name:'PDF e imagens',exact:true}).click()
+ await page.getByRole('form',{name:'Processar cópia'}).getByLabel('Tipo').selectOption('PNG')
+ await page.getByLabel('Arquivo',{exact:true}).setInputFiles({name:'nota42.png',mimeType:'image/png',buffer:foto})
+ await click('Processar cópia')
+ await page.getByText('Quem processou não aprova.').waitFor({timeout:60000})
+ await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Davi')
+ await abrir(page,'Biblioteca de arquivos')
+ await page.getByRole('button',{name:'Conferir leitura',exact:true}).first().click()
+ await page.getByLabel('Texto para revisão humana').fill('Nota fictícia 42')
+ await click('Aprovar como outra pessoa')
+ await page.getByRole('button',{name:'Ver leitura',exact:true}).first().waitFor()
  assert.deepEqual(errors,[]);assert.deepEqual(outside,[])
  console.log('CSV protegido, landing com prévia isolada sem tráfego externo e ZIP baixado em 390, 850x390, 800 e 1280')
 }finally{await browser.close()}

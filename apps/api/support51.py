@@ -34,7 +34,7 @@ ADAPTERS={
         source='https://opentelemetry.io/docs/specs/otlp/'),
     'Grafana Loki':dict(level='Contrato local',detail='POST /loki/api/v1/push e GET /loki/api/v1/query_range com LogQL. Instância não instalada.',
         source='https://grafana.com/docs/loki/latest/reference/loki-http-api/'),
-    'Grafana':dict(level='Não suportado nesta etapa',detail='Painéis dependem de instalação. Usar Loki como fonte de dados quando houver.',
+    'Grafana':dict(level='Não suportado',detail='Painéis dependem de instalação. Usar Loki como fonte de dados quando houver.',
         source='https://grafana.com/docs/grafana/latest/datasources/loki/'),
     'OpenSearch':dict(level='Contrato local',detail='POST /_bulk NDJSON e POST /{index}/_search com bool/filter. Não instalado.',
         source='https://docs.opensearch.org/latest/api-reference/'),

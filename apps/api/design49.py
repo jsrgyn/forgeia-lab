@@ -28,7 +28,7 @@ ADAPTERS={
     'Sketch':dict(level='Intercâmbio por arquivo',source='https://www.sketch.com/docs/',requests=[],
         auth='Nenhuma',limit='Importar somente SVG ou PNG exportados e tokens JSON. Arquivo .sketch não processado.'),
     'Framer':dict(level='Link ou plugin oficial',source='https://www.framer.com/developers/',requests=[],
-        auth='Nenhuma',limit='API de servidor não verificada nesta etapa. Registrar link e importar exportações.'),
+        auth='Nenhuma',limit='API de servidor não verificada. Registrar link e importar exportações.'),
     'Lunacy':dict(level='Intercâmbio por arquivo',source='https://icons8.com/lunacy',requests=[],
         auth='Nenhuma',limit='Sem API pública identificada. Importar SVG ou PNG exportados.'),
     'Mockups':dict(level='Intercâmbio por arquivo',source='https://www.w3.org/TR/SVG2/',requests=[],

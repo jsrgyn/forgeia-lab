@@ -4,7 +4,7 @@ import evo,ci93
 from catalog import digest,require
 
 AREA='Pipelines'
-TYPES=dict(ci93.STAGES,publicar='Implantação por política (desligada neste ciclo)')
+TYPES=dict(ci93.STAGES,publicar='Implantação por política (desligada)')
 TOP={'versao','nome','parametros','limites','segredos','cobertura','etapas'};STEP={'id','tipo','depende','quando','matriz','permite_falha','segredos'}
 GATES=('testes','cobertura','qualidade','regressao_ia')
 STD=[dict(id=n['id'],tipo=n['tipo'],depende=n['depende']) for n in ci93.DEFAULT]

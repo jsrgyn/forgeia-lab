@@ -14,7 +14,7 @@ G=str(p['pontos_sem_prova']);assert 'carga' in G and 'Nenhum teste' in G and 'Ne
 # Gabarito com uma dependência que não foi registrada: aparece como ausente e impede a liberação.
 want=['Help do nome','Exportação de clientes','Relatório de clientes','Q01','Etiqueta de envio'];c=go('compare','Carla',id=p['plano'],expected=want);assert c['ausentes']==['Etiqueta de envio'] and c['encontrados']=='4/5',c
 D=lambda i,**k:go('decide','Rui',**dict(dict(id=i,result='liberar',note='Conferido'),**k));no(403,'','decide','Lia',id=p['plano'],result='liberar',note='Conferido');no(409,'pontos sem prova','decide','Rui',id=p['plano'],result='liberar',note='Conferido')
-for n in range(1,p['desconhecidos']+1):go('accept','Rui',id=p['plano'],gap=n,note='Investigado no texto registrado')
+for n in range(1,p['desconhecidos']+1):go('accept','Rui',id=p['plano'],gap=str(n),note='Investigado no texto registrado')
 no(409,'dependência ausente','decide','Rui',id=p['plano'],result='liberar',note='Conferido');A('relatório','Etiqueta de envio','cliente.nome tamanho 40');no(409,'mudaram depois','decide','Rui',id=p['plano'],result='liberar',note='Conferido');D(p['plano'],result='devolver')
 # Com a dependência e o teste registrados, sobra só o SQL dinâmico para investigar.
 A('teste','Nome no limite','Cadastrar cliente com nome longo',depends='Q01');p=P();assert go('compare','Carla',id=p['plano'],expected=want)['ausentes']=='nenhum';assert p['desconhecidos']==1 and 'carga' in str(p['pontos_sem_prova']);go('accept','Carla',id=p['plano'],gap=1,note='Código lido: tabela é sempre pedido');D(p['plano'])

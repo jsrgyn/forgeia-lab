@@ -171,7 +171,7 @@ def _work(project_,actor,ident):
             elif t=='pacote':d,_b=package(q['files'],p['name'],q['sha'][:12]);s=dict(status='passou',digest=d,log=d)
             elif t=='aprovacao':s=dict(status='aguardando',log='Decisão humana pendente')
             elif t=='nativa':s=dict(status='pendente',log=react136.NATIVA)
-            elif t=='publicar':s=dict(status='bloqueada',log='Implantação automática desligada pela política deste ciclo')
+            elif t=='publicar':s=dict(status='bloqueada',log='Implantação automática desligada pela política')
             else:s=res.get(t,dict(status='indisponível',log='Etapa sem resultado'))
             # Versões pedidas na matriz e ausentes do executor não contam como testadas.
             want=[v for v in (n.get('matriz') or {}).get('python',[]) if not (res.get('testes',{}).get('python') or '').startswith(v+'.')]

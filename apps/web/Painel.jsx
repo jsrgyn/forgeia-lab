@@ -32,7 +32,7 @@ function Numeros({filas,n,wait}){
   const mais=(setor,pagina)=>filas('painel',{...cheios,setor,pagina}).then(r=>set(d=>({...d,setores:d.setores.map(s=>s.nome===setor?r.setores[0]:s)}))).catch(e=>fail(e.message))
   return <><div className="consulta" role="search">{campo('busca','Buscar','search')}{campo('de','De','date')}{campo('ate','Até','date')}{campo('prioridade','Prioridade',null,['Alta','Média','Baixa'])}{campo('responsavel','Responsável',null,data?.responsaveis||[])}<button type="button" onClick={()=>muda({})}>Limpar filtros</button></div>
     {erro&&<Estado tipo="erro" texto={erro}/>}{!data?!erro&&<Estado tipo="carregando"/>:<>
-    <p>{data.total} demanda(s) com atividade no período. Horário de Brasília.</p>
+    <p>{data.total} demanda(s) com atividade no período. Datas no fuso da fábrica.</p>
     <div className="cards">{data.cartoes.map(c=><button type="button" key={c.rotulo} onClick={()=>abrir(c.rotulo)}>{c.rotulo}<strong>{valor(c)}</strong><span>{c.n} {c.nota}</span></button>)}</div>
     <p>Escolha um número para ver as demandas dele. As médias só contam o que terminou no período. A semana começa na segunda.</p>
     <h3>Demandas por setor</h3>

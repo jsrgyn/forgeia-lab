@@ -1,6 +1,6 @@
 """Etapa 100 · publicação autorizada por plano, canário por unidade estável, sombra sem efeito, feature flags e retorno ao digest anterior."""
-import hashlib,math,random,time
-import evo,art98,ci93,qual96,sec97
+import datetime as dt,hashlib,math,random,time
+import access,evo,art98,ci93,qual96,sec97
 from catalog import digest,require
 import ambiente
 
@@ -51,7 +51,7 @@ def edit(x):
 def authorize(x):
     x.check('Aprovar entrega');r=x.get('publicacao',x.text('id',20));x.independent(r);require(r['state']=='Preparada',409);require(x.text('plan',64)==r['hash']==plan_hash(r),409,'O plano mudou: confira a versão atual')
     if r['stage']=='produção':
-        w=policy(x,'produção')['weekday'];now=x.args.get('clock') if ambiente.trial() and x.args.get('clock') else time.time();require(time.localtime(now).tm_wday==w,409,'Fora da janela semanal de produção')
+        w=policy(x,'produção')['weekday'];now=x.args.get('clock') if ambiente.trial() and x.args.get('clock') else time.time();require(dt.datetime.fromtimestamp(now,access.people.tz()).weekday()==w,409,'Fora da janela semanal de produção')
     x.save('publicacao',dict(r,state='Autorizada',authorization=dict(by=x.actor,hash=r['hash'],at=evo.now())),'autorizar plano')
 
 

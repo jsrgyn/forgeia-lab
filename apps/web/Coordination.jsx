@@ -8,7 +8,7 @@ export default function Coordination({data,send}){
   <p>Delega trabalhos entre agentes e guarda as mensagens de cada um.</p>
   <Operacao titulo="Enfileirar trabalho" op="create" principal><Form op="create" title="Enfileirar" send={send}>
    <EscolhaDe label="Demanda" name="code" de="codes"/><Field label="Competência" name="function" options={['Analista','Programador']}/>
-   <Field label="Prioridade" name="priority" type="number" value="3" ajuda="Número menor sai primeiro."/><Field label="Prazo em minutos" name="minutes" type="number" min="1" value="60"/>
+   <Field label="Prioridade" name="priority" type="number" value="3" ajuda="Número maior sai primeiro. Cada minuto de espera soma um ponto."/><Field label="Prazo em minutos" name="minutes" type="number" min="1" value="60"/>
    <EscolhaDe label="Política" name="policy" de="policies" ajuda="As regras de escolha de modelo. Crie em Escolha automática."/><EscolhaDe label="Depende de" name="dependency" de="records" optional/>
    <Field label="Vaga" name="emergency" options={[{id:'false',name:'Comum'},{id:'true',name:'Emergência'}]} value="false"/></Form></Operacao>
   <Colecao de="records" nome={['delegação','delegações']} titulo="Caixa de mensagens" ordem="recentes" filtros={{status:'Situação',function:'Competência'}} vazio={['Sem delegações','Enfileire o primeiro trabalho para um agente.']}>{r=>

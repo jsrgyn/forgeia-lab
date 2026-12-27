@@ -1,12 +1,12 @@
 {
  "Visão geral": {
-  "o_que": "Os números da fábrica e as execuções dos agentes, atualizados sozinhos.",
+  "o_que": "As demandas da fábrica em números e em um quadro por setor.",
   "para_que": "Ver de relance o que anda, o que está parado e onde a qualidade caiu.",
   "quando": "No começo do dia ou quando algo parecer atrasado.",
   "como": [
    "Escolha o período.",
    "Olhe primeiro o que está bloqueado.",
-   "Abra a execução para ver quem fez e quanto levou."
+   "Abra a demanda para ver quem está com ela e há quanto tempo."
   ],
   "exemplo": {
    "De": "20/12/2026",
@@ -653,7 +653,7 @@
   ],
   "exemplo": {
    "Escopo": "Esta fábrica",
-   "Modo": "Significado e palavras",
+   "Modo": "Híbrida",
    "Perfil": "Modelo local"
   }
  },
@@ -733,16 +733,17 @@
   }
  },
  "Execução durável": {
-  "o_que": "Os trabalhos longos e como voltam depois de uma parada.",
+  "o_que": "O motor que executa os trabalhos longos e retoma depois de uma parada.",
   "para_que": "Não perder nem repetir trabalho quando algo cai no meio.",
-  "quando": "Quando um trabalho ficar parado ou precisar ser cancelado.",
+  "quando": "Ao trocar o motor das próximas tarefas ou contar as que estão em cada situação.",
   "como": [
-   "Abra a execução.",
-   "Veja em que ponto ela está.",
-   "Pause, retome ou cancele, com um motivo."
+   "Veja quantas tarefas há em cada situação.",
+   "Para trocar o motor, escolha outro e informe o motivo.",
+   "Para pausar, retomar ou cancelar um trabalho, use Minhas atividades."
   ],
   "exemplo": {
-   "Motivo": "Aguardar a janela de manutenção"
+   "Motor": "Durável: retoma do ponto em que parou",
+   "Motivo": "Trabalhos longos precisam voltar do ponto certo"
   }
  },
  "Kit de Direção": {
@@ -1323,7 +1324,7 @@
   "como": [
    "Escolha o provedor e dê um apelido.",
    "Informe a referência da chave no cofre, nunca a chave.",
-   "Teste e peça aprovação."
+   "Na simulação, teste a resposta. Cadastrar não liga modelo nenhum."
   ],
   "exemplo": {
    "Provedor": "Local",

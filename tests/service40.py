@@ -51,9 +51,9 @@ for kind,tab in zip(['sectors','agents','skills','tasks'],['Estrutura','Pessoas 
     page=api(grant,'resources/'+kind+'?q='+key[:9])
     graph=api(grant,'graphql',dict(query='query Find($q:String!){resources(kind:"'+kind+'",q:$q){items{id label state} cursor version}}',variables={'q':key[:9]}))
     assert page==graph['data']['resources'] and len(page['items'])==1 and page['items'][0]['id']==result['id']
-    view=ana(tab)
-    if kind=='tasks':assert view['items'][result['id']][-1]['content']['problema']==name
-    else:assert any(x['name']==name and x['id']==result['id'] for x in view.get('nodes',view.get('records')))
+    # A lista do portal mostra até 100 itens e avisa o corte; a ficha abre qualquer um pelo código.
+    if kind=='tasks':assert ana(tab)['items'][result['id']][-1]['content']['problema']==name
+    else:ficha=ana(tab,'ver',dict(id=result['id']));assert ficha.get('nome',ficha.get('name'))==name,ficha
     print(kind,'REST GraphQL portal OK')
 api(a,project='Boreal',status=403)
 api(a,'changes',cmd,403)

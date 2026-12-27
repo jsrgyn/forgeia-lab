@@ -235,6 +235,7 @@ def manage(c,org,project,actor,cmd,version,log,session):
     if cmd.op=='preview':return report
     require(cmd.op=='export' and cmd.args.get('review')==report['review'],409,'Revise a seleção')
     require(len(pending)<16,429)
+    require(os.path.exists('/run/secrets/export_key'),403,'Este ambiente não assina pacotes. Exporte pela simulação ou pela homologação')
     blob=package(items,project,roots)
     key=secrets.token_urlsafe(32)
     log(c,org,actor,AREA,'export',dict(count=len(selected),hash=hashlib.sha256(blob).hexdigest()))
