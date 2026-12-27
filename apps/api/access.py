@@ -9,6 +9,11 @@ from people import jobs,job,holder,module,responsible
 
 AREA='Pessoas e acesso'
 ACTIVE=os.getenv('FORGEIA_ENSAIO')=='ciclo'
+def sem_revisao(project,person,owner,regra):
+    """Por que esta pessoa não revisa este item. Vazio quando pode. A tela mostra a mesma frase que a recusa."""
+    return f'quem {regra}. Peça a uma pessoa de Engenharia.' if person==owner else '' if jobs(project).get(person)=='Engenharia' else 'a revisão é de quem tem a função Engenharia nesta fábrica.'
+
+
 def extras(project):
     return ACTIVE and project not in os.getenv('FORGEIA_DISABLED_PROJECTS','').split(',')
 

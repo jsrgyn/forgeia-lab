@@ -153,7 +153,7 @@ def manage(c,org,project,actor,cmd,version,log):
                 available(records,item['dependency'])
                 require(item['tab']!=TABS[1] or item['ref'],409,'Vincule uma referência')
             if op=='review':
-                require(actor!=item['owner'] and access.jobs(project)[actor]=='Engenharia')
+                require(not (why:=access.sem_revisao(project,actor,item['owner'],'cadastrou não revisa')),403,'Você não pode revisar: '+why)
                 item['reviewer']=actor
             if op=='publish':
                 item['digest']=digest({k:v for k,v in item.items() if k not in ('ref','status')})
@@ -183,4 +183,4 @@ def tela(c,org,project,actor,op,d,records):
     require(set(d)=={'id'} and d['id'] in records,404,'Item indisponível');x=records[d['id']]
     return dict(id=x['id'],versao=mark(x),nome=x['name'],numero=x['version'],tipo=x['tab'],peca=x['adapter'],sobre=x['about'] or SOBRE.get(x['adapter'],''),efeito=effect(x),risco=x['risk'],situacao=x['status'],exige=x['permission'],recebe=x['input'],entrega=x['output'],exemplo=x['example'],limite=x['limit'],classe=x['classification'],
         destino=x['destination'],funcoes=x['functions'],credencial=bool(x['ref']),referencia=x['ref'],impressao=x.get('digest'),regra=f"{x['comparison']} {x['threshold']}" if x['tab']=='Regras' else '',depende=(records.get(x['dependency']) or {}).get('name',''),dependentes=[dict(id=i['id'],nome=i['name']) for i in records.values() if i['dependency']==x['id']],
-        agentes=[dict(id=r['id'],nome=r['label']) for r in roster.roster(c,org,project).values() if x['id'] in r['tools']],revisor=label(x.get('reviewer')),meu=x['owner']==actor)
+        agentes=[dict(id=r['id'],nome=r['label']) for r in roster.roster(c,org,project).values() if x['id'] in r['tools']],revisor=label(x.get('reviewer')),meu=x['owner']==actor,nao_revisa=access.sem_revisao(project,actor,x['owner'],'cadastrou não revisa'))

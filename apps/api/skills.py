@@ -150,7 +150,7 @@ def manage(c,org,project,actor,cmd,version,log):
             validate(item,records,tools,project)
             require(not matches,409,'Conflito de finalidade. Inative a versão sobreposta.')
             if op=='review':
-                require(access.jobs(project)[actor]=='Engenharia' and actor!=item['author'])
+                require(not (why:=access.sem_revisao(project,actor,item['author'],'escreveu não aprova')),403,'Você não pode aprovar: '+why)
                 require(item['status']=='Rascunho',409)
                 item.update(status='Aprovada',reviewer=actor)
             else:
@@ -187,6 +187,6 @@ def tela(c,org,project,actor,op,d,records,tools,pins):
         p=listas.Pedido(d,orders,dict(situacao=SITUATIONS,alcance=tuple(SCOPES)),'nome')
         return dict(listas.recorte(p,rows,'id',orders,('nome','finalidade','alvo'),{k:same(k) for k in ('situacao','alcance')}),opcoes=dict(situacao=list(SITUATIONS),alcance=SCOPES))
     require(set(d)=={'id'} and d['id'] in records,404,'Habilidade indisponível');x=records[d['id']];same=[i for i in records.values() if i['name']==x['name']]
-    return dict(id=x['id'],versao=mark(x),numero=x['version'],situacao=x['status'],autor=x['author'],autor_nome=label(responsaveis.key(project,x['author']) or x['author']),meu=x['author']==actor,revisor=label(x.get('reviewer')),**{k:x[k] for k in Skill.model_fields},
+    return dict(id=x['id'],versao=mark(x),numero=x['version'],situacao=x['status'],autor=x['author'],autor_nome=label(responsaveis.key(project,x['author']) or x['author']),meu=x['author']==actor,nao_revisa=access.sem_revisao(project,actor,x['author'],'escreveu não aprova'),revisor=label(x.get('reviewer')),**{k:x[k] for k in Skill.model_fields},
         ferramenta_nome=(tools.get(x['tools']) or {}).get('name',''),depende_nome=(records.get(x['dependency']) or {}).get('name',''),conflitos=[i['name'] for i in records.values() if i['status']=='Ativa' and i['id']!=x['id'] and all(i[k]==x[k] for k in ('purpose','scope','target'))],
         versoes=[dict(id=i['id'],numero=i['version'],situacao=i['status'],autor=label(i['author'])) for i in sorted(same,key=lambda i:-i['version'])])
