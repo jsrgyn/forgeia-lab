@@ -120,11 +120,26 @@ sh lab32 validate && sh lab32 up && sh lab32 health
 
 1. Anote o `ref` que `backup` mostra e confira a cópia: `sh recovery38 test REF`.
 2. Depois do `up`, feche o portal com Ctrl+C e abra de novo.
-3. Entre com a sua conta. Usuários, fábricas e demandas continuam lá.
+3. Entre com a sua conta. Usuários, fábricas e demandas continuam lá. Se a versão antiga não pedia senha, veja [criar a senha depois de atualizar](#criar-a-senha-depois-de-atualizar).
 
 ⚠️ `up` atualiza o esquema do banco e não há comando que o volte. Para recuperar o estado anterior, use a cópia: [restaurar](docs/instalacao/operacao.md#restaurar).
 
 Sem outra versão para construir, pule `sh lab32 build`.
+
+### Criar a senha depois de atualizar
+
+Só para quem vem de uma versão sem senha. As contas continuam, mas ninguém entra até criar uma. Quem era Administrador vira dono, e o convite é recusado com `Esta base já tem dono`.
+
+1. Com o portal aberto, gere o código em outro terminal:
+
+   ```sh
+   cd /Volumes/MyDisc/Projetos/forgeia-lab
+   FORGEIA_ENV=staging sh lab32 recuperar
+   ```
+
+   Se houver mais de um dono, o comando mostra os logins. Repita com um deles no fim: `sh lab32 recuperar ana`.
+2. Abra https://127.0.0.1:4233/recuperar, cole o código e defina a senha. O código vale 1 hora e serve uma vez.
+3. Entre e defina uma senha provisória para cada uma das outras pessoas em [Usuários](docs/manuais/cadastros/usuarios.md).
 
 ## Recomeçar do zero
 
