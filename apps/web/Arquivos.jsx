@@ -1,6 +1,6 @@
 // Arquivos produzidos: lista, visualização segura, decisão sobre a versão aberta, versões lado a lado e trilha.
 import React,{useEffect,useRef,useState} from 'react'
-import {post} from './api.js'
+import {post,lost} from './api.js'
 import {useRota,ir,comRegistro} from './rotas.js'
 import {rotaDe} from './telas.js'
 import {local} from './metrics.mjs'
@@ -12,6 +12,7 @@ import Ficha,{useRegistro,Historico} from './Ficha.jsx'
 import Diferenca from './Diferenca.jsx'
 import {Preview,Codigo} from './Markdown.jsx'
 import Elo from './Elo.jsx'
+import {baixar} from './Colecao.jsx'
 
 const ACEITA='.pdf,.docx,.doc,.xlsx,.xls,.csv,.txt,.md,.json,.xml,.png,.jpg,.jpeg,.webp,.svg,.wav,.mp3,.ogg,.mp4,.webm,.zip,.pptx,.html,.css,.js,.jsx,.ts,.tsx,.py,.sql,.yaml,.yml,.log'
 const campoArquivo={nome:'arquivo',rotulo:'Arquivo',tipo:'arquivo',aceita:ACEITA,max:10_000_000,obrigatorio:true,largo:true,ajuda:'Até 10 MB. O tipo é conferido pelo conteúdo. Arquivo com macro e programa executável são recusados.'}
@@ -37,7 +38,8 @@ function Registro({session,chama,mudou,id}){
   useEffect(()=>{if(acao)caixa.current?.querySelector('input,textarea,select')?.focus()},[acao])
   // O agente trabalha à parte: enquanto há pedido aberto, a tela confere sozinha.
   useEffect(()=>{if(!espera||acao)return;const t=setInterval(()=>document.hidden||r.reler().catch(()=>{}),4000);return ()=>clearInterval(t)},[espera,acao,id])
-  const baixa=()=>{const a=document.createElement('a');a.href=enderecoDe(session,id,'baixar');a.download=d.nome;document.body.append(a);a.click();a.remove()}
+  // Buscado pela página: com o certificado local aceito por exceção, o navegador cancela o download direto quando precisa abrir outra conexão.
+  const baixa=async()=>{try{const x=await fetch(enderecoDe(session,id,'baixar'));if(!x.ok){if(x.status===401)lost(session.csrf);const e=await x.json().catch(()=>null);throw Error(typeof e?.detail==='string'?e.detail:'O servidor não entregou o arquivo')}baixar(await x.blob(),d.nome,false)}catch(e){avisar(`Não foi possível baixar. ${e instanceof TypeError?'Sem resposta do servidor. Confira se o portal está aberto e tente de novo':e.message}.`)}}
   const fim=async(x,frase)=>{avisar(frase||x.frase);await r.reler().catch(()=>{});faz('');mudou();dispatchEvent(new Event('forgeia-atividades'))}
   const decide=async(v,_,chave)=>{try{return await chama('decidir',{id,decisao:acao,hash:d.hash,texto:v.texto||'',ponto:v.ponto||'',pessoa:v.pessoa||'',chave})}catch(e){if(e.status===409){perde(`${e.message}${v.texto?` Você tinha escrito: ${v.texto}`:''}`);faz('');mudou();r.reler().catch(()=>{})}throw e}}
   const TEXTO={aprovar:['Comentário','Opcional.'],reprovar:['Motivo','Fica na decisão.'],ajustes:['O que precisa mudar',d?.ajusta&&`Vai para ${d.ajusta}. Agente do motor local entende: trocar "texto atual" por "texto novo".`],revisao:['O que a pessoa deve conferir','']}
