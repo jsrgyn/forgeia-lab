@@ -98,6 +98,8 @@ def reads(area):
     return [*[o for a,o in CONSULTS if a==area],*(getattr(__import__(evo.MODULES[area]),'READS',()) if area in evo.MODULES else ())]
 
 
+# Módulos que somam a história inteira a cada abertura: entram na fila das leituras pesadas.
+HISTORIA=('Custos e orçamento','Métricas e capacidade','Relatórios e painéis','Observabilidade de IA')
 def reading(area,op):
     """Só o que não grava nada. Consulta declarada pelo módulo conta como leitura."""
     import evo
@@ -362,8 +364,9 @@ def admin(project:str,command:Operation,request:Request):
         require(command.area=='Biblioteca editorial')
     if request.url.path.startswith('/api/runtimes/'):
         require(command.area=='Runtimes e formatos')
+    pesada=command.area in HISTORIA and command.op in ('list','colecao','quality','ver')
     try:
-        with connect() as db:
+        with access.vez(pesada,True),connect() as db:
             c=db.cursor(row_factory=dict_row);access.reading(command.op in ('list','lista','ver','opcoes','historico','theme','modules','colecao'))
             catalog.authorize(c,request,project,person,'Ler')
             pede=None

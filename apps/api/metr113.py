@@ -56,7 +56,7 @@ def prazos(x):
         if t and (team or t['requester']==x.actor):
             M={m['goal']:m for m in sla102.measure(x.of(sla102.AREA),d,now)};yield dict(chamado=d['number'],resposta_min=M['Resposta']['used'],solucao_min=M['Solução']['used'],resposta_sla=M['Resposta']['state'],solucao_sla=M['Solução']['state'],violado='sim' if 'Violado' in (M['Resposta']['state'],M['Solução']['state']) else 'não',reaberturas=d['reopened'])
 def requisicoes(x):
-    for r in x.items('requisicao',obs103.AREA).values():
+    for r in obs103.contas(x).values():
         if x.job=='Autoria' and r['actor_ref']!=obs103.ref(x.actor):continue
         u=r['usage'];e=obs103.judged(x,r['id']);yield dict(requisicao=r['id'],recurso=r['feature'],modelo=r['model'] or 'nenhum',prompt=f"{r['prompt']} v{r['prompt_version']}" if r['prompt'] else 'nenhum',ambiente=r['env'],situacao=r['status'],latencia_ms=r['ms'] if r['status'] in ('ok','abstenção') else None,custo_brl=None if u['sem_tarifa'] else u['custos'].get('BRL',0 if r['cached'] else None),tokens=u['entrada']+u['saida'],cache='sim' if r['cached'] else 'não',veredito=e['verdict'] if e else None,criado=when(r['ts']))
 SOURCES={'demandas':dict(label='Demandas',owner='Produto',fn=demandas,cols=[C('demanda','Demanda'),C('plano','Plano'),C('titulo','Título',person=True),C('tipo','Tipo'),C('raia','Raia'),C('estado','Estado'),C('prioridade','Prioridade'),C('responsavel','Responsável',person=True),C('dias','Dias previstos','número'),C('criado','Criado em','data'),C('iniciado','Iniciado em','data'),C('concluido','Concluído em','data'),C('lead_h','Lead time (h)','número'),C('ciclo_h','Cycle time (h)','número')]),
@@ -150,7 +150,7 @@ def quick(x):
 def ai_quality(x,days=30,by='modelo'):
     """Cada taxa mostra numerador e denominador. Recusa fica fora da qualidade; avaliação inconclusiva fica fora da nota e aparece à parte."""
     import aval105
-    since=time.time()-days*86400;R=[r for r in x.items('requisicao',obs103.AREA).values() if r['ts']>=since];X={r['id']:r for r in R};key=dict(modelo=lambda r:r['model'] or 'nenhum',prompt=lambda r:f"{r['prompt']} v{r['prompt_version']}" if r['prompt'] else 'nenhum',tarefa=lambda r:r['feature'],ambiente=lambda r:r['env'])[by];G={};E={}
+    since=time.time()-days*86400;R=[r for r in obs103.contas(x).values() if r['ts']>=since];X={r['id']:r for r in R};key=dict(modelo=lambda r:r['model'] or 'nenhum',prompt=lambda r:f"{r['prompt']} v{r['prompt_version']}" if r['prompt'] else 'nenhum',tarefa=lambda r:r['feature'],ambiente=lambda r:r['env'])[by];G={};E={}
     for a in x.items('relatorio',aval105.AREA).values():
         for q in a['rows']:
             if q['request'] in X:E[q['request']]=q
@@ -162,7 +162,7 @@ def ai_quality(x,days=30,by='modelo'):
     return out
 def trend(x,days=30):
     R={}
-    for r in x.items('requisicao',obs103.AREA).values():
+    for r in obs103.contas(x).values():
         if r['ts']>=time.time()-days*86400:R.setdefault(when(r['ts']).strftime('%Y-%m-%d'),[]).append(r)
     return [dict(dia=d,requisicoes=len(v),falhas=sum(r['status']=='falhou' for r in v),recusadas=sum(r['status']=='recusada' for r in v),p95_ms=quantile([r['ms'] for r in v if r['status'] in ('ok','abstenção')],.95)) for d,v in sorted(R.items())]
 def releases(x):
@@ -179,7 +179,7 @@ def trace(x):
 
 
 def view(x):
-    F=evo.field;d=x.args.get('days');d=d if type(d) is int and 1<=d<=365 else 30;K=catalog(x,d);last=[r for r in x.items('requisicao',obs103.AREA).values() if x.job!='Autoria' or r['actor_ref']==obs103.ref(x.actor)][-500:][::-1]
+    F=evo.field;d=x.args.get('days');d=d if type(d) is int and 1<=d<=365 else 30;K=catalog(x,d);last=[r for r in obs103.contas(x).values() if x.job!='Autoria' or r['actor_ref']==obs103.ref(x.actor)][-500:][::-1]
     return dict(title=AREA,intro='Observado e simulado ficam separados. Sem amostra, a métrica mostra "sem dado".',sections=[
         evo.section('Observado',f'Janela de {d} dias em {people.zone()}.',table=evo.table(['Métrica','Valor','Unidade','Amostra','Período'],[[k['metrica'],k['valor'],k['unidade'],k['amostra'],k['periodo']] for k in K]),forms=[evo.form('list','Mudar janela',F('days','Dias','number',value=d))]),
         evo.section('Definições',open=False,table=evo.table(['Métrica','Fórmula','Fonte','Responsável','Atualização'],[[k['metrica'],k['formula'],k['fonte'],k['responsavel'],k['atualizacao']] for k in K])),

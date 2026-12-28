@@ -105,6 +105,9 @@ def evaluate(x):
     """Avaliação assíncrona ligada por ID. O registro original não muda."""
     x.role('QA','Produto','Engenharia');r=x.get('requisicao',x.text('id',20));return dict(id=x.save('avaliacao',dict(request=r['id'],trace=r['trace'],origin='humano',verdict=x.pick('verdict',VERDICT),note=evo.mask(x.text('note',400,3))),'avaliar resposta')['id'])
 def judged(x,rid):return next((e for e in reversed(list(x.items('avaliacao',AREA).values())) if e['request']==rid),None)
+# O que as contas de custo e de métrica leem de cada requisição. Rastro, documentos e configuração ficam no banco.
+CONTA=('id','ts','env','ms','status','feature','provider','model','sector','refs','usage','saved','cached','attempts','actor_ref','prompt','prompt_version')
+def contas(x):return x.leves('requisicao',CONTA,AREA)
 def detail(x):
     r=x.get('requisicao',x.text('id',20));require(x.job!='Autoria' or r['actor_ref']==ref(x.actor),403,'Requisição de outra pessoa');p=x.alguns('passos',[r['id']]).get(r['id']);days=(x.items('politica').get('padrao') or dict(days=30))['days'];old=time.time()-r['ts']>days*86400;names={ref(d['id']):d['title'] for d in knowledge(x) if d.get('klass','Interna') in clearance(x)}
     return dict(trace=r['trace'],situacao=r['status'],http=r['http'],prompt=f"{r['prompt']} v{r['prompt_version']} · {r['prompt_hash'][:12]}",modelo=f"{r['model']} rev. {r['revision']}"+('' if r['real'] else ' (simulado)'),configuracao=r['config'][:16],tentativas=r['attempts'],uso=r['usage'],fontes={k:[names.get(d,'sem acesso ou retirada') for d in v] for k,v in r['docs'].items()},avaliacao=(judged(x,r['id']) or {}).get('verdict') or 'sem avaliação',passos='Fora do prazo de consulta' if old else [dict(passo=s['name'],inicio_ms=s['start'],duracao_ms=s['ms'],situacao=s['status'],tentativa=s.get('tentativa','')) for s in p['spans']] if p else 'Fora da amostra')

@@ -1,5 +1,5 @@
 """Local human seats. Business responsibilities remain independently mandatory."""
-import os
+import ctypes,os
 from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import BoundedSemaphore
@@ -43,12 +43,16 @@ def seed(c,org,project):
 
 # Quadros que leem a fábrica inteira, três por vez. Dez juntos disputavam o banco e várias consultas passavam do limite ao mesmo tempo; na fila, todas respondem.
 _vez=BoundedSemaphore(3)
+_livre=getattr(ctypes.CDLL(None),'malloc_trim',None)
 @contextmanager
-def vez(vale=True):
+def vez(vale=True,devolve=False):
+    """`devolve`: a leitura passou por dezenas de milhares de registros. Sem pedir, a memória usada nela fica com o processo até ele reiniciar."""
     if vale and not _vez.acquire(timeout=5):raise HTTPException(503,'A plataforma está ocupada agora. Nada foi gravado. Tente de novo em instantes')
     try:yield
     finally:
-        if vale:_vez.release()
+        if vale:
+            if devolve and _livre:_livre(0)
+            _vez.release()
 
 
 # Leitura divide a trava da organização com outras leituras; gravação continua sozinha. Quem recebe o pedido decide, antes de abrir a transação.

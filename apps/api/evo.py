@@ -44,6 +44,15 @@ class Ctx:
             x._cache[k]={(i:=r['info'])['id']:i for r in x.c.execute("""SELECT a.info FROM (SELECT registro,min(seq) primeiro,max(seq) ultimo FROM admin_log WHERE area=%s AND tipo=%s AND registro IS NOT NULL GROUP BY 1) v
                 JOIN admin_log a ON a.seq=v.ultimo AND a.area=%s AND a.info@>%s ORDER BY primeiro""",(k[0],kind,k[0],Jsonb(dict(evo=1,project=x.project,env=ENV))))}
         return x._cache[k]
+    def leves(x,kind,campos,area=None):
+        """Como `items`, só com os campos pedidos e cada texto repetido guardado uma vez: para contas sobre registros que não param de crescer. Campo ausente vem None."""
+        k=(area or x.area,kind)
+        if k in x._cache:return x._cache[k]
+        if (*k,campos) not in x._cache:
+            um={};junta=lambda v:um.setdefault(v,v) if isinstance(v,str) else {um.setdefault(a,a):junta(b) for a,b in v.items()} if isinstance(v,dict) else [junta(b) for b in v] if isinstance(v,list) else v
+            x._cache[*k,campos]={r['v'][0]:dict(zip(campos,map(junta,r['v'][1:]))) for r in x.c.execute("""SELECT jsonb_build_array(a.registro"""+",a.info->%s"*len(campos)+""") v FROM (SELECT registro,min(seq) primeiro,max(seq) ultimo FROM admin_log WHERE area=%s AND tipo=%s AND registro IS NOT NULL GROUP BY 1) v
+                JOIN admin_log a ON a.seq=v.ultimo AND a.area=%s AND a.info@>%s ORDER BY primeiro""",(*campos,k[0],kind,k[0],Jsonb(dict(evo=1,project=x.project,env=ENV))))}
+        return x._cache[*k,campos]
     def ultimos(x,kind,quantos,area=None):
         """Registros que só nascem e não param de crescer: a tela trabalha com os mais novos. Vale para o resto desta leitura."""
         k=(area or x.area,kind)
@@ -70,7 +79,8 @@ class Ctx:
         safe({k:v for k,v in item.items() if k not in livre})
         x.log(x.c,x.org,x.actor,area,action,item)
         # Sem leitura anterior não há o que atualizar: a próxima consulta já traz esta gravação.
-        if (area,kind) in x._cache:x._cache[area,kind][item['id']]=item
+        for k,v in x._cache.items():
+            if k[:2]==(area,kind):v[item['id']]=item if len(k)==2 else {f:item.get(f) for f in k[2]}
         return item
     def check(x,action):access.check(x.c,x.project,x.actor,action)
     def can(x,action):

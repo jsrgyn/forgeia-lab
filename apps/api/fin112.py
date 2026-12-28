@@ -15,7 +15,7 @@ def chain(x,refs=None,feature='',provider='',job=None):
 def ledger(x):
     """Requisição de IA vem da 103; reserva ligada a uma requisição não soma de novo."""
     out=[]
-    for r in x.items('requisicao',obs103.AREA).values():
+    for r in obs103.contas(x).values():
         u=r['usage'];out.append(dict(id=r['id'],ts=r['ts'],scope=chain(x,r['refs'],r['feature'],r['provider'],r.get('sector') or 'não informado'),money=u['custos'],tokens=u['entrada']+u['saida'],calls=u['chamadas'],seconds=r['ms']/1000,unknown=u['sem_tarifa'],measure='estimado' if u.get('estimadas',u['chamadas']) else 'medido',kind='avaliação' if r['feature']=='avaliação' else 'inferência',provider=r['provider'] or 'nenhum',model=r['model'] or 'nenhum',rework=bool(r['refs'].get('retrabalho')),extra=max(0,r['attempts']-1),cached=r['cached'],saved=r.get('saved') or {},status=r['status']))
     for r in x.items('reserva',AREA).values():
         if r['state']=='Liberada':continue

@@ -28,12 +28,15 @@ assert 'admin_log_registro' in (plano:=evo.within('Aurora','Davi',dep100.AREA,ul
 print('Registro pelo identificador usa o índice OK')
 
 # A leitura de uma área inteira dá o mesmo que abrir versão por versão, na mesma ordem, para todos os tipos, e não abre as antigas.
+# Um tipo por vez, comparado pela impressão: guardar todos juntos passava da memória do contêiner.
+import hashlib,json
+marca=lambda i:hashlib.sha256(json.dumps(i,sort_keys=True).encode()).digest()
 def confere(x):
     x.c.execute("SET LOCAL statement_timeout='60s'");n=0;velho=novo=0
     for a,k in [(r['area'],r['tipo']) for r in x.c.execute('SELECT DISTINCT area,tipo FROM admin_log WHERE registro IS NOT NULL').fetchall()]:
-        t=time.perf_counter();certo=[r['info'] for r in x.c.execute("""SELECT a.info FROM (SELECT info->>'id' id,min(seq) primeiro,max(seq) ultimo FROM admin_log WHERE area=%s AND info@>%s GROUP BY 1) v
+        t=time.perf_counter();certo=[marca(r['info']) for r in x.c.execute("""SELECT a.info FROM (SELECT info->>'id' id,min(seq) primeiro,max(seq) ultimo FROM admin_log WHERE area=%s AND info@>%s GROUP BY 1) v
             JOIN admin_log a ON a.seq=v.ultimo AND a.area=%s ORDER BY primeiro""",(a,evo.Jsonb(dict(kind=k,evo=1,project=x.project,env=evo.ENV)),a))];t1=time.perf_counter()
-        assert list(x.items(k,a).values())==certo,(a,k);t2=time.perf_counter();n+=1
+        assert [marca(i) for i in x.items(k,a).values()]==certo,(a,k);t2=time.perf_counter();n+=1;x._cache.clear()
         if a==dep100.AREA:velho+=t1-t;novo+=t2-t1
     return n,velho*1000,novo*1000
 n,velho,novo=evo.within('Aurora','Davi',dep100.AREA,confere);assert n>50 and novo<velho,(n,velho,novo)
