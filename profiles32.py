@@ -141,8 +141,6 @@ for service, spec in services.items():
         if not re.fullmatch('sha256:[a-f0-9]{64}', image):
             sys.exit('Imagem inválida')
         spec.update(image=image, environment=env)
-    if 'healthcheck' in spec:
-        spec['healthcheck']['interval']='2s'
 if name == 'simulation':
     # Os testes de serviço rodam dentro deste contêiner; 384 MB esgotavam com três suítes simultâneas.
     services['api']['mem_limit']='768m'
@@ -166,6 +164,9 @@ services['web']['ports'] = [f'127.0.0.1:{place.port}:4173']
 for service, spec in services.items():
     if service != 'migrate':
         spec['restart'] = 'on-failure:10'
+    if 'healthcheck' in spec:
+        # Ao subir, confere a cada 2 s para liberar logo. Depois de pronto, a cada 15 s: cada conferência abre um programa, e a cada 2 s os ambientes parados ocupavam perto de metade da máquina virtual.
+        spec['healthcheck'].update(interval='15s',retries=3,start_period='120s',start_interval='2s')
 if place.instance:
     # O rótulo é o que autoriza a remoção: só sai o que este comando criou.
     mark = {'forgeia.instancia':place.instance}

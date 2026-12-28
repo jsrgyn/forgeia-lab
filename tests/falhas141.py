@@ -96,4 +96,8 @@ try:
     while volta()==antes:assert time.time()-s<60,'a API não caiu nem voltou';time.sleep(.5)
 finally:t.docker('update','--memory','384m','--memory-swap','768m',api)
 healthy('api');healthy('web');assert web('backlog/'+A,nova(f'D{B+300}',f'k{B+300}'))[0]==200;report['falta_de_memoria_s']=round(time.time()-s,1);ok('Falta de memória: a API cai e volta sozinha')
+# 9 · Parada, a instância quase não gasta: conferir saúde abre um programa por serviço, e a cada 2 s isso deixava os outros ambientes lentos.
+for x in t.docker('ps','--filter','label=forgeia.instancia='+t.name,'--format','{{.Names}}').split():
+    n=int(t.docker('inspect',x,'--format','{{if .Config.Healthcheck}}{{.Config.Healthcheck.Interval.Nanoseconds}}{{else}}15000000000{{end}}'));assert n>=15e9,(x,n)
+ok('Serviço pronto é conferido a cada 15 segundos')
 print(json.dumps(report,ensure_ascii=False));print('falhas141 OK')
