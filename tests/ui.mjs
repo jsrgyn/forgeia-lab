@@ -18,6 +18,12 @@ export const vai=(page,url)=>page.evaluate(u=>{history.pushState({n:9},'',u);dis
 export const sobra=page=>page.evaluate(async()=>{await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));const r=document.getElementById('rolagem');return Math.max(document.documentElement.scrollWidth-innerWidth,r?r.scrollWidth-r.clientWidth:0)})
 // Os roteiros antigos confirmam tudo, como faziam com a janela do navegador. O diálogo da plataforma é marcado como confirmação.
 export const aceita=page=>page.addInitScript(()=>{const ve=()=>{const b=document.querySelector('dialog[data-confirma][open] form .principal:not(:disabled)');if(b&&!b.dataset.foi){b.dataset.foi=1;b.click()}};addEventListener('DOMContentLoaded',()=>new MutationObserver(ve).observe(document.body,{childList:true,subtree:true,attributes:true}))})
+// Espera a gravação que acabou de ser pedida. O aviso "Registro salvo" da anterior continua na tela até a nova começar, então só ele não prova nada.
+export function gravou(page){
+ let feitas=0,vistas=0;const LE=['list','lista','ver','opcoes','historico','theme','modules','colecao']
+ page.on('response',r=>{const q=r.request();if(q.method()!=='POST')return;let j;try{j=q.postDataJSON()}catch{};if(j?.area&&j.op&&!LE.includes(j.op))feitas++})
+ return async()=>{for(const t=Date.now();feitas<=vistas;await page.waitForTimeout(20))assert.ok(Date.now()-t<8000,'nenhuma gravação nova');vistas=feitas;await page.locator('fieldset[disabled]').waitFor({state:'detached'})}
+}
 // Abre a operação pelo título sem alternar: o roteiro também abre as recolhidas sozinho, e um clique fecharia de novo.
 export const abre=(onde,nome)=>onde.locator('summary').getByText(nome,{exact:true}).first().evaluate(e=>{e.closest('details').open=true})
 // Escolhe num campo curto (lista) ou longo (busca no servidor). `nome` é texto ou expressão; devolve o nome escolhido.

@@ -1,6 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,aceita,sobra} from './ui.mjs'
+import {abrir,aceita,sobra,gravou} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 const tokens=JSON.stringify({color:{text:{$type:'color',$value:'#1f2937'},background:{$type:'color',$value:'#ffffff'},focus:{$type:'color',$value:'#1a4fd6'}},size:{target:{$type:'dimension',$value:'44px'}}})
 const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onclick="alert(1)"><script>alert(2)</script><circle cx="5" cy="5" r="4" fill="#0b5"/></svg>'
@@ -16,7 +16,7 @@ try {
   await page.getByRole('heading',{name:'Design e UX',level:2}).waitFor()
  }
  const button=name=>page.getByRole('button',{name,exact:true})
- const ok=async()=>{await page.getByRole('status').filter({hasText:/Registro salvo|passed/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
+ const foi=gravou(page),ok=async()=>{await foi();await page.getByRole('status').filter({hasText:/Registro salvo|passed/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
  await as('Lia')
  const title='Briefing '+Date.now()
  const brief=page.locator('form').filter({has:page.getByRole('button',{name:'Criar briefing'})})

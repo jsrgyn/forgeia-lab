@@ -1,6 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,aceita,sobra} from './ui.mjs'
+import {abrir,aceita,sobra,gravou} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
  const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true})
@@ -14,7 +14,7 @@ try {
   await page.getByRole('heading',{name:area,level:2}).first().waitFor()
   if(area==='Analistas e BI')await page.getByText('Perfil '+{Ana:'Produto',Carla:'QA'}[who]+' ·').waitFor()
  }
- const ok=async()=>{await page.getByRole('status').filter({hasText:/Registro salvo|nada foi enviado/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
+ const foi=gravou(page),ok=async()=>{await foi();await page.getByRole('status').filter({hasText:/Registro salvo|nada foi enviado/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
  const alias='bi-'+Date.now().toString(36)
  await go('Ana','Bancos de dados')
  await page.locator('select[name=engine]').selectOption('PostgreSQL')
@@ -32,12 +32,12 @@ try {
  assert.ok(!(await result.innerText()).match(/Rui|Lia|Carla/),'coluna restrita exibida')
  await button('Enviar somente agregados ao modelo').click()
  await page.getByText(/Modelo externo desativado no laboratório; nada foi enviado/).first().waitFor()
- await button('Gerar relatório reprodutível').click();await page.getByRole('status').filter({hasText:'Registro salvo'}).waitFor()
+ await button('Gerar relatório reprodutível').click();await ok()
  const report=page.locator('article').filter({hasText:'autoria Ana · sem revisão'}).first()
  const [download]=await Promise.all([page.waitForEvent('download'),report.getByRole('button',{name:'Baixar relatório Markdown'}).click()])
  const text=await (await download.createReadStream()).toArray().then(x=>Buffer.concat(x).toString())
  assert.match(text,/\| Técnico \| 0\.6667 \| 2 \| 3 \| 12\.0000 \| 1 \|/)
- await report.getByRole('button',{name:'Consentir publicação no Power BI'}).click();await page.getByRole('status').filter({hasText:'Registro salvo'}).waitFor()
+ await report.getByRole('button',{name:'Consentir publicação no Power BI'}).click();await ok()
  assert.ok(await sobra(page)<=0)
  await page.screenshot({path:'.local/tmp/tela52.png'})
  await go('Carla','Analistas e BI')

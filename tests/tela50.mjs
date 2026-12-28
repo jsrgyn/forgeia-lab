@@ -2,7 +2,7 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {readdirSync,statSync,readFileSync,writeFileSync} from 'node:fs'
-import {abrir,aceita,sobra} from './ui.mjs'
+import {abrir,aceita,sobra,gravou} from './ui.mjs'
 const dir='.local/share/33/qa/'
 const latest=p=>dir+readdirSync(dir).filter(f=>f.startsWith(p)&&f.endsWith('.json')).sort((a,b)=>statSync(dir+b).mtimeMs-statSync(dir+a).mtimeMs)[0]
 const v1=latest('api-v1-'),v2=latest('api-v2-')
@@ -20,7 +20,7 @@ try {
   await abrir(page,'QA e evidências')
   await page.getByRole('heading',{name:'QA e evidências',level:2}).waitFor()
  }
- const ok=async()=>{await page.getByRole('status').filter({hasText:/Registro salvo|Concluído/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
+ const foi=gravou(page),ok=async()=>{await foi();await page.getByRole('status').filter({hasText:/Registro salvo|Concluído/}).first().waitFor();assert.equal(await page.getByRole('alert').count(),0)}
  await as('Lia')
  assert.equal(await page.getByRole('button',{name:'Salvar caso'}).count(),0,'programação não edita casos')
  await as('Carla')
