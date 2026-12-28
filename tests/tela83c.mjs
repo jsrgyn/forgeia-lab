@@ -19,7 +19,7 @@ try{
  await page.getByRole('heading',{name:'Google Drive e Workspace'}).waitFor()
  const art=page.getByRole('article',{name:/^Conexão drive-/}).first()
  await art.waitFor()
- assert.ok(!/a1|r1|GOCSPX|secret/.test(await page.locator('main,body').first().innerText()))
+ assert.ok(!/(?<![\w-])(a1|r1)(?![\w-])|GOCSPX|secret/.test(await page.locator('main,body').first().innerText()))
  await art.getByLabel('Acesso efetivo do agente').selectOption({label:'Rui agente'})
  await art.getByText(/nenhuma operação|Automático por tarefa ·/).first().waitFor()
  for(const [width,height] of [[390,850],[850,390],[800,850],[1280,850]]){

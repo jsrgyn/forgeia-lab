@@ -17,6 +17,7 @@ one(){
     *) cat tests/lib88.py "tests/$name.py" | docker exec -i forgeia33-simulation-api-1 python -Bu - >"$out/$name.log" 2>&1 || code=$? ;;
   esac
   [ $code = 0 ] && r=OK || r=FALHA
+  [ $code = 0 ] || echo "código de saída $code$([ $code = 137 ] && echo ': processo morto, quase sempre por falta de memória')" >>"$out/$name.log"
   echo "$name $r $(($(date +%s)-start))s" | tee -a "$out/results"
 }
 # Nome errado não pode virar OK: confere todos os arquivos antes de começar.
