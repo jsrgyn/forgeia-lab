@@ -40,15 +40,15 @@ class Ctx:
     def items(x,kind,area=None):
         k=(area or x.area,kind)
         if k not in x._cache:
-            # Só a última versão de cada registro do tipo pedido, na ordem em que nasceram: o histórico cresce sem limite e não precisa sair do banco.
-            x._cache[k]={(i:=r['info'])['id']:i for r in x.c.execute("""SELECT a.info FROM (SELECT info->>'id' id,min(seq) primeiro,max(seq) ultimo FROM admin_log WHERE area=%s AND info@>%s GROUP BY 1) v
-                JOIN admin_log a ON a.seq=v.ultimo AND a.area=%s ORDER BY primeiro""",(k[0],Jsonb(dict(kind=kind,evo=1,project=x.project,env=ENV)),k[0]))}
+            # Só a última versão de cada registro do tipo pedido, na ordem em que nasceram: o histórico cresce sem limite e não precisa sair do banco. As versões antigas nem são abertas: `registro` e `tipo` são colunas.
+            x._cache[k]={(i:=r['info'])['id']:i for r in x.c.execute("""SELECT a.info FROM (SELECT registro,min(seq) primeiro,max(seq) ultimo FROM admin_log WHERE area=%s AND tipo=%s AND registro IS NOT NULL GROUP BY 1) v
+                JOIN admin_log a ON a.seq=v.ultimo AND a.area=%s AND a.info@>%s ORDER BY primeiro""",(k[0],kind,k[0],Jsonb(dict(evo=1,project=x.project,env=ENV))))}
         return x._cache[k]
     def ultimos(x,kind,quantos,area=None):
         """Registros que só nascem e não param de crescer: a tela trabalha com os mais novos. Vale para o resto desta leitura."""
         k=(area or x.area,kind)
         if k not in x._cache:
-            rows=x.c.execute('''SELECT info FROM (SELECT DISTINCT ON (info->>'id') info,seq FROM (SELECT info,seq FROM admin_log WHERE area=%s AND info@>%s ORDER BY seq DESC LIMIT %s) a ORDER BY info->>'id',seq DESC) b ORDER BY seq''',(k[0],Jsonb(dict(kind=kind,evo=1,project=x.project,env=ENV)),quantos)).fetchall()
+            rows=x.c.execute('''SELECT info FROM (SELECT DISTINCT ON (info->>'id') info,seq FROM (SELECT info,seq FROM admin_log WHERE area=%s AND tipo=%s AND registro IS NOT NULL AND info@>%s ORDER BY seq DESC LIMIT %s) a ORDER BY info->>'id',seq DESC) b ORDER BY seq''',(k[0],kind,Jsonb(dict(evo=1,project=x.project,env=ENV)),quantos)).fetchall()
             x._cache[k]={r['info']['id']:r['info'] for r in rows}
         return x._cache[k]
     def alguns(x,kind,ids,area=None):
