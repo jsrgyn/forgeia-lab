@@ -65,6 +65,18 @@ for nome,(p,b) in TELAS.items():
 R=int(time.time())%90000+10000;TXT=dict(problema='Rega',objetivo='Horário',perfis='Atendimento',fluxo='Abrir',regras='Às oito horas. Exemplo de aceite: 8h.',referencias='M',prioridade='Média',responsavel='Íris Paz',dependencias=[]);K=lambda a,v,**k:['backlog/'+A,dict(action=a,code=f'D8{R}',expected=v,key=f'v{R}{v}',reason='Carga',evidence='x',**k),*P[1]]
 r=roda([K('Cadastrar',0,content=TXT),['jobs/'+A,dict(action='solicitar',code=f'D8{R}',version=1,specialty='Analista'),*P[1]],K('Especificar',1)],1);assert all(x[0]==200 for x in r),r;print('  Criar, pedir trabalho e especificar:',[x[1] for x in r],'ms')
 if max(x[1] for x in r)>1500:ruins.append(('gravar',r))
+# Uma vez por minuto o executor confere os avisos de todas as pessoas. Quem grava nessa hora não pode esperar o passe inteiro.
+TRAVA="""import json,time,threading,people,atividades,access
+from catalog import connect,dict_row
+with connect() as db:
+    c=db.cursor(row_factory=dict_row);F=people.system(c);A=max(F,key=lambda k:len(F[k].jobs));people.enter(c,A,next(iter(F[A].jobs)));org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
+t=threading.Thread(target=atividades.tick,args=(connect,));s=time.time();t.start();time.sleep(.05);w=[]
+while t.is_alive():
+    i=time.time()
+    with connect() as db:access.lock(db,org)
+    w.append(round((time.time()-i)*1000));time.sleep(.03)
+print(json.dumps([round((time.time()-s)*1000),max(w or [0])]))"""
+passe,espera=json.loads(t.docker('exec','-i',t.project+'-worker-1','python','-B','-',data=TRAVA).splitlines()[-1]);ok(f'Gravar durante o passe de avisos: passe de {passe} ms, maior espera {espera} ms');ruins+=[('passe',passe,espera)] if espera>800 else []
 # Cada pessoa pede só o que o perfil dela abre.
 pares=[[p,b,*q] for q in P for p,b in TELAS.values()];pares=[j for j,x in zip(pares,roda(pares,1)) if x[0]==200];assert len(pares)>25,len(pares);mix=pares*10;s=time.time();r=roda(mix,10);gasto=time.time()-s;assert all(x[0]==200 for x in r),[x for x in r if x[0]!=200][:2]
 ms=[x[1] for x in r];ruins+=[('dez pessoas',meio(ms,.95))] if meio(ms,.95)>4500 else [];ok(f'Dez pessoas ao mesmo tempo: {len(r)} respostas certas em {gasto:.0f} s, metade em {meio(ms,.5)} ms e 95% em {meio(ms,.95)} ms')

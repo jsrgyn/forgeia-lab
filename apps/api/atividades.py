@@ -7,6 +7,7 @@ import access,ausencias,backlog,delegation,filas,jobs,listas,orch58,people,provi
 from agents import SPECIALTIES
 from backlog import MATRIX,Z,A,V,D,I,T,U,L,E,F,S,P,R
 from catalog import authorize,connect,dict_row,digest,identity,require,router
+from time import monotonic
 
 AREA='Atividades'
 # Fuso da fábrica em uso neste pedido. Cada pedido tem o seu.
@@ -528,13 +529,15 @@ def avisos(o,args):
     return dict(itens=rows,total=o.c.execute('SELECT count(*) n FROM activity_notices WHERE person=%s AND seen IS NULL',(o.person,)).fetchone()['n'])
 
 
-def avisa(c,project,now=None):
-    """Compara o que espera decisão com o que já foi avisado. Repetir não avisa de novo. O texto traz o código, nunca o conteúdo."""
-    now=now or datetime.now(timezone.utc);_zona.set(people.factory(project).zone);n=0;view=None;rows=None
+def avisa(c,project,now=None,solta=False):
+    """Compara o que espera decisão com o que já foi avisado. Repetir não avisa de novo. O texto traz o código, nunca o conteúdo.
+    Com `solta`, grava a cada décimo de segundo e devolve a trava da organização: quem está gravando não espera o passe inteiro."""
+    now=now or datetime.now(timezone.utc);_zona.set(people.factory(project).zone);n=0;view=None;rows=None;desde=monotonic()
     recente=lambda x:x['movimento'] and now-datetime.fromisoformat(x['movimento'])<timedelta(days=1)
     vence=lambda x:x['prazo'] and x['situacao'] not in FIM and timedelta(days=-1)<=fim_do_prazo(x['prazo'])-now<=timedelta(days=1)
     vivo=lambda x:recente(x) or vence(x)
-    for person in people.jobs(project):
+    for person in list(people.jobs(project)):
+        if solta and monotonic()-desde>.1:c.connection.commit();desde=monotonic()
         people.enter(c,project,person);r=access.row(c,project,person);profiles=access.held(c,r)
         if 'Ler' not in access.effective(c,r,resource='demandas',profiles=profiles):continue
         access.confine(c,access.reach(c,profiles,'demandas',('Ler',)));o=Olhar(c,project,person);view=view or filas.chosen(c)
@@ -569,7 +572,7 @@ def tick(connect,now=None):
         mark=access._reads.set(True)
         try:
             with connect() as db:
-                c=db.cursor(row_factory=dict_row);people.enter(c,project,next(iter(f.jobs)));avisa(c,project,now)
+                c=db.cursor(row_factory=dict_row);people.enter(c,project,next(iter(f.jobs)));avisa(c,project,now,True)
         except Exception as error:print('Avisos de atividade:',type(error).__name__,flush=True)
         finally:access._reads.reset(mark)
 
