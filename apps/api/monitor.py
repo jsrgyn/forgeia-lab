@@ -30,9 +30,10 @@ def define(o,args):
 
 
 # ---------- Números ----------
-RESUMO="""SELECT agente,count(DISTINCT atividade) FILTER(WHERE fato='atribuída')::int recebidas,count(DISTINCT atividade) FILTER(WHERE fato='entregue')::int concluidas,count(*) FILTER(WHERE fato='iniciada')::int tentativas,
-    count(*) FILTER(WHERE fato IN ('falhou','esgotada'))::int falhas,count(*) FILTER(WHERE fato='devolvida')::int devolucoes,count(*) FILTER(WHERE fato='pergunta')::int duvidas,count(DISTINCT atividade) FILTER(WHERE fato='cancelada')::int canceladas,
-    count(DISTINCT atividade) FILTER(WHERE fato='esgotada')::int esgotadas,count(*)::int fatos,min(utc) primeiro FROM agent_facts WHERE tipo<>'Conversa' AND {} GROUP BY agente"""
+# Junta primeiro por atividade: contar atividades diferentes direto ordenava o histórico inteiro em disco.
+RESUMO="""SELECT agente,sum(r)::int recebidas,sum(e)::int concluidas,sum(t)::int tentativas,sum(f)::int falhas,sum(d)::int devolucoes,sum(p)::int duvidas,sum(c)::int canceladas,sum(z)::int esgotadas,sum(n)::int fatos,min(u) primeiro FROM
+    (SELECT agente,atividade,bool_or(fato='atribuída')::int r,bool_or(fato='entregue')::int e,count(*) FILTER(WHERE fato='iniciada') t,count(*) FILTER(WHERE fato IN ('falhou','esgotada')) f,count(*) FILTER(WHERE fato='devolvida') d,
+        count(*) FILTER(WHERE fato='pergunta') p,bool_or(fato='cancelada')::int c,bool_or(fato='esgotada')::int z,count(*) n,min(utc) u FROM agent_facts WHERE tipo<>'Conversa' AND {} GROUP BY agente,atividade) x GROUP BY agente"""
 # Uma linha por entrega decidida. Devolvida uma vez conta como devolvida, mesmo que alguém tenha aceitado antes.
 DECIDIDAS="""SELECT agente,atividade,max(versao) versao,bool_or(fato IN ('devolvida','reprovada')) voltou,max(n) n,max(utc) utc FROM agent_facts WHERE fato IN ('aceita','devolvida','reprovada') AND {} GROUP BY agente,atividade"""
 def onde(agente,de,ate,versao=None):
@@ -258,7 +259,7 @@ OPS=dict(lista=lista,ver=ver,atividades=executadas,passos=passos,erros=erros,qua
 @router.post('/monitor/{project}')
 def monitor(project:str,request:Request,body:dict|None=None):
     person=identity(request,project);body=dict(body or {});op=body.pop('op','lista');require(op in OPS or op in ('limites','definir'),404,'Consulta inexistente');require(access.extras(project),404)
-    with connect() as db:
+    with access.vez(op!='definir'),connect() as db:
         c=db.cursor(row_factory=dict_row);access.reading(op!='definir');authorize(c,request,project,person,'Ler','demandas');o=olhar(c,project,person)
         if op=='definir':return define(o,body)
         if op=='limites':require(not body,422,'Verifique os campos');now=limites(c);return dict(itens=[dict(chave=k,nome=v[3],minimo=v[0],maximo=v[1],valor=now[k]) for k,v in LIMITES.items()],ajusta=o.admin or o.role=='Operações')

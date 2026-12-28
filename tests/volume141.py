@@ -66,8 +66,8 @@ R=int(time.time())%90000+10000;TXT=dict(problema='Rega',objetivo='Horário',perf
 r=roda([K('Cadastrar',0,content=TXT),['jobs/'+A,dict(action='solicitar',code=f'D8{R}',version=1,specialty='Analista'),*P[1]],K('Especificar',1)],1);assert all(x[0]==200 for x in r),r;print('  Criar, pedir trabalho e especificar:',[x[1] for x in r],'ms')
 if max(x[1] for x in r)>1500:ruins.append(('gravar',r))
 # Cada pessoa pede só o que o perfil dela abre.
-pares=[[p,b,*q] for q in P for p,b in TELAS.values()];pares=[j for j,x in zip(pares,roda(pares,1)) if x[0]==200];assert len(pares)>25,len(pares);mix=pares*5;s=time.time();r=roda(mix,10);gasto=time.time()-s;assert all(x[0]==200 for x in r),[x for x in r if x[0]!=200][:2]
-ms=[x[1] for x in r];ruins+=[('dez pessoas',meio(ms,.95))] if meio(ms,.95)>5000 else [];ok(f'Dez pessoas ao mesmo tempo: {len(r)} respostas certas em {gasto:.0f} s, metade em {meio(ms,.5)} ms e 95% em {meio(ms,.95)} ms')
+pares=[[p,b,*q] for q in P for p,b in TELAS.values()];pares=[j for j,x in zip(pares,roda(pares,1)) if x[0]==200];assert len(pares)>25,len(pares);mix=pares*10;s=time.time();r=roda(mix,10);gasto=time.time()-s;assert all(x[0]==200 for x in r),[x for x in r if x[0]!=200][:2]
+ms=[x[1] for x in r];ruins+=[('dez pessoas',meio(ms,.95))] if meio(ms,.95)>4500 else [];ok(f'Dez pessoas ao mesmo tempo: {len(r)} respostas certas em {gasto:.0f} s, metade em {meio(ms,.5)} ms e 95% em {meio(ms,.95)} ms')
 # O executor precisa ter folga com a base cheia: processador usado em um minuto.
 cpu=lambda:int(re.search(r'usage_usec (\d+)',t.docker('exec',t.project+'-worker-1','cat','/sys/fs/cgroup/cpu.stat'))[1])/1e6
 c0=cpu();time.sleep(60);c1=cpu()-c0;ok(f'Executor em repouso: {c1:.1f} s de processador em 60 s');ruins+=[('executor',c1)] if c1>20 else []

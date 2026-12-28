@@ -143,6 +143,7 @@ for service, spec in services.items():
         spec.update(image=image, environment=env)
 # Conferir senha é pesado de propósito. Com menos de um processador, seis pessoas entrando juntas deixavam a API cinco segundos parada à espera da própria cota.
 services['api']['cpus']=1.5
+services['api']['environment']={**services['api']['environment'],'MALLOC_ARENA_MAX':'2'}
 if name == 'simulation':
     # Os testes de serviço rodam dentro deste contêiner; 384 MB esgotavam com três suítes simultâneas.
     services['api']['mem_limit']='768m'

@@ -1,6 +1,8 @@
 """Local human seats. Business responsibilities remain independently mandatory."""
 import os
+from contextlib import contextmanager
 from contextvars import ContextVar
+from threading import BoundedSemaphore
 from catalog import require, connect, dict_row
 from fastapi import HTTPException
 from backlog import context
@@ -37,6 +39,16 @@ def seed(c,org,project):
         boss=c.execute('SELECT owner OR admin ok FROM people WHERE person=%s',(person,)).fetchone()['ok']
         c.execute("""INSERT INTO principals(org,person,roles) VALUES(%s,%s,%s)
                      ON CONFLICT DO NOTHING""",(org,person,[] if boss else [matriz.old_id(r) for r in old] if trial else roles_for(function)))
+
+
+# Quadros que leem a fábrica inteira, três por vez. Dez juntos disputavam o banco e várias consultas passavam do limite ao mesmo tempo; na fila, todas respondem.
+_vez=BoundedSemaphore(3)
+@contextmanager
+def vez(vale=True):
+    if vale and not _vez.acquire(timeout=5):raise HTTPException(503,'A plataforma está ocupada agora. Nada foi gravado. Tente de novo em instantes')
+    try:yield
+    finally:
+        if vale:_vez.release()
 
 
 # Leitura divide a trava da organização com outras leituras; gravação continua sozinha. Quem recebe o pedido decide, antes de abrir a transação.

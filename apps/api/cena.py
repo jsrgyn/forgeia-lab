@@ -115,7 +115,7 @@ def cena(project:str,request:Request,body:dict|None=None):
     def le():
         """Cada leitura confere a sessão e a permissão de novo: quem perdeu o acesso para de ver no próximo lote."""
         person=identity(request,project)
-        with connect() as db:c=db.cursor(row_factory=dict_row);access.reading(True);authorize(c,request,project,person,'Ler','paineis');return OPS[op](monitor.olhar(c,project,person),body)
+        with access.vez(),connect() as db:c=db.cursor(row_factory=dict_row);access.reading(True);authorize(c,request,project,person,'Ler','paineis');return OPS[op](monitor.olhar(c,project,person),body)
     first=le()
     if not stream:return first
     def corre():

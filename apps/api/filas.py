@@ -130,7 +130,7 @@ def fresh(c,args):
 @router.post('/filas/{project}')
 def queue(project:str,request:Request,body:dict|None=None):
     person=identity(request,project);body=dict(body or {});op=body.pop('op','lista');require(op in ('lista','ver','novo','inicio','painel','execucoes'),404,'Consulta inexistente')
-    with connect() as db:
+    with access.vez(),connect() as db:
         c=db.cursor(row_factory=dict_row);access.reading(True);authorize(c,request,project,person,'Ler','demandas');role=backlog.context(c,project,person);r=access.row(c,project,person) if access.ACTIVE else None
         can=not r or 'Editar' in access.effective(c,r,resource='demandas')
         if op=='novo':return fresh(c,body)

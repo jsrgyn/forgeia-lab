@@ -577,7 +577,7 @@ def tick(connect,now=None):
 @router.post('/atividades/{project}')
 def atividades(project:str,request:Request,body:dict|None=None):
     person=identity(request,project);body=dict(body or {});op=body.pop('op','lista');writes=op in ('decidir','lote','prazo');require(op in ('lista','ver','contagem','avisos','decidir','lote','prazo'),404,'Consulta inexistente')
-    with connect() as db:
+    with access.vez(not writes),connect() as db:
         c=db.cursor(row_factory=dict_row);access.reading(not writes);authorize(c,request,project,person,'Ler','demandas')
         o=Olhar(c,project,person)
         if writes:

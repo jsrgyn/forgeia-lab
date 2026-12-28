@@ -73,12 +73,13 @@ ORDEM=(*ATIVAS,'Com dúvida','Falha','Bloqueado','Recebendo','Aguardando aprova�
 # Sinais breves: por quantos segundos ainda contam como a situação do agente.
 BREVES={'Passando':10,'Concluindo':10,'Conversando':120}
 RETENCAO=90
-ESTADO=f"""SELECT DISTINCT ON (atividade) n,utc,agente,atividade,tipo,demanda,execucao,tentativa,fato,fase,marca,nivel,de,para,texto FROM agent_facts
-    WHERE fase IS NOT NULL AND marca<>'fim' AND utc>now()-interval '{RETENCAO} days' ORDER BY atividade,n DESC"""
+# Só o número do último fato de cada atividade é calculado na história toda (o dobro dele, mais um quando a fase é passageira). O texto vem depois, apenas dos que ficam.
+ESTADO=f"""SELECT f.n,f.utc,f.agente,f.atividade,f.tipo,f.demanda,f.execucao,f.tentativa,f.fato,f.fase,f.marca,f.nivel,f.de,f.para,f.texto FROM (SELECT org,max(n*2+(fase=ANY(%s))::int) k FROM agent_facts
+    WHERE fase IS NOT NULL AND marca<>'fim' AND utc>now()-interval '{RETENCAO} days' AND n<=coalesce(%s::bigint,n) GROUP BY org,atividade) u JOIN agent_facts f ON f.org=u.org AND f.n=u.k/2 WHERE u.k%%2=0 ORDER BY f.n"""
 def abertas(c,ate=None):
     """O trabalho que está com cada agente: o último fato de cada atividade que ainda não terminou para ele. `ate`: como era naquele fato."""
     out={}
-    for r in c.execute(f"SELECT * FROM ({ESTADO.replace('WHERE ','WHERE n<=%s AND ',1) if ate is not None else ESTADO}) u WHERE fase<>ALL(%s) ORDER BY n",(*([] if ate is None else [ate]),list(PASSAGEIRA))):out.setdefault(r['agente'],[]).append(r)
+    for r in c.execute(ESTADO,(list(PASSAGEIRA),ate)):out.setdefault(r['agente'],[]).append(r)
     return out
 def breves(c,ate=None,antigo=False):
     """O último sinal breve de cada agente. `antigo`: o tempo é contado a partir do fato `ate`, e não de agora."""
