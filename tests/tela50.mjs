@@ -2,7 +2,7 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
 import {readdirSync,statSync,readFileSync,writeFileSync} from 'node:fs'
-import {abrir,aceita,sobra,gravou} from './ui.mjs'
+import {abrir,aceita,sobra,gravou,escolhe} from './ui.mjs'
 const dir='.local/share/33/qa/'
 const latest=p=>dir+readdirSync(dir).filter(f=>f.startsWith(p)&&f.endsWith('.json')).sort((a,b)=>statSync(dir+b).mtimeMs-statSync(dir+a).mtimeMs)[0]
 const v1=latest('api-v1-'),v2=latest('api-v2-')
@@ -43,11 +43,10 @@ try {
  await as('Carla')
  await load(v2)
  const fixed=page.locator('article').filter({hasText:name+' · Corrigido · SHA '+sha.slice(0,12)}).first()
- // Execução v2 (passou) mais recente: o mesmo SHA pode ter execuções v1 que falharam em ensaios anteriores.
- const runs=await fixed.getByLabel('Execução do reteste').locator('option').evaluateAll(o=>o.map(x=>[x.value,x.textContent]))
- const pass=runs.filter(([,t])=>t.split(' · ')[1]==='v2').shift()
- assert.ok(pass,'sem execução v2 para o SHA da correção')
- await fixed.getByLabel('Execução do reteste').selectOption(pass[0])
+ // Execução v2 (passou) mais recente: o mesmo SHA pode ter execuções v1 que falharam em ensaios anteriores. Com mais de 100 execuções, o campo vira busca.
+ const reteste=fixed.getByLabel('Execução do reteste')
+ if(await reteste.getAttribute('role')==='combobox')await escolhe(fixed,'Execução do reteste',/ · v2 · /)
+ else{const runs=await reteste.locator('option').evaluateAll(o=>o.map(x=>[x.value,x.textContent])),pass=runs.find(([,t])=>t.split(' · ')[1]==='v2');assert.ok(pass,'sem execução v2 para o SHA da correção');await reteste.selectOption(pass[0])}
  await fixed.getByRole('button',{name:'Registrar reteste'}).click();await ok()
  const closed=page.locator('article').filter({hasText:name+' · Fechado · SHA '+sha.slice(0,12)}).first()
  await closed.getByText('Aberto · Carla').waitFor()
