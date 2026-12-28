@@ -141,6 +141,8 @@ for service, spec in services.items():
         if not re.fullmatch('sha256:[a-f0-9]{64}', image):
             sys.exit('Imagem inválida')
         spec.update(image=image, environment=env)
+# Conferir senha é pesado de propósito. Com menos de um processador, seis pessoas entrando juntas deixavam a API cinco segundos parada à espera da própria cota.
+services['api']['cpus']=1.5
 if name == 'simulation':
     # Os testes de serviço rodam dentro deste contêiner; 384 MB esgotavam com três suítes simultâneas.
     services['api']['mem_limit']='768m'
