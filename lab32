@@ -5,7 +5,9 @@ dir="$root/.local/share/33"
 mkdir -p "$dir"
 case "${1:-}" in
  build)
-  docker build --network none -f apps/api/Dockerfile --iidfile "$dir/python.id" . &&
-  docker build --network none --iidfile "$dir/web.id" apps/web ;;
+  # A primeira construção da máquina baixa os pacotes travados por hash. As seguintes não usam rede.
+  case "$#:${2:-}" in 1:) set -- --network none ;; 2:--rede) set -- ;; *) echo 'Uso: sh lab32 build [--rede]' >&2; exit 2 ;; esac
+  docker build "$@" -f apps/api/Dockerfile --iidfile "$dir/python.id" . &&
+  docker build "$@" --iidfile "$dir/web.id" apps/web ;;
  *) exec python3 -B profiles32.py "$@";;
 esac

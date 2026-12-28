@@ -165,7 +165,7 @@ for i in items:
     assert i['formato'] in net['formatos'] and len(i['legenda']) <= net['campos'][field[i['rede']]]['max_caracteres'], i
     assert len(i['hashtags']) <= 5 and i['rotulo'] == social71.LABEL
 assert {i['peca'] for i in items if i['peca']} == {'carrossel', 'video', 'ebook'}
-assert 'não reconferido online' in limits['conferencia'].casefold() and limits['data_de_conferencia'] == '2026-12-23'
+assert 'sem conferência automática com a fonte' in limits['conferencia'].casefold() and limits['data_de_conferencia'] == '2026-12-23'
 print(f"Calendário: 30 dias de {items[0]['data']} a {items[-1]['data']}, pilares {ev['por_pilar']}, funil {ev['por_funil']}, redes {ev['por_rede']},",
       f"no máximo {ev['maior_sequencia_pilar']} dias seguidos do mesmo pilar; markdownlint aprovou a exportação")
 

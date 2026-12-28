@@ -1,9 +1,9 @@
-"""Etapa 118 · gera docs/manuais/31-referencia-operacoes.md a partir das telas que o servidor entrega a cada função.
+"""Gera docs/manuais/referencia-operacoes.md a partir das telas que o servidor entrega a cada função.
 O botão que alterna entre Ativar e Desativar entra com os dois nomes, seja qual for o estado no momento.
 Uso: python3 -B tests/referencia118.py [--conferir]   (depois de `. ./engine.sh`, com a simulação no ar)"""
 import json,os,re,subprocess,sys
 from pathlib import Path
-root=Path('/Volumes/MyDisc/Projetos/forgeia-lab');out=root/'docs/manuais/31-referencia-operacoes.md'
+root=Path('/Volumes/MyDisc/Projetos/forgeia-lab');out=root/'docs/manuais/referencia-operacoes.md'
 if Path.cwd()!=root or os.getenv('DOCKER_CONTEXT')!='colima-forgeia-lab':raise SystemExit('Use . ./engine.sh na raiz exclusiva')
 INSIDE='''
 import importlib,json,re,backlog,evo
@@ -46,11 +46,11 @@ print(json.dumps(res,ensure_ascii=False))
 r=subprocess.run(['docker','exec','-i','forgeia33-simulation-api-1','python','-Bu','-'],input=INSIDE,capture_output=True,text=True,timeout=170)
 if r.returncode:raise SystemExit(r.stderr[-1500:])
 data=json.loads(r.stdout.strip().splitlines()[-1]);jobs=['Autoria','Produto','Engenharia','QA','Operações'];cell=lambda t:str(t).replace('|','\\|').replace('\n',' ')
-L=['# 31 · Referência de operações (etapas 85 a 116)','','Gerada a partir do que o servidor mostra a cada função na simulação. Refaça com `. ./engine.sh; python3 -B tests/referencia118.py`; não edite à mão.','',
- 'Abra pelo menu lateral ou digite o nome do módulo na busca do topo. Aurora: Lia (Autoria), Ana (Produto), Rui (Engenharia), Carla (QA) e Davi (Operações).','',
+L=['# Referência de operações','','Módulos com formulários descritos pelo servidor. As outras telas têm os campos no próprio guia.','','Gerada a partir do que o servidor mostra a cada função na simulação. Refaça com `. ./engine.sh; python3 -B tests/referencia118.py`; não edite à mão.','',
+ 'Abra pelo menu lateral ou digite o nome do módulo na busca do topo. Na simulação, a fábrica Aurora tem Lia (Autoria), Ana (Produto), Rui (Engenharia), Carla (QA) e Davi (Operações).','',
  'Campo com asterisco é obrigatório. "Consulta" não grava. A lista de quem vê a operação é a da tela; o servidor confere a permissão de novo ao executar. Algumas só aparecem quando existe um item na situação certa. Entre parênteses estão as opções ou o valor que já vem preenchido.','']
 for a,d in data.items():
-    L+=[f'## {a}','',d['intro'] or d['doc'],'','Seções: '+', '.join(re.sub(r' · \d+$','',s) for s in d['sections'])+'.','','| Operação | Quem vê | Campos | Efeito |','|---|---|---|---|']
+    L+=[f'## {a}','',d['intro'] or re.sub(r'^Etapas? [\d e–-]+ · ','',d['doc']),'','Seções: '+', '.join(re.sub(r' · \d+$','',s) for s in d['sections'])+'.','','| Operação | Quem vê | Campos | Efeito |','|---|---|---|---|']
     for k,o in d['ops'].items():
         who='todos' if set(o['jobs'])==set(jobs) else ', '.join(j for j in jobs if j in o['jobs']);F='<br>'.join(dict.fromkeys(l+('' if opt else '*')+(f' ({h})' if h else '') for _,l,_,opt,h in o['fields'])) or '—';L.append(f"| {cell(o['title'])} | {who} | {cell(F)} | {'consulta' if k in d['reads'] else 'grava, pede confirmação' if o['confirm'] else 'grava'} |")
     miss=[k for k in d['every'] if k not in d['ops']]

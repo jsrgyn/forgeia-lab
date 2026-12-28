@@ -53,7 +53,7 @@ try {
   assert(rows.filter(r=>r.startsWith('L02')&&r.includes('Cancelado')&&r.includes('Descadastro')).length===3,rows.join('|'))
   assert(rows.filter(r=>r.includes('Entregue na caixa local')).length===12,rows.join('|'))
   await page.getByText(/Descadastrados: .*L02/).waitFor()
-  await page.getByText(/Não reconferido online nesta etapa/).first().waitFor()
+  await page.getByText(/Sem conferência automática com a fonte/).first().waitFor()
   for(const w of [390,1280]){
     await page.setViewportSize({width:w,height:900})
     await page.getByRole('heading',{name:'Kit de Social & Conteúdo',level:2}).scrollIntoViewIfNeeded()

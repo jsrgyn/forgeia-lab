@@ -1,68 +1,174 @@
-# Navegação
+# Navegação, listas, formulários e conta
 
-Cada tela tem endereço próprio. Você pode recarregar, voltar pelo navegador, guardar nos favoritos e mandar o endereço a um colega. Quem não tem permissão vê a explicação e o nome de quem pode conceder. Quem não entrou faz o login e volta para a tela pedida.
+Este guia explica o que é igual em todas as telas: entrar, achar uma tela, usar listas, preencher formulários e cuidar da própria conta. Os guias de cada tela partem daqui.
 
-## Partes da tela
+Situação: real nos três ambientes. Na simulação a entrada é diferente: você escolhe uma pessoa de exemplo e não há senha.
 
-| Parte | Para que serve |
-|---|---|
-| Topo | Ambiente, fábrica em uso, busca de telas, situação dos serviços, avisos e sua conta |
-| Menu lateral | Telas que o seu perfil abre, por categoria. O botão no canto do topo recolhe o menu para ícones; a escolha fica guardada no navegador |
-| Título | Nome da tela, a natureza dela (Cadastro, Operação, Somente leitura ou Padrão da plataforma) e o botão principal. Fica à vista enquanto o conteúdo rola |
-| Conteúdo | O trabalho da tela |
+## Entrar
 
-No celular o menu abre como gaveta pelo botão do topo.
+| Ambiente | Endereço | Como entra |
+|---|---|---|
+| Simulação | http://127.0.0.1:4232 | Escolhe a pessoa e o projeto no topo. Sem senha. |
+| Homologação | https://127.0.0.1:4233 | Login ou e-mail e senha. |
+| Produção local | https://127.0.0.1:4234 | Login ou e-mail e senha. |
 
-## Categorias e abas
+Os três endereços só abrem no próprio computador. Veja a [comparação dos ambientes](../instalacao/README.md).
 
-O menu segue o trabalho: primeiro o que você faz, depois o que você configura. Quando vários recursos tratam do mesmo assunto, eles ficam em abas de uma só tela. **Bases de conhecimento**, por exemplo, tem **Bases**, **Conteúdo**, **Quem usa** e **Testar**.
+### Primeira entrada, com o convite
 
-| Natureza | O que esperar |
-|---|---|
-| Cadastro | Você cria e altera registros |
-| Operação | Você muda o andamento de um trabalho |
-| Somente leitura | Você só consulta |
-| Padrão da plataforma | Vem pronto e não muda pela tela |
+A homologação e a produção local nascem vazias. Um convite único cria a conta de quem será dono da instância.
 
-O administrador vê todas as telas, com filtro por natureza, em **Sistema → Padrões da plataforma → aba Todas as telas**.
+1. Abra o endereço do ambiente.
+2. Preencha **Convite**, **Nome completo**, **E-mail**, **Login** e **Senha**.
+3. Repita a senha e escolha **Criar conta e entrar**.
+4. Na página de boas-vindas, preencha **Nome da fábrica** e **Sua função no processo**.
+5. Escolha **Criar a primeira fábrica**.
+
+O convite vale 24 horas, serve uma vez e aceita 10 tentativas. As demais pessoas entram pela tela [Usuários](cadastros/usuarios.md), sem convite.
+
+### Entrar no dia a dia
+
+1. Preencha **Login ou e-mail** e **Senha**.
+2. Use **Mostrar** se quiser conferir o que digitou.
+3. Escolha **Entrar**.
+
+Quem recebeu senha provisória escolhe a própria senha na primeira entrada, em **Salvar senha e continuar**.
+
+### Perdi a senha
+
+- Pessoa comum: peça uma senha provisória a um administrador. A plataforma não envia e-mail de recuperação.
+- Dono da instância: rode `sh lab32 recuperar` no computador da instalação. O comando mostra um código que vale 1 hora e serve uma vez. Na tela de entrada, use **Tenho um código de recuperação**.
+
+### Regras da senha
+
+- De 12 a 128 caracteres. Espaços e acentos valem.
+- Não há símbolo obrigatório.
+- São recusadas: senhas comuns, sequências, poucos caracteres diferentes e senhas com seu nome, login ou e-mail.
 
 ## Achar uma tela
 
-Escreva o que quer fazer em **O que você quer fazer?**, por exemplo "suspender acesso" ou "custo". Use as setas e Enter, ou clique. O atalho é Ctrl+K, ou ⌘K no Mac. A busca também acha pelo nome antigo da tela e só mostra o que o seu perfil abre. Endereço antigo guardado nos favoritos leva à tela nova.
+### Menu lateral
 
-## Início
+- As categorias abrem e fecham. A da tela atual fica aberta.
+- O menu só mostra o que seu perfil abre. Se falta uma tela, veja [Perfis e permissões](cadastros/perfis.md).
+- O número ao lado de **Minhas atividades** conta decisões que esperam por você.
+- Um item com a palavra “indisponível” existe, mas não funciona neste ambiente. A tela explica o que falta.
+- Em telas estreitas, o menu vira uma gaveta. Use **Fechar menu** para sair dela.
 
-O **Início** reúne o que espera por você, o que está parado e atalhos do seu trabalho. Quem só acompanha vê os números da fábrica.
+### Busca do topo
 
-Enquanto falta algo para a fábrica funcionar, o Início mostra o próximo passo do [Roteiro de implantação](roteiro-implantacao.md). Pedidos de cadastro enviados a você também aparecem ali.
+1. Aperte Ctrl+K, ou ⌘K no Mac. Também dá para clicar no campo do topo.
+2. Escreva o que quer fazer, com palavras comuns. Exemplo: “custo”.
+3. Use as setas para escolher e Enter para abrir. Esc fecha.
 
-## Listas e registros
+A busca procura telas, não registros. Ela mostra até 12 resultados. Para achar um registro, use a busca da lista dentro da tela.
 
-Todas as telas funcionam do mesmo jeito.
+### Página inicial
 
-- **Buscar:** escreva parte do nome, com ou sem acento. O filtro e a página ficam no endereço, e você pode mandar a lista filtrada a um colega.
-- **Mais itens:** a lista traz os mais novos. Use as páginas ou a busca para chegar aos outros.
-- **Criar ou agir:** a operação fica recolhida, com o nome do que ela faz. Abra, preencha e confirme. Quando o efeito é difícil de desfazer, a tela diz o que vai acontecer antes.
-- **Escolher em lista longa:** o campo vira busca. Escreva parte do nome.
-- **Detalhes técnicos:** código, impressão e dados para suporte ficam ali, com botão de copiar.
-- **Filtrar e ordenar:** use **Filtros** e clique no título da coluna. **Limpar** volta ao começo.
-- **Abrir:** clique no nome. O registro abre ao lado da lista, com abas. Na janela estreita, ocupa a tela toda.
-- **Salvar:** o erro aparece junto do campo. Se você sair com texto por salvar, a tela pergunta antes.
-- **Duas pessoas no mesmo registro:** quem salva depois vê o que mudou. **Reaplicar o que escrevi** junta o seu texto ao registro atual; **Recarregar e descartar o meu** fica com o que está salvo.
-- **Inativar:** tira o registro das listas de escolha e mantém o histórico. **Reativar** desfaz.
-- **O que é e como usar:** explica a tela, com um exemplo preenchido. Depois de recolhida, a explicação fica recolhida neste navegador.
+A página **Início** reúne:
 
-## Conta e aparência
+| Bloco | O que mostra |
+|---|---|
+| **Espera por você** | Decisões suas. |
+| **Parado** | O que não anda. |
+| **Pediram um cadastro a você** | Avisos de quem depende de um cadastro seu. |
+| **Implantar a fábrica** | O que falta para a fábrica trabalhar, para quem cuida disso. |
+| **Atalhos do seu trabalho** | Até seis telas do seu perfil. |
+| **Tudo o que você pode abrir** | A lista completa. |
 
-Abra o seu nome no topo para ver **Minha conta**, escolher a aparência (como no sistema, clara ou escura), abrir o **Modo TV** ou sair.
+### Topo da página
+
+- O seletor de fábrica aparece para quem participa de mais de uma. Os dados de uma fábrica não aparecem na outra.
+- O sinal da situação mostra se os serviços estão no ar. Ele abre a página **Status**.
+- **Avisos** lista as notificações por ler.
+- O menu da conta tem **Minha conta**, **Aparência**, **Modo TV** e **Sair**.
+
+Cada tela tem uma ajuda própria em **O que é e como usar**. Se você a recolher, ela continua recolhida nas próximas visitas.
+
+## Usar uma lista
+
+1. Escreva na busca da lista. Acentos não fazem diferença.
+2. Abra **Filtros** para combinar condições.
+3. Clique no título de uma coluna para ordenar. Clique outra vez para inverter.
+4. Em **Por página**, escolha 10, 25, 50 ou 100 linhas.
+5. Clique em um item para abrir o registro. Em telas largas ele fica ao lado da lista.
+6. Use **Fechar registro** para voltar.
+
+Busca, filtros, página e registro ficam no endereço. Você pode guardar o endereço ou enviá-lo a um colega que tenha o mesmo acesso.
+
+Quando não há resultado, use **Limpar busca e filtros**.
+
+Algumas telas mostram os registros em blocos que abrem e fecham, com tabelas de 25 linhas por página. Nelas, a maior parte das ações pede confirmação.
+
+## Preencher um formulário
+
+- Campo obrigatório traz a palavra “obrigatório”. O erro aparece ao lado do campo.
+- **Configuração avançada** começa fechada. Só abra se precisar.
+- Textos longos ficam guardados como rascunho no seu navegador até você salvar.
+- Ao sair com mudanças, a tela pergunta. Escolha **Sair sem salvar** ou **Continuar editando**.
+- Se falta um cadastro anterior, a tela mostra o que falta e abre a tela certa. Ao terminar, você volta ao formulário com o que já tinha escrito. Esse retorno vale por 2 horas, na mesma aba do navegador.
+- Se você não pode criar o que falta, a tela diz quem pode e oferece avisar essa pessoa. O aviso sai uma vez por dia.
+
+### Outra pessoa salvou antes
+
+A tela mostra três valores: como estava, como está e o que você escreveu.
+
+1. Compare os valores.
+2. Escolha **Reaplicar o que escrevi** para manter seu texto sobre a versão atual, ou **Recarregar e descartar o meu**.
+3. Confira e salve.
 
 ## Situação dos serviços
 
-O indicador no topo diz **No ar**, a quantidade de avisos ou **Com problema**. Ele abre a página `/status`, que também funciona sem entrar.
+A página **Status** abre sem login. Ela diz **Operacional** ou **Indisponível** e se atualiza a cada 15 segundos. Administrador, Operador e Suporte também veem cada parte: servidor, banco de dados e executor de trabalhos. Serviços opcionais aparecem à parte.
 
-| Quem abre | O que vê |
+Se o portal não abre, siga [Operação](../instalacao/operacao.md).
+
+## Minha conta
+
+- **Seus dados**: nome, login e e-mail. Só um administrador corrige.
+- **Trocar senha**: pede a senha atual.
+- **Sessões abertas**: mostra onde sua conta está aberta. Use **Encerrar** em uma delas ou **Encerrar as outras**.
+- **Seu uso**: seus acessos recentes.
+
+O dono da instância também vê **Regras de entrada da instância** e **Propriedade da instância**.
+
+A sessão termina após 30 minutos sem uso ou 12 horas no total. O dono pode mudar os dois limites: de 5 a 240 minutos e de 1 a 24 horas. A atualização automática das telas não conta como uso. Se a sessão terminar durante o trabalho, entre de novo na janela que aparece. O texto digitado continua lá.
+
+## Tema
+
+Em **Aparência**, escolha **Como no sistema**, **Claro** ou **Escuro**. A escolha vale só para o navegador atual.
+
+## Teclado
+
+| Tecla | Efeito |
 |---|---|
-| Qualquer pessoa | Operacional ou indisponível |
-| Administrador, operador e suporte | Servidor, banco, executor de trabalhos e serviços opcionais, com versão, última verificação e o que fazer quando algo falha |
+| Ctrl+K ou ⌘K | Abre a busca de telas. |
+| Tab | Vai ao próximo campo ou botão. O primeiro Tab oferece **Ir para o conteúdo**. |
+| Setas | Percorrem os resultados da busca e as abas de um registro. |
+| Esc | Fecha a janela aberta, sem confirmar. |
 
-Quando o executor de trabalhos para, os cadastros continuam abertos e a fila dos agentes espera. O mesmo resultado pode ser lido por programa em `/api/health` e `/api/readiness`, sem detalhe técnico.
+## Erros comuns
+
+| Mensagem | Causa | O que fazer |
+|---|---|---|
+| “Login ou senha não conferem.” | Um dos dois está errado. | Confira com **Mostrar**. |
+| “Muitas tentativas. Espere…” | Cinco erros seguidos. | Aguarde o tempo indicado. Ele dobra a cada erro, até 5 minutos. |
+| “A senha provisória venceu. Peça outra a um administrador” | Passaram 72 horas. | Peça outra. |
+| “Você não tem acesso a esta tela” | Seu perfil não abre a tela. | Fale com quem a própria tela indica. |
+| “Tela não encontrada” | Endereço errado. | Use a busca do topo. |
+| “Dados alterados por outra pessoa. Atualize e repita.” | Alguém salvou antes. | Atualize a tela e refaça a mudança. |
+| “Sem resposta do servidor. Confira se o portal está aberto e tente de novo” | O portal parou ou a conexão caiu. | Abra a página **Status**. |
+| “Conteúdo com padrão de segredo recusado: use uma referência do cofre” | O texto parece ter senha ou chave. | Retire o segredo. |
+
+## Limites
+
+- Não há segundo fator de login nem entrada pela conta da empresa.
+- Cada pessoa pode ter até 20 sessões abertas.
+- Os registros de entrada ficam guardados por 90 dias.
+- O endereço de homologação e produção usa certificado local. O navegador pode avisar na primeira visita. Veja [Homologação](../../SUBIR-HOMOLOGACAO.md).
+
+## Veja também
+
+- [Índice dos manuais](README.md)
+- [Do convite à primeira entrega](../tutoriais/do-convite-a-primeira-entrega.md)
+- [Perfis e permissões](cadastros/perfis.md)

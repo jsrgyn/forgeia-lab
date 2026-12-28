@@ -1,41 +1,45 @@
 # Falhas e recuperação
 
+Os comandos abaixo rodam na pasta do projeto. Troque `simulation` por `staging` ou `production` conforme o ambiente. O uso normal dos comandos está em [Operação](../instalacao/operacao.md).
+
 | Sinal | Causa provável | Procedimento |
 |---|---|---|
-| Portal não abre | ponte parada | `FORGEIA_ENV=simulation sh lab32 portal` em outro terminal |
-| 502 no portal | API reiniciando ou parada | `sh lab32 health`; veja o estado abaixo |
-| API encerrada com código 137 | memória esgotada | confira `OOMKilled`; não rode mais de três suítes ao mesmo tempo |
-| 429 | limite de sessões | aguarde até um minuto |
-| 409 em sequência | duas pessoas ou dois testes na mesma organização | atualize o módulo e repita |
-| Execução ou revisão "Indisponível" | executor `tools67` parado | `sh lab32 health`; depois de voltar, repita a execução |
-| Trabalho parado em `aguardando` com "Nenhum provedor apto" | não há modelo conectado para a especialidade | conecte um modelo autorizado e use **retomar**, ou cancele |
-| Módulo "indisponível" no menu | fechado neste ambiente ou serviço à parte parado | abra o módulo e siga **O que falta** |
-| 402 em respostas de IA | limite de gasto | veja **Custos e orçamento → Limites** |
-| 423 em respostas de IA | fornecedor revogado ou parada | veja **Governança e emergência** e o fornecedor |
-| "Suspenso por emergência" | parada ativa | quem não parou confere os efeitos e retoma |
-| Chamado não chega do GLPI | conexão inativa ou sem mapeamento | **Testar sem escrita**, mapear e **Sincronizar** |
-| Trace não chega ao destino | destino fora ou fila cheia | as respostas seguem; reenvie depois |
-| Ambiente temporário não aparece | falta o comando do operador | `sh efemero95 sync` |
+| Portal não abre | a ponte com o navegador está parada | `FORGEIA_ENV=simulation sh lab32 portal` em outro terminal |
+| 502 no portal | API reiniciando ou parada | `FORGEIA_ENV=simulation sh lab32 health` |
+| 503 com aviso de banco ocupado | consulta longa ou muitas gravações | espere e repita; nada foi gravado |
+| API encerrada com código 137 | memória esgotada | confira `OOMKilled` com os comandos abaixo e feche o que não usa |
+| 429 | pedidos demais em um minuto | aguarde até um minuto |
+| 409 em sequência | outra pessoa gravou no mesmo item | atualize a tela e repita |
+| Verificação técnica "Indisponível" | serviço `tools67` parado | `FORGEIA_ENV=simulation sh lab32 health`; depois repita a execução |
+| Trabalho parado com "Nenhum provedor apto" | não há modelo conectado para a especialidade | conecte um modelo autorizado e retome, ou cancele |
+| Tela diz que o módulo está indisponível | fechado neste ambiente ou serviço opcional parado | leia na própria tela o motivo e o que falta |
+| 402 em respostas de IA | limite de gasto | veja **Inteligência artificial → Custos** |
+| 423 em respostas de IA | fornecedor revogado ou parada de emergência | veja **Governança → Segurança e privacidade** e **Governança → Autonomia e emergência** |
+| Trabalho suspenso por emergência | parada ativa | outra pessoa confere os efeitos e retoma |
+| Chamado não chega do GLPI | conexão inativa ou sem mapeamento | confira a conexão em **Atendimento → Incidentes e mudanças** |
+| Rastro não chega ao destino | destino fora do ar ou fila cheia | as respostas seguem; reenvie depois |
+| Ambiente temporário não aparece | falta o comando de quem opera | `sh efemero95 sync` |
 | Autorização some | o conteúdo mudou | peça outra autorização |
-| `Revisar inventário antes do backup` | banco mais novo que o código | use a versão do código que criou o banco |
-| Índice em Na fila após reinício | tarefa perdida com a API | **Reindexar** |
+| `Revisar inventário antes do backup` | banco mais recente que o código | use a versão do código que criou o banco |
+| Base de conhecimento parada depois de reiniciar | a indexação se perdeu com a API | peça para indexar outra vez |
+
+Para ver se faltou memória, na simulação:
 
 ```sh
 . ./engine.sh
-docker info --format '{{.Name}}'   # colima-forgeia-lab
+docker info --format '{{.Name}}'
 docker inspect forgeia33-simulation-api-1 --format '{{.State.OOMKilled}} {{.State.ExitCode}}'
-FORGEIA_ENV=simulation sh lab32 up
 ```
 
-Não apague volumes para resolver falha. Se o banco não subir, faça a cópia do estado e siga o [guia 14](../manuais/14-portabilidade-recuperacao.md).
+O primeiro comando precisa responder `colima-forgeia-lab`. Se responder outro nome, pare.
 
 ## Voltar uma mudança
 
 | Mudou | Volte com | Não volta |
 |---|---|---|
-| Prompt, política, relatório, catálogo | botão do próprio módulo | — |
-| Uso de uma versão nova | **Voltar à versão anterior** | efeitos já enviados para fora |
-| Código | reverter o commit, recompilar e subir | migração já aplicada |
-| Dados | `sh recovery38 restore REF` em banco novo, comparar e decidir a troca | o que foi gravado depois da cópia |
+| Prompt, política, relatório ou catálogo | a operação de retorno da própria tela | nada se perde |
+| Versão publicada | o retorno à versão estável, em **Engenharia → Integração e entrega → Publicações** | o que já foi enviado para fora |
+| Código da plataforma | a versão anterior do código, imagens refeitas e ambiente no ar | migração já aplicada |
+| Dados | restauração em banco isolado, comparação e decisão de uma pessoa | o que foi gravado depois da cópia |
 
-Nunca use `git reset --hard`, `down -v` ou `volume rm` para resolver uma falha.
+Não apague volumes para resolver falha. Nunca use `git reset --hard`, `down -v` ou `volume rm` com esse fim. Se o banco não subir, guarde uma cópia do estado e siga a restauração em [Operação](../instalacao/operacao.md).

@@ -13,7 +13,7 @@ import ambiente
 
 AREA='Suporte e logs'
 ENV=os.getenv('FORGEIA_ENV')
-VERSION=os.getenv('FORGEIA_VERSION','ciclo-3')
+VERSION=os.getenv('FORGEIA_VERSION','local')
 RETENTION=24*3600
 WINDOW=24*3600
 LIMIT=200

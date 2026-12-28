@@ -698,8 +698,8 @@
   ],
   "exemplo": {
    "Nome": "Atender pedido de mudança",
-   "Etapa 1": "Triagem, decide Iara Souza",
-   "Etapa 2": "Aprovar, decide Davi Nunes",
+   "Primeira etapa": "Triagem, decide Iara Souza",
+   "Segunda etapa": "Aprovar, decide Davi Nunes",
    "Prazo": "24 horas por etapa"
   }
  },

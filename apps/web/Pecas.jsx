@@ -16,7 +16,7 @@ export function Estado({tipo='vazio',titulo,texto,children}){
 const lembra=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}}
 // Texto de apoio de cada tela, em conteudo/introducoes.json. Quem recolhe continua com ele recolhido.
 // Com um registro aberto ela fica recolhida, para o registro caber na tela.
-export function Introducao({chave,sobre,natureza,quieta}){
+export function Introducao({chave,sobre,natureza,quieta,guia}){
   const [t,set]=useState(null),onde='forgeia.intro.'+chave,[agora,espiar]=useState(false),[guardado,abrir]=useState(()=>{const v=lembra(onde);return v?v==='1':innerWidth>=900&&innerHeight>=700})
   const on=quieta?agora:guardado,vira=()=>{if(quieta)espiar(!on);else{abrir(!on);lembra(onde,on?'0':'1')}}
   useEffect(()=>{let vivo=true;import('./conteudo/introducoes.json').then(m=>{if(vivo)set(m.default[chave]||null)}).catch(()=>{});return ()=>{vivo=false}},[chave])
@@ -24,7 +24,7 @@ export function Introducao({chave,sobre,natureza,quieta}){
   return <details className="introducao" open={on}><summary onClick={e=>{e.preventDefault();vira()}}><span>{sobre}</span><b>{on?'Recolher ajuda':'O que é e como usar'}</b></summary>
     {on&&<div className="partes-intro"><section><h2>O que é</h2><p>{t.o_que}</p>{natureza&&<p>{NATUREZAS[natureza]}</p>}</section><section><h2>Para que serve</h2><p>{t.para_que}</p></section><section><h2>Quando usar</h2><p>{t.quando}</p></section>
       <section><h2>Como configurar</h2><ol>{t.como.map(x=><li key={x}>{x}</li>)}</ol></section>
-      <section><h2>Exemplo preenchido</h2><dl>{Object.entries(t.exemplo).map(([k,v])=><React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}</dl></section></div>}</details>
+      <section><h2>Exemplo preenchido</h2><dl>{Object.entries(t.exemplo).map(([k,v])=><React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}</dl></section>{guia&&<p className="guia">Guia completo, na documentação da instalação: <code>docs/manuais/{guia}.md</code></p>}</div>}</details>
 }
 
 // Rótulo acima, ajuda e erro abaixo. `children` recebe os atributos que ligam o controle a esses textos.

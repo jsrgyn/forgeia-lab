@@ -14,7 +14,7 @@ case "${1:-}" in
   up)
     check
     for key in app admin; do
-      test -s ".local/share/$key" || { echo 'Segredo ausente. Consulte docs/recuperacao.md'; exit 1; }
+      test -s ".local/share/$key" || { echo 'Segredo ausente. Consulte docs/instalacao/operacao.md'; exit 1; }
     done
     docker build -f apps/api/Dockerfile -t forgeia-lab-python:local .
     docker build -t forgeia-lab-web:local apps/web

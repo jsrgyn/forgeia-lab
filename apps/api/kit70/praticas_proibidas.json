@@ -8,7 +8,7 @@
     "Taxonomia de padrões enganosos de interface (deceptive.design, Harry Brignull)",
     "OCDE, Dark commercial patterns (2022)"
   ],
-  "conferencia": "Referências registradas sem reconferência online nesta etapa (sem rede).",
+  "conferencia": "Referências registradas sem conferência automática com a fonte.",
   "praticas": [
     {"id": "PP-01", "nome": "Escassez falsa", "descricao": "Afirmar estoque baixo sem estoque real informado.",
      "padroes": ["[úu]ltimas? (\\d+ )?unidades?", "restam (apenas |só )?\\d+", "estoque (acabando|no fim|quase esgotado)"], "permitido_com": "estoque"},

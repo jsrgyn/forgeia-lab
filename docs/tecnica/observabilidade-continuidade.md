@@ -1,41 +1,48 @@
-# Observabilidade, retenção e continuidade
+# Observabilidade e continuidade
 
 ## Onde olhar
 
 | Pergunta | Fonte |
 |---|---|
-| O sistema está vivo? | `/api/liveness` |
-| Pode receber uso? | `/api/readiness`: exige banco e batimento do worker |
-| Quem fez o quê? | **Auditoria** em cada módulo |
-| O que houve com esta resposta de IA? | **Observabilidade de IA → Ver detalhes** ou **Seguir** |
-| Quem acessou dado ou fornecedor? | **Segurança e privacidade → Quem acessou** |
-| Por que a requisição falhou? | `docker logs forgeia33-simulation-api-1`, pelo campo `trace` |
+| O processo está vivo? | `/api/liveness` |
+| Pode receber uso? | `/api/readiness`: exige o banco e um sinal do worker há menos de 30 segundos |
+| Quem fez o quê? | **Governança → Trilha de registros** |
+| O que cada agente está fazendo? | **Acompanhar → Monitor de agentes** |
+| O que houve com esta resposta de IA? | **Acompanhar → Rastros de IA** |
+| Quem acessou dado ou fornecedor? | **Governança → Segurança e privacidade** |
+| Por que o pedido falhou? | registro do contêiner da API, pelo identificador do pedido |
 
-Os logs e traces guardam identificador, tempo, versão e contagem. Não guardam pergunta, resposta, corpo nem segredo.
+Cada resposta da API traz `X-Request-ID`. O mesmo valor aparece no registro do contêiner.
 
-## Retenção
+Registros e rastros guardam identificador, tempo, versão e contagem. Não guardam pergunta, resposta, corpo do pedido nem segredo.
+
+O envio de rastros para outra ferramenta é opcional. Há adaptadores para OTLP, Langfuse, Arize Phoenix e LangSmith. A rede do laboratório não tem saída, então um destino externo não recebe nada.
+
+## Prazo de guarda
 
 | Dado | Prazo | Ao vencer |
 |---|---|---|
-| Diário `admin_log` | sem prazo | cresce; no laboratório chegou a 82 MB na etapa 117 |
-| Passos de trace | configurável, padrão de 30 dias | deixam de aparecer; não são removidos |
-| Texto de memória, manual, prova e conversa | definido em cada item | apagado de `conteudo107` |
-| Anexo do portal | 180 dias | apagado |
-| Cache de resposta | configurável, padrão de 60 minutos | apagado |
+| Diário `admin_log` | sem prazo | cresce com o uso |
+| Fatos dos agentes | a consulta alcança 90 dias | deixam de aparecer; não são removidos |
+| Passos de rastro | configurável de 1 a 365 dias, padrão de 30 | deixam de aparecer; não são removidos |
+| Memória, manual, prova e conversa | definido em cada item | o texto é apagado de `conteudo107` |
+| Anexo de pedido | 180 dias | apagado |
+| Cache de resposta | configurável até 24 horas, padrão de 60 minutos | apagado |
+| Entradas e senhas erradas | 90 dias | apagadas |
 | Resultado de consulta SQL | 10 minutos | sai da memória |
-| Cópia de segurança | decidida por Operações | apagada por uma pessoa |
+| Cópia de segurança | depois de 30 dias aparece como `revisar retenção` | uma pessoa decide se apaga |
 
-Um texto apagado continua nas cópias anteriores até elas vencerem.
+Um texto apagado continua nas cópias anteriores enquanto elas existirem.
 
 ## Continuidade
 
-| Medida | Valor observado na etapa 117 |
+| Situação | O que acontece |
 |---|---|
-| Restaurar a simulação em banco vazio | 6,5 s, 27 comparações iguais |
-| Restaurar homologação e produção local | menos de 2 s cada |
-| Worker morto até outro concluir | 16,8 s |
-| Banco parado | `readiness` 503 e volta sozinha |
+| O worker cai | a posse vence em 8 segundos e outro processo assume o trabalho |
+| O banco para | `/api/readiness` responde 503 e volta sozinho quando o banco volta |
+| A API reinicia | sessões continuam; credenciais da API pública e resultados de consulta se perdem |
+| Perda de dados | o limite é o intervalo entre as suas cópias |
 
-São medidas de uma máquina com poucos dados. Não são metas de tempo nem de perda. A perda máxima de dados é o intervalo entre as suas cópias.
+A cópia é cifrada e assinada. A restauração cria um banco isolado, sem rede, compara cada tabela com a origem e o deixa parado para conferência. Os passos estão em [Operação](../instalacao/operacao.md).
 
-Falta para uma operação real: cópia fora da máquina, chave guardada em outro lugar, ensaio de perda total e alerta automático.
+Não existem no laboratório: cópia automática para fora da máquina, chave guardada em outro lugar, ensaio de perda total da máquina e alerta automático de queda. Uma operação real precisa deles.

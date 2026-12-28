@@ -110,6 +110,7 @@ p.estado{border:0;padding:var(--e3) 0;color:var(--suave)}.estado[data-tipo=erro]
 .partes-intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:var(--e2) var(--e5);padding-bottom:var(--e3);font-size:.9375rem}
 .partes-intro h2{margin:0 0 2px;font-size:var(--m)}.partes-intro p{margin:0 0 var(--e1)}.partes-intro ol{margin:0;padding-left:1.2rem}
 .partes-intro dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px var(--e3)}.partes-intro dt{color:var(--suave)}.partes-intro dd{margin:0}
+.partes-intro .guia{grid-column:1/-1;color:var(--suave);overflow-wrap:anywhere}
 @media(max-width:480px){.partes-intro dl{grid-template-columns:minmax(0,1fr)}}
 @media(max-height:480px){.barra-fixa{position:static}}
 .tecnico pre{max-height:320px;overflow:auto;margin:0 0 var(--e2);padding:var(--e3);background:var(--campo);border:1px solid var(--borda);border-radius:var(--raio);font:var(--p)/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}

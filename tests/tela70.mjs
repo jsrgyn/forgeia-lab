@@ -42,7 +42,7 @@ try {
   await page.getByRole('form',{name:'Verificar texto'}).getByRole('button').click()
   await page.getByLabel('Resultado da verificação ética').getByText(/Recusado \(422\): Recusado: PP-03 Confirmshaming \(praticas-proibidas v1\.0\.0\)/).waitFor()
   await page.getByLabel('Recusas registradas').getByText(/verificação ética · Recusado: PP-03/).first().waitFor()
-  await page.getByText(/Não reconferido online nesta etapa/).first().waitFor()
+  await page.getByText(/Sem conferência automática com a fonte/).first().waitFor()
   for(const w of [390,1280]){
     await page.setViewportSize({width:w,height:900})
     await page.getByRole('heading',{name:'Kit de Marketing',level:2}).scrollIntoViewIfNeeded()

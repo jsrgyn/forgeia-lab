@@ -45,9 +45,9 @@ SKILLS=[
  register('legal-risk-assessment','Calcular probabilidade vezes impacto.',lambda x:x['p']*x['i'],[(dict(p=4,i=5),20),(dict(p=3,i=4),12)]),
  register('compliance-check','Bloquear lançamento com qualquer controle pendente.',lambda x:pending(x['checked']),
           [(dict(checked=[]),'#3'),(dict(checked=list(CHECK)),'#0')]),
- register('docx','Preparar texto para revisão rastreada na etapa 66.',lambda x:revision(review(x['lines']),'suggestion'),
+ register('docx','Preparar texto para revisão rastreada em Documentos locais.',lambda x:revision(review(x['lines']),'suggestion'),
           [(dict(lines=CLAUSES),'~Delimitar'),(dict(lines=CLAUSES[2:]),'~Exigir aviso')]),
- register('pdf','Preparar relatório PDF de apoio pela etapa 66.',lambda x:[LABEL]+x['lines'],
+ register('pdf','Preparar relatório PDF de apoio em Documentos locais.',lambda x:[LABEL]+x['lines'],
           [(dict(lines=CLAUSES),'#5'),(dict(lines=[]),'#1')])]
 kit=area_kit.Kit('Jurídico','Dora','analista jurídica',SKILLS,
  [area_kit.tool('juridico76','Revisão fictícia e documentos 66',dict(limit='integer'),dict(stage='string'))])

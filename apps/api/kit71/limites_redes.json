@@ -3,8 +3,8 @@
   "versao": "1.0.0",
   "registrado_em": "2026-12-23",
   "data_de_conferencia": "2026-12-23",
-  "conferencia": "Não reconferido online nesta etapa (laboratório sem rede). Valores registrados a partir da documentação pública conhecida pelo agente; conferir na fonte antes de qualquer uso real.",
-  "contagem": "Caracteres após normalização NFC, contando espaços, quebras de linha e pontuação; caracteres de largura East Asian W/F contam em dobro (mesma regra da etapa 70). O X pondera URLs e alguns caracteres de forma própria; o ForgeIA usa esta contagem simplificada e não publica links no texto.",
+  "conferencia": "Sem conferência automática com a fonte. Valores registrados a partir da documentação pública; conferir na fonte antes de qualquer uso real.",
+  "contagem": "Caracteres após normalização NFC, contando espaços, quebras de linha e pontuação; caracteres de largura East Asian W/F contam em dobro (mesma regra do kit de Marketing). O X pondera URLs e alguns caracteres de forma própria; o ForgeIA usa esta contagem simplificada e não publica links no texto.",
   "redes": {
     "instagram": {
       "rede": "Instagram · feed, carrossel e Reels",

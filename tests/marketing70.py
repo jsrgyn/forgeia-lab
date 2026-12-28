@@ -146,7 +146,7 @@ assert G['descricao']['min_itens'] <= len(descs) <= G['descricao']['max_itens'] 
 assert len(set(heads)) == len(heads) and all(len(p) <= G['caminho']['max_caracteres'] for p in g['ads']['google']['caminhos'])
 assert all(len(v[k]) <= M[k]['max_caracteres'] for v in g['ads']['meta'] for k in ('texto_principal', 'titulo', 'descricao'))
 assert any(x['motivo'].startswith('acima de 30') for x in g['ads']['rejeitados']) and any(x['motivo'].startswith('acima de 90') for x in g['ads']['rejeitados'])
-assert 'não reconferido online' in g['ads']['limites']['conferencia'].casefold() or 'Não reconferido' in g['ads']['limites']['conferencia']
+assert 'sem conferência automática com a fonte' in g['ads']['limites']['conferencia'].casefold()
 extra = skills68.run('variantes_anuncio', dict(extras=dict(titulos=['Últimas 3 unidades! Corra'])))
 assert any('PP-01' in x['motivo'] for x in extra['rejeitados']) and 'Últimas 3 unidades! Corra' not in [t['texto'] for t in extra['google']['titulos']]
 

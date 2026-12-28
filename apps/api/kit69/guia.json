@@ -337,7 +337,7 @@
    "nome": "Revisão com pessoas",
    "quando_usar": "Antes de liberar",
    "evitar": "Tratar verificação automática como teste com pessoas",
-   "verificacao": "Registro separado na etapa 49"
+   "verificacao": "Registro separado em Protótipos"
   },
   {
    "id": "MV-01",

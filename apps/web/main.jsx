@@ -80,7 +80,7 @@ function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
     // A aba aberta fica à vista mesmo quando a faixa rola para o lado.
     if(tenho.length>1)abas=<nav key={t.chave} ref={e=>{const x=e?.querySelector('[aria-current]');if(x&&(x.offsetLeft<e.scrollLeft||x.offsetLeft+x.offsetWidth>e.scrollLeft+e.clientWidth))e.scrollLeft=x.offsetLeft-e.offsetLeft-24}} aria-label={'Partes de '+t.nome} className="partes">{tenho.map(x=><Elo key={x.chave} para={endereco(t,x)} aria-current={x===p?'page':undefined}>{x.nome}</Elo>)}</nav>
     const Pagina=PAGINAS[p.pagina],props={session,rights,enter,registro:achado.registro,consulta:rota.consulta}
-    const Novo=NOVOS[p.modulo],sobre=<Introducao key={p.modulo||p.pagina} chave={p.modulo||p.pagina} sobre={t.partes.length>1&&p.sobre||t.sobre} natureza={t.natureza} quieta={!!achado.registro}/>
+    const Novo=NOVOS[p.modulo],sobre=<Introducao key={p.modulo||p.pagina} chave={p.modulo||p.pagina} sobre={t.partes.length>1&&p.sobre||t.sobre} natureza={t.natureza} quieta={!!achado.registro} guia={t.categoria+'/'+t.chave}/>
     tela=!podeParte(p,rights,session)?<SemAcesso nome={t.nome} rights={rights} exige={rights.exige?.[p.modulo]}/>:<>{sobre}<Dentro.Provider value={true}>
       {Novo?<Novo key={p.modulo+quem} {...props}/>:p.modulo?<Modulo key={p.modulo+quem} area={p.modulo} {...props}/>:Pagina?<Pagina key={p.pagina+quem} {...props}/>:p.pagina==='Visão geral'?<Painel key={p.pagina+quem} {...props}/>:<Demandas key={p.pagina+quem} page={p.pagina} {...props}/>}</Dentro.Provider></>
   }else if(rota.caminho==='/')tela=<Inicio key={quem} {...{session,rights}}/>

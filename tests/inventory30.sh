@@ -16,5 +16,5 @@ for env,group in [('API',py),('Web',js),('Teste',test)]:
  for name,v,license in group:
     out.append(f'| {env} | {name} | {v} | {license} |')
 print('Python',len(py),'JS',len(js),'Teste',len(test),'licença pendente',sum(x[2]=='pendente' for x in py+js+test))
-Path('docs/refatoracao/inventario.md').write_text('\n'.join(out)+'\n')
+Path('docs/historico/refatoracao/inventario.md').write_text('\n'.join(out)+'\n')
 PY

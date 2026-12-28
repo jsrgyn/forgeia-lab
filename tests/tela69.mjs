@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {abrir,sobra} from './ui.mjs'
 // Etapa 69 pela tela (depois de tests/design69.py): kit ativo, arquivos da entrega, guia com contagem documentada e tema do portal.
-const documented=Number(readFileSync('docs/ciclo-4/etapa-69.md','utf8').match(/Contagem documentada do guia: (\d+) entradas/)[1])
+const documented=Number(readFileSync('docs/historico/ciclo-4/etapa-69.md','utf8').match(/Contagem documentada do guia: (\d+) entradas/)[1])
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 const ratio=(a,b)=>{const l=c=>{const v=c.match(/\d+/g).slice(0,3).map(x=>x/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4);return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]}
   const [x,y]=[l(a),l(b)].sort((p,q)=>q-p);return (x+0.05)/(y+0.05)}

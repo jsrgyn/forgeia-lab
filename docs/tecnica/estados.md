@@ -1,45 +1,71 @@
-# Estados e idempotência
+# Estados e repetição
 
-Estados observados no banco da simulação em 25/12/2026.
+A seta indica a ordem. O ponto separa resultados possíveis.
 
-## Ciclo dos principais itens
+## Situações de cada item
 
-| Item | Módulo | Estados |
+| Item | Onde | Situações |
 |---|---|---|
-| Execução | Integração e entrega contínuas | Na fila → Executando → Aguardando aprovação → Pacote aprovado · Reprovada · Indisponível · Cancelada |
-| Ambiente temporário | Ambientes temporários | Solicitado → Ativo → Encerrando → Encerrado · Expirado · Falhou · Cancelado |
-| Defeito | Central de qualidade | Aberto → Corrigido → Fechado |
-| Plano de infraestrutura | Infraestrutura | Planejado → Autorizado → Aplicado · Substituído |
-| Publicação | Publicações | Preparada → Autorizada → Em andamento → Ativa · Interrompida · Revertida · Substituída |
-| Mudança de IA | Publicações | candidato → regressão → sombra → canário → ativo · revertido |
-| Prompt | Engenharia de prompts | Em revisão → Aprovada; promoção e revogação ficam por ambiente |
-| Fornecedor | Segurança e privacidade | Em revisão → Aprovado → Revogado; vence pela data |
-| Problema | Incidentes e problemas | Em investigação → Erro conhecido → Encerrado |
-| Envio ao GLPI | Incidentes e problemas | Pendente → Enviando → Enviado |
-| Mudança de serviço | Prazos, serviços e mudanças | Proposta → Aprovada → Aguardando revisão → Revisada |
-| Memória | Memória e provas | Proposta → Aprovada → Contestada · Expirada · Revogada · Esquecida |
-| Tarefa A2A | Agentes externos (A2A) | Na fila → Acompanhando → Encerrada · Retida |
-| Reserva de gasto | Custos e orçamento | Reservada → Conciliada · Liberada · Sem resposta |
-| Relatório | Relatórios e painéis | Rascunho → Em revisão → Aprovada → Publicada → Substituída |
-| Versão do catálogo | Catálogo de recursos | Em revisão → Aprovada → Revogada |
-| Pedido de ação | Governança e emergência | Registrado → Sugerido ou Aguardando aprovação → Executando → Executado |
-| Parada | Governança e emergência | Ativa → Encerrada |
+| Demanda | Demandas | veja [Transições da fila](transicoes.md) |
+| Trabalho de agente | Execuções | veja [Trabalhos dos agentes](#trabalhos-dos-agentes) |
+| Agente | Agentes | Rascunho → Em avaliação → Ativo · Pausado · Encerrando · Inativo |
+| Arquivo produzido | Arquivos produzidos | Aguardando decisão → Em revisão → Aprovado · Ajustes pedidos · Reprovado · Substituído |
+| Base de conhecimento | Bases de conhecimento | Sem documento → Indexando → Ativa · Precisa indexar · Falha ao indexar · Desativada |
+| Vínculo de conhecimento | Bases de conhecimento | Espera aprovação → Em vigor → Encerrada |
+| Execução de integração | Integração e entrega | Na fila → Executando → Aguardando aprovação → Pacote aprovado · Recusada · Concluída · Reprovada · Indisponível · Cancelada |
+| Ambiente temporário | Integração e entrega | Solicitado → Ativo → Encerrando → Encerrado · Expirado · Falhou · Cancelado |
+| Plano de infraestrutura | Integração e entrega | Planejado → Autorizado → Aplicado · Substituído |
+| Publicação | Integração e entrega | Preparada → Autorizada → Em andamento → Ativa · Pausada · Interrompida · Revertida · Substituída |
+| Defeito | Qualidade e evidências | Aberto → Corrigido → Fechado · Reaberto |
+| Prompt | Prompts | Aguardando avaliação → Em revisão → Aprovada · Devolvida |
+| Fornecedor | Segurança e privacidade | Em revisão → Aprovado · Recusado; Aprovado → Revogado. Vence pela data |
+| Chamado | Chamados | Aberto · Em atendimento · Pendente · Resolvido · Fechado |
+| Problema | Incidentes e mudanças | Em investigação → Erro conhecido → Encerrado |
+| Envio ao GLPI | Incidentes e mudanças | Pendente → Enviando → Enviado |
+| Mudança de serviço | Incidentes e mudanças | Proposta → Aprovada · Recusada; Aprovada → Aguardando revisão → Revisada |
+| Memória | Memória | Proposta → Em revisão → Aprovada · Contestada · Expirada · Revogada · Esquecida |
+| Tarefa de agente de fora | Acesso externo à plataforma | Na fila → Acompanhando → Encerrada · Retida · Cancelada · Falhou |
+| Reserva de gasto | Custos | Reservada → Conciliada · Liberada · Sem resposta |
+| Relatório | Relatórios | Rascunho → Em revisão → Aprovada · Devolvida; Aprovada → Publicada → Substituída |
+| Versão do catálogo | Ferramentas e habilidades | Em revisão → Aprovada · Devolvida; Aprovada → Revogada |
+| Instalação do catálogo | Ferramentas e habilidades | Ativa → Retirada |
+| Pedido de ação de agente | Autonomia e emergência | Registrado · Sugerido · Aguardando aprovação → Executando → Executado · Recusado · Falhou |
+| Parada | Autonomia e emergência | Ativa → Encerrada |
 
-A fila de demandas tem a [própria matriz](../transicoes.md).
+Uma execução de integração sem estágio de aprovação termina em Concluída. A memória aprovada aparece na tela como Vigente, e a expirada, como Vencida.
+
+## Trabalhos dos agentes
+
+| Situação | Significado |
+|---|---|
+| `fila` | espera uma vaga |
+| `executando` | um executor tem a posse |
+| `pausado` | uma pessoa pausou |
+| `aguardando` | o agente tem uma dúvida, ou falta provedor apto. A falta de provedor não gasta tentativa |
+| `falhas` | as três tentativas acabaram; Operações pode mandar reprocessar |
+| `respondido` | a dúvida do agente foi respondida em outra versão da demanda |
+| `concluído` | a entrega está gravada |
+| `cancelado` | encerrado sem entrega |
+
+- São três vagas: duas comuns e uma de emergência.
+- Cada especialidade ocupa no máximo uma vaga por classe.
+- A posse dura 8 segundos e é renovada a cada segundo.
+- São três tentativas, com espera de 2 e de 4 segundos.
+- Permissão, regras e parada são conferidas ao começar e antes de gravar.
+- O trabalho fixa a ficha e as fontes por versão e hash. Outra versão da demanda encerra a reserva antiga.
 
 ## O que impede efeito repetido
 
 | Situação | Proteção |
 |---|---|
-| Dois cliques ou tela antiga | Versão esperada; a segunda recebe 409 |
-| O mesmo evento de CI ou GLPI chega duas vezes | Identificador da entrega; devolve o resultado da primeira |
-| Resposta perdida depois da gravação no GLPI | Marca no texto enviado; confere antes de repetir |
-| Delegação A2A sem resposta | Identificador da mensagem; consulta a tarefa antes de criar outra |
-| Worker cai no meio do trabalho | Posse com prazo; outro assume e o efeito é gravado uma vez |
-| Nenhum provedor apto para a especialidade | Trabalho em `aguardando`, com o motivo, sem gastar tentativa; **retomar** é recusado até haver provedor |
-| O mesmo pedido de ação de um agente | "Chave para não repetir" |
-| Resposta igual de IA | Cache opcional, com chave por acesso e versão |
+| Dois cliques ou tela desatualizada | Versão esperada. O segundo pedido recebe 409 |
+| O mesmo evento de integração ou do GLPI chega duas vezes | Identificador da entrega. A resposta é a da primeira |
+| Resposta perdida depois da gravação no GLPI | Marca no texto enviado, conferida antes de repetir |
+| Delegação a agente de fora sem resposta | Identificador da mensagem. A tarefa é consultada antes de criar outra |
+| Executor cai no meio do trabalho | Posse com prazo. Outro assume e o efeito é gravado uma vez |
+| O mesmo pedido de ação de um agente | Chave para não repetir |
+| Pergunta igual à IA | Cache opcional, com chave por acesso e versão |
 
 ## Autorização presa ao conteúdo
 
-Plano de infraestrutura, publicação, prompt, pacote e cartão de agente guardam um hash. Se o conteúdo muda, a autorização deixa de valer.
+Plano de infraestrutura, publicação, prompt, pacote, arquivo produzido e cartão de agente guardam um hash. Se o conteúdo muda, a autorização deixa de valer.

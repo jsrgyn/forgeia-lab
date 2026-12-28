@@ -43,7 +43,7 @@ SKILLS=[
  [dict(input=dict(deals=[]),expect=dict(forecast=0)),dict(input=dict(deals=[dict(value=10000,stage='Proposta')]),expect=dict(forecast=6000))])]
 kit=area_kit.Kit('Vendas','Caio','executivo de vendas',SKILLS,[
  area_kit.tool('crm72','CRM sintético e previsão',dict(id='string'),dict(stage='string')),
- area_kit.tool('proposta72','Writer local da etapa 66',dict(lines='array'),dict(content='string'))],
+ area_kit.tool('proposta72','Editor de documentos local',dict(lines='array'),dict(content='string'))],
  [area_kit.tool('crm-api72','Central 59 · GET /accounts/{id} · desligado',dict(id='string'),dict(account='object'),True)])
 
 

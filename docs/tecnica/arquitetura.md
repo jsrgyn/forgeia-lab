@@ -1,24 +1,35 @@
 # Arquitetura
 
-## Visão geral (etapas 87–118)
+O desenho dos serviços está na [especificação técnica](../especificacao/tecnica.md#arquitetura). Este documento explica o que cada parte faz e como o código se organiza.
 
-```mermaid
-flowchart TB
-    P[Pessoa] -->|127.0.0.1:4232| W[web · tela e proxy]
-    X[Agente externo A2A] -->|credencial própria| W
-    W -->|sessão, CSRF e limites| A[api · FastAPI]
-    A --> N[evo.py · núcleo dos módulos]
-    N --> G[gov116 · autonomia e parada]
-    N --> S[sec97 · porta única de saída]
-    N --> D[(PostgreSQL 17 · admin_log e tabelas)]
-    A --> T[tools67 · executa testes sem rede]
-    K[worker] --> D
-    O[Operador no terminal] -->|efemero95 e iac99| M[Motor de contêineres local]
-    A -->|canal por arquivo, sem rede| O[office66 · documentos e OCR]
-    S -.->|só na simulação| C[Contratos locais: GLPI, traces, A2A]
-```
+## Serviços
 
-A API não tem acesso ao motor de contêineres. Só os comandos do operador têm. Por isso o portal registra o pedido e uma pessoa roda `sh efemero95 sync` ou `sh iac99 apply`.
+| Serviço | Faz | Rede |
+|---|---|---|
+| `web` | Entrega a tela e repassa os pedidos à API. É a única porta publicada, sempre em 127.0.0.1 | interna, com porta em loopback |
+| `api` | Regras, permissões e gravação. FastAPI | interna |
+| `worker` | Executa os trabalhos dos agentes, os afastamentos e os avisos | interna |
+| `db` | PostgreSQL 17 | interna |
+| `migrate` | Aplica as migrações e termina. Na simulação, também carrega os exemplos | interna |
+| `office66` | Converte documentos e lê texto de imagem | nenhuma; atende por arquivo de canal |
+| `tools67` | Roda as verificações técnicas e o navegador de teste | nenhuma; atende por arquivo de canal |
+| `mcp60` | Servidores MCP de exemplo, só na simulação | interna |
+| `data48` | Banco de exemplo para leitura, só na simulação | interna |
+
+`office66` e `tools67` são opcionais fora da simulação. Sem a imagem ou sem memória livre, o ambiente sobe sem eles e a tela diz o que falta.
+
+A rede interna não tem saída para a internet. A API não tem acesso ao motor de contêineres. Quando um pedido depende dele, o portal registra e uma pessoa roda o comando no terminal, como `sh efemero95 sync` ou `sh iac99 apply ID`.
+
+## Caminho de um pedido
+
+1. O navegador envia o pedido ao `web`, com o cookie da sessão e o cabeçalho `X-CSRF`.
+2. O `web` confere a origem, o caminho e o tamanho. Caminho fora da lista não passa.
+3. A API confere sessão, fábrica, perfil e alcance.
+4. A transação recebe a fábrica, a pessoa e o alcance. O banco aplica as políticas de linha.
+5. O módulo aplica a própria regra, com versão esperada.
+6. O evento entra no diário, na mesma transação da mudança.
+
+A ordem completa das conferências está em [Permissões](permissoes.md#ordem-de-decisão).
 
 ## Disponibilidade por ambiente
 
@@ -26,87 +37,59 @@ A API não tem acesso ao motor de contêineres. Só os comandos do operador têm
 
 - `MODULES` declara os ambientes, o serviço necessário, o motivo e o que falta.
 - `TRIALS` e `FIELDS` listam operações e campos de ensaio, recusados fora da simulação.
-- `SERVICES` confere se `office66` e `tools67` atendem no canal. A resposta vale por 10 segundos.
+- `SERVICES` confere se `office66` e `tools67` respondem. A resposta vale por 10 segundos.
 - [providers.py](../../apps/api/providers.py) decide quem responde em cada especialidade. Sem provedor apto, o trabalho espera sem gastar tentativa.
 
-Nenhum outro arquivo compara o nome do ambiente, salvo a configuração de início e as sementes. `python3 -B tests/ambiente122.py` confere isso.
+Nenhum outro arquivo compara o nome do ambiente, salvo a configuração de início e as sementes. `tests/ambiente122.py` confere isso.
 
 ## Como um módulo é feito
 
-Cada módulo de `apps/api` declara `AREA`, `view(x)`, `OPS` e `READS` e entra em `evo.MODULES`. A tela é descrita pelo servidor e desenhada por [Evo.jsx](../../apps/web/Evo.jsx). Componentes próprios, como quadro e painel, ficam em [Widgets.jsx](../../apps/web/Widgets.jsx).
+Cada módulo declara `AREA`, `view(x)`, `OPS` e `READS` e entra em `evo.MODULES`. O servidor descreve a tela e [Evo.jsx](../../apps/web/Evo.jsx) a desenha. Partes especiais, como quadro e painel, ficam em [Widgets.jsx](../../apps/web/Widgets.jsx).
 
-`evo.py` cuida de projeto, ambiente, versão, papel, independência e filtro de segredos. O módulo só trata da regra dele.
+`evo.py` cuida de fábrica, ambiente, versão, papel, independência e filtro de segredos. O módulo trata só da regra dele.
 
-## Caminho de uma mudança
+As telas de cadastro têm código próprio no navegador e seguem um padrão único: lista paginada, detalhe, formulário e situação.
+
+O menu vem de [telas.json](../../apps/web/telas.json). Cada parte de uma tela aponta para um módulo.
+
+## Execução dos agentes
+
+O worker pega o trabalho por posse com prazo. Se ele cai, a posse vence e outro assume. A gravação do resultado exige a posse vigente. As regras de fila estão em [Estados e repetição](estados.md#trabalhos-dos-agentes).
+
+## Resposta com fonte
+
+```mermaid
+flowchart TD
+    P[Pergunta do agente] --> V{Vínculo em vigor?}
+    V -->|não| Z[Sem contexto]
+    V -->|sim| R[Regras obrigatórias por versão e hash]
+    R --> B[Busca textual, vetorial ou híbrida]
+    B --> C[Confere versão, validade e tamanho]
+    C --> E[Provedor]
+    E --> G[Recibo com as fontes usadas]
+```
+
+A busca vetorial usa uma representação local por termos. Ela não reconhece sinônimos e não chama serviço externo.
+
+## Caminho de uma mudança de software
 
 ```mermaid
 flowchart LR
-    R[Requisito] --> C[Commit ou PR] --> I[Integração contínua]
+    R[Requisito] --> C[Mudança de código] --> I[Integração contínua]
     I -->|falhou| F[Defeito] --> C
-    I -->|passou| Q[Decisão de QA] --> P[Pacote assinado] --> H[Homologação]
+    I -->|passou| Q[Decisão de outra pessoa] --> P[Pacote assinado] --> H[Homologação]
     H --> L[Plano autorizado] --> Y[Canário] -->|métricas boas| V[Versão ativa]
     Y -->|limite passado| B[Volta à versão estável]
 ```
 
-As decisões e os motivos estão em [ADRs](adrs.md). Os estados de cada item estão em [Estados e idempotência](estados.md).
+O portal registra e controla esse caminho. Ele não implanta em servidor real.
 
-## Conhecimento (etapas 81–86)
+## Saída de dados
 
-```mermaid
-flowchart LR
-    N[Navegador] -->|127.0.0.1:4232| W[web · proxy e tela]
-    W -->|sessão, CSRF e limites| A[api · FastAPI]
-    A -->|política por organização| D[(PostgreSQL 17)]
-    A -->|leitura restrita| S[(data48 · PostgreSQL de exemplo)]
-    A -->|arquivo, sem rede| O[office66 · OCR e documentos]
-    A --> T[tools67 · análise técnica]
-    A --> M[mcp60 · servidores MCP]
-    K[worker] --> D
-```
+Agentes de fora, GLPI, Google Workspace, conversas com modelo e envio de rastros passam por `sec97.egress`. A função confere fornecedor aprovado, finalidade, classe do dado, parada de emergência e limite de gasto. Também retira segredo e dado pessoal do conteúdo.
 
-## Fluxo de recuperação
+A Central de APIs e os webhooks têm conferência própria: lista de destinos permitidos e parada de emergência.
 
-```mermaid
-flowchart TD
-    P[Pergunta do agente] --> V{Vínculo aprovado?}
-    V -->|não| Z[Sem contexto]
-    V -->|negado| Z
-    V -->|sim| R[Regras obrigatórias por versão e hash]
-    R --> B[Busca textual, vetorial ou híbrida]
-    B --> C[Confere versão, validade e orçamento]
-    C --> E[Provedor local]
-    E --> G[Recibo com impressões digitais]
-```
+Como a rede interna não tem saída, uma chamada externa falha no laboratório mesmo depois de autorizada.
 
-## Decisões
-
-| Decisão | Motivo | Consequência |
-|---|---|---|
-| Representação por termos, sem modelo externo | Não havia autorização para baixar pesos | Não reconhece sinônimos |
-| Índice em JSONB, sem extensão vetorial | Volume pequeno e imagem sem pgvector | Até 40 fontes por base |
-| Eventos imutáveis no `admin_log` | Auditoria e retorno sem apagar | A leitura projeta o histórico |
-| Registro único de módulos em `evo.py` | Evita nova rota e nova tela por área | Telas simples vêm descritas pelo servidor |
-| Rota `/api/evo/` com limite de 1,5 MB | O limite geral de 8 KB impedia envio de arquivos | As demais áreas seguem em 8 KB |
-| CodeMirror 6 | Licença MIT, acessível por teclado | Entra só na imagem web |
-| Tesseract no serviço sem rede | OCR sem enviar arquivo para fora | Confiança é estimativa |
-
-## Dependências do ciclo
-
-| Componente | Versão | Licença |
-|---|---|---|
-| CodeMirror 6, lang-sql, lang-yaml | conforme [package-lock](../../apps/web/package-lock.json) | MIT |
-| Tesseract, dados por, eng e osd | 5.5.0 | Apache-2.0 |
-| Leptonica | 1.84.1 | BSD-2 |
-| poppler-utils | 25.03 | GPL |
-| PyYAML | 6.0.2 | MIT |
-
-As etapas 87–118 não acrescentaram dependência de execução. PDF, OTLP, A2A, GLPI e cálculo de cronograma têm código próprio.
-
-| Base | Versão observada em 25/12/2026 |
-|---|---|
-| Docker Engine e Compose | 29.5.2 e 5.8.1 |
-| PostgreSQL | 17.12 |
-| Python e Node nos contêineres | 3.12.16 e 22.24.0 |
-| FastAPI, Uvicorn, Pydantic | 0.168.1, 0.57.0, 2.14.4 |
-| Alembic, psycopg, OpenTelemetry API | 1.20.1, 3.3.10, 1.46.1 |
-| React e Vite | 19.2.4 e 7.3.2 |
+As versões dos componentes estão na [especificação técnica](../especificacao/tecnica.md#tecnologias-e-versões).

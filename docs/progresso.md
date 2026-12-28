@@ -256,145 +256,145 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 
 ## Etapa 11 | 16/12/2026 · diagnóstico somente de leitura
 
-[Base técnica](refatoracao/base.md) e [progresso local](refatoracao/progresso.md). D02 de Aurora confirmada no portal e na API do cadastro à devolução por QA em v9. Nove hashes e 87 transições conferidos. PostgreSQL 0006 consultado somente em leitura. A etapa 10 permanece pendente. Roteiro numerado 12–30 não encontrado. Sem alterações de aplicação ou banco.
+[Base técnica](historico/refatoracao/base.md) e [progresso local](historico/refatoracao/progresso.md). D02 de Aurora confirmada no portal e na API do cadastro à devolução por QA em v9. Nove hashes e 87 transições conferidos. PostgreSQL 0006 consultado somente em leitura. A etapa 10 permanece pendente. Roteiro numerado 12–30 não encontrado. Sem alterações de aplicação ou banco.
 
 ## Etapa 12 | 16/12/2026 · ensaio isolado
 
-[Registro de regressão e migração](refatoracao/progresso.md). Em 127.0.0.1:4174, migração expansiva 0007, lote parcial retomado e segunda passagem sem novas linhas. Seleção ativa somente em Aurora com D01 v10 elegível. Restauração física de PostgreSQL em volume separado conferiu 31 eventos e os hashes antes de simular congelamento e retorno ao fluxo legado nessa cópia. A pilha original permaneceu na revisão 0006. Sem integração externa, publicação ou avanço de etapa.
+[Registro de regressão e migração](historico/refatoracao/progresso.md). Em 127.0.0.1:4174, migração expansiva 0007, lote parcial retomado e segunda passagem sem novas linhas. Seleção ativa somente em Aurora com D01 v10 elegível. Restauração física de PostgreSQL em volume separado conferiu 31 eventos e os hashes antes de simular congelamento e retorno ao fluxo legado nessa cópia. A pilha original permaneceu na revisão 0006. Sem integração externa, publicação ou avanço de etapa.
 
-2026-12-16T23:40:07-03:00 · Etapa 13 VALIDADA · [Organizações, setores e equipes](refatoracao/etapa-13.md)
+2026-12-16T23:40:07-03:00 · Etapa 13 VALIDADA · [Organizações, setores e equipes](historico/refatoracao/etapa-13.md)
 
-2026-12-16T23:45:33-03:00 · Etapa 14 VALIDADA · [Usuários, acesso e responsabilidade](refatoracao/etapa-14.md)
+2026-12-16T23:45:33-03:00 · Etapa 14 VALIDADA · [Usuários, acesso e responsabilidade](historico/refatoracao/etapa-14.md)
 
-2026-12-16T23:48:49-03:00 · Etapa 15 VALIDADA · [Catálogo de ferramentas, regras e integrações](refatoracao/etapa-15.md)
+2026-12-16T23:48:49-03:00 · Etapa 15 VALIDADA · [Catálogo de ferramentas, regras e integrações](historico/refatoracao/etapa-15.md)
 
-2026-12-16T23:50:54-03:00 · Etapa 16 VALIDADA · [Editor e ciclo de vida de skills](refatoracao/etapa-16.md)
+2026-12-16T23:50:54-03:00 · Etapa 16 VALIDADA · [Editor e ciclo de vida de skills](historico/refatoracao/etapa-16.md)
 
-2026-12-16T23:53:42-03:00 · Etapa 17 VALIDADA · [Cadastro de agentes e identidade Git](refatoracao/etapa-17.md)
+2026-12-16T23:53:42-03:00 · Etapa 17 VALIDADA · [Cadastro de agentes e identidade Git](historico/refatoracao/etapa-17.md)
 
-2026-12-16T23:56:16-03:00 · Etapa 18 VALIDADA · [Painel de conexões de IA e assinaturas](refatoracao/etapa-18.md)
+2026-12-16T23:56:16-03:00 · Etapa 18 VALIDADA · [Painel de conexões de IA e assinaturas](historico/refatoracao/etapa-18.md)
 
-2026-12-16T23:58:38-03:00 · Etapa 19 VALIDADA COM RESSALVA OPCIONAL · [Painel de modelos locais](refatoracao/etapa-19.md)
+2026-12-16T23:58:38-03:00 · Etapa 19 VALIDADA COM RESSALVA OPCIONAL · [Painel de modelos locais](historico/refatoracao/etapa-19.md)
 
-2026-12-17T00:00:31-03:00 · Etapa 20 VALIDADA · [Perfis de modelos e especialização em código](refatoracao/etapa-20.md)
+2026-12-17T00:00:31-03:00 · Etapa 20 VALIDADA · [Perfis de modelos e especialização em código](historico/refatoracao/etapa-20.md)
 
-2026-12-17T00:02:32-03:00 · Etapa 21 VALIDADA · [Roteamento por evento, sessão e orçamento](refatoracao/etapa-21.md)
+2026-12-17T00:02:32-03:00 · Etapa 21 VALIDADA · [Roteamento por evento, sessão e orçamento](historico/refatoracao/etapa-21.md)
 
-2026-12-17T00:08:10-03:00 · Etapa 22 VALIDADA COM RESSALVA OPCIONAL · [Memória semântica, DNA e MySQL](refatoracao/etapa-22.md)
+2026-12-17T00:08:10-03:00 · Etapa 22 VALIDADA COM RESSALVA OPCIONAL · [Memória semântica, DNA e MySQL](historico/refatoracao/etapa-22.md)
 
-2026-12-17T21:10:28-03:00 · Etapa 23 VALIDADA · [Editor de processos, eventos e aprovações](refatoracao/etapa-23.md)
+2026-12-17T21:10:28-03:00 · Etapa 23 VALIDADA · [Editor de processos, eventos e aprovações](historico/refatoracao/etapa-23.md)
 
-2026-12-17T21:12:55-03:00 · Etapa 24 VALIDADA · [Observabilidade e eventos da operação](refatoracao/etapa-24.md)
+2026-12-17T21:12:55-03:00 · Etapa 24 VALIDADA · [Observabilidade e eventos da operação](historico/refatoracao/etapa-24.md)
 
-2026-12-17T21:15:06-03:00 · Etapa 25 VALIDADA · [Execução durável e recuperação](refatoracao/etapa-25.md)
+2026-12-17T21:15:06-03:00 · Etapa 25 VALIDADA · [Execução durável e recuperação](historico/refatoracao/etapa-25.md)
 
-2026-12-17T21:16:46-03:00 · Etapa 26 VALIDADA · [Orquestração de líderes e especialistas](refatoracao/etapa-26.md)
+2026-12-17T21:16:46-03:00 · Etapa 26 VALIDADA · [Orquestração de líderes e especialistas](historico/refatoracao/etapa-26.md)
 
-2026-12-17T21:18:34-03:00 · Etapa 27 VALIDADA COM RESSALVA OPCIONAL · [Programador autônomo em ambiente isolado](refatoracao/etapa-27.md)
+2026-12-17T21:18:34-03:00 · Etapa 27 VALIDADA COM RESSALVA OPCIONAL · [Programador autônomo em ambiente isolado](historico/refatoracao/etapa-27.md)
 
-2026-12-17T21:20:10-03:00 · Etapa 28 VALIDADA · [QA, releases e suporte como módulos](refatoracao/etapa-28.md)
+2026-12-17T21:20:10-03:00 · Etapa 28 VALIDADA · [QA, releases e suporte como módulos](historico/refatoracao/etapa-28.md)
 
-2026-12-17T21:24:14-03:00 · Etapa 29 VALIDADA · [Escritório virtual animado e interativo](refatoracao/etapa-29.md)
+2026-12-17T21:24:14-03:00 · Etapa 29 VALIDADA · [Escritório virtual animado e interativo](historico/refatoracao/etapa-29.md)
 
-2026-12-17T21:45:35-03:00 · Etapa 30 VALIDADA · [Segunda empresa e ensaio de aceitação](refatoracao/etapa-30.md)
+2026-12-17T21:45:35-03:00 · Etapa 30 VALIDADA · [Segunda empresa e ensaio de aceitação](historico/refatoracao/etapa-30.md)
 
-2026-12-17T22:07:08-03:00 · Documentação · [README](../README.md) e [manual de uso e configuração](MANUAL.md) criados a partir do código e dos registros 11–30. Links relativos conferidos. Sem alteração de código ou banco. Abertura em outro host (Linux e WSL2) descrita e não executada.
+2026-12-17T22:07:08-03:00 · Documentação · [README](../README.md) e [manual de uso e configuração](historico/manuais-anteriores/MANUAL.md) criados a partir do código e dos registros 11–30. Links relativos conferidos. Sem alteração de código ou banco. Abertura em outro host (Linux e WSL2) descrita e não executada.
 
-2026-12-18T22:56:49-03:00 · [Ciclo 3, etapa 31](ciclo-3/etapa-31.md) · Diagnóstico validado. [Índice](ciclo-3/progresso.md).
+2026-12-18T22:56:49-03:00 · [Ciclo 3, etapa 31](historico/ciclo-3/etapa-31.md) · Diagnóstico validado. [Índice](historico/ciclo-3/progresso.md).
 
-2026-12-18T23:01:41-03:00 · [32](ciclo-3/etapa-32.md) · Três pilhas locais, sem saída externa, isolamento verificado.
+2026-12-18T23:01:41-03:00 · [32](historico/ciclo-3/etapa-32.md) · Três pilhas locais, sem saída externa, isolamento verificado.
 
-2026-12-18T23:07:27-03:00 · [33](ciclo-3/etapa-33.md) · Operação local, TLS e retorno em cópia. Nenhum acesso oficial habilitado.
+2026-12-18T23:07:27-03:00 · [33](historico/ciclo-3/etapa-33.md) · Operação local, TLS e retorno em cópia. Nenhum acesso oficial habilitado.
 
-2026-12-18T23:11:30-03:00 · [34](ciclo-3/etapa-34.md) · Sete dimensões, teclado web e regressão de indicadores passaram.
+2026-12-18T23:11:30-03:00 · [34](historico/ciclo-3/etapa-34.md) · Sete dimensões, teclado web e regressão de indicadores passaram.
 
-2026-12-18T23:14:40-03:00 · [35](ciclo-3/etapa-35.md) · 100 agentes, fila 20, rotação sem duplicação e TV somente leitura.
+2026-12-18T23:14:40-03:00 · [35](historico/ciclo-3/etapa-35.md) · 100 agentes, fila 20, rotação sem duplicação e TV somente leitura.
 
-2026-12-18T23:19:19-03:00 · [36](ciclo-3/etapa-36.md) · Dois ZIPs verificados com OpenSSL e prévia de dependências.
+2026-12-18T23:19:19-03:00 · [36](historico/ciclo-3/etapa-36.md) · Dois ZIPs verificados com OpenSSL e prévia de dependências.
 
-2026-12-18T23:24:28-03:00 · [37](ciclo-3/etapa-37.md) · Ida e volta de 58 objetos e transferência desconectada verificadas.
+2026-12-18T23:24:28-03:00 · [37](historico/ciclo-3/etapa-37.md) · Ida e volta de 58 objetos e transferência desconectada verificadas.
 
-2026-12-18T23:27:37-03:00 · [38](ciclo-3/etapa-38.md) · Backup criptografado, 24 comparações e restauração isolada sem reenvio.
+2026-12-18T23:27:37-03:00 · [38](historico/ciclo-3/etapa-38.md) · Backup criptografado, 24 comparações e restauração isolada sem reenvio.
 
-2026-12-21T22:02:27-03:00 · [39](ciclo-3/etapa-39.md) · Três contratos locais, leitura por setor, rotação e revogação verificadas.
+2026-12-21T22:02:27-03:00 · [39](historico/ciclo-3/etapa-39.md) · Três contratos locais, leitura por setor, rotação e revogação verificadas.
 
-2026-12-21T22:09:21-03:00 · [40](ciclo-3/etapa-40.md) · API v1, quatro criações comparadas com o portal e 21 consultas validadas.
+2026-12-21T22:09:21-03:00 · [40](historico/ciclo-3/etapa-40.md) · API v1, quatro criações comparadas com o portal e 21 consultas validadas.
 
-2026-12-21T22:12:59-03:00 · [41](ciclo-3/etapa-41.md) · Entrega local assinada, rollback, repetição, rotação e falhas verificados. n8n somente arquivo.
+2026-12-21T22:12:59-03:00 · [41](historico/ciclo-3/etapa-41.md) · Entrega local assinada, rollback, repetição, rotação e falhas verificados. n8n somente arquivo.
 
-2026-12-21T22:16:20-03:00 · [42](ciclo-3/etapa-42.md) · D900000 em fila e escritório, com duas recepções e uma tarefa.
+2026-12-21T22:16:20-03:00 · [42](historico/ciclo-3/etapa-42.md) · D900000 em fila e escritório, com duas recepções e uma tarefa.
 
-2026-12-21T22:21:18-03:00 · [43](ciclo-3/etapa-43.md) · SDK MCP oficial, dois perfis, conversa com Maria e proposta pendente validados.
+2026-12-21T22:21:18-03:00 · [43](historico/ciclo-3/etapa-43.md) · SDK MCP oficial, dois perfis, conversa com Maria e proposta pendente validados.
 
-2026-12-21T22:26:39-03:00 · [44](ciclo-3/etapa-44.md) · Quatro contratos locais TLS e dois remetentes testados. Provedores externos não verificados.
+2026-12-21T22:26:39-03:00 · [44](historico/ciclo-3/etapa-44.md) · Quatro contratos locais TLS e dois remetentes testados. Provedores externos não verificados.
 
-2026-12-21T22:30:03-03:00 · [45](ciclo-3/etapa-45.md) · Seis canais simulados, lembrete e cancelamento por decisão validados.
+2026-12-21T22:30:03-03:00 · [45](historico/ciclo-3/etapa-45.md) · Seis canais simulados, lembrete e cancelamento por decisão validados.
 
-2026-12-21T22:33:18-03:00 · [46](ciclo-3/etapa-46.md) · Sete contratos locais e push exclusivo para bare descartável validados.
+2026-12-21T22:33:18-03:00 · [46](historico/ciclo-3/etapa-46.md) · Sete contratos locais e push exclusivo para bare descartável validados.
 
-2026-12-21T22:37:29-03:00 · [47](ciclo-3/etapa-47.md) · Versões editoriais, ZIP e revogação no MCP comprovados.
+2026-12-21T22:37:29-03:00 · [47](historico/ciclo-3/etapa-47.md) · Versões editoriais, ZIP e revogação no MCP comprovados.
 
-2026-12-21T22:41:54-03:00 · [48](ciclo-3/etapa-48.md) · SQLite e PostgreSQL locais nos três perfis, cinco contratos e consultas restritas verificados.
+2026-12-21T22:41:54-03:00 · [48](historico/ciclo-3/etapa-48.md) · SQLite e PostgreSQL locais nos três perfis, cinco contratos e consultas restritas verificados.
 
-2026-12-21T23:00:27-03:00 · [49](ciclo-3/etapa-49.md) · Briefing a entrega em 390 px, SVG sanitizado e teste com pessoas separado da revisão automática.
+2026-12-21T23:00:27-03:00 · [49](historico/ciclo-3/etapa-49.md) · Briefing a entrega em 390 px, SVG sanitizado e teste com pessoas separado da revisão automática.
 
-2026-12-21T23:07:44-03:00 · [50](ciclo-3/etapa-50.md) · Runner isolado, defeito e reteste com histórico, portão por SHA e QA humano obrigatório.
+2026-12-21T23:07:44-03:00 · [50](historico/ciclo-3/etapa-50.md) · Runner isolado, defeito e reteste com histórico, portão por SHA e QA humano obrigatório.
 
-2026-12-21T23:15:31-03:00 · [51](ciclo-3/etapa-51.md) · Log, webhook, chamado e fila técnica correlacionados. Segredo oculto no console, MCP e notificações.
+2026-12-21T23:15:31-03:00 · [51](historico/ciclo-3/etapa-51.md) · Log, webhook, chamado e fila técnica correlacionados. Segredo oculto no console, MCP e notificações.
 
-2026-12-21T23:25:08-03:00 · [52](ciclo-3/etapa-52.md) · Métricas sintéticas conferidas por SQL e Python isolado, restrições de linha e coluna e matriz de BI.
+2026-12-21T23:25:08-03:00 · [52](historico/ciclo-3/etapa-52.md) · Métricas sintéticas conferidas por SQL e Python isolado, restrições de linha e coluna e matriz de BI.
 
-2026-12-21T23:34:22-03:00 · [53](ciclo-3/etapa-53.md) · Runtimes fixados por digest em contêiner isolado, formatos seguros e relatório no QA.
+2026-12-21T23:34:22-03:00 · [53](historico/ciclo-3/etapa-53.md) · Runtimes fixados por digest em contêiner isolado, formatos seguros e relatório no QA.
 
-2026-12-22T01:20:17-03:00 · [54](ciclo-3/etapa-54.md) · Ensaio geral em três perfis com decisão: simulação apta para ensaio, homologação pendente, produção bloqueada.
+2026-12-22T01:20:17-03:00 · [54](historico/ciclo-3/etapa-54.md) · Ensaio geral em três perfis com decisão: simulação apta para ensaio, homologação pendente, produção bloqueada.
 
-2026-12-22T01:52:18-03:00 · [55](ciclo-3/relatorio-final.md) · README, 16 manuais por função e relatório final do ciclo 3. Regressão final 57/57.
+2026-12-22T01:52:18-03:00 · [55](historico/ciclo-3/relatorio-final.md) · README, 16 manuais por função e relatório final do ciclo 3. Regressão final 57/57.
 
-2026-12-22T01:57:59-03:00 · [56](ciclo-4/etapa-56.md) · Ciclo 4 iniciado: diagnóstico, matriz de 42 habilidades, fontes de terceiros e linha de base.
+2026-12-22T01:57:59-03:00 · [56](historico/ciclo-4/etapa-56.md) · Ciclo 4 iniciado: diagnóstico, matriz de 42 habilidades, fontes de terceiros e linha de base.
 
-2026-12-22T03:41:21-03:00 · [57](ciclo-4/etapa-57.md) · Personas, skills, ferramentas e kits com aprovação distinta, permissões efetivas e migração reversível. Regressão 57/57.
+2026-12-22T03:41:21-03:00 · [57](historico/ciclo-4/etapa-57.md) · Personas, skills, ferramentas e kits com aprovação distinta, permissões efetivas e migração reversível. Regressão 57/57.
 
-2026-12-22T07:10:51-03:00 · [58](ciclo-4/etapa-58.md) · Orquestrador geral e por área com plano aprovado por humano, execução durável simulada, revisão por outra persona e detecções. Regressão 57/57.
+2026-12-22T07:10:51-03:00 · [58](historico/ciclo-4/etapa-58.md) · Orquestrador geral e por área com plano aprovado por humano, execução durável simulada, revisão por outra persona e detecções. Regressão 57/57.
 
-2026-12-22T22:40:28-03:00 · [59](ciclo-4/etapa-59.md) · Central de APIs validada com loja fictícia local, kits separados, confirmação e revogação. Sem validação externa.
+2026-12-22T22:40:28-03:00 · [59](historico/ciclo-4/etapa-59.md) · Central de APIs validada com loja fictícia local, kits separados, confirmação e revogação. Sem validação externa.
 
-2026-12-22T23:04:28-03:00 · [60](ciclo-4/etapa-60.md) · MCP stdio e HTTP local, Builder, kits e reaprovação por hash.
+2026-12-22T23:04:28-03:00 · [60](historico/ciclo-4/etapa-60.md) · MCP stdio e HTTP local, Builder, kits e reaprovação por hash.
 
-2026-12-22T23:08:28-03:00 · [61](ciclo-4/etapa-61.md) · Cinco modalidades simuladas com orçamento, retomada, proveniência e callbacks assinados.
+2026-12-22T23:08:28-03:00 · [61](historico/ciclo-4/etapa-61.md) · Cinco modalidades simuladas com orçamento, retomada, proveniência e callbacks assinados.
 
-2026-12-22T23:11:34-03:00 · [62](ciclo-4/etapa-62.md) · Corretor local, guia versionado e revisão parcial. Corpus sintético com 12 acertos e cinco controles.
+2026-12-22T23:11:34-03:00 · [62](historico/ciclo-4/etapa-62.md) · Corretor local, guia versionado e revisão parcial. Corpus sintético com 12 acertos e cinco controles.
 
-2026-12-22T23:15:59-03:00 · [63](ciclo-4/etapa-63.md) · Peça simulada aprovada em cinco formatos. Contratos Canva e Google locais sem fornecedor externo.
+2026-12-22T23:15:59-03:00 · [63](historico/ciclo-4/etapa-63.md) · Peça simulada aprovada em cinco formatos. Contratos Canva e Google locais sem fornecedor externo.
 
-2026-12-22T23:19:40-03:00 · [64](ciclo-4/etapa-64.md) · Vídeos FFmpeg em três proporções, legendas, narração tonal e contrato local.
+2026-12-22T23:19:40-03:00 · [64](historico/ciclo-4/etapa-64.md) · Vídeos FFmpeg em três proporções, legendas, narração tonal e contrato local.
 
-2026-12-22T23:22:35-03:00 · [65](ciclo-4/etapa-65.md) · Narração tonal simulada, normalização FFmpeg e recuperação de texto pelo sinal.
+2026-12-22T23:22:35-03:00 · [65](historico/ciclo-4/etapa-65.md) · Narração tonal simulada, normalização FFmpeg e recuperação de texto pelo sinal.
 
-2026-12-22T23:28:25-03:00 · [66](ciclo-4/etapa-66.md) · Sete formatos validados, Writer aceitou revisões e Calc recalculou fórmulas.
+2026-12-22T23:28:25-03:00 · [66](historico/ciclo-4/etapa-66.md) · Sete formatos validados, Writer aceitou revisões e Calc recalculou fórmulas.
 
-2026-12-23T00:30:33-03:00 · [67](ciclo-4/etapa-67.md) · 15 ferramentas técnicas com linters abertos, serviço isolado sem rede, SSH efêmero e Git descartável. Commit local, sem push (AGENTS.md).
+2026-12-23T00:30:33-03:00 · [67](historico/ciclo-4/etapa-67.md) · 15 ferramentas técnicas com linters abertos, serviço isolado sem rede, SSH efêmero e Git descartável. Commit local, sem push (AGENTS.md).
 
-2026-12-23T01:22:54-03:00 · [68](ciclo-4/etapa-68.md) · Kit de Programação: TDD até QA, documentação por versão, Playwright isolado, memória com esquecimento real e avaliação de skills. Commit local.
+2026-12-23T01:22:54-03:00 · [68](historico/ciclo-4/etapa-68.md) · Kit de Programação: TDD até QA, documentação por versão, Playwright isolado, memória com esquecimento real e avaliação de skills. Commit local.
 
-2026-12-23T01:54:46-03:00 · [69](ciclo-4/etapa-69.md) · Kit de Design: HTML autocontido, pôster PNG e PDF, arte reproduzível pela semente, 12 temas WCAG 2.2 com fontes livres, tema do portal reversível e revisão por outra persona. Commit local.
+2026-12-23T01:54:46-03:00 · [69](historico/ciclo-4/etapa-69.md) · Kit de Design: HTML autocontido, pôster PNG e PDF, arte reproduzível pela semente, 12 temas WCAG 2.2 com fontes livres, tema do portal reversível e revisão por outra persona. Commit local.
 
-2026-12-23T05:18:49-03:00 · [70](ciclo-4/etapa-70.md) · Kit de Marketing: auditoria SEO local com 15/15 problemas plantados, 50 páginas programáticas sem duplicata, conteúdo citável com JSON-LD, CRO com hipótese mensurável, anúncios nos limites registrados e recusa de padrão manipulativo. Commit local.
+2026-12-23T05:18:49-03:00 · [70](historico/ciclo-4/etapa-70.md) · Kit de Marketing: auditoria SEO local com 15/15 problemas plantados, 50 páginas programáticas sem duplicata, conteúdo citável com JSON-LD, CRO com hipótese mensurável, anúncios nos limites registrados e recusa de padrão manipulativo. Commit local.
 
-2026-12-23T06:31:52-03:00 · Auditoria 67–70. Publicadas 67–69. [70](ciclo-4/etapa-70.md) revalidada após corrigir o acúmulo de processos no navegador isolado. A autorização de Git abrange somente o ForgeIA, branches do roteiro e integração final na main após testes, sem implantação.
+2026-12-23T06:31:52-03:00 · Auditoria 67–70. Publicadas 67–69. [70](historico/ciclo-4/etapa-70.md) revalidada após corrigir o acúmulo de processos no navegador isolado. A autorização de Git abrange somente o ForgeIA, branches do roteiro e integração final na main após testes, sem implantação.
 
-2026-12-23T06:38:40-03:00 · [71](ciclo-4/etapa-71.md) Social e Conteúdo. Testados calendário de 30 dias, carrossel, vídeo, PDF e cinco e-mails em caixa local com descadastro. Ajustadas as tabelas para celular. Oito serviços saudáveis após disputa entre execuções do Compose.
+2026-12-23T06:38:40-03:00 · [71](historico/ciclo-4/etapa-71.md) Social e Conteúdo. Testados calendário de 30 dias, carrossel, vídeo, PDF e cinco e-mails em caixa local com descadastro. Ajustadas as tabelas para celular. Oito serviços saudáveis após disputa entre execuções do Compose.
 
-2026-12-23T06:42:51-03:00 · [72](ciclo-4/etapa-72.md) · Caio, CRM sintético, proposta DOCX e PDF, funil, agendamento e consentimento verificados.
+2026-12-23T06:42:51-03:00 · [72](historico/ciclo-4/etapa-72.md) · Caio, CRM sintético, proposta DOCX e PDF, funil, agendamento e consentimento verificados.
 
-2026-12-23T06:45:14-03:00 · [73](ciclo-4/etapa-73.md) · Vera, SQL somente leitura, duas distribuições reproduzíveis, duas anomalias e indicadores rastreáveis.
+2026-12-23T06:45:14-03:00 · [73](historico/ciclo-4/etapa-73.md) · Vera, SQL somente leitura, duas distribuições reproduzíveis, duas anomalias e indicadores rastreáveis.
 
-2026-12-23T06:48:05-03:00 · [74](ciclo-4/etapa-74.md) · Otávio, DRE e balanço reconciliados, CSV com três diferenças, 12 fórmulas vivas conferidas.
+2026-12-23T06:48:05-03:00 · [74](historico/ciclo-4/etapa-74.md) · Otávio, DRE e balanço reconciliados, CSV com três diferenças, 12 fórmulas vivas conferidas.
 
-2026-12-23T06:50:53-03:00 · [75](ciclo-4/etapa-75.md) · Nina e Ivo, incidente simulado, retorno verificado, comunicado da 62 e pós-mortem aprovado.
+2026-12-23T06:50:53-03:00 · [75](historico/ciclo-4/etapa-75.md) · Nina e Ivo, incidente simulado, retorno verificado, comunicado da 62 e pós-mortem aprovado.
 
-2026-12-23T06:52:57-03:00 · [76](ciclo-4/etapa-76.md) · Dora, três riscos plantados detectados, NDAs, DOCX rastreado, PDF e bloqueio de aprovação verificados.
+2026-12-23T06:52:57-03:00 · [76](historico/ciclo-4/etapa-76.md) · Dora, três riscos plantados detectados, NDAs, DOCX rastreado, PDF e bloqueio de aprovação verificados.
 
-2026-12-23T06:55:39-03:00 · [77](ciclo-4/etapa-77.md) · Helena, nove áreas, três OKRs e três cenários, 466 registros de origem inalterados.
+2026-12-23T06:55:39-03:00 · [77](historico/ciclo-4/etapa-77.md) · Helena, nove áreas, três OKRs e três cenários, 466 registros de origem inalterados.
 
 2026-12-23T21:56:59-03:00 · 78 BLOQUEADA sobre 976c807. Validação de dependências reforçada. 12 casos isolados passaram. Colima exclusivo com ha.sock recusando conexão, integração e telas pendentes. AGENTS.md impede publicação exigida antes da 79. Ver docs/ciclo-4/etapa-78.md.
 
@@ -524,3 +524,4 @@ Reproduzir na raiz com `cat fixtures/avaliacao/casos.json fixtures/avaliacao/rot
 2026-12-27T11:53:02-03:00 · 139 · VALIDADA. Cada fase do trabalho de um agente vira um fato gravado na mesma transação, sem conteúdo nem segredo. O monitor mostra situação, números com a conta à vista, passo a passo, erros, repetições, qualidade, comparação e registros. 10.000 execuções com 70.000 fatos listadas em até 0,56 s. Cópia e restauração iguais nas 48 comparações. Registro em docs/ciclo-7/etapa-139.md.
 2026-12-27T13:06:38-03:00 · 140 · VALIDADA. O escritório anima só o que está gravado: ensaio com 46 fatos e 15 trajetos iguais ao registro, quinze situações com origem, linha do tempo em texto, reprodução e retomada sem pular nem repetir. 100 agentes a 60 quadros por segundo em navegador sem janela. Queda da API no meio de uma resposta não derruba mais o servidor web. Registro em docs/ciclo-7/etapa-140.md.
 2026-12-28T03:07:26-03:00 · 141 · VALIDADA. Rodada única em b32418b com imagens do mesmo commit: do convite à entrega em homologação e produção descartáveis, falhas, volume, recuperação e atualização da versão anterior, mais 71 testes de serviço e 67 de tela na simulação. Dos 27 pedidos, 25 atendidos e 2 parciais (12 e 25). Localização não testada com pessoas. Homologação do usuário idêntica antes e depois. Registro em docs/ciclo-7/etapa-141.md.
+2026-12-28T04:05:26-03:00 · 142 · VALIDADA. README, instalação, especificações, guias por papel e por tela, tutoriais e referência gerada; histórico guardado em docs/historico. Manual seguido como escrito na simulação, na homologação descartável (manter e zerar) e na produção descartável. Com os textos novos na imagem, 71 testes de serviço e 67 de tela aprovados. O pedido 26, pendente na matriz da 141, fecha aqui: 25 atendidos e 2 parciais (12 e 25). devkit68 continua falhando, como antes do ciclo. Homologação do usuário não atualizada. Registro em docs/historico/ciclo-7/etapa-142.md.

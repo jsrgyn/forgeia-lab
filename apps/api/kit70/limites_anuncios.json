@@ -2,7 +2,7 @@
   "nome": "Limites de texto de anúncios por rede",
   "versao": "1.0.0",
   "registrado_em": "2026-12-23",
-  "conferencia": "Não reconferido online nesta etapa (laboratório sem rede). Valores registrados a partir da documentação pública conhecida pelo agente; conferir na fonte antes de qualquer uso real.",
+  "conferencia": "Sem conferência automática com a fonte (laboratório sem rede). Valores registrados a partir da documentação pública conhecida pelo agente; conferir na fonte antes de qualquer uso real.",
   "contagem": "Caracteres após normalização NFC, contando espaços e pontuação. A documentação do Google indica que caracteres de largura dupla (por exemplo chinês, japonês e coreano) contam em dobro; o ForgeIA conta em dobro os caracteres de largura East Asian W/F.",
   "redes": {
     "google_rsa": {
