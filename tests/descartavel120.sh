@@ -26,7 +26,7 @@ case "$1" in
   head -c 32 /dev/urandom >"$root/.local/share/120/$pg.key"; chmod 444 "$root/.local/share/120/$pg.key"
   set -- "${2:-copia}"
   extra=; [ "$1" = copia ] || extra="-v $folder/app:/run/secrets/app:ro -v $folder/init.sql:/docker-entrypoint-initdb.d/01.sql:ro"
-  docker run -d --rm --name "$pg" --label forgeia.descartavel=120 --network none --memory 900m --tmpfs /var/lib/postgresql/data:rw,size=1g \
+  docker run -d --rm --name "$pg" --label forgeia.descartavel=120 --network none --memory 900m -v /var/lib/postgresql/data \
     -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB="$([ "$1" = copia ] && echo postgres || echo lab)" $extra "$(docker inspect $src-db-1 --format '{{.Image}}')" >/dev/null
   i=0; until docker exec "$pg" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do i=$((i+1)); [ $i -lt 40 ] || exit 1; sleep 1; done
   [ "$1" = vazio ] || docker exec "$src-db-1" pg_dumpall -U postgres | grep -v -E '^(CREATE|ALTER) ROLE postgres( |;)' | docker exec -i "$pg" psql -q -U postgres -d postgres -v ON_ERROR_STOP=1 >/dev/null
