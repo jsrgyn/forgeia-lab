@@ -26,5 +26,5 @@ Estados: pendente, em execução, em correção, bloqueada e validada. O commit 
 | 138 | 5 | Arquivos produzidos | validada | 2026-12-27 | `git log --grep "ForgeIA-Step: 138"` | [registro](etapa-138.md) |
 | 139 | 5 | Monitor de agentes | validada | 2026-12-27 | `git log --grep "ForgeIA-Step: 139"` | [registro](etapa-139.md) |
 | 140 | 5 | Fábrica ao vivo | validada | 2026-12-27 | `git log --grep "ForgeIA-Step: 140"` | [registro](etapa-140.md) |
-| 141 | 6 | Ensaio completo | pendente | — | — | — |
+| 141 | 6 | Ensaio completo | validada | 2026-12-28 | `git log --grep "ForgeIA-Step: 141"` | [registro](etapa-141.md) |
 | 142 | 6 | Manuais e entrega | pendente | — | — | — |
