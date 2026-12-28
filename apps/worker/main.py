@@ -4,7 +4,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from psycopg.rows import dict_row
 from db import connect, psycopg
-from scheduler import scheduler, claim, finish, renew, release_error, verify_package
+from scheduler import scheduler, claim, finish, primeiro, renew, release_error, verify_package
 import os
 from providers import run,cite,admit as apt
 import ambiente
@@ -84,10 +84,12 @@ def main():
                         from live import publish
                         publish(c)
                     c.execute('UPDATE heartbeat SET beat=now() WHERE singleton')
+                    ready={future for future in futures if future.done()}
+                    primeiro(c,{futures[future]['project'] for future in ready})
                     for future,job in list(futures.items()):
                         if not renew(c,job):
                             futures.pop(future)
-                        elif future.done() and not stopping:
+                        elif future in ready and not stopping:
                             try:
                                 finish(c,job,future.result())
                             except psycopg.Error:

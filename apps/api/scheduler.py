@@ -15,25 +15,37 @@ def release_error(c,j,message,ms=0):
       audit=audit||jsonb_build_array(%s::jsonb),slot=NULL,lease=NULL,token=NULL
       WHERE id=%s AND token=%s""",(Jsonb(error.model_dump()),j['id'],j['token']))
 
+def primeiro(c,projects):
+    """Quem grava pelo portal segura a fábrica e depois muda os trabalhos dela. Aqui vale a mesma ordem: ao contrário, um espera o outro e o banco derruba os dois."""
+    import access
+    if access.ACTIVE and projects:
+        for r in c.execute('SELECT org_id FROM lab_orgs WHERE project=ANY(%s) ORDER BY org_id',(list(projects),)).fetchall():access.lock(c,r['org_id'])
+
 def claim(c):
     scheduler(c)
     c.execute("SELECT pg_advisory_xact_lock(51005)")
-    for stale in c.execute("SELECT * FROM jobs WHERE lease<=clock_timestamp() FOR UPDATE").fetchall():
+    late=[r['project'] for r in c.execute("SELECT DISTINCT project FROM jobs WHERE lease<=clock_timestamp()").fetchall()]
+    primeiro(c,late)
+    for stale in c.execute("SELECT * FROM jobs WHERE lease<=clock_timestamp() AND project=ANY(%s) FOR UPDATE",(late,)).fetchall():
         release_error(c,stale,'Prazo de posse expirado')
     # Uma vaga por especialidade, duas comuns e uma exclusiva para emergência.
-    return c.execute("""WITH candidate AS (
-        SELECT j.id,s.n FROM jobs j CROSS JOIN generate_series(1,3) AS s(n)
-        WHERE j.state='fila' AND j.available<=clock_timestamp() AND j.attempts<3
+    found=c.execute(NEXT.format('j.project','','')).fetchone()
+    if not found:return None
+    primeiro(c,[found['project']])
+    return c.execute('WITH candidate AS ('+NEXT.format('j.id,s.n','AND j.project=%s','FOR UPDATE OF j SKIP LOCKED')+""")
+      UPDATE jobs SET state='executando',attempts=attempts+1,slot=candidate.n,
+        token=%s,beat=clock_timestamp(),lease=clock_timestamp()+interval '8 seconds'
+      FROM candidate WHERE jobs.id=candidate.id RETURNING jobs.*""",(found['project'],uuid4())).fetchone()
+
+NEXT="""SELECT {} FROM jobs j CROSS JOIN generate_series(1,3) AS s(n)
+        WHERE j.state='fila' {} AND j.available<=clock_timestamp() AND j.attempts<3
           AND NOT EXISTS(SELECT 1 FROM factories f WHERE f.project=j.project AND NOT f.active)
           AND (SELECT count(*) FROM jobs busy WHERE busy.state='executando'
                AND busy.payload->>'setor'=j.payload->>'setor')<2
           AND j.emergency=(s.n=3) AND NOT EXISTS(
             SELECT 1 FROM jobs busy WHERE busy.slot=s.n OR
               (busy.slot IS NOT NULL AND busy.specialty=j.specialty AND busy.emergency=j.emergency))
-        ORDER BY j.emergency DESC,j.priority DESC,j.id,s.n LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
-      UPDATE jobs SET state='executando',attempts=attempts+1,slot=candidate.n,
-        token=%s,beat=clock_timestamp(),lease=clock_timestamp()+interval '8 seconds'
-      FROM candidate WHERE jobs.id=candidate.id RETURNING jobs.*""",(uuid4(),)).fetchone()
+        ORDER BY j.emergency DESC,j.priority DESC,j.id,s.n LIMIT 1 {}"""
 
 def verify_package(c,j):
     import access,memories

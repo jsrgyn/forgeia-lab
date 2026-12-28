@@ -39,7 +39,23 @@ r=t.many([['backlog/'+A,dict(action='Especificar',code=f'D{B}',expected=1,key=f'
 codes=[f'D{B+1+i}' for i in range(6)]
 for c in codes:assert t.post('backlog/'+A,nova(c,'k'+c),*I)[0]==200
 r=t.many([['jobs/'+A,dict(action='solicitar',code=c,version=1,specialty='Analista'),*I,{}] for c in codes]);assert all(x[0]==200 for x in r),r[0][:2]
-t.docker('kill','-s','KILL',t.project+'-worker-1');meio=estado(codes);time.sleep(3);assert estado(codes)==meio,'andou sem worker';t.docker('start',t.project+'-worker-1');s=time.time()
+t.docker('kill','-s','KILL',t.project+'-worker-1');meio=estado(codes);time.sleep(3);assert estado(codes)==meio,'andou sem worker'
+if 'executando' in meio:time.sleep(6)
+# O executor pede a fábrica antes de reservar. Enquanto alguém grava nela, ele espera sem segurar nada: na ordem contrária, os dois se travavam e a pessoa recebia erro.
+ordem=t.python("""import threading,time
+import access,scheduler
+from catalog import connect,dict_row
+def executor():
+    with connect() as db,db.transaction(force_rollback=True):
+        c=db.cursor(row_factory=dict_row);j=scheduler.claim(c);feito.append(bool(j) and scheduler.verify_package(c,j))
+feito=[]
+with connect() as db,db.transaction(force_rollback=True):
+    c=db.cursor(row_factory=dict_row);scheduler.scheduler(c)
+    for r in c.execute('SELECT org_id FROM lab_orgs').fetchall():access.lock(c,r['org_id'])
+    th=threading.Thread(target=executor);th.start();time.sleep(1);assert not feito
+    c.execute("SET LOCAL lock_timeout='1s'");c.execute('UPDATE live_clock SET n=n')
+th.join(20);print(feito)""");assert ordem.endswith('[True]'),ordem
+t.docker('start',t.project+'-worker-1');s=time.time()
 while estado(codes)!='concluído:6':assert time.time()-s<120,estado(codes);time.sleep(1)
 healthy('worker');assert t.sql("select count(*) from jobs where code in ("+','.join(f"'{c}'" for c in codes)+") and result is not null")=='6';report['worker_morto']=dict(na_queda=meio,terminou_s=round(time.time()-s,1));ok(f'Worker morto com a fila em "{meio}": seis entregas, uma por pedido')
 
