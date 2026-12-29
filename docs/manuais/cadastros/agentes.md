@@ -117,7 +117,7 @@ O agente em trabalho aparece como Ativo e recebe um código AG. A aba **Acesso**
 
 ## Limites
 
-- Capacidade de 1 a 100 trabalhos ao mesmo tempo. As vagas de execução da plataforma são poucas e valem para todos.
+- Capacidade de 1 a 100 trabalhos ao mesmo tempo. As vagas de execução valem para a instalação inteira. O [dono](../papeis/dono.md#definir-as-vagas-dos-agentes) define quantas são.
 - Ferramenta não marcada é recusada.
 - O exercício confere regras e acessos. Ele não garante boas respostas. Para isso, use a [Avaliação de IA](../qualidade/avaliacao-ia.md).
 

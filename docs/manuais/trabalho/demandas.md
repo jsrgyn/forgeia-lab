@@ -78,7 +78,19 @@ Editar a ficha zera as aprovações. O caminho recomeça.
 4. Leia a resposta, **Fontes usadas** e **O que ficou em dúvida**.
 5. Se o agente perguntou algo, a função Autoria responde nas regras da demanda.
 
-Há duas vagas comuns e uma de emergência. Cada trabalho tem até 3 tentativas. Só Operações reprocessa e usa a vaga de emergência. A resposta do agente é sugestão: ela não aprova a etapa.
+A tela diz quantas vagas existem. Uma a mais é só da emergência. Cada trabalho tem até 3 tentativas. Só Operações reprocessa e usa a vaga de emergência. A resposta do agente é sugestão: ela não aprova a etapa.
+
+Com um modelo conectado, o agente trabalha em voltas: lê o pedido, pode usar ferramentas e só então entrega. **Quem trabalhou nesta versão** mostra o modelo, a conexão, os tokens e o custo de cada um. **Passos do agente** mostra cada volta.
+
+| O que aparece | O que significa | O que fazer |
+|---|---|---|
+| **O que já foi produzido** | o trabalho parou em um limite antes de terminar. Isso não é uma entrega | leia o motivo. Mude o limite na [configuração efetiva](../cadastros/estrutura.md) ou o pedido, e peça para reprocessar |
+| **Aguardando provedor** | falta modelo, saldo ou conexão | use **Conectar um modelo**. Se a falha for passageira, o trabalho volta sozinho |
+| **Modelo trocado** | o modelo reserva assumiu | nada, se a troca serve para você |
+| **Notas** no resultado | o agente deixou um aviso para quem revisa | leia antes de decidir |
+| **Ficou fora do pedido** | memória, mensagens ou fontes não couberam no modelo | reduza as fontes ou use um modelo com contexto maior |
+
+Se a plataforma reiniciar no meio, o trabalho continua do último passo gravado. As voltas já pagas não se repetem.
 
 ### Duplicar ou registrar um defeito
 

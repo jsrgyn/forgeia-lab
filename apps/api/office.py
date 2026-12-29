@@ -1,6 +1,6 @@
 """Authorized office projection. Status comes from operations, never inferred thoughts."""
 import time
-import access,ambiente,backlog,roster,delegation,providers,fatos
+import access,ambiente,backlog,roster,delegation,fatos,motor
 from catalog import require
 
 AREA='Fábrica ao vivo'
@@ -40,7 +40,7 @@ def manage(c,org,project,actor,cmd,version,log):
         # A mesma situação do monitor e da cena, com o fato gravado que a originou.
         status,_=fatos.situacao(r['status'],abertas.get(key),breves.get(key))
         people.append({**{k:r[k] for k in ('id','area','function','level','human','skills','tool')},'name':r['label'],'code':r['code'],
-            'state':status,'jobs':active,'model':task['model'] if task and task.get('model') else providers.engine()['name'],
+            'state':status,'jobs':active,'model':task['model'] if task and task.get('model') else motor.atende(c,project,None,r['function'],key)['name'],
             'deadline':task['deadline'] if task else None,'profile':cards.get(key),
             'history':[dict(code=j['code'],state=j['state'],version=j['version']) for j in work if j['agent']==key][:12]})
     account=access.row(c,project,actor)

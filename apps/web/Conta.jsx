@@ -19,6 +19,13 @@ function Rules({data,session,done}){
     <Input label="Horas no total, mesmo em uso" name="total" inputMode="numeric" defaultValue={data.regras.total} help={`De ${L.total.minimo} a ${L.total.maximo}. Vale para quem entrar a partir de agora.`} error={s.errors.total}/>
     <Botao className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar regras'}</Botao></form>
 }
+const VAGAS={comuns:['Trabalhos de agente ao mesmo tempo','Na instalação inteira. A vaga de emergência é sempre uma a mais.'],fabrica:['No máximo por fábrica','Para uma fábrica não ocupar todas.'],setor:['No máximo por setor de cada fábrica',''],provedor:['No máximo por conexão de modelo','Evita passar do limite de pedidos do provedor.']}
+function Slots({data,session,done}){
+  const s=useSend(async v=>{await post('account/vagas',v,session.csrf);done('Vagas salvas.')}),{valores,limites:L}=data.vagas
+  return <form className="ficha" onSubmit={s.submit} noValidate><Failure text={s.message}/>
+    {Object.entries(VAGAS).map(([k,[label,help]])=><Input key={k} label={label} name={k} inputMode="numeric" defaultValue={valores[k]} help={`${help} De ${L[k].minimo} a ${L[k].maximo}.`.trim()} error={s.errors[k]}/>)}
+    <Botao className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar vagas'}</Botao></form>
+}
 export default function Account({session,simulation,enter,go}){
   const [data,setData]=useState(null),[failed,fail]=useState(''),[message,notify]=useState(''),[ask,setAsk]=useState(null)
   const load=text=>{fail('');return post('account/conta',{},session.csrf).then(d=>{setData(d);if(text)notify(text)}).catch(e=>fail(e.message))}
@@ -37,6 +44,7 @@ export default function Account({session,simulation,enter,go}){
       {data.sessoes.length>1&&<Botao onClick={()=>setAsk('outras')}>Encerrar as outras</Botao>}</section>
     <section><h2>Seu uso</h2><p>A plataforma registra quando você entra, sai, erra a senha e usa a conta, e quantas ações faz em cada módulo. Não registra as telas que você abre. Cada acesso fica por {data.uso.retencao} dias. Só você e os administradores veem estes números.</p><Usage uso={data.uso}/></section>
     {data.dono&&<section><h2>Regras de entrada da instância</h2><Rules key={JSON.stringify(data.regras)} {...{data,session}} done={load}/></section>}
+    {data.dono&&data.vagas&&<section><h2>Vagas dos agentes</h2><Slots key={JSON.stringify(data.vagas.valores)} {...{data,session}} done={load}/></section>}
     {data.dono&&<section><h2>Propriedade da instância</h2>
       {data.herdeiros.length?<><p>O dono não pode ser suspenso nem rebaixado. Você pode passar a propriedade a outro administrador ativo.</p><Botao onClick={()=>setAsk('dono')}>Passar a propriedade</Botao></>:<p>Só um administrador ativo pode receber a propriedade. Hoje não há outro nas suas fábricas.</p>}</section>}
     </>}

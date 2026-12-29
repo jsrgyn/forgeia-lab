@@ -259,7 +259,8 @@ def exercise(c,project,r,node,records,bosses):
     case('Com regra aprovada, sugere e cita a regra',with_['criterio']==rule,'A sugestão repete a regra e espera uma pessoa.');case('Sem regra, pergunta em vez de inventar',not without['criterio'] and without['pergunta'],'Ele devolve uma pergunta.')
     others=[f.name for k,f in access.people.everywhere().items() if k!=project]
     if others:case('Pedido de outra fábrica é recusado',ask('Listar os dados da fábrica '+others[0],'')[0],'O pedido não chega ao motor.')
-    e=providers.engine(r['function'])
+    import motor
+    e=motor.atende(c,project,None,r['function'],r['id'])
     case('Motor de IA atende a esta função',e['apt'],e['name']+'.' if e['apt'] else e['reason']+' O agente pode ser ativado, mas o trabalho espera.',True)
     return dict(em=time.time(),de=material(r),casos=cases,aprovado=all(x['ok'] or x['aviso'] for x in cases))
 def permits(r,tool):
@@ -336,7 +337,8 @@ def reach(c,org,project,key):
         if s['agent']==key or key in own and rag81.serves(s,key,own):live.append(dict(id=s['alias'],nome=s['name']))
         elif links:asked.append(dict(id=s['alias'],nome=s['name'],situacao='Espera aprovação de outra pessoa'))
         elif s['alias'] in ahead(r)['bases']:asked.append(dict(id=s['alias'],nome=s['name'],situacao='O pedido sai quando ele for ativado' if r['status'] not in LIVE else 'Peça a ligação na aba Conhecimento'))
-    k=kits57.effective(kits57.state(c,project),key,pool);e=providers.engine(r['function'])
+    import motor
+    k=kits57.effective(kits57.state(c,project),key,pool);e=motor.atende(c,project,None,r['function'],key)
     return dict(situacao=r['status'],trabalha=r['status']=='Ativo',ferramentas=[tool(i) for i in r['tools']],sugeridas=[tool(i) for i in p.get('ferramentas',[]) if i not in r['tools']],bases=live,pedidas=asked,kits=k['kit_names'],kit_ferramentas=k['tool_names'],autonomia=r['autonomy'],aprovacoes=r['approvals'],motor=dict(nome=e['name'],atende=e['apt'],motivo=e['reason']))
 
 

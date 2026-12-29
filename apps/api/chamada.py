@@ -146,15 +146,17 @@ def uma_vez(project,actor,item,p,refs,klass,feature,provando,dormir,mostra,parad
         took=time.monotonic()-t0
         if not r['consumo']['medido']:r['consumo'].update(entrada=size(p),saida=math.ceil(len(r['texto'])/3))
         s=acertar(project,actor,o,r['consumo'],took);r.update(segundos=round(took,2),tentativas=tries,reserva=o['reserva'],simulado=o['simulado'],valor=s['money'],poupado=s['saved']);r['avisos']=o['avisos']+r['avisos'];return r
+def correcao(why):return 'A resposta não seguiu o formato pedido: '+why+'. Responda de novo, só com o JSON corrigido.'
 CORRIGE=2   # vezes que a resposta fora do formato volta ao modelo
-def chamar(project,actor,item,p,refs=None,klass='Interna',feature='bancada',provando=False,dormir=time.sleep,mostra=None,parada=None):
-    """Pedido inteiro. Com formato fixo, a resposta é conferida aqui e volta ao modelo com o erro, até duas vezes."""
+def chamar(project,actor,item,p,refs=None,klass='Interna',feature='bancada',provando=False,dormir=time.sleep,mostra=None,parada=None,corrige=CORRIGE):
+    """Pedido inteiro. Com formato fixo, a resposta é conferida aqui e volta ao modelo com o erro, até `corrige` vezes. Com zero, quem chama recebe o erro em `fora` e decide."""
     refs=refs or {};total=None;q=p;valor={};poupado={}
-    for n in range(CORRIGE+1):
+    for n in range(corrige+1):
         r=uma_vez(project,actor,item,q,refs,klass,feature,provando,dormir,mostra,parada,n*10);c=r['consumo'];total={k:(total[k]+v if k!='medido' else total[k] and v) for k,v in c.items()} if total else dict(c);r['consumo']=total;r['correcoes']=n;valor=None if valor is None or r['valor'] is None else {k:round(valor.get(k,0)+r['valor'].get(k,0),8) for k in {*valor,*r['valor']}};poupado={k:round(poupado.get(k,0)+r['poupado'].get(k,0),8) for k in {*poupado,*r['poupado']}};r.update(valor=valor,poupado=poupado,custo=pessoal.CUSTO if r.get('pessoal') else fin112.shown(valor),economia=fin112.shown(poupado) if poupado else '')
         if p.vetores or not p.esquema or r['pedidos']:return r
         if r['parada'] in ('conteudo','teto'):raise Falha('conteudo' if r['parada']=='conteudo' else 'formato','' if r['parada']=='conteudo' else 'A resposta parou no teto de saída antes de completar o formato. Aumente o teto.',codigo=200)
         r['estruturado'],why=conversa.conferir(r['texto'],p.esquema)
         if not why:return r
-        q=replace(p,mensagens=[*q.mensagens,dict(papel='modelo',texto=r['texto'],bruto=r['bruto']),dict(papel='pessoa',texto='A resposta não seguiu o formato pedido: '+why+'. Responda de novo, só com o JSON corrigido.')])
-    raise Falha('formato',f'O modelo respondeu fora do formato pedido {CORRIGE+1} vezes.',codigo=200)
+        if not corrige:r['fora']=why;return r
+        q=replace(p,mensagens=[*q.mensagens,dict(papel='modelo',texto=r['texto'],bruto=r['bruto']),dict(papel='pessoa',texto=correcao(why))])
+    raise Falha('formato',f'O modelo respondeu fora do formato pedido {corrige+1} vezes.',codigo=200)

@@ -4,7 +4,7 @@ from time import time
 from typing import Literal
 from pydantic import BaseModel,Field
 from catalog import require,digest
-import backlog,access,escopos,roster,routing,jobs,model_profiles
+import backlog,access,escolha,escopos,roster,routing,jobs,model_profiles
 
 AREA='Coordenação'
 TEXT={'claim':'Posse exclusiva concedida','pause':'Execução pausada','transfer':'Responsabilidade transferida',
@@ -102,7 +102,7 @@ def manage(c,org,project,actor,cmd,version,log):
             access.check(c,project,actor,'Usar conexão')
             policy=policies[r['policy']]
             profiles=model_profiles.records(c)
-            route=routing.choose(policy,profiles,{},dict(data='Restrita',task='Análise' if r['function']=='Analista' else 'Programação',**escopos.routed(c,org,project,r['id'])),True,now)
+            route=escolha.pela_politica(policy,profiles,{},dict(data='Restrita',task='Análise' if r['function']=='Analista' else 'Programação',**escopos.routed(c,org,project,r['id'])),True,now)
             require(route.get('selected'),409,'Aguardar configuração permitida')
             r['model']=route['selected']
             r['credits']+=1

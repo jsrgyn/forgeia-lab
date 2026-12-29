@@ -203,7 +203,8 @@ def account_page(request,response,body):
         c=db.cursor(row_factory=dict_row);fuso(c,row);c.execute("SELECT set_config('lab.person',%s,true)",(person,))
         own=c.execute('SELECT name nome,login,email,owner dono,created criado FROM people WHERE person=%s',(person,)).fetchone()
         key=credential(c,person);limits=sessao.rules(c)
-        return dict(own,senha=bool(key),sessoes=sessao.listing(c,person,row['id']),uso=sessao.usage(c,person),regras=limits,limites={k:dict(minimo=a,maximo=b) for k,(a,b,_) in sessao.LIMITS.items()},
+        import scheduler
+        return dict(own,vagas=None if scheduler.ambiente_ensaio() else dict(valores=scheduler.vagas(c),limites={k:dict(minimo=a,maximo=b) for k,(a,b,_) in scheduler.VAGAS.items()}),senha=bool(key),sessoes=sessao.listing(c,person,row['id']),uso=sessao.usage(c,person),regras=limits,limites={k:dict(minimo=a,maximo=b) for k,(a,b,_) in sessao.LIMITS.items()},
             herdeiros=[dict(id=p,name=n) for p,n in admins(c,person).items()] if own['dono'] else [])
 
 
@@ -253,6 +254,22 @@ def entry_rules(request,response,body):
         old=sessao.rules(c)
         c.execute("INSERT INTO instance_settings(key,value,changed_by) VALUES('sessao',%s,%s) ON CONFLICT(key) DO UPDATE SET value=excluded.value,changed=now(),changed_by=excluded.changed_by",(Jsonb(new),person))
         convite.log(c,person,'regras de entrada',None,dict(antes=old,depois=new))
+    return new
+
+
+def slots(request,response,body):
+    """Quantos trabalhos de agente correm ao mesmo tempo na instalação. Vale na próxima vaga que abrir."""
+    import scheduler
+    person=ready(request)['person'];bad={};require(isinstance(body,dict) and set(body)==set(scheduler.VAGAS),422,'Verifique os campos')
+    for k,(low,high,_) in scheduler.VAGAS.items():
+        if not str(body[k]).isdecimal() or not low<=int(body[k])<=high:bad[k]=f'Use um número de {low} a {high}'
+    if bad:wrong(**bad)
+    new={k:int(body[k]) for k in scheduler.VAGAS}
+    with connect() as db:
+        c=db.cursor(row_factory=dict_row);c.execute("SELECT set_config('lab.person',%s,true)",(person,));require(c.execute('SELECT lab_instance() ok').fetchone()['ok'])
+        old=scheduler.vagas(c)
+        c.execute("INSERT INTO instance_settings(key,value,changed_by) VALUES('vagas',%s,%s) ON CONFLICT(key) DO UPDATE SET value=excluded.value,changed=now(),changed_by=excluded.changed_by",(Jsonb(new),person))
+        convite.log(c,person,'vagas dos agentes',None,dict(antes=old,depois=new))
     return new
 
 
@@ -322,7 +339,7 @@ def recover(request,response,body):
     return enter(request,response,own['person'])
 
 
-OPS=dict(primeiro=first,entrar=login,eu=me,sair=logout,trocar=switch,fabrica=factory,conta=account_page,senha=password,encerrar=close_others,regras=entry_rules,propriedade=ownership,recuperar=recover)
+OPS=dict(primeiro=first,entrar=login,eu=me,sair=logout,trocar=switch,fabrica=factory,conta=account_page,senha=password,encerrar=close_others,regras=entry_rules,vagas=slots,propriedade=ownership,recuperar=recover)
 # Na simulação ninguém tem senha: a entrada é pelo seletor de pessoas de exemplo.
 LOCAL={'primeiro','entrar','recuperar'}
 

@@ -63,6 +63,8 @@
 .registro-topo h2{outline-offset:4px;margin-top:var(--e3)}
 .dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14.375rem),1fr));gap:var(--e3) var(--e5);margin:var(--e3) 0}
 .dados>div{min-width:0}.dados dt{color:var(--suave);font-size:var(--p)}.dados dd{margin:2px 0 0;white-space:pre-line}
+/* Texto técnico quebra em qualquer tela, também fora das páginas de módulo. */
+:where(.dados,.execucao) pre{margin:var(--e2) 0;max-width:100%;max-height:55dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .ligados{list-style:none;margin:var(--e2) 0;padding:0;display:grid;gap:var(--e2)}
 .ligados li{display:flex;flex-wrap:wrap;gap:2px var(--e3);justify-content:space-between;align-items:center;padding:var(--e2) var(--e3);border:1px solid var(--borda);border-radius:var(--raio)}
 .padrao details:not(.introducao){margin:var(--e3) 0;padding:0 var(--e3);border:1px solid var(--borda);border-radius:var(--raio)}

@@ -9,14 +9,14 @@ with connect() as db:
     scheduler(c)
     assert not c.execute("SELECT 1 FROM jobs WHERE state IN ('fila','executando')").fetchone()
     b.context(c,'Aurora','Lia')
-    existing=b.history(c)
+    existing=b.history(c);usados=set()
     assert durable.config(c)=='fila'
     def change(engine):
         v=admin.manage(c,'Aurora','Davi',admin.Operation(area=durable.AREA))['version']
         admin.manage(c,'Aurora','Davi',admin.Operation(area=durable.AREA,op='switch',expected=v,args={'engine':engine,'reason':'Ensaio 25'}))
     def create(engine):
-        code=next(f'D{i}' for i in range(700000,799999) if f'D{i}' not in existing)
-        existing[code]=True
+        code=next(f'D{i}' for i in range(700000,799999) if f'D{i}' not in existing and f'D{i}' not in usados)
+        usados.add(code)
         b.execute(c,'Aurora','Lia',b.Command(code=code,key=code,action='Cadastrar',reason='Ensaio 25',evidence='Fictícia',
             content=ticket('Ensaio de recuperação','Verificar efeito','Exigir ativo')))
         manage(c,'Aurora','Lia',Order(code=code,version=1,action='solicitar',specialty='Analista'))

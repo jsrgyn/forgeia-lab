@@ -7,7 +7,7 @@ import json,time
 from pydantic import BaseModel,Field
 import access
 from catalog import digest,require
-import ambiente,cofre,destinos,ensaio,evo,fichas,providers
+import ambiente,cofre,destinos,ensaio,evo,fichas
 from fichas import SIMULADOR
 
 AREA='IA · Conexões'
@@ -253,10 +253,10 @@ def capacities(m):
     import local_ai
     return [f"{n}: {'sim' if c['tem'] else 'não'}, {c['como']}" if (c:=(m.get('capacidades') or {}).get(k)) else f'{n}: não informado' for k,n in local_ai.CAPAZ.items()] if m.get('licenca') else []
 def listing(x,version):
-    import fin112,model_profiles,pessoal,sec97
+    import fin112,model_profiles,motor,pessoal,sec97
     rows=records(x.c);keys=cofre.show(x.c,rows);cats={k:v for k,v in catalogs(x.c).items()};V={v['name'].casefold():v for v in x.of(sec97.AREA).items('fornecedor').values()};x.models={};spent=fin112.whole(x) if any(r['teto'] for r in rows.values()) else None
     for m in model_profiles.records(x.c).values():x.models.setdefault(m['connection'],[]).append(m)
-    return dict(version=version,trial=ambiente.trial(),scope=x.project,saida='' if ambiente.trial() else cofre.absent(),engine=providers.engine(),fichas=[SIM_CARD] if ambiente.trial() else [fichas.card(f) for f in fichas.FICHAS.values()],pessoais=[] if ambiente.trial() else [dict(nome=k,texto=t) for k,t in PESSOAIS.items()],ponte=pessoal.tela(x.project,x.actor),mac=[dict(id=str(p),name=f'{n}, porta {p}') for p,n in destinos.MAC_PORTS.items() if p not in {f['destino']['porta'] for f in fichas.FICHAS.values() if f.get('local')}],
+    return dict(version=version,trial=ambiente.trial(),scope=x.project,saida='' if ambiente.trial() else cofre.absent(),engine=motor.geral(x.c),fichas=[SIM_CARD] if ambiente.trial() else [fichas.card(f) for f in fichas.FICHAS.values()],pessoais=[] if ambiente.trial() else [dict(nome=k,texto=t) for k,t in PESSOAIS.items()],ponte=pessoal.tela(x.project,x.actor),mac=[dict(id=str(p),name=f'{n}, porta {p}') for p,n in destinos.MAC_PORTS.items() if p not in {f['destino']['porta'] for f in fichas.FICHAS.values() if f.get('local')}],
         trabalhos=TRABALHOS,classes=sec97.CLASSES[:-1],moedas=['BRL','USD'],casos=[dict(id=k or 'ok',name=n) for k,n in ensaio.CASOS.items()] if ambiente.trial() else [],alcances=places(x.c,x.org,x.project),records=[shown(x,r,keys,cats,spent,V) for r in rows.values()],
         audit=x.c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
 SIM_CARD=dict(id=SIMULADOR,nome=SIMULADOR,destino='nenhum: responde aqui mesmo',informado=False,simulado=True,dados=dict(treino='Nada sai deste computador',guarda='Só o registro da plataforma'),termos='',regras=[],conferido=None,nao_confirmado=[],capacidades={},lista=True,ajustes=[],versao=1)

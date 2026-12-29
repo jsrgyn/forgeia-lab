@@ -4,9 +4,9 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from psycopg.rows import dict_row
 from db import connect, psycopg
-from scheduler import scheduler, claim, finish, primeiro, renew, release_error, verify_package
+from scheduler import VAGAS, vagas, scheduler, claim, finish, primeiro, renew, release_error, verify_package
 import os
-from providers import run,cite,admit as apt
+from providers import cite,admit as apt
 import ambiente
 import ausencias
 import atividades
@@ -54,7 +54,7 @@ def process(job):
             providers.fake(data)
             knowledge['receipt']['input']=digest(data['conhecimento'])
     fatos.fase(job,'motor','Pensando','início','Chamou o motor de IA')
-    try:result=motor.executa(job,knowledge,job['parada']) or run(job["payload"],mode,knowledge)
+    try:result=motor.executa(job,knowledge,job.get('parada'),mode)
     except Cancelado:return None
     fatos.fase(job,'motor','Pensando','fim',ms=int((time.monotonic()-start)*1000))
     doing='Revisando' if fatos.correcao(job) else 'Trabalhando'
@@ -76,8 +76,8 @@ def process(job):
 def main():
     signal.signal(signal.SIGTERM,stop)
     signal.signal(signal.SIGINT,stop)
-    futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10
-    with ThreadPoolExecutor(max_workers=3) as pool,ThreadPoolExecutor(max_workers=1) as side:
+    futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10;wipe=-60;limit=2
+    with ThreadPoolExecutor(max_workers=VAGAS['comuns'][1]+1) as pool,ThreadPoolExecutor(max_workers=1) as side:
         while not stopping:
             try:
                 with connect() as db:
@@ -87,6 +87,7 @@ def main():
                         from live import publish
                         publish(c)
                     c.execute('UPDATE heartbeat SET beat=now() WHERE singleton')
+                    limit=vagas(c)['comuns']
                     ready=[future for future in futures if future.done()]
                     for future,job in list(futures.items()):
                         if not renew(c,job):
@@ -109,13 +110,15 @@ def main():
                                 raise
                             except motor.Espera as exc:
                                 motor.espera(c,job,exc)
+                            except motor.Vez:
+                                motor.vez(c,job)
                             except motor.Falhou as exc:
-                                release_error(c,job,str(exc),fim=True)
+                                release_error(c,job,str(exc),fim=True,saida=exc.parcial)
                             except Exception as exc:
                                 release_error(c,job,type(exc).__name__)
                     futures.pop(future)
                 Path('/tmp/heartbeat').touch()
-                while len(futures)<3 and not stopping:
+                while len(futures)<=limit and not stopping:
                     with connect() as db:
                         c=db.cursor(row_factory=dict_row)
                         job=claim(c)
@@ -143,6 +146,9 @@ def main():
                 # Trabalho à espera de modelo: volta sozinho quando ele responde.
                 if not ambiente.trial() and time.monotonic()-look>=10 and (back is None or back.done()):
                     look=time.monotonic();back=side.submit(motor.retoma)
+                # Conteúdo dos passos cujo prazo de guarda venceu.
+                if time.monotonic()-wipe>=60:
+                    wipe=time.monotonic();side.submit(motor.limpa)
                 # Ajuste de arquivo pedido a um agente: fila própria, sem ocupar a vez dos trabalhos.
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-turn>=3 and (desk is None or desk.done()) and not stopping:
                     turn=time.monotonic()

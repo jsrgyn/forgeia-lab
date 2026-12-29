@@ -7,9 +7,20 @@ from agents import Contract
 def scheduler(c):
     c.execute("SELECT set_config('lab.person','@worker',true),set_config('lab.project','@scheduler',true)")
 
-def release_error(c,j,message,ms=0,fim=False):
+# Quantos trabalhos ao mesmo tempo: comuns na instalação, e no máximo por fábrica, por setor da fábrica e por conexão. A da emergência é sempre uma a mais.
+VAGAS={'comuns':(1,30,6),'fabrica':(1,30,4),'setor':(1,30,3),'provedor':(1,30,4)}
+def ambiente_ensaio():
+    import ambiente
+    return ambiente.trial()
+def vagas(c):
+    """A simulação fica com duas comuns, uma por especialidade, para os ensaios darem sempre o mesmo resultado."""
+    if ambiente_ensaio():return dict(comuns=2,fabrica=2,setor=2,provedor=2)
+    row=c.execute("SELECT value FROM instance_settings WHERE key='vagas'").fetchone();return {k:(row['value'] if row else {}).get(k,d) for k,(_,_,d) in VAGAS.items()}
+
+def release_error(c,j,message,ms=0,fim=False,saida=None):
     error=Contract.model_validate(j['payload'])
     error.erro=message
+    if saida:error.saida=dict(parcial=saida)
     error.duracao_ms=ms
     c.execute("""UPDATE jobs SET state=CASE WHEN attempts>=3 OR %s THEN 'falhas' ELSE 'fila' END,
       available=clock_timestamp()+interval '2 seconds'*power(2,attempts-1),
@@ -37,27 +48,30 @@ def claim(c):
     late=list(primeiro(c,late))
     for stale in c.execute("SELECT * FROM jobs WHERE lease<=clock_timestamp() AND project=ANY(%s) FOR UPDATE",(late,)).fetchall():
         release_error(c,stale,'Prazo de posse expirado')
-    # Uma vaga por especialidade, duas comuns e uma exclusiva para emergência.
-    busy=[]
+    v=vagas(c);busy=[];args=dict(v,ensaio=ambiente_ensaio(),ate=max(3,v['comuns']+1))
     while True:
-        found=c.execute(NEXT.format('j.project','AND j.project<>ALL(%s)',''),(busy,)).fetchone()
+        found=c.execute(NEXT.format('j.project','AND j.project<>ALL(%(fora)s)',''),dict(args,fora=busy)).fetchone()
         if not found:return None
         if primeiro(c,[found['project']]):break
         busy.append(found['project'])
-    return c.execute('WITH candidate AS ('+NEXT.format('j.id,s.n','AND j.project=%s','FOR UPDATE OF j SKIP LOCKED')+""")
+    return c.execute('WITH candidate AS ('+NEXT.format('j.id,s.n','AND j.project=%(qual)s','FOR UPDATE OF j SKIP LOCKED')+""")
       UPDATE jobs SET state='executando',attempts=attempts+1,slot=candidate.n,
-        token=%s,beat=clock_timestamp(),lease=clock_timestamp()+interval '8 seconds'
-      FROM candidate WHERE jobs.id=candidate.id RETURNING jobs.*""",(found['project'],uuid4())).fetchone()
+        token=%(token)s,claimed=clock_timestamp(),beat=clock_timestamp(),lease=clock_timestamp()+interval '8 seconds'
+      FROM candidate WHERE jobs.id=candidate.id RETURNING jobs.*""",dict(args,qual=found['project'],token=uuid4())).fetchone()
 
-NEXT="""SELECT {} FROM jobs j CROSS JOIN generate_series(1,3) AS s(n)
+# Ordem: emergência; depois a fábrica com menos trabalhos em curso; entre iguais, a que foi atendida há mais tempo; dentro da fábrica, prioridade e chegada.
+NEXT="""SELECT {} FROM jobs j CROSS JOIN generate_series(1,%(ate)s) AS s(n)
         WHERE j.state='fila' {} AND j.available<=clock_timestamp() AND j.attempts<3
           AND NOT EXISTS(SELECT 1 FROM factories f WHERE f.project=j.project AND NOT f.active)
-          AND (SELECT count(*) FROM jobs busy WHERE busy.state='executando'
-               AND busy.payload->>'setor'=j.payload->>'setor')<2
+          AND (s.n<>2 OR %(comuns)s>1)
+          AND (SELECT count(*) FROM jobs busy WHERE busy.state='executando' AND (%(ensaio)s OR busy.project=j.project)
+               AND busy.payload->>'setor'=j.payload->>'setor')<%(setor)s
+          AND (j.emergency OR (SELECT count(*) FROM jobs busy WHERE busy.state='executando' AND busy.project=j.project AND NOT busy.emergency)<%(fabrica)s)
           AND j.emergency=(s.n=3) AND NOT EXISTS(
             SELECT 1 FROM jobs busy WHERE busy.slot=s.n OR
-              (busy.slot IS NOT NULL AND busy.specialty=j.specialty AND busy.emergency=j.emergency))
-        ORDER BY j.emergency DESC,j.priority DESC,j.id,s.n LIMIT 1 {}"""
+              (%(ensaio)s AND busy.slot IS NOT NULL AND busy.specialty=j.specialty AND busy.emergency=j.emergency))
+        ORDER BY j.emergency DESC,(SELECT count(*) FROM jobs busy WHERE busy.state='executando' AND busy.project=j.project),
+          (SELECT max(b.claimed) FROM jobs b WHERE b.project=j.project) NULLS FIRST,j.priority DESC,j.id,s.n LIMIT 1 {}"""
 
 def verify_package(c,j):
     import access,memories

@@ -16,21 +16,29 @@ DO='Gerenciar modelo'   # a mesma ação que libera os botões da tela
 NIL='00000000-0000-0000-0000-000000000000'
 AUTONOMY=['observar','sugerir','executar após aprovação','executar automaticamente'];CLASSES=['Pública','Interna','Pessoal','Sensível']
 LANGS=['Português (Brasil)','Inglês','Espanhol']
-MOTOR='Guardado agora. Passa a valer quando o agente trabalhar com um modelo conectado.'
+MOTOR='No trabalho do agente com um modelo conectado. '
+TETO=MOTOR+'Ao chegar ao limite, o trabalho para com o que já produziu e diz o motivo.'
 # tipo: escolha, numero, sim ou lista. usa: onde o valor já é aplicado.
 PARAMS={
     'modelo':dict(nome='Modelo',modo='especifico',tipo='escolha',padrao='',usa='Na escolha automática de modelo, abaixo das regras de sessão, atividade, evento e etapa.'),
-    'temperatura':dict(nome='Temperatura',modo='especifico',tipo='numero',de=0,ate=2,decimal=True,padrao=.2,usa=MOTOR),
-    'idioma':dict(nome='Idioma',modo='especifico',tipo='escolha',opcoes=LANGS,padrao=LANGS[0],usa=MOTOR),
-    'persona':dict(nome='Persona',modo='especifico',tipo='escolha',padrao='',usa='No cadastro do agente. A persona herdada passa a valer com um modelo conectado.'),
-    'verboso':dict(nome='Modo verboso',modo='especifico',tipo='sim',padrao=False,usa=MOTOR),
+    'modelo_reserva':dict(nome='Modelo reserva',modo='especifico',tipo='escolha',padrao='',usa=MOTOR+'Assume quando o modelo escolhido está sem saldo ou fora do ar, se puder receber os mesmos dados. A troca aparece no resultado.'),
+    'temperatura':dict(nome='Temperatura',modo='especifico',tipo='numero',de=0,ate=2,decimal=True,padrao=.2,usa=MOTOR+'Só vai no pedido quando alguém a define aqui e o provedor aceita.'),
+    'idioma':dict(nome='Idioma',modo='especifico',tipo='escolha',opcoes=LANGS,padrao=LANGS[0],usa=MOTOR+'É o idioma da entrega.'),
+    'persona':dict(nome='Persona',modo='especifico',tipo='escolha',padrao='',usa='No cadastro do agente e no trabalho dele com um modelo conectado.'),
+    'verboso':dict(nome='Modo verboso',modo='especifico',tipo='sim',padrao=False,usa=MOTOR+'Guarda por 7 dias o que foi enviado e recebido em cada passo, para quem pode gerenciar modelo. Pode mostrar o conteúdo da demanda.'),
+    'cache':dict(nome='Reaproveitar resposta igual',modo='especifico',tipo='sim',padrao=False,usa=MOTOR+'Pedido idêntico da mesma pessoa, com o mesmo modelo e as mesmas fontes, usa por 24 horas a resposta guardada. O resultado avisa.'),
     'teto':dict(nome='Teto de gasto por mês',modo='restritivo',tipo='numero',de=0,ate=10**7,decimal=True,unidade='BRL',padrao=None,usa='Antes de cada chamada de modelo. Cada nível tem o seu saldo, e o menor manda. O teto da instância vale para cada fábrica, separadamente.'),
-    'voltas':dict(nome='Limite de voltas',modo='restritivo',tipo='numero',de=1,ate=100,padrao=10,usa=MOTOR),
+    'voltas':dict(nome='Limite de voltas',modo='restritivo',tipo='numero',de=1,ate=100,padrao=20,usa=TETO+' Cada volta é uma resposta do modelo.'),
+    'chamadas':dict(nome='Limite de ferramentas por trabalho',modo='restritivo',tipo='numero',de=0,ate=500,padrao=40,usa=TETO),
+    'tokens':dict(nome='Limite de tokens por trabalho',modo='restritivo',tipo='numero',de=1000,ate=10**7,padrao=200000,usa=TETO+' Soma entrada e saída.'),
+    'minutos':dict(nome='Limite de minutos por trabalho',modo='restritivo',tipo='numero',de=1,ate=600,padrao=30,usa=TETO+' Conta o tempo trabalhando, não a espera.'),
+    'gasto':dict(nome='Teto de gasto por trabalho',modo='restritivo',tipo='numero',de=0,ate=10**5,decimal=True,padrao=5,usa=TETO+' O valor é na moeda da conexão.'),
     'ferramentas':dict(nome='Ferramentas permitidas',modo='restritivo',tipo='lista',padrao=None,usa='Ao ativar o agente e ao entregar trabalho a ele.'),
     'classe':dict(nome='Classe de dado',modo='restritivo',tipo='ordem',opcoes=CLASSES,padrao=CLASSES[-1],usa='Nas decisões de autonomia do agente.'),
     'autonomia':dict(nome='Autonomia',modo='restritivo',tipo='ordem',opcoes=AUTONOMY,padrao=AUTONOMY[-1],usa='Nas decisões de autonomia do agente, junto das políticas da fábrica.'),
     'provedores':dict(nome='Provedores permitidos',modo='restritivo',tipo='lista',padrao=None,usa='Na escolha automática de modelo do agente.'),
 }
+EXECUCAO=('voltas','chamadas','tokens','minutos','gasto','temperatura','idioma','persona','verboso','cache','modelo_reserva')
 NAMES={'Unidade':'Escritório'}
 KINDS={'memoria':'Memória','base':'Base de conhecimento','conexao':'Conexão','entrega':'Entrega'}
 MAXDAYS=365
@@ -103,7 +111,8 @@ def tighter(spec,a,b):
     return min(a,b)
 def resolve(spec,entries):
     """entries: [(nível, valor, fixo, origem, quem)] de cima para baixo. Devolve o valor, de onde veio e quem fixou."""
-    value,origin,lock=spec['padrao'],None,None
+    # O padrão é só o ponto de partida: o primeiro valor definido o substitui, para mais ou para menos. Daí para baixo só aperta.
+    value,origin,lock=None if entries and spec['modo']=='restritivo' else spec['padrao'],None,None
     for s,v,fixed,source,who in entries:
         e=dict(nivel=s['nivel'],alvo=s['alvo'],nome=s['nome'],tipo=s['tipo'],fonte=source,quem=who)
         if spec['modo']=='especifico':
@@ -207,6 +216,12 @@ def como_agente(c,agent):
         if c.connection.info.transaction_status!=psycopg.pq.TransactionStatus.INERROR:put(old)
 def seen(c,agent,kind,item):
     with como_agente(c,agent):return c.execute('SELECT lab_seen(%s,%s) ok',(kind,item)).fetchone()['ok']
+def execucao(c,org,project,agent):
+    """O que o motor precisa para um trabalho deste agente: (valores, os que alguém definiu)."""
+    import roster
+    def go():
+        k=agent if agent in roster.roster(c,org,project) else '';return chain(c,org,project,'agente' if k else 'fabrica',k)
+    E=effective(c,org,project,access.aberta(c,go),EXECUCAO);return {k:v['valor'] for k,v in E.items()},{k for k,v in E.items() if v['origem']}
 def capped(c):return bool(c.execute("SELECT 1 FROM scope_settings WHERE param='teto' LIMIT 1").fetchone())
 def born(c,org,actor,kind,item,agent='',node=''):
     """Registra o setor de origem ao criar. Agente sem setor cria item da fábrica inteira."""
@@ -268,7 +283,7 @@ def place(c,org,project,a):
     return (steps[:-1] if kind=='orquestrador' else steps),LEVEL[kind],'' if kind in ('instancia','fabrica') else key
 def options(c,param):
     import fichas,library,model_profiles,profiles83
-    if param=='modelo':return [dict(id=k,nome=f"{m['model']} · {m['profile']}") for k,m in model_profiles.records(c).items() if not m['embeddings']]
+    if param in ('modelo','modelo_reserva'):return [dict(id=k,nome=f"{m['model']} · {m['profile']}") for k,m in model_profiles.records(c).items() if not m['embeddings']]
     if param=='persona':
         return [dict(id=x['id'],nome=x['name']) for x in profiles83.state(c,people_project(c))['profile'].values() if x['type']=='Personalidade' and x['state']=='Ativo']
     if param=='ferramentas':return [dict(id=k,nome=t['name']) for k,t in library.items(c).items() if t['tab']=='Ferramentas' and t['status']=='Publicado']

@@ -194,6 +194,15 @@ def r_interactions(d):
     T=d['steps'];state=d.get('status')
     if state in ('failed','cancelled'):raise ValueError
     calls=[dict(id=s['id'],nome=s['name'],argumentos=jargs(s.get('arguments'))) for s in T if s['type']=='function_call'];return reply(''.join(c.get('text','') for s in T if s['type']=='model_output' for c in s.get('content',[]) if c['type']=='text'),calls,'ferramenta' if calls else 'teto' if state=='incomplete' else 'fim',u_interactions(d.get('usage')),d.get('id'),T)
+def resumo(bruto):
+    """Resumo do raciocínio, só quando o provedor o escreveu na resposta. O que ele esconde fica como não informado."""
+    out=[]
+    if isinstance(bruto,dict):out=[bruto.get('reasoning_content') or '',*[d.get('summary') or d.get('text') or '' for d in bruto.get('reasoning_details') or [] if isinstance(d,dict)]]
+    for i in bruto if isinstance(bruto,list) else []:
+        if i.get('type')=='thinking':out.append(i.get('thinking') or '')
+        if i.get('type')=='reasoning':out+=[c.get('text','') for c in i.get('summary') or [] if isinstance(c,dict)]
+        if i.get('type')=='thought':out+=[c.get('text','') for c in i.get('summary') or [] if isinstance(c,dict)]
+    return '\n'.join(filter(None,out))[:6000]
 VOLTA=dict(chat=r_chat,responses=r_responses,anthropic=r_anthropic,interactions=r_interactions)
 def ler(ficha,d):
     """Resposta inteira no formato comum. Qualquer coisa fora do formato é erro, nunca resposta vazia com cara de certa."""

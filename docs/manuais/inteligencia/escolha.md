@@ -6,7 +6,7 @@ Menu: **Inteligência artificial → Escolha automática**.
 
 | Aba | Situação |
 |---|---|
-| Regras de escolha | ensaio. A escolha só aceita perfis ligados ao simulador |
+| Regras de escolha | real para os trabalhos dos agentes quando a política cita um modelo liberado. **Simular** e **Reservar** são ensaio e só usam o simulador |
 | Comparação | real com os modelos locais. Fornecedores externos são simulados e só aparecem na simulação |
 
 ## Quem pode
@@ -27,7 +27,7 @@ Menu: **Inteligência artificial → Escolha automática**.
 
 1. Cadastre antes os perfis em [Conexões e modelos](modelos.md).
 2. Abra **Inteligência artificial → Escolha automática → Regras de escolha** e escolha **Nova política**.
-3. Escolha o modo, o primeiro modelo e a alternativa.
+3. Escolha o modo, o primeiro modelo e a alternativa. Em **Só modelo deste Mac**, use **Sim** para deixar provedor externo de fora.
 4. Informe o orçamento e a cota.
 5. Escolha **Salvar política**.
 
@@ -38,6 +38,21 @@ Menu: **Inteligência artificial → Escolha automática**.
 | **Automático limitado** | o melhor pela soma dos pesos de qualidade, custo e rapidez. Exige comparação já feita |
 
 Quando há mais de uma preferência, vale a primeira nesta ordem: Sessão, Atividade, Evento, Etapa, Agente, Processo, Setor, Fábrica, Padrão.
+
+### Como a plataforma escolhe o modelo de um trabalho
+
+A ordem é sempre esta:
+
+1. O modelo com que o trabalho já começou.
+2. O modelo definido na [configuração efetiva](../cadastros/estrutura.md) do agente ou do lugar.
+3. A última política criada nesta aba que cite um modelo liberado para o tipo de trabalho.
+4. Sem política, o tipo de trabalho decide. Raciocínio complexo, revisão e QA usam o mais forte. Os outros usam o mais barato.
+
+Antes disso, saem da lista os modelos que não podem receber aquele dado, os de provedor não permitido, os sem preço e os sem a capacidade pedida.
+
+A plataforma não mede a qualidade de cada modelo externo. Ela considera mais forte o de maior preço de saída entre os que você liberou. Se isso não servir, defina o modelo no agente ou crie uma política.
+
+Para os agentes, **Automático limitado** segue a regra do item 4 entre os modelos da política. O orçamento e a cota da política valem só no ensaio. Para limitar gasto real, use os tetos.
 
 ### Ensaiar uma escolha
 
@@ -93,7 +108,6 @@ A tela mostra o modelo escolhido e a lista de excluídos, cada um com o motivo.
 
 ## Limites
 
-- Fora da simulação, uma política da aba Regras de escolha não seleciona modelo nenhum.
 - A comparação não aponta vencedor comercial, porque nenhum fornecedor real foi medido.
 - Os modelos locais desta tela extraem frases das fontes. Eles não são modelos de linguagem.
 

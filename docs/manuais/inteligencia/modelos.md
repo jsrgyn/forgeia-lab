@@ -10,7 +10,7 @@ Menu: **Inteligência artificial → Conexões e modelos**.
 | Modelos locais | opcional, em homologação e produção. Depende de um servidor de modelos aberto neste Mac |
 | Gateway | só na simulação |
 
-Com um modelo liberado para o tipo de trabalho, os agentes passam a usá-lo nas tarefas seguintes. Sem nenhum, quem responde é o motor local por regras, que copia regras aprovadas e cita fontes. Trabalho que exige um modelo fica à espera, com o motivo. Na simulação, só o motor ensaiado responde.
+Com um modelo liberado para o tipo de trabalho, os agentes passam a usá-lo nas tarefas seguintes. Eles consultam as fontes, usam as ferramentas permitidas e param nos [limites de cada trabalho](../cadastros/estrutura.md#limites-de-cada-trabalho). Com mais de um modelo, veja [como a plataforma escolhe](escolha.md#como-a-plataforma-escolhe-o-modelo-de-um-trabalho). Sem nenhum, quem responde é o motor local por regras, que copia regras aprovadas e cita fontes. Trabalho que exige um modelo fica à espera, com o motivo. Na simulação, só o motor ensaiado responde.
 
 ## Quem pode
 

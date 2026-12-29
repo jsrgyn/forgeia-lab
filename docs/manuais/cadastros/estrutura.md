@@ -82,8 +82,8 @@ A ordem é: instância, fábrica, escritório, setor, equipe, orquestrador, agen
 
 | Como o valor desce | Parâmetros | Regra |
 |---|---|---|
-| Vale o mais próximo | Modelo, temperatura, idioma, persona, modo verboso | O nível mais perto do agente vence. Nível vazio é ignorado |
-| Vale o mais restritivo | Teto de gasto por mês, limite de voltas, ferramentas, classe de dado, autonomia, provedores | Todos os níveis contam. O de baixo nunca amplia o de cima |
+| Vale o mais próximo | Modelo, modelo reserva, temperatura, idioma, persona, modo verboso, reaproveitar resposta igual | O nível mais perto do agente vence. Nível vazio é ignorado |
+| Vale o mais restritivo | Teto de gasto por mês, limites por trabalho (voltas, ferramentas usadas, tokens, minutos e gasto), ferramentas permitidas, classe de dado, autonomia, provedores | Todos os níveis contam. O de baixo nunca amplia o de cima |
 
 ### Mudar um valor
 
@@ -105,7 +105,24 @@ Na ficha da fábrica, **Toda a instância** muda o valor de partida de todas as 
 - **Teto de gasto**: cada nível tem o próprio saldo do mês. O teto do setor soma os agentes que estão nele. O do orquestrador soma o gasto dele e o dos agentes que ele orquestra. O menor saldo manda.
 - **Fixar** não afrouxa um limite que já estava mais apertado abaixo.
 
-Temperatura, idioma, modo verboso e limite de voltas ficam guardados e passam a valer quando o agente trabalhar com um modelo conectado. A tela avisa em cada um.
+### Limites de cada trabalho
+
+Valem quando o agente trabalha com um modelo conectado. Ao chegar a um limite, o trabalho para, mostra o motivo e o que já produziu.
+
+| Limite | Valor de partida |
+|---|---|
+| Voltas | 20 |
+| Ferramentas usadas | 40 |
+| Tokens, entrada mais saída | 200.000 |
+| Minutos trabalhando, sem contar a espera | 30 |
+| Gasto, na moeda da conexão | 5 |
+
+### Outros valores do trabalho com modelo
+
+- **Modelo reserva**: assume quando a conexão escolhida está sem saldo ou fora do ar. Só vale se puder receber os mesmos dados. A troca aparece no resultado.
+- **Reaproveitar resposta igual**: desligado de início. Pedido idêntico da mesma pessoa, com o mesmo modelo e as mesmas fontes, usa por 24 horas a resposta guardada. Trabalho que consultou ferramenta sempre chama o modelo.
+- **Modo verboso**: desligado de início. Guarda por 7 dias o que foi enviado e recebido. Só quem pode gerenciar modelo lê, e a leitura fica registrada. O resumo do raciocínio só aparece quando o provedor o envia.
+- **Temperatura**: só vai no pedido quando alguém a define e o provedor aceita.
 
 ## Compartilhamento
 
@@ -184,7 +201,7 @@ O lugar aparece em **Lista** e em **Árvore**. O registro mostra **O que falta**
 ## Limites
 
 - Um compartilhamento dura no máximo 365 dias.
-- A execução dos trabalhos usa as mesmas vagas para todas as fábricas da instância.
+- As vagas de trabalho são da instância inteira. A vez vai para a fábrica com menos trabalhos em curso. O [dono](../papeis/dono.md) define quantas são.
 - Um afastamento dura no máximo um ano.
 - Se quem substitui perder o acesso, a [Prontidão](../inicio/roteiro.md) avisa. Uma pessoa precisa resolver.
 - Lugares e fábricas são inativados, nunca apagados.

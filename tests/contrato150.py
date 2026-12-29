@@ -151,7 +151,11 @@ class H(BaseHTTPRequestHandler):
         try:b=json.loads(body);I,M,T,C,X=D[family](b,host)
         except (ValueError,KeyError,TypeError,IndexError) as e:mine['recusa']=repr(e);return s.out(400,dict(error=dict(message='x',type='invalid_request_error')))
         n=sum(m['papel']=='modelo' for m in M)
-        r=ensaio.responde(M,T,C,X,I)
+        # `teimoso` pede sempre a mesma ferramenta, mesmo com o resultado dela na mão.
+        r=ensaio.responde([m for m in M if m['papel']=='pessoa'] if case=='teimoso' else M,T,C,X,I)
+        # Sem dúvida para fazer: a entrega dos agentes tem um campo só para a pergunta.
+        if X and not r['pedidos'] and 'pergunta' in X.get('properties',{}):r['texto']=json.dumps(dict(json.loads(r['texto']),pergunta=''),ensure_ascii=False)
+        if case=='teimoso':r['pedidos']=r['pedidos'][-1:]
         if case=='json-ruim' and X and n<1 and not r['pedidos']:r['texto']='{"quebrado":'
         d=E[family](r,host)
         if not b.get('stream'):return s.out(200,d)
@@ -159,7 +163,7 @@ class H(BaseHTTPRequestHandler):
         try:
             for i,(name,v) in enumerate(S[family](d,b)):
                 if case=='queda' and i==4:s.wfile.flush();s.connection.close();return
-                raw=((f'event: {name}\n' if name else '')+'data: '+(v if isinstance(v,str) else json.dumps(v))+'\n\n').encode();s.wfile.write(b'%x\r\n'%len(raw)+raw+b'\r\n');s.wfile.flush();time.sleep(.4 if case=='devagar' else .002)
+                raw=((f'event: {name}\n' if name else '')+'data: '+(v if isinstance(v,str) else json.dumps(v))+'\n\n').encode();s.wfile.write(b'%x\r\n'%len(raw)+raw+b'\r\n');s.wfile.flush();time.sleep(.4 if case=='devagar' else .04 if case=='calmo' else .002)
             s.wfile.write(b'0\r\n\r\n')
         except OSError:mine['cortado']=True;s.close_connection=True
     do_GET=do_POST=go

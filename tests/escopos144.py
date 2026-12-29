@@ -10,7 +10,7 @@ from datetime import datetime,timedelta,timezone
 from fastapi import HTTPException
 from psycopg.types.json import Jsonb
 import psycopg
-import access,admin,arquivos,bindings82,connections,escopos as E,evo,fin112,gov116,mem107,obs103,people,perfis,rag81,roster,routing,sessao
+import access,admin,arquivos,bindings82,connections,escolha,escopos as E,evo,fin112,gov116,mem107,obs103,people,perfis,rag81,roster,routing,sessao
 from catalog import connect,dict_row
 S=uuid.uuid4().hex[:5];ok=lambda t:print('·',t,flush=True);OWNER=os.environ['O'];CF,ES,AG=E.AREA,'Estrutura','Pessoas e agentes'
 class Volta(Exception):pass
@@ -53,7 +53,7 @@ ana,bia=ag('Ana',TEAM),ag('Bia',S2,ORQ2);solto=op('create',AG,name='Solto',funct
 
 # 1 · Tabela de casos. a, b e c são três valores; nos restritivos, a é o mais aberto e c o mais fechado.
 V=dict(modelo=('m-a','m-b','m-c'),temperatura=(.1,.5,.9),idioma=('Português (Brasil)','Inglês','Espanhol'),persona=('p-a','p-b','p-c'),verboso=(True,False,True),
-    teto=(500,100,20.5),voltas=(9,5,2),ferramentas=(['x','y','z'],['x','y'],['x']),classe=('Pessoal','Interna','Pública'),autonomia=('executar após aprovação','sugerir','observar'),provedores=(['OpenAI','Anthropic','DeepSeek'],['Anthropic','OpenAI'],['OpenAI']))
+    teto=(500,100,20.5),voltas=(30,5,2),chamadas=(9,5,2),tokens=(9000,5000,2000),minutos=(9,5,2),gasto=(9,5.5,2),modelo_reserva=('m-a','m-b','m-c'),cache=(True,False,True),ferramentas=(['x','y','z'],['x','y'],['x']),classe=('Pessoal','Interna','Pública'),autonomia=('executar após aprovação','sugerir','observar'),provedores=(['OpenAI','Anthropic','DeepSeek'],['Anthropic','OpenAI'],['OpenAI']))
 assert set(V)==set(E.PARAMS)
 AT=dict(I=('Instância',''),F=('Fábrica',''),E=('Lugar',unit),S=('Lugar',S1),Q=('Lugar',TEAM),O=('Orquestrador',ORQ),A=('Agente',ana),X=('Lugar',S2),T=('Tarefa','D77'))
 # (o que cada nível guarda; ! fixa) → (valor, nível de onde vem). Lido para a agente Ana, no Turno da manhã, no setor Colheita.
@@ -164,7 +164,7 @@ def cost(c):
     return n+4
 ok(f'Custos: {tx(cost,A,OWNER,keep=False)} saldos conferidos, com o mesmo ponto de recusa')
 def route(c):
-    prof={k:dict(embeddings=False,profile='Programação',connection='fake') for k in ('p1','p2')};rule=lambda rules:dict(name='x',mode='Preferência ordenada',budget=9,quota=9,quality=0,cost=0,latency=0,timeout=5,local='Sim',choices=['p1','p2'],rules=rules,revoked=[],until={},spent=0,holds={},calls=0);pick=lambda rules,**req:routing.choose(rule(rules),prof,{},dict(data='Sintética',**req),True,time.time())
+    prof={k:dict(embeddings=False,profile='Programação',connection='fake') for k in ('p1','p2')};rule=lambda rules:dict(name='x',mode='Preferência ordenada',budget=9,quota=9,quality=0,cost=0,latency=0,timeout=5,local='Sim',choices=['p1','p2'],rules=rules,revoked=[],until={},spent=0,holds={},calls=0);pick=lambda rules,**req:escolha.pela_politica(rule(rules),prof,{},dict(data='Sintética',**req),True,time.time())
     assert E.routed(c,org(c),A,ana)=={}
     # O modelo definido em um nível escolhe o mesmo que a regra daquele nível escolheria, e as regras mais específicas continuam na frente.
     for level,target,k in (('Fábrica','','Fábrica'),('Lugar',S1,'Setor'),('Agente',ana,'Agente')):

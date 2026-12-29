@@ -8,7 +8,7 @@ ID,NOME='ponte','Claude Code'
 SOQUETE='/tmp/ponte-ia.sock'
 CUSTO='assinatura pessoal, sem valor informado'
 CONEXAO=dict(id=ID,provider=NOME,account='ponte pessoal',destino=None)
-MODELO=dict(id=ID,model=NOME,output=4000)
+MODELO=dict(id=ID,model=NOME,context=65000,output=4000)   # contexto que cabe no limite de texto da ponte
 FECHADA='A ponte pessoal está fechada. Abra com sh lab32 ponte-ia e ligue de novo para continuar com ela. Retomar segue com o modelo da fábrica, que pode ter custo'
 TERMOS=dict(em='2026-12-29',pode='A pessoa pode usar a própria assinatura no Claude Code oficial, sem modificação. Os limites supõem uso individual comum.',
     nao='Um produto não pode encaminhar pedidos pela assinatura em nome de usuários, nem guardar ou repassar o login. Por isso a ponte serve só a quem a abriu e só para o próprio trabalho.',

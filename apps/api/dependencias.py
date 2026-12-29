@@ -4,7 +4,7 @@ import time
 from contextlib import suppress
 from uuid import uuid4
 from fastapi import HTTPException,Request
-import access,ambiente,ausencias,backlog,catalog,designer,library,matriz,people,providers,roster,skills,structure
+import access,ambiente,ausencias,backlog,catalog,designer,library,matriz,motor,people,roster,skills,structure
 from catalog import connect,dict_row,require,router
 
 # item → como se diz, botão que cria, módulo onde se cria, recurso e ação que permitem criar.
@@ -136,7 +136,7 @@ def parados(r):
     """Funções de agentes ativos que nenhum motor disponível cumpre."""
     out={}
     for a in r.ligados():
-        e=providers.engine(a['function'])
+        e=motor.atende(r.c,r.project,None,a['function'],a['id'])
         if not e['apt']:out.setdefault(a['function'],[e['reason'],[]])[1].append(a['name'])
     return out
 def junta(names,n=4):names=list(names);return ', '.join(names[:n])+(f' e mais {len(names)-n}' if len(names)>n else '')
@@ -176,7 +176,7 @@ def feito(r,org,chave):
         return not write and not approve,' '.join(filter(None,['Falta escrever: '+', '.join(write)+'.' if write else '','Espera aprovação de outra pessoa: '+', '.join(approve)+'.' if approve else ''])) or 'Todas as regras escritas e aprovadas.'
     if chave=='motor':
         # Há quem responda: o passo está cumprido. Função que o motor não atende aparece na prontidão.
-        e,stop=providers.engine(),parados(r)
+        e,stop=motor.geral(c),parados(r)
         return e['apt'],'Em uso: '+e['name']+'.'+(' Ainda não atende a função de: '+junta(n for _,names in stop.values() for n in names)+'. A prontidão mostra o que fica parado.' if stop else ' Ele copia regras aprovadas e cita fontes; para outras tarefas, conecte um modelo.' if e['kind']=='regras' else '')
     if chave=='documentos':n=documentos(c,org,p);return bool(n),f'{n} publicado(s) ou em base.' if n else 'Nenhum documento publicado.'
     if chave=='ferramentas':n=ferramentas(c);return bool(n),f'{n} em uso.' if n else 'Nenhuma ferramenta publicada nem habilidade ativa.'

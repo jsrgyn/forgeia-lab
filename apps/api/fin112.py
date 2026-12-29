@@ -11,7 +11,7 @@ class Refused(Exception):pass
 
 # ---------- Razão ----------
 def chain(x,refs=None,feature='',provider='',job=None):
-    r=refs or {};return {k:str(v) for k,v in dict(Organização=x.project,Setor=job or x.job,Funcionalidade=feature,Fornecedor=provider,Agente=r.get('agente'),Tarefa=r.get('demanda') or r.get('tarefa'),Sessão=r.get('sessao'),Conexão=r.get('conexao')).items() if v}
+    r=refs or {};return {k:str(v) for k,v in dict(Organização=x.project,Setor=job or x.job,Funcionalidade=feature,Fornecedor=provider,Agente=r.get('agente'),Tarefa=r.get('demanda') or r.get('tarefa'),Sessão=r.get('sessao'),Conexão=r.get('conexao'),Execução=r.get('execucao')).items() if v}
 def ledger(x):
     """Requisição de IA vem da 103; reserva ligada a uma requisição não soma de novo."""
     out=[]
@@ -89,6 +89,19 @@ def hold(x,kind,provider,item,inp=0,out=0,seconds=0,refs=None,key='',value=False
     if old:return old,True
     at=time.time();est=dict(money=price(y,kind,provider,item,inp,out,0,seconds,at) if value is False else value,tokens=inp+out,calls=1,seconds=seconds);scope=chain(x,refs,feature or kind,provider);why,L=room(y,scope,est);require(not why,409,'Orçamento: '+why)
     return y.save('reserva',dict(kind_=kind,provider=provider,item=item,scope=scope,est=est,used=None,measure='',ts=at,until=at+TTL,state='Reservada',key=k,rework=rework,charged=None),'reservar saldo'),False
+def da_execucao(x,chave):
+    """O que um trabalho já reservou ou gastou, inclusive nas tentativas sem resposta: (valor por moeda, tokens)."""
+    money={};tokens=0
+    for r in x.of(AREA).items('reserva').values():
+        if r['scope'].get('Execução')!=chave or r['state']=='Liberada':continue
+        u=r['used'] or r['est'];tokens+=u['tokens'];add(money,u['money'] or {})
+    return money,tokens
+def responde(x,motivo):
+    """Quem responde pelo teto que recusou: quem o definiu; sem essa pessoa na fábrica, quem opera."""
+    import escopos
+    who=[l.get('author') for l in limits(x) if l['active'] and f"{l['scope_']} {l.get('nome') or l['key'].replace('*','')}" in motivo]
+    who+=[r['changed_by'] for r in evo.access.aberta(x.c,lambda:x.c.execute("SELECT level,changed_by FROM scope_settings WHERE param='teto'").fetchall()) if 'no mês' in motivo or 'com teto definido' in motivo]
+    F=evo.access.people.factory(x.project);live={r['person'] for r in F.rows if r['active'] and not r['blocked']};who=[w for w in dict.fromkeys(who) if w in live];return who or [evo.access.people.responsible(x.project,'Operações',x.actor)]
 def shown(m):return 'desconhecido: sem tarifa' if m is None else ', '.join(f'{k} {v:.6f}'.rstrip('0').rstrip('.') for k,v in m.items()) or 'zero'
 def reserve(x):
     x.check('Usar conexão');r,again=hold(x,x.pick('kind',KINDS),x.text('provider',60,2),x.text('item',60,1),x.num('input',0,10**7,0),x.num('output',0,10**6,0),x.num('seconds',0,10**6,0,float),{k:str(x.args.get(k) or '')[:60] for k in ('agente','demanda','sessao')},str(x.args.get('key') or '')[:80],rework=x.args.get('rework') is True);return dict(id=r['id'],situacao=r['state'],estimado=shown(r['est']['money']),repetida=again)

@@ -9,7 +9,7 @@ from agents import Contract, SPECIALTIES, TEAMS
 from catalog import router, identity, require, resolve, digest, connect
 
 class Order(BaseModel,extra='forbid'):
-    action:Literal['listar','solicitar','pausar','retomar','cancelar','reprocessar','rascunho']='listar'
+    action:Literal['listar','solicitar','pausar','retomar','cancelar','reprocessar','rascunho','conteudo']='listar'
     code:str
     version:int
     specialty:str=''
@@ -64,6 +64,37 @@ def pinned(c,project,event):
     require(not conflict,409,'Conflito obrigatório no DNA')
     return dict(documentos=docs,regras=rules,revisao_humana=event['decisions'].get(b.R))
 
+def etapas(c,jobs):
+    """Os passos de cada trabalho na rodada em curso, em números. O conteúdo tem consulta própria, com permissão."""
+    P={}
+    for t in c.execute("SELECT job,corrida,n,tipo,info,created,guarda IS NOT NULL AND ate>created+interval '1 minute' AND ate>now() AND tipo<>'entrega' AS conteudo FROM agent_turns WHERE job=ANY(%s) ORDER BY job,corrida,n",([j['id'] for j in jobs],)):P.setdefault(t['job'],[]).append(t)
+    for j in jobs:
+        L=[t for t in P.get(j['id'],[]) if t['corrida']==motor.rodada(j) and t['tipo']!='entrega'];i=lambda t:t['info']
+        j['passos']=[] if motor.ambiente.trial() else [dict(n=t['n'],hora=t['created'],conteudo=t['conteudo'],texto=
+            f"Contexto montado: {', '.join(p['parte'] for p in i(t)['partes'])}"+('. '+'; '.join(i(t)['cortes']) if i(t)['cortes'] else '') if t['tipo']=='contexto' else
+            f"Ferramenta: {i(t)['nome']}{', recusada' if i(t)['erro'] else ''}" if t['tipo']=='ferramenta' else
+            f"{i(t)['modelo']} · {i(t)['nome']}: {i(t)['tokens']} tokens, {i(t)['custo']}"+(f", pediu {len(i(t)['ferramentas'])} ferramenta(s)" if i(t)['ferramentas'] else ', fora do formato' if i(t).get('fora') else ', entregou') if 'tokens' in i(t) else i(t)['modelo']) for t in L]
+        last=next((a for a in reversed(j['audit']) if isinstance(a,dict) and a.get('erro')),None) if j['state']=='falhas' else None
+        j['erro'],j['parcial']=(last['erro'],(last.get('saida') or {}).get('parcial')) if last else ('',None)
+def gerencia(c,project,person):
+    import access
+    return not access.ACTIVE or 'Gerenciar modelo' in access.effective(c,access.row(c,project,person))
+def conteudo(c,project,person,ident):
+    """Modo verboso: o que foi enviado e recebido, só para quem gerencia modelo e enquanto durar a guarda."""
+    import access
+    access.check(c,project,person,'Gerenciar modelo');j=c.execute('SELECT id,audit FROM jobs WHERE project=%s AND id=%s',(project,ident)).fetchone();require(j,404)
+    rows=c.execute("SELECT n,tipo,info,guarda FROM agent_turns WHERE job=%s AND corrida=%s AND guarda IS NOT NULL AND ate>created+interval '1 minute' AND ate>now() AND tipo<>'entrega' ORDER BY n",(ident,motor.rodada(j))).fetchall();require(rows,404,'Não há conteúdo guardado. Ligue o modo verboso na configuração do agente antes do trabalho')
+    import admin
+    admin.log(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],person,motor.AREA,'ver conteúdo',dict(trabalho=ident,passos=len(rows)))
+    return [dict(n=r['n'],tipo=r['tipo'],titulo={'contexto':'Enviado ao modelo','modelo':r['info'].get('modelo','Modelo'),'ferramenta':r['info'].get('nome','')}[r['tipo']],
+        partes={k:v for k,v in (('Instrução',r['guarda'].get('instrucao')),('Pedido',r['guarda'].get('texto') if r['tipo']=='contexto' else ''),('Pedido à ferramenta',r['guarda'].get('argumentos')),('Resposta',r['guarda'].get('texto') if r['tipo']!='contexto' else ''),('Ferramentas pedidas',[p['nome'] for p in r['guarda'].get('pedidos') or []]),('Resumo do raciocínio',(r['guarda'].get('raciocinio') or 'O provedor não informou') if r['tipo']=='modelo' else '')) if v}) for r in rows]
+def equipe(jobs,version):
+    """Quem trabalhou nesta versão da demanda e com que modelo."""
+    out=[]
+    for j in reversed(jobs):
+        m=((j['result'] or {}).get('saida') or {}).get('metricas') or {}
+        if j['version']==version and m.get('conexao'):out.append(dict(trabalho=j['id'],especialidade=j['specialty'],agente=(j['result']['saida'].get('agente') or {}).get('nome',''),modelo=m['modelo'],conexao=m['conexao'],voltas=m.get('voltas'),tokens=m['tokens_entrada']+m['tokens_saida'],custo=m['custo'],troca=bool(m.get('troca'))))
+    return out
 def reason(job):
     """Motivo da espera por provedor, ou vazio. Só vale o último registro do trabalho."""
     last=job['audit'][-1] if job['audit'] else {}
@@ -78,6 +109,7 @@ def waits(c,project,ident):
 def manage(c,project,person,order,origem=''):
     role=b.context(c,project,person)
     c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",('fila:'+project,))
+    if order.action=='conteudo':return dict(conteudo=conteudo(c,project,person,order.id))
     if order.action not in ('listar','cancelar','pausar'):
         import gov116
         gov116.stop(c,project,person,team=SPECIALTIES.get(order.specialty,''),tool='Fila de trabalho')
@@ -151,8 +183,9 @@ def manage(c,project,person,order,origem=''):
       result,audit,payload->'contexto' AS contexto FROM jobs WHERE project=%s AND code=%s ORDER BY id DESC LIMIT 100""",args[:2]).fetchall()
     for j in jobs:
         j['waits']=reason(j)
+    etapas(c,jobs)
     nomes(c,project,jobs)
-    return dict(jobs=jobs,choices=choices,blocked=blocked,role=role,engines={k:motor.atende(c,project,person,k) for k in choices})
+    from scheduler import vagas;v=vagas(c);return dict(vagas=v,equipe=equipe(jobs,order.version),verboso=not motor.ambiente.trial() and gerencia(c,project,person),jobs=jobs,choices=choices,blocked=blocked,role=role,engines={k:motor.atende(c,project,person,k) for k in choices})
 
 @router.post('/jobs/{project}')
 def route(project:str,order:Order,request:Request):
@@ -160,5 +193,5 @@ def route(project:str,order:Order,request:Request):
     with connect() as db:
         from catalog import authorize
         c=db.cursor(row_factory=dict_row)
-        authorize(c,request,project,person,'Ler' if order.action=='listar' else 'Executar','demandas')
+        authorize(c,request,project,person,'Ler' if order.action in ('listar','conteudo') else 'Executar','demandas')
         return manage(c,project,person,order,'tela')

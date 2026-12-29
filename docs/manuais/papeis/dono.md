@@ -7,6 +7,7 @@ O dono soma o perfil Administrador. Tudo o que está no [guia do administrador](
 ## O que só você faz
 
 - Definir as regras de entrada de todas as pessoas.
+- Definir quantos trabalhos de agente correm ao mesmo tempo.
 - Passar a propriedade a outra pessoa.
 - Recuperar a instância quando ninguém mais consegue entrar.
 
@@ -48,6 +49,16 @@ Siga o tutorial [do convite à primeira entrega](../../tutoriais/do-convite-a-pr
 4. Clique em **Salvar regras**.
 
 A regra vale para todas as pessoas.
+
+### Definir as vagas dos agentes
+
+Em homologação e produção:
+
+1. Em **Minha conta**, vá até **Vagas dos agentes**.
+2. Informe quantos trabalhos correm ao mesmo tempo na instalação, por fábrica, por setor e por conexão de modelo.
+3. Clique em **Salvar vagas**.
+
+O valor de partida é 6 na instalação, 4 por fábrica, 3 por setor e 4 por conexão. A vaga de emergência é sempre uma a mais. Se o provedor responde “limite atingido” com frequência, reduza as vagas por conexão.
 
 ### Passar a propriedade
 

@@ -3,7 +3,7 @@ import base64, io, math, os, re, struct, time, uuid, wave
 from hashlib import sha256
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import HTTPException
-import access, api59, connections, library, model_profiles, providers, routing, telemetry, webhooks41
+import access, api59, connections, escolha, library, model_profiles, providers, routing, telemetry, webhooks41
 from catalog import connect, dict_row, require, digest
 import ambiente
 
@@ -83,7 +83,7 @@ def choose(c,project,items,choices,mode):
             continue
         profiles[key]=dict(profile=model_profiles.PROFILES[-1],connection='fake',embeddings=False)
     policy=dict(choices=choices,mode=routing.MODES[1],rules={},revoked=[],until={},spent=0,holds={},budget=1,calls=0,quota=1)
-    outcome=routing.choose(policy,profiles,{},dict(task='Simulação',data='Interna'),True,time.time())
+    outcome=escolha.pela_politica(policy,profiles,{},dict(task='Simulação',data='Interna'),True,time.time())
     require(outcome['selected'],409,' · '.join(sorted(set(reasons.values()))) or 'Sem alternativa autorizada')
     return items[outcome['selected']],reasons
 
