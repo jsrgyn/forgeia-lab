@@ -10,5 +10,6 @@ Um registro por etapa. O detalhe está no arquivo da etapa.
 | 146 | VALIDADA | 29/12/2026, 06:46 | [Base visual com componentes livres](etapa-146.md) |
 | 147 | VALIDADA | 29/12/2026, 07:09 | [Casca, coleções e painel de detalhe](etapa-147.md) |
 | 148 | VALIDADA | 29/12/2026, 12:13 | [Leitura e dispositivos](etapa-148.md) |
+| 149 | VALIDADA | 29/12/2026, 12:13 | [Todas as telas no layout novo](etapa-149.md) |
 
-Fechamento da [fase 1](fase-1.md).
+Fechamento da [fase 1](fase-1.md) e da [fase 2](fase-2.md).

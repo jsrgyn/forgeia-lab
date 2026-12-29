@@ -54,8 +54,8 @@ Quem recebeu senha provisória escolhe a própria senha na primeira entrada, em 
 - O número ao lado de **Minhas atividades** conta decisões que esperam por você.
 - Um item com a palavra “indisponível” existe, mas não funciona neste ambiente. A tela explica o que falta.
 - No alto do menu está a fábrica ativa. Quem participa de mais de uma troca por ali. Os dados de uma fábrica não aparecem na outra.
-- **Recolher menu** deixa só os ícones. A escolha fica guardada.
-- **Favoritos** traz as telas que você marcou com a estrela do topo. **Recentes** traz as últimas que você abriu.
+- **Recolher o menu** deixa só os ícones. A escolha fica guardada.
+- **Favoritos e recentes** traz as telas que você marcou com a estrela do topo e as últimas que você abriu.
 - Em telas estreitas, o menu vira uma gaveta. Use **Fechar menu** para sair dela.
 
 ### Busca do topo
@@ -127,11 +127,23 @@ Algumas telas mostram os registros em blocos que abrem e fecham, com tabelas de 
 ## Preencher um formulário
 
 - Campo obrigatório traz a palavra “obrigatório”. O erro aparece ao lado do campo.
-- **Configuração avançada** começa fechada. Só abra se precisar.
+- **Configuração avançada** e **Mais opções** começam fechadas. Só abra se precisar.
 - Textos longos ficam guardados como rascunho no seu navegador até você salvar.
 - Ao sair com mudanças, a tela pergunta. Escolha **Sair sem salvar** ou **Continuar editando**.
 - Se falta um cadastro anterior, a tela mostra o que falta e abre a tela certa. Ao terminar, você volta ao formulário com o que já tinha escrito. Esse retorno vale por 2 horas, na mesma aba do navegador.
 - Se você não pode criar o que falta, a tela diz quem pode e oferece avisar essa pessoa. O aviso sai uma vez por dia.
+
+### Formulário longo, em passos
+
+Um formulário com muitos campos vem dividido em passos.
+
+1. Preencha o passo e escolha **Continuar**. Se faltar algo, a tela mostra o campo e não avança.
+2. Use **Voltar um passo** para rever. Nada do que você escreveu se perde.
+3. No último passo, confira o resumo e envie.
+
+Prefere tudo na mesma página? Escolha **Ver tudo de uma vez**. O navegador guarda a escolha. **Preencher em passos** volta ao modo anterior.
+
+O que você digita fica guardado neste navegador até enviar. Se a página fechar, ao voltar escolha **Recuperar** ou **Descartar**. Senha, chave e arquivo nunca entram no rascunho. Nas telas de módulo, itens escolhidos por busca e textos do editor não entram neste rascunho. Na nova demanda, o código é sugerido de novo.
 
 ### Outra pessoa salvou antes
 
@@ -140,6 +152,20 @@ A tela mostra três valores: como estava, como está e o que você escreveu.
 1. Compare os valores.
 2. Escolha **Reaplicar o que escrevi** para manter seu texto sobre a versão atual, ou **Recarregar e descartar o meu**.
 3. Confira e salve.
+
+## Em cada tamanho de tela
+
+| Tela | Largura | O que muda |
+|---|---|---|
+| Relógio | até 280 px | Aberto já nesse tamanho, só as pendências, uma por vez. **Abrir** mostra a pendência. **Abrir a tela completa** traz o resto |
+| Celular | 281 a 640 px | Menu em gaveta, listas em cartões, botão principal embaixo e registro na tela inteira |
+| Tablet | 641 a 1100 px | Menu só com ícones, lista e registro lado a lado |
+| Computador | 1101 a 1920 px | Menu, lista e registro |
+| Tela grande e TV | acima de 1920 px | Letra maior. Em **Modo TV**, painel que se atualiza sozinho e aceita as setas |
+
+Uma lista sem espaço esconde as colunas menos importantes e avisa embaixo. Para ver tudo, use a grade ou recolha o menu. Se ainda faltar espaço, a lista vira cartões. A palavra não quebra no meio, a não ser em código, endereço e impressão digital.
+
+O portal só abre no próprio computador. Um celular, uma TV ou um relógio de verdade ainda não o alcançam.
 
 ## Situação dos serviços
 

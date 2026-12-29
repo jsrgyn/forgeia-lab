@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {abrir,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try{
- const page=await browser.newPage({acceptDownloads:true})
+ const page=await browser.newPage({acceptDownloads:true});await page.addInitScript(()=>{try{localStorage.setItem('forgeia.formulario.inteiro','sim')}catch{}})
  const origin='http://127.0.0.1:4232'
  const errors=[],outside=[]
  page.on('pageerror',e=>errors.push(e.message))

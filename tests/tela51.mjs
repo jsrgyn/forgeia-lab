@@ -32,7 +32,7 @@ try {
  await page.screenshot({path:'.local/tmp/tela51.png'})
  await as('Davi')
  await page.getByLabel('Trace ID').fill(trace)
- await page.getByRole('form',{name:'Buscar registros'}).getByRole('button').click()
+ await page.getByRole('form',{name:'Buscar registros'}).locator('button:not([type])').click()
  await page.getByText(/5 registro\(s\)/).waitFor()
  await page.getByRole('button',{name:'Proposta de correção'}).click()
  await box.getByLabel('Motivo da autorização').fill('Reproduzir em simulação')
@@ -41,7 +41,7 @@ try {
  await secretFree()
  await as('Carla')
  await page.getByLabel('Trace ID').fill(trace)
- await page.getByRole('form',{name:'Buscar registros'}).getByRole('button').click()
+ await page.getByRole('form',{name:'Buscar registros'}).locator('button:not([type])').click()
  await page.getByText(/0 registro\(s\)/).waitFor()
  console.log('Falha sintética, segredo oculto, instrução ignorada, proposta sem execução, autorização por Operações e escopo de QA em 390 px OK')
 } finally { await browser.close() }

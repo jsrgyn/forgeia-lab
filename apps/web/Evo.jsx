@@ -12,6 +12,7 @@ import {Preview} from './Markdown.jsx'
 import {chama} from './chamada.js'
 import {textoSalvo} from './Escrever.jsx'
 import {widgets} from './Widgets.jsx'
+import {umClique,useEtapas} from './Etapas.jsx'
 
 async function collect(form,fields){
  const f=new FormData(form),out={}
@@ -60,14 +61,15 @@ function Input({x,caminho}){
 }
 export function EvoForm({f,run,caminho=[]}){
  const [error,fail]=useState(''),[erros,setErros]=useState({}),trava=useRef(false)
- return <form className="decision" aria-label={f.title} noValidate onSubmit={async e=>{
+ const et=useEtapas({itens:f.fields.map(x=><Input key={x.name} x={x} caminho={[...caminho,'forms',f.title,'fields']}/>),opcional:i=>!!i.props.x.optional&&!i.props.x.a_vista,chave:[location.pathname,...caminho,f.title,JSON.stringify(f.extra||{})].join('|')})
+ return <form className="decision" aria-label={f.title} noValidate onClickCapture={umClique} onInput={e=>et.anota(e.currentTarget)} onSubmit={async e=>{
   e.preventDefault();fail('');const form=e.currentTarget
-  if(trava.current)return
-  const ruins=conferir(form);setErros(ruins);if(Object.keys(ruins).length)return
+  if(trava.current||et.avanca(form,setErros))return
+  const ruins=conferir(form);setErros(ruins);if(Object.keys(ruins).length)return et.aponta(ruins)
   let args;try{args=await collect(form,f.fields)}catch(x){return fail(x instanceof SyntaxError?'O texto não está no formato JSON. Confira aspas, vírgulas e chaves.':x.message)}
   trava.current=true
-  try{if(f.confirm&&!await pergunta(f))return;if(await run(f.op,{...f.extra,...args}))textoSalvo(form)}finally{trava.current=false}
- }}><Entregue erros={erros}>{f.fields.map(x=><Input key={x.name} x={x} caminho={[...caminho,'forms',f.title,'fields']}/>)}</Entregue>{error&&<p role="alert">{error}</p>}<Botao>{f.title}</Botao></form>
+  try{if(f.confirm&&!await pergunta(f))return;if(await run(f.op,{...f.extra,...args})){textoSalvo(form);et.pronto()}}finally{trava.current=false}
+ }}><Entregue erros={erros}>{et.corpo}</Entregue>{error&&<p role="alert">{error}</p>}<div className="acoes"><Botao>{et.ultimo?f.title:'Continuar'}</Botao>{et.voltar}</div></form>
 }
 const pergunta=a=>confirmar({titulo:a.title+'?',texto:typeof a.confirm==='string'?a.confirm:'A mudança vale assim que você confirmar e fica registrada no histórico.',botao:a.title})
 function Linhas({t,caminho}){

@@ -6,6 +6,7 @@ import {Campo} from './Pecas.jsx'
 import {nomeado} from './nomes.js'
 import {confirmar} from './Dialogo.jsx'
 import {CampoTexto,textoSalvo} from './Escrever.jsx'
+import {soltos,umClique,useEtapas} from './Etapas.jsx'
 
 const Erros=createContext({})
 // A mensagem sai da regra do próprio controle, em linguagem comum.
@@ -42,22 +43,23 @@ export const Marcas=({label,name,options,value=[],ajuda})=><fieldset className="
 /* prepara(campos, dados) monta o pedido; depois(resposta, form) segue com a tela; fazer troca o envio padrão. */
 export function Form({op,send,children,title,extra={},confirm=false,prepara,depois,fazer,nome,limpa=false}){
   const trava=useRef(false),[erros,setErros]=useState({}),[falha,fail]=useState(''),pode=allowed(useContext(Permission),op)
+  const et=useEtapas({itens:soltos(children),opcional:x=>!!x.props?.optional&&!!x.props.name&&!x.props.mudar,chave:[location.pathname,nome||title,op,JSON.stringify(extra)].join('|')})
   // Sem permissão de gravar, o formulário nem aparece: a API recusaria do mesmo jeito.
   if(op&&!pode)return null
-  const soltos=Object.entries(erros)
-  return <form className="decision" aria-label={nome||title} noValidate onSubmit={async e=>{
+  const faltam=Object.entries(erros)
+  return <form className="decision" aria-label={nome||title} noValidate onClickCapture={umClique} onInput={e=>et.anota(e.currentTarget)} onSubmit={async e=>{
     e.preventDefault();const form=e.currentTarget;fail('')
-    if(trava.current)return
-    const ruins=conferir(form);setErros(ruins);if(Object.keys(ruins).length)return
+    if(trava.current||et.avanca(form,setErros))return
+    const ruins=conferir(form);setErros(ruins);if(Object.keys(ruins).length)return et.aponta(ruins)
     const dados=new FormData(form),fields=Object.fromEntries([...dados].filter(([,v])=>v!==''))
     trava.current=true
     try{
       let args;try{args={...extra,...(prepara?await prepara(fields,dados):fields)}}catch(x){fail(x instanceof SyntaxError?'O texto não está no formato JSON. Confira aspas, vírgulas e chaves.':x.message);return}
       if(confirm&&!await confirmar({titulo:title+'?',texto:typeof confirm==='string'?confirm:'A mudança vale assim que você confirmar e fica registrada no histórico.',botao:title}))return
       const r=fazer?await fazer(args):await send(op,args)
-      if(r)textoSalvo(form)
+      if(r){textoSalvo(form);et.pronto()}
       if(r&&limpa)form.reset()
       if(r)await depois?.(r,form)
     }finally{trava.current=false}
-  }}><Entregue erros={erros}>{children}</Entregue>{(falha||soltos.length>0)&&<p role="alert">{falha||(soltos.length===1?'Falta corrigir 1 campo.':`Falta corrigir ${soltos.length} campos.`)}</p>}<Botao>{title}</Botao></form>
+  }}><Entregue erros={erros}>{et.corpo}</Entregue>{(falha||faltam.length>0)&&<p role="alert">{falha||(faltam.length===1?'Falta corrigir 1 campo.':`Falta corrigir ${faltam.length} campos.`)}</p>}<div className="acoes"><Botao>{et.ultimo?title:'Continuar'}</Botao>{et.voltar}</div></form>
 }

@@ -17,7 +17,7 @@ export const vai=(page,url)=>page.evaluate(u=>{history.pushState({n:9},'',u);dis
 // Espera dois quadros: a troca entre menu e gaveta acontece logo depois de mudar a largura.
 export const sobra=page=>page.evaluate(async()=>{await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));const r=document.getElementById('rolagem');return Math.max(document.documentElement.scrollWidth-innerWidth,r?r.scrollWidth-r.clientWidth:0)})
 // Os roteiros antigos confirmam tudo, como faziam com a janela do navegador. O diálogo da plataforma é marcado como confirmação.
-export const aceita=page=>page.addInitScript(()=>{const ve=()=>{const b=document.querySelector('dialog[data-confirma][open] form .principal:not(:disabled)');if(b&&!b.dataset.foi){b.dataset.foi=1;b.click()}};addEventListener('DOMContentLoaded',()=>new MutationObserver(ve).observe(document.body,{childList:true,subtree:true,attributes:true}))})
+export const aceita=page=>page.addInitScript(()=>{localStorage.setItem('forgeia.formulario.inteiro','sim');const ve=()=>{const b=document.querySelector('dialog[data-confirma][open] form .principal:not(:disabled)');if(b&&!b.dataset.foi){b.dataset.foi=1;b.click()}};addEventListener('DOMContentLoaded',()=>new MutationObserver(ve).observe(document.body,{childList:true,subtree:true,attributes:true}))})
 // Espera a gravação que acabou de ser pedida. O aviso "Registro salvo" da anterior continua na tela até a nova começar, então só ele não prova nada.
 export function gravou(page){
  let feitas=0,vistas=0;const LE=['list','lista','ver','opcoes','historico','theme','modules','colecao']
@@ -52,11 +52,13 @@ export const acessivel=page=>page.evaluate(()=>{
  return [...new Set(ruins)].slice(0,12)
 })
 // Os roteiros que preenchem o texto de uma vez usam o modo Markdown; o modo Visual tem roteiro próprio, a tela135.
-export const emMarkdown=page=>page.addInitScript(()=>localStorage.setItem('forgeia.editor.modo','Markdown'))
+export const emMarkdown=page=>page.addInitScript(()=>{localStorage.setItem('forgeia.editor.modo','Markdown');localStorage.setItem('forgeia.formulario.inteiro','sim')})
 export async function start(){
  // PONTE=porta usa outra ponte aberta com ponte.serve, quando o portal da 4232 é de uma versão antiga.
  const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell',args:process.env.PONTE?[`--host-resolver-rules=MAP 127.0.0.1:4232 127.0.0.1:${process.env.PONTE}`]:[]})
  const ctx=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:850}})
+ // Os roteiros dos módulos (aqui, em aceita e em emMarkdown) preenchem a página inteira, opção que a pessoa também tem. Os passos têm roteiro próprio, a tela149.
+ await ctx.addInitScript(()=>localStorage.setItem('forgeia.formulario.inteiro','sim'))
  const page=await ctx.newPage(),errors=[],external=[]
  page.setDefaultTimeout(10000)
  page.on('pageerror',e=>errors.push(e.message))
