@@ -112,7 +112,7 @@ const handler=async (req,res)=>{
       return res.writeHead(r.status).end(await r.text())
     }catch(e){return semApi(req,res,e)}
   }
-  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|fabricas|status|catalog|backlog|filas|atividades|monitor|cena|arquivos|roteiro|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
+  if(req.method==='POST' && /^\/api\/(evo|rag|documents|editor|runtimes|promotion|display|session|account|profiles|users|fabricas|status|catalog|backlog|filas|atividades|monitor|cena|bancada|arquivos|roteiro|jobs|defects|admin|live)\/[A-Za-z]+$/.test(req.url)){
     if(req.headers.host!==(port?'127.0.0.1:'+port:process.env.FORGEIA_ENSAIO==='ciclo'?'127.0.0.1:4175':process.env.FORGEIA_ENSAIO==='12'?'127.0.0.1:4174':'127.0.0.1:4173')) return res.writeHead(403).end()
     const headers={'content-type':'application/json'}
     for(const k of ['cookie','origin','x-csrf','x-lab','x-idle']) if(req.headers[k]) headers[k]=req.headers[k]
@@ -120,11 +120,13 @@ const handler=async (req,res)=>{
     const grande=/^\/api\/(arquivos|evo|rag|documents|promotion|editor|runtimes)\//.test(req.url);if(grande&&!(headers.cookie&&headers.origin&&headers['x-lab']))return res.writeHead(401,{'Content-Type':'application/json',Connection:'close'}).end('{"detail":"Entre novamente"}')
     headers['x-agent']=String(req.headers['user-agent']||'').slice(0,300)
     try {
+      // Resposta de modelo pode levar minutos. Se a pessoa fecha a tela, o pedido termina também na API e no provedor.
+      const longa=req.url.startsWith('/api/bancada/'),corta=new AbortController();if(longa)res.once('close',()=>corta.abort())
       let body=''
       req.setEncoding('utf8')
       for await(const chunk of req){body+=chunk;if(body.length>(req.url.startsWith('/api/arquivos/')?14000000:req.url.startsWith('/api/evo/')?1500000:req.url.startsWith('/api/rag/')?420000:req.url.startsWith('/api/documents/')?420000:req.url.startsWith('/api/promotion/')?3000000:req.url.startsWith('/api/editor/')?260000:req.url.startsWith('/api/runtimes/')?65536:8192))return res.writeHead(413).end()}
       // A conta da senha é lenta de propósito e atende duas pessoas por vez: no começo do dia, há fila.
-      const r=await fetch('http://api:8000'+req.url,{method:'POST',headers,body,signal:AbortSignal.timeout(req.url.startsWith('/api/arquivos/')?45000:/^\/api\/(account|admin|documents|evo)\//.test(req.url)?30000:8000)})
+      const r=await fetch('http://api:8000'+req.url,{method:'POST',headers,body,signal:longa?AbortSignal.any([corta.signal,AbortSignal.timeout(620000)]):AbortSignal.timeout(req.url.startsWith('/api/arquivos/')?45000:/^\/api\/(account|admin|documents|evo)\//.test(req.url)?30000:8000)})
       for(const h of ['content-type','content-disposition','retry-after']) if(r.headers.has(h)) res.setHeader(h,r.headers.get(h))
       // Um cabeçalho por cookie: juntos em um só, o navegador guarda o primeiro com a validade do último.
       const cookies=r.headers.getSetCookie();if(cookies.length)res.setHeader('set-cookie',cookies)

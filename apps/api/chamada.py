@@ -1,6 +1,7 @@
 """Caminho único de uma chamada de modelo: confere a conexão, reserva saldo, passa pela porta de saída, envia, lê, acerta o consumo e repete só o que pode dar certo.
 Serve à conferência da conexão, à bancada e aos agentes. A espera pelo provedor acontece sempre fora da transação."""
 import json,math,time
+from dataclasses import replace
 from fastapi import HTTPException
 import ambiente,cofre,connections,conversa,ensaio,evo,fin112,sec97
 from conversa import Falha,Pedido
@@ -19,60 +20,119 @@ def clean(x,p):
         if m.get('texto') and m['papel']!='modelo':m['texto']=go(m['texto'])
         if m.get('resultados'):m['resultados']=[dict(r,texto=go(r['texto'])) for r in m['resultados']]
         M.append(m)
-    return Pedido(**{**p.__dict__,'instrucao':go(p.instrucao),'mensagens':M})
+    return replace(p,instrucao=go(p.instrucao),mensagens=M)
 def size(p):return math.ceil(len(texts(p))/3)+1600*sum(len(m.get('imagens') or []) for m in p.mensagens)
 PROVA=25   # a conferência responde na própria tela, que espera até 30 s
 class Recusa(Exception):
     """A plataforma não deixou sair: saldo, fornecedor, credencial ou alcance. Não é falha do provedor."""
 
 
-def abrir(x,item,p,refs,klass,feature,provando=False):
-    """Dentro da transação: tudo o que pode impedir vem antes de reservar. Devolve o que é preciso para enviar depois."""
+class Cancelado(Exception):
+    """A pessoa ou a parada interrompeu. O que já tinha sido usado foi lançado."""
+class Parada:
+    """Cancelamento de um pedido, também com o provedor em silêncio: o serviço de saída fecha a conexão com ele."""
+    def __init__(s):s.pedida=False;s.org=s.alvo=''
+    def __call__(s):
+        s.pedida=True
+        if s.alvo:cofre.halt(s.org,'Pedido',s.alvo)
+
+
+# ---------- Dentro da transação ----------
+def abrir(x,item,p,refs,klass,feature,provando=False,partes=False,volta=1):
+    """Tudo o que pode impedir vem antes de reservar. Devolve o que é preciso para enviar depois."""
     r=connections.get(x.c,item);why=connections.blocked(x,r,refs.get('agente',''),provando)
     if why:raise Recusa(why)
-    f=connections.ficha(r);teto=min(p.teto,connections.limite(r,'saida'));notes=[] if teto==p.teto else ['Teto de saída reduzido ao da conexão.'];p=Pedido(**{**p.__dict__,'teto':teto});name=connections.vendor(r)
-    text=texts(p);limpo=clean(x,p);body,more=conversa.montar(f,limpo);R={**refs,'conexao':r['id']}
-    try:h,_=fin112.hold(x,'inferência',name,p.modelo,size(p),teto,0,R,feature=feature)
+    f=connections.ficha(r);teto=min(p.teto,connections.limite(r,'saida'));notes=[] if teto==p.teto else ['Teto de saída reduzido ao da conexão.'];p=replace(p,teto=teto);name=connections.vendor(r);partes=partes and f['capacidades']['partes']
+    text=texts(p);limpo=clean(x,p);body,more=conversa.montar(f,limpo,partes);R={**refs,'conexao':r['id']}
     # A recusa por saldo volta como resultado: como erro, desfaria também o aviso de 100%.
+    try:h,again=fin112.hold(x,'inferência',name,p.modelo,size(p),teto,0,R,key=p.chave and f'{p.chave}:{volta}',feature=feature)
     except HTTPException as e:return dict(recusa=str(e.detail))
-    out=dict(reserva=h['id'],ficha=f,item=r['id'],avisos=notes+more,segundos=min(connections.limite(r,'tempo'),PROVA if provando else 600),simulado=r['provider']=='Simulador',ensaio=r.get('ensaio',''),pedido=p,par=None)
+    if again:raise Recusa('Este pedido já foi enviado. Ele não sai nem conta duas vezes.')
+    out=dict(reserva=h['id'],org=x.org,ficha=f,item=r['id'],avisos=notes+more,segundos=min(connections.limite(r,'tempo'),PROVA if provando else 600),simulado=r['provider']=='Simulador',ensaio=r.get('ensaio',''),pedido=p,partes=partes,par=None,idade=connections.age(x.c,r['id']))
     if out['simulado']:return out
-    d=r['destino'];e=sec97.egress(x.of(sec97.AREA),name,'modelo',klass,text,envio=dict(destino=d,caminho=r['caminhos']['conversa'],item=r['id'],cabecalhos=f['destino']['fixos'] or None,segundos=out['segundos'],ferramenta=connections.AREA,agente=refs.get('agente') or None,corpo=json.dumps(body,ensure_ascii=False)),interno=connections.local(r))
+    d=r['destino'];e=sec97.egress(x.of(sec97.AREA),name,'modelo',klass,text,envio=dict(destino=d,caminho=r['caminhos']['conversa'],item=r['id'],cabecalhos=f['destino']['fixos'] or None,segundos=out['segundos'],ferramenta=connections.AREA,agente=refs.get('agente') or None,pedido=h['id'],corpo=json.dumps(body,ensure_ascii=False)),interno=connections.local(r))
     if not e['ok']:
         fin112.release(x.of(fin112.AREA,dict(id=h['id'],note='Recusado pela porta de saída')));out['recusa']='Pedido não enviado. '+e['motivo'];return out
     out['par']=e['envio'];return out
 def acertar(project,actor,o,u,seconds):
-    evo.within(project,actor,fin112.AREA,lambda x:fin112.settle(x.of(fin112.AREA,dict(id=o['reserva'],input=u['entrada'],output=u['saida'],cached=min(u['cache'],u['entrada']),seconds=round(seconds,3),measure='medido' if u['medido'] else 'estimado',detalhe=u))))
+    """Lança o uso e devolve o que ficou no razão: valor por moeda e desconto do cache do provedor."""
+    def go(x):
+        y=x.of(fin112.AREA,dict(id=o['reserva'],input=u['entrada'],output=u['saida'],cached=min(u['cache'],u['entrada']),gravado=u['gravado'],fator=o['ficha'].get('cache_gravacao',1),seconds=round(seconds,3),measure='medido' if u['medido'] else 'estimado',detalhe=u))
+        fin112.settle(y);return y.get('reserva',o['reserva'])['used']
+    return evo.within(project,actor,fin112.AREA,go)
 def soltar(project,actor,o,lost,note='O provedor recusou antes de responder'):
     """Recusa do provedor libera a reserva. Sem resposta, ele pode ter cobrado: a estimativa fica."""
     evo.within(project,actor,fin112.AREA,lambda x:(fin112.lose if lost else fin112.release)(x.of(fin112.AREA,dict(id=o['reserva'],note=note))))
 
 
-def uma(o):
-    """Um envio. Devolve a resposta no formato comum ou levanta Falha."""
+# ---------- Fora da transação ----------
+def uma(o,mostra=None,parada=None):
+    """Um envio. Devolve a resposta no formato comum ou levanta Falha, com o que já tinha chegado em `montagem`."""
+    p,f=o['pedido'],o['ficha'];m=conversa.Montagem()
     if o['simulado']:
         if o['ensaio']:raise Falha(o['ensaio'],espera=0)
-        p=o['pedido'];return ensaio.responde(p.mensagens,p.ferramentas,p.escolha,p.esquema,p.instrucao)
+        r=ensaio.responde(p.mensagens,p.ferramentas,p.escolha,p.esquema,p.instrucao)
+        if mostra:
+            for i in range(0,len(r['texto']),24):
+                if parada and parada.pedida:raise _com(Falha('indisponivel',repete=False),m)
+                m.texto+=r['texto'][i:i+24];mostra(r['texto'][i:i+24]);time.sleep(.03)
+        return r
+    if parada:
+        parada.org,parada.alvo=o['org'],o['reserva']
+        if parada.pedida:raise Falha('indisponivel',repete=False,saiu=False)
+    got=False
     try:
-        a=cofre.send(o['par']);raw=a.read(8*2**20)
+        a=cofre.send(o['par'])
+        if a.status!=200:raise conversa.failure(f,a.status,a.headers,a.read(2**20))
+        got=True
+        if o['partes']:
+            try:return conversa.em_partes(f,a.parts(),mostra or (lambda t:None),m)
+            finally:a.close()
+        raw=a.read(8*2**20)
     except cofre.Refused as e:
-        t=str(e);raise Falha('tempo' if 'tempo' in t else 'indisponivel',t,repete='parada' not in t and 'revogada' not in t) from None
-    if a.status!=200:raise conversa.failure(o['ficha'],a.status,a.headers,raw)
+        t=str(e);raise _com(Falha('tempo' if 'tempo' in t else 'indisponivel',t,repete=not any(k in t for k in ('parada','revogada','cancelado')),saiu=e.saiu or got),m) from None
+    except Falha as e:raise _com(e,m) from None
     try:d=json.loads(raw)
     except ValueError:raise Falha('formato') from None
-    return conversa.ler(o['ficha'],d)
-def chamar(project,actor,item,p,refs=None,klass='Interna',feature='bancada',provando=False,dormir=time.sleep):
-    """Pedido inteiro, com repetição limitada. Cada tentativa tem a sua reserva: só a que respondeu é medida."""
-    refs=refs or {};last=None;tries=0
+    return conversa.ler(f,d)
+def _com(f,m):f.montagem=m;return f
+def uma_vez(project,actor,item,p,refs,klass,feature,provando,dormir,mostra,parada,base):
+    """Uma resposta, com repetição limitada. Cada tentativa tem a sua reserva: só a que respondeu é medida."""
+    tries=0
     while True:
-        tries+=1;o=evo.within(project,actor,connections.AREA,lambda x:abrir(x,item,p,refs,klass,feature,provando))
+        tries+=1;o=evo.within(project,actor,connections.AREA,lambda x:abrir(x,item,p,refs,klass,feature,provando,bool(mostra),base+tries))
         if o.get('recusa'):raise Recusa(o['recusa'])
         t0=time.monotonic()
-        try:r=uma(o)
+        try:r=uma(o,mostra,parada)
         except Falha as f:
-            took=time.monotonic()-t0;soltar(project,actor,o,f.codigo==0 and not o['simulado'] and f.tipo in ('tempo','formato','indisponivel') or f.codigo==200);last=f
-            if not f.repete or tries>=(1 if provando else o['ficha']['limites']['tentativas']) or f.espera>30:f.tentativas=tries;raise
-            dormir(max(f.espera,2**(tries-1)));continue
+            took=time.monotonic()-t0;m=f.montagem;stop=parada and parada.pedida
+            if m and (m.texto or m.itens):
+                # Caiu no meio: o provedor cobra o que já escreveu. Fica lançado como estimado.
+                known=conversa.parcial(o['ficha'],m);u=known or conversa.usage(size(p));u.update(saida=max(u['saida'],math.ceil(len(m.texto)/3)),medido=False);acertar(project,actor,o,u,took);f.parcial=dict(texto=m.texto,consumo=u)
+                if m.texto:f.repete=False   # o que já apareceu na tela não pode ser escrito duas vezes
+            else:soltar(project,actor,o,not o['simulado'] and (f.codigo==200 or f.codigo==0 and f.saiu),'Cancelado antes de responder' if stop else 'O provedor recusou antes de responder')
+            if stop:raise Cancelado() from f
+            if f.tipo in ('credencial','saldo'):connections.verdict(project,actor,item,o['idade'],f.tipo,False,f.texto)
+            f.tentativas=tries
+            if not f.repete or tries>=(1 if provando else o['ficha']['limites']['tentativas']) or f.espera>30:raise
+            end=time.monotonic()+max(f.espera,2**(tries-1));
+            while (left:=end-time.monotonic())>0 and not (parada and parada.pedida):
+                dormir(min(left,.5))
+                if dormir is not time.sleep:break
+            if parada and parada.pedida:raise Cancelado() from f
+            continue
         took=time.monotonic()-t0
         if not r['consumo']['medido']:r['consumo'].update(entrada=size(p),saida=math.ceil(len(r['texto'])/3))
-        acertar(project,actor,o,r['consumo'],took);r.update(segundos=round(took,2),tentativas=tries,reserva=o['reserva'],simulado=o['simulado']);r['avisos']=o['avisos']+r['avisos'];return r
+        s=acertar(project,actor,o,r['consumo'],took);r.update(segundos=round(took,2),tentativas=tries,reserva=o['reserva'],simulado=o['simulado'],valor=s['money'],poupado=s['saved']);r['avisos']=o['avisos']+r['avisos'];return r
+CORRIGE=2   # vezes que a resposta fora do formato volta ao modelo
+def chamar(project,actor,item,p,refs=None,klass='Interna',feature='bancada',provando=False,dormir=time.sleep,mostra=None,parada=None):
+    """Pedido inteiro. Com formato fixo, a resposta é conferida aqui e volta ao modelo com o erro, até duas vezes."""
+    refs=refs or {};total=None;q=p;valor={};poupado={}
+    for n in range(CORRIGE+1):
+        r=uma_vez(project,actor,item,q,refs,klass,feature,provando,dormir,mostra,parada,n*10);c=r['consumo'];total={k:(total[k]+v if k!='medido' else total[k] and v) for k,v in c.items()} if total else dict(c);r['consumo']=total;r['correcoes']=n;valor=None if valor is None or r['valor'] is None else {k:round(valor.get(k,0)+r['valor'].get(k,0),8) for k in {*valor,*r['valor']}};poupado={k:round(poupado.get(k,0)+r['poupado'].get(k,0),8) for k in {*poupado,*r['poupado']}};r.update(valor=valor,poupado=poupado,custo=fin112.shown(valor),economia=fin112.shown(poupado) if poupado else '')
+        if not p.esquema or r['pedidos']:return r
+        if r['parada'] in ('conteudo','teto'):raise Falha('conteudo' if r['parada']=='conteudo' else 'formato','' if r['parada']=='conteudo' else 'A resposta parou no teto de saída antes de completar o formato. Aumente o teto.',codigo=200)
+        r['estruturado'],why=conversa.conferir(r['texto'],p.esquema)
+        if not why:return r
+        q=replace(p,mensagens=[*q.mensagens,dict(papel='modelo',texto=r['texto'],bruto=r['bruto']),dict(papel='pessoa',texto='A resposta não seguiu o formato pedido: '+why+'. Responda de novo, só com o JSON corrigido.')])
+    raise Falha('formato',f'O modelo respondeu fora do formato pedido {CORRIGE+1} vezes.',codigo=200)

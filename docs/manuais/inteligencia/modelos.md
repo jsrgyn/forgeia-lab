@@ -62,6 +62,33 @@ A conexão mostra os passos que faltam.
 
 Cohere não oferece a lista de modelos por este caminho. Escreva o nome do modelo como está na documentação dela e use **Conferir resposta**.
 
+### Testar modelo
+
+1. Abra a conexão e use **Testar modelo**.
+2. Escolha o modelo e escreva a **Pergunta**.
+3. Defina o **Teto de saída, em tokens**. A tela mostra o custo máximo por envio.
+4. Escolha **Enviar pergunta**.
+
+A resposta aparece aos poucos. No fim, a tela mostra o tempo, os tokens, o custo e o desconto do cache do provedor, quando houver. **Parar** encerra o pedido no provedor. O que ele já usou entra no gasto como estimado.
+
+Em **Mais opções** há instrução, temperatura e **Formato da resposta**. Com formato, a resposta que não seguir o esquema volta ao modelo até duas vezes. Cada volta é um envio a mais.
+
+O teste usa o mesmo caminho dos agentes: teto, termos, limites e registro.
+
+### Testar com o serviço real
+
+Faça uma vez por provedor. O custo máximo aparece na tela antes de cada envio.
+
+1. Cadastre a conexão com **Teto por mês** de 1 dólar.
+2. Aprove os termos e use **Conferir chave**. Esperado: **Verificada em** com a data.
+3. Libere o modelo mais barato da lista, com o preço da página do provedor.
+4. Use **Conferir resposta**. O teto de saída é de 64 tokens.
+5. Em **Testar modelo**, envie "Diga bom dia em uma frase", com teto de saída 100. Esperado: texto aos poucos, tokens medidos e custo.
+6. Envie de novo um texto longo e escolha **Parar**. Esperado: a mensagem **Parado**.
+7. Compare o gasto do mês com o painel do provedor.
+
+São três envios. Com teto de saída 100, 100 e 64 e um modelo de até 5 dólares por milhão de tokens de entrada e 25 de saída, o total fica abaixo de 3 centavos de dólar.
+
 ### Situações
 
 | Situação | O que fazer |

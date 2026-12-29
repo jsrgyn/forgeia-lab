@@ -89,7 +89,7 @@ def reaches(x,r,agent):
 def places(c,org,project):
     import escopos,roster
     N=escopos.tree(c);P=roster.roster(c,org,project)
-    return [dict(id='Lugar:'+k,name=f"{escopos.NAMES.get(n['kind'],n['kind'])} {n['name']}") for k,n in N.items() if not n['archived']]+[dict(id='Orquestrador:'+k,name=f"Equipe de {a['label']}") for k,a in P.items() if a['level']=='Orquestrador']+[dict(id='Agente:'+k,name=a['label']) for k,a in P.items()]
+    return [dict(id='Lugar:'+k,name=n['name'] if n['name'].casefold().startswith((k_:=escopos.NAMES.get(n['kind'],n['kind'])).casefold()) else f"{k_} {n['name']}") for k,n in N.items() if not n['archived']]+[dict(id='Orquestrador:'+k,name=f"Equipe de {a['label']}") for k,a in P.items() if a['level']=='Orquestrador']+[dict(id='Agente:'+k,name=a['label']) for k,a in P.items()]
 
 
 # ---------- Uso ----------
@@ -235,7 +235,7 @@ def shown(x,r,keys,cats,rows,vendors):
         catalogo=dict(total=len(cat['modelos']),em=evo.hora(cat['em'])) if cat else None,fila=r.get('fila') and {k:r['fila'][k] for k in ('budget','quota','enabled')},fornecedor=dict(id=v['id'],nome=name,estado=v['state'],classe=v['max_class'],treina=v['training'],guarda=v['retention'],termos=v['terms'],validade=v['valid_until'],evidencia=v['evidence'],decide=v['state']=='Em revisão' and sec97.judge(x,v)[0],excecao=sec97.judge(x,v)[1]) if v and outside else None,criada=r['criada'])
 def models_view(r,rows):
     soon=(date.today()+timedelta(90)).isoformat()
-    return [dict(id=m['id'],modelo=m['model'],trabalho=m['profile'],contexto=m['context'],saida=m['output'],preco=f"{r['moeda']} {m['price']:g} de entrada e {m['price_out']:g} de saída por milhão de tokens" if m.get('price') is not None and m.get('price_out') is not None else 'Custo desconhecido: informe o preço',fonte=m.get('fonte',''),desde=m['pricing'],aviso=f"O provedor desliga este modelo em {'/'.join(reversed(m['desliga'].split('-')))}. Escolha o substituto: a plataforma não troca sozinha." if m.get('desliga') and m['desliga']<=soon else '',situacao=m['status']) for m in rows]
+    return [dict(id=m['id'],modelo=m['model'],trabalho=m['profile'],contexto=m['context'],saida=m['output'],preco=f"{r['moeda']} {m['price']:g} de entrada e {m['price_out']:g} de saída por milhão de tokens" if m.get('price') is not None and m.get('price_out') is not None else 'Custo desconhecido: informe o preço',tarifa=[m['price'],m['price_out']] if m.get('price') is not None and m.get('price_out') is not None else None,fonte=m.get('fonte',''),desde=m['pricing'],aviso=f"O provedor desliga este modelo em {'/'.join(reversed(m['desliga'].split('-')))}. Escolha o substituto: a plataforma não troca sozinha." if m.get('desliga') and m['desliga']<=soon else '',situacao=m['status']) for m in rows]
 def listing(x,version):
     import fin112,model_profiles,sec97
     rows=records(x.c);keys=cofre.show(x.c,rows);cats={k:v for k,v in catalogs(x.c).items()};V={v['name'].casefold():v for v in x.of(sec97.AREA).items('fornecedor').values()};x.models={};spent=fin112.whole(x) if any(r['teto'] for r in rows.values()) else None

@@ -142,7 +142,7 @@ class Board:
     def hit(halt,r):
         return r['org']==halt['org'] and (halt['escopo']=='Global' or r['etiquetas'].get(halt['escopo'],'').casefold()==halt['alvo'].casefold())
     @staticmethod
-    def stopped(halt):return 'A chave desta conexão foi revogada' if halt['escopo']=='Conexão' else 'Interrompido pela parada de emergência'
+    def stopped(halt):return {'Conexão':'A chave desta conexão foi revogada','Pedido':'Pedido cancelado'}.get(halt['escopo']) or 'Interrompido pela parada de emergência'
     def enter(s,r):
         call=Call(r);place=(r['destino']['nome'],r['destino']['porta'])
         with s.lock:

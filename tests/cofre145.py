@@ -97,14 +97,14 @@ try:
     s,x=api('chave',id=D['con'],valor=KEYS[1],onde='internet',nome='bom.contrato.test',porta='8443');assert s==200,(s,x)
     # O mesmo programa, com o dado autenticado correto, roda na API e no serviço de saída: só o segundo abre.
     PROVE="""
-import base64,hashlib,hmac,json,os
+import base64,hashlib,hmac,json,os,sys
 from pathlib import Path
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 canon=lambda v:json.dumps(v,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
 got=[p.read_bytes() for p in Path('/run/secrets').iterdir()];cand=[]
 for k in got:cand+=[k[:32],hashlib.sha256(k).digest(),hmac.digest(k,b'identidade','sha256')]
-W=json.loads(os.environ['W']);opened=[]
+W=json.load(sys.stdin);opened=[]
 def tries(raw,aad,keys):
     d=base64.b64decode(raw)
     for key in keys:
@@ -116,7 +116,7 @@ for k in W['keys']:
 values=sum(tries(s['cipher'],canon(dict(v=1,org=s['org'],escopo=s['scope'],item=s['item'],versao=s['version'],destino=s['destination'])),cand+opened) is not None for s in W['secrets'])
 print('abertas',len(opened),values)"""
     W=t.sql("select json_build_object('keys',(select json_agg(k) from vault_keys k),'secrets',(select json_agg(s) from vault_secrets s where cipher is not null))");total=(len(json.loads(W)['keys']),len(json.loads(W)['secrets']))
-    shot=lambda c:t.docker('exec','-e','W='+W,c,'python','-c',PROVE);assert shot(box('api'))=='abertas 0 0' and shot(TEST)=='abertas %d %d'%total and total[1]>5,(shot(box('api')),shot(TEST),total)
+    shot=lambda c:subprocess.run(['docker','exec','-i',c,'python','-c',PROVE],input=W,text=True,capture_output=True,check=True).stdout.strip();assert shot(box('api'))=='abertas 0 0' and shot(TEST)=='abertas %d %d'%total and total[1]>5,(shot(box('api')),shot(TEST),total)
     ok('Com o banco e todas as chaves da API, nada do cofre abre; com a chave da saída, o mesmo programa abre tudo')
 
     # 7 · Pico de memória do serviço, já com os conteúdos de 8 MB. Nenhuma morte por falta de memória.

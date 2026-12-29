@@ -72,7 +72,7 @@ def egress(x,destination,purpose,klass,payload,subject='',envio=None,interno=Fal
     done=x.save('saida',dict(destination=destination,purpose=purpose,declared=klass,klass=real,decision='bloqueada' if why else 'permitida',reason=why,vendor=v and v['id'],policy=v and v.get('hash'),size=len((envio or {}).get('corpo') or out),hash=digest((envio or {}).get('corpo') or out),removed=found,subject=digest(subject) if subject else ''),'decidir saída',AREA);pair=None
     if envio and not why:
         import cofre
-        pair=cofre.ticket(x.c,x.org,envio,envio.get('corpo') or out,dict(Fornecedor=destination,Setor=x.job,Agente=envio.get('agente'),Ferramenta=envio.get('ferramenta'),**{'Conexão':envio['item']}))
+        pair=cofre.ticket(x.c,x.org,envio,envio.get('corpo') or out,dict(Fornecedor=destination,Setor=x.job,Agente=envio.get('agente'),Ferramenta=envio.get('ferramenta'),Pedido=envio.get('pedido'),**{'Conexão':envio['item']}))
     return dict(ok=not why,motivo=why,conteudo=None if why else out,removidos=found,classe=real,alternativa='Modelo ou serviço local aprovado, sem saída de dados' if why else '',registro=done['id'],envio=pair)
 def guard(c,org,project,actor,log,destination,purpose,klass,payload):
     """Para módulos anteriores. A negativa interrompe o envio."""

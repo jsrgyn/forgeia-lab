@@ -28,6 +28,7 @@
   "imagem_entrada": true,
   "cache": true
  },
+ "cache_gravacao": 1.25,
  "erros": {
   "codigos": {
    "enforced_spend_limit_reached": "saldo",

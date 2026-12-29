@@ -200,3 +200,5 @@
 .passos-conexao{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:var(--e1) var(--e4);margin:0;padding:0;list-style-position:inside}
 .passos-conexao [data-feito=true]{color:var(--suave)}
 .modelos-conexao{display:grid;gap:var(--e2);margin:0;padding-inline-start:var(--e4)}
+.bancada{display:grid;gap:var(--e2)}
+.bancada pre{margin:0;max-block-size:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}

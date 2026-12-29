@@ -26,7 +26,8 @@ def ready():why=absent();require(not why,409,why)
 
 # ---------- Canal ----------
 class Refused(Exception):
-    """Recusa ou queda do serviço de saída, com frase pronta para a pessoa."""
+    """Recusa ou queda do serviço de saída, com frase pronta para a pessoa. `saiu`: o pedido pode ter chegado ao destino."""
+    def __init__(e,text,saiu=False):super().__init__(text);e.saiu=saiu
 
 
 class Answer:
@@ -34,21 +35,21 @@ class Answer:
     def __init__(s,sock,head):s.sock=sock;s.file=None;s.status=head['status'];s.headers=head['cabecalhos'];s.end=None
     def exact(s,n):
         data=s.file.read(n)
-        if len(data)!=n:raise Refused('A resposta do serviço de saída foi interrompida')
+        if len(data)!=n:raise Refused('A resposta do serviço de saída foi interrompida',True)
         return data
     def parts(s):
         try:
             while size:=struct.unpack('>I',s.exact(4))[0]:yield s.exact(size)
             s.end=json.loads(s.file.readline(4096) or 'null')
-            if not s.end:raise Refused('A resposta do serviço de saída foi interrompida')
-            if not s.end['ok']:raise Refused(s.end['motivo'])
-        except OSError:raise Refused('O serviço de saída não respondeu a tempo') from None
+            if not s.end:raise Refused('A resposta do serviço de saída foi interrompida',True)
+            if not s.end['ok']:raise Refused(s.end['motivo'],True)
+        except OSError:raise Refused('O serviço de saída não respondeu a tempo',True) from None
         finally:s.close()
     def read(s,limit=2**20):
         out=b''
         for part in s.parts():
             out+=part
-            if len(out)>limit:s.close();raise Refused('Resposta maior que o esperado')
+            if len(out)>limit:s.close();raise Refused('Resposta maior que o esperado',True)
         return out
     def close(s):
         for f in (s.file,s.sock):
@@ -60,9 +61,9 @@ def ask(message,body=b'',stream=False,wait=15):
     sock=socket.socket(socket.AF_UNIX);sock.settimeout(wait)
     try:
         sock.connect(ambiente.SERVICES['saida'][0]);sock.sendall(canon(message).encode()+b'\n'+body);file=sock.makefile('rb');head=json.loads(file.readline(64000) or 'null')
-    except (OSError,ValueError):sock.close();raise Refused(ambiente.SERVICES['saida'][1]) from None
+    except (OSError,ValueError) as e:sock.close();raise Refused(ambiente.SERVICES['saida'][1],isinstance(e,(TimeoutError,ValueError))) from None
     if not head:sock.close();raise Refused(ambiente.SERVICES['saida'][1])
-    if not head.get('ok'):sock.close();raise Refused(head.get('motivo') or 'Pedido recusado pelo serviço de saída')
+    if not head.get('ok'):sock.close();raise Refused(head.get('motivo') or 'Pedido recusado pelo serviço de saída',bool(head.get('enviados')))
     if not stream:sock.close();return head
     answer=Answer(sock,head);answer.file=file;return answer
 

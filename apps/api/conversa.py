@@ -17,6 +17,7 @@ class Pedido:
     teto:int=1024
     esforco:str=''
     parada:list=field(default_factory=list)
+    chave:str=''                                   # identificador de repetição: o mesmo pedido não sai nem conta duas vezes
 
 
 # tipo → situação da conexão, frase, o que fazer e se repetir pode dar certo.
@@ -33,8 +34,8 @@ ERROS={
 }
 class Falha(Exception):
     """Erro já traduzido. Nunca leva o texto do provedor, que pode repetir conteúdo do pedido."""
-    def __init__(f,tipo,texto='',espera=0,codigo=0,repete=None):
-        f.tipo,f.espera,f.codigo=tipo,espera,codigo;s=ERROS[tipo];f.situacao,f.fazer=s[0],s[2];f.texto=texto or s[1];f.repete=s[3] if repete is None else repete;super().__init__(f.texto)
+    def __init__(f,tipo,texto='',espera=0,codigo=0,repete=None,saiu=True):
+        f.tipo,f.espera,f.codigo,f.saiu=tipo,espera,codigo,saiu;f.montagem=f.parcial=None;f.tentativas=1;s=ERROS[tipo];f.situacao,f.fazer=s[0],s[2];f.texto=texto or s[1];f.repete=s[3] if repete is None else repete;super().__init__(f.texto)
 
 
 def codes(v,depth=0):
@@ -49,7 +50,7 @@ def wait(headers):
 def failure(ficha,status,headers=None,raw=b''):
     try:body=json.loads(raw)
     except ValueError:body={}
-    own=ficha['erros']['codigos'];kind=next((own[c] for c in codes(body) if c in own),None) or ficha['erros']['situacoes'].get(str(status)) or ('indisponivel' if status>=500 else 'formato')
+    own,by=ficha['erros']['codigos'],ficha['erros']['situacoes'];seen=list(codes(body));kind=next((own[c] for c in seen if c in own),None) or (not status and next((by[c] for c in seen if c in by),None)) or ficha['erros']['situacoes'].get(str(status)) or ('indisponivel' if status>=500 else 'formato')
     return Falha(kind,espera=wait(headers or {}),codigo=status)
 
 
@@ -195,3 +196,110 @@ def ler(ficha,d):
         if not isinstance(r['texto'],str) or any(not isinstance(p['nome'],str) or not isinstance(p['id'],str) for p in r['pedidos']):raise ValueError
         return r
     except (KeyError,IndexError,TypeError,ValueError,AttributeError):raise Falha('formato') from None
+
+
+# ---------- Resposta em partes ----------
+def eventos(chunks):
+    """Dados de cada evento SSE. O corte dos pedaços não coincide com o das linhas, nem com o das letras."""
+    rest=b'';data=[]
+    for chunk in chunks:
+        *lines,rest=(rest+chunk).split(b'\n')
+        if len(rest)>8*2**20:raise ValueError('linha grande demais')
+        for line in lines:
+            line=line.rstrip(b'\r')
+            if line.startswith(b'data:'):data.append(line[5:].strip())
+            elif not line and data:yield b'\n'.join(data).decode();data=[]
+    if data:yield b'\n'.join(data).decode()
+class Montagem:
+    """Junta as partes até formar o mesmo corpo da resposta inteira. Assim a leitura é uma só, com ou sem partes."""
+    def __init__(m):m.texto='';m.corpo={};m.itens={};m.fim=False;m.uso={}
+    def item(m,i,novo=None):return m.itens.setdefault(i,novo if novo is not None else {})
+    def ordem(m):return [m.itens[i] for i in sorted(m.itens)]
+def p_chat(m,e):
+    m.corpo.setdefault('id',e.get('id'));m.uso=e.get('usage') or m.uso
+    for c in e.get('choices') or []:
+        d=c.get('delta') or {};k=m.corpo
+        for f in ('content','reasoning_content','refusal'):
+            if d.get(f):k[f]=k.get(f,'')+d[f]
+        if d.get('reasoning_details'):k.setdefault('reasoning_details',[]).extend(d['reasoning_details'])
+        for t in d.get('tool_calls') or []:
+            x=m.item(t.get('index',0),dict(id='',function=dict(name='',arguments='')));x['id']=t.get('id') or x['id'];f=t.get('function') or {};x['function']['name']+=f.get('name') or '';x['function']['arguments']+=f.get('arguments') or ''
+        if c.get('finish_reason'):k['finish']=c['finish_reason'];m.fim=True
+        if d.get('content'):yield d['content']
+def j_chat(m):
+    k=m.corpo;return dict(id=k.get('id'),choices=[dict(message={**{f:k[f] for f in ('content','reasoning_content','reasoning_details','refusal') if f in k},'tool_calls':m.ordem()},finish_reason=k.get('finish'))],usage=m.uso or None)
+def p_responses(m,e):
+    t=e.get('type')
+    if t=='response.output_text.delta':yield e['delta']
+    elif t=='response.output_item.done':m.itens[e['output_index']]=e['item']
+    elif t in ('response.completed','response.incomplete'):m.corpo=e['response'];m.fim=True
+    elif t in ('response.failed','error'):raise Quebra(e)
+def j_responses(m):return dict(m.corpo,output=m.corpo.get('output') or m.ordem())
+def p_anthropic(m,e):
+    t=e.get('type')
+    if t=='message_start':m.corpo=dict(e['message']);m.uso=dict(m.corpo.get('usage') or {})
+    elif t=='content_block_start':m.itens[e['index']]=dict(e['content_block'])
+    elif t=='content_block_delta':
+        b,d=m.itens[e['index']],e['delta']
+        for kind,field in (('text_delta','text'),('thinking_delta','thinking'),('signature_delta','signature')):
+            if d['type']==kind:b[field]=(b.get(field) or '')+d[field]
+        if d['type']=='input_json_delta':b['_args']=b.get('_args','')+d['partial_json']
+        if d['type']=='text_delta':yield d['text']
+    elif t=='content_block_stop':
+        b=m.itens[e['index']]
+        if b['type']=='tool_use' and '_args' in b:b['input']=jargs(b.pop('_args'))
+    elif t=='message_delta':m.corpo.update({k:v for k,v in (e.get('delta') or {}).items() if v is not None});m.uso.update({k:v for k,v in (e.get('usage') or {}).items() if v is not None})
+    elif t=='message_stop':m.fim=True
+    elif t=='error':raise Quebra(e)
+def j_anthropic(m):return dict(m.corpo,content=m.ordem(),usage=m.uso)
+def p_interactions(m,e):
+    t=e.get('event_type') or e.get('type')
+    if t=='step.start':m.itens[e['index']]=dict(e['step'])
+    elif t=='step.delta':
+        b,d=m.itens[e['index']],e['delta']
+        if d['type']=='text':
+            C=b.setdefault('content',[])
+            if not C or C[-1].get('type')!='text':C.append(dict(type='text',text=''))
+            C[-1]['text']+=d['text']
+            if b['type']=='model_output':yield d['text']
+        elif d['type']=='arguments_delta':b['_args']=b.get('_args','')+d['arguments']
+        elif d['type']=='thought_signature':b['signature']=b.get('signature','')+d['signature']
+    elif t=='step.stop':
+        b=m.itens[e['index']]
+        if '_args' in b:b['arguments']=jargs(b.pop('_args'))
+    elif t=='interaction.completed':m.corpo=dict(e['interaction']);m.fim=True
+    elif t in ('error','interaction.failed'):raise Quebra(e)
+def j_interactions(m):return dict(m.corpo,steps=m.corpo.get('steps') or m.ordem())
+class Quebra(Exception):
+    """O provedor avisou o erro no meio da resposta."""
+PARTES=dict(chat=(p_chat,j_chat),responses=(p_responses,j_responses),anthropic=(p_anthropic,j_anthropic),interactions=(p_interactions,j_interactions))
+def em_partes(ficha,chunks,mostra,m):
+    """Lê os eventos, mostra cada pedaço de texto e devolve a resposta no formato comum. `m` fica com o que chegou, mesmo se cair."""
+    step,join=PARTES[ficha['familia']]
+    try:
+        for raw in eventos(chunks):
+            if raw=='[DONE]':break
+            e=json.loads(raw)
+            if e.get('error'):raise Quebra(e)
+            for t in step(m,e):m.texto+=t;mostra(t)
+    except Quebra as q:
+        raise failure(ficha,0,{},json.dumps(q.args[0]).encode()) from None
+    except (KeyError,IndexError,TypeError,ValueError,AttributeError):raise Falha('formato') from None
+    # Sem o aviso de fim, a resposta está cortada: não vale como inteira.
+    if not m.fim:raise Falha('indisponivel','A resposta do provedor caiu no meio.')
+    return ler(ficha,join(m))
+USO=dict(chat=u_chat,responses=u_responses,anthropic=u_anthropic,interactions=u_interactions)
+def parcial(ficha,m):
+    """Consumo que o provedor já tinha informado quando a resposta caiu. Quase sempre só a entrada, e às vezes nada."""
+    u=m.uso or m.corpo.get('usage');return USO[ficha['familia']](u) if u else None
+
+
+# ---------- Formato fixo ----------
+def conferir(texto,esquema):
+    """(objeto, '') ou (None, o que está errado). Aceita a resposta dentro de um bloco de código."""
+    from jsonschema import Draft202012Validator
+    t=texto.strip();t=re.sub(r'^```(?:json)?\s*|\s*```$','',t)
+    try:o=json.loads(t)
+    except ValueError as e:return None,f'JSON inválido na posição {getattr(e,"pos",0)}'
+    wrong=sorted(Draft202012Validator(esquema).iter_errors(o),key=lambda e:list(map(str,e.path)))[:3]
+    return (None,'; '.join(f"{'/'.join(map(str,e.path)) or 'raiz'}: {e.message[:160]}" for e in wrong)) if wrong else (o,'')

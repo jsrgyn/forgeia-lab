@@ -1,9 +1,10 @@
-import React,{useContext,useEffect,useState} from 'react'
+import React,{useContext,useEffect,useRef,useState} from 'react'
 import {Field,Form,Marca,Marcas} from './campos.jsx'
 import {avisar} from './Dialogo.jsx'
 import {Ato,Colecao,Item,Operacao,Tela} from './Colecao.jsx'
 import {Campo,Procura,Tabela} from './Pecas.jsx'
 import {chama} from './chamada.js'
+import {idle,lost} from './api.js'
 import {Botao} from './componentes/base.jsx'
 const SENHA={type:'password',autoComplete:'new-password',spellCheck:false,minLength:8}
 const ANO=()=>{const d=new Date();d.setFullYear(d.getFullYear()+1);return d.toISOString().slice(0,10)}
@@ -70,6 +71,39 @@ function guardada(r){
  const k=r.credencial
  return !r.destino?'Sem destino: nenhum pedido sai por esta conexão':[`Destino: ${r.onde}`,k?`${k.situacao}${k.final?` · termina em ${k.final}`:''} · cadastrada em ${k.em}${k.usada?` · usada em ${k.usada}`:''}`:'sem chave'].join(' · ')
 }
+// Pergunta a um modelo pelo mesmo caminho dos agentes. O texto aparece em partes, e Parar encerra o pedido no provedor.
+function Bancada({r}){
+ const t=useContext(Tela),lista=r.modelos.filter(m=>m.trabalho!=='Embeddings'),nomes=[...new Set(lista.map(m=>m.modelo))],[v,poe]=useState(null),corta=useRef(null),vivo=useRef(true),[modelo,escolhe]=useState(nomes[0]),[teto,limita]=useState(500)
+ useEffect(()=>{vivo.current=true;return ()=>{vivo.current=false;corta.current?.abort()}},[])
+ const tarifa=lista.find(m=>m.modelo===(modelo||nomes[0]))?.tarifa,maximo=tarifa&&(4000/3*tarifa[0]+Number(teto||0)*tarifa[1])/1e6
+ async function pergunta(a){
+  const fim=corta.current=new AbortController();let texto='',resultado=null;poe({correndo:true,texto})
+  try{
+   const res=await fetch('/api/bancada/'+t.session.project,{method:'POST',signal:fim.signal,headers:{'Content-Type':'application/json','X-Lab':'1','X-CSRF':t.session.csrf,...idle()},body:JSON.stringify({...a,id:r.id,chave:crypto.randomUUID()})})
+   if(res.status===401)lost(t.session.csrf)
+   if(!res.ok){const e=await res.json().catch(()=>({}));poe({falha:typeof e.detail==='string'?e.detail:'Confira os campos do teste.'});return false}
+   let resto='';const letra=new TextDecoder()
+   for await(const pedaco of res.body){resto+=letra.decode(pedaco,{stream:true});const partes=resto.split('\n\n');resto=partes.pop();for(const p of partes){if(!p.startsWith('data: '))continue;const x=JSON.parse(p.slice(6));if(x.parte){texto+=x.parte;poe({correndo:true,texto})}else resultado=x}}
+   poe(resultado?{texto,...resultado,texto:resultado.texto||texto}:{texto,falha:'A resposta caiu antes do fim. Confira o gasto da conexão antes de repetir.'})
+  }catch{poe({texto,falha:fim.signal.aborted?'Parado. O que já tinha sido usado entra no gasto como estimado.':'Sem resposta do servidor. Confira o gasto da conexão antes de repetir.'})}
+  // O gasto mudou: sem reler, a próxima ação da pessoa seria recusada por versão antiga. Ao parar, o lançamento leva um instante.
+  if(fim.signal.aborted)await new Promise(ok=>setTimeout(ok,1200))
+  if(vivo.current)await t.send()
+  return true
+ }
+ if(!nomes.length)return null
+ return <Operacao titulo="Testar modelo" sobre={r.simulado?'Resposta ensaiada, sem custo real.':r.local?'Sem cobrança, roda no seu Mac.':'Cada teste tem custo e entra no teto desta conexão.'}>
+  <Form title="Enviar pergunta" nome="Testar modelo" fazer={pergunta} prepara={x=>({...x,teto:Number(x.teto),...(x.temperatura?{temperatura:Number(x.temperatura)}:{})})}>
+   <Field name="modelo" label="Modelo" options={nomes} value={nomes[0]} mudar={escolhe}/><Field name="texto" label="Pergunta" type="longo" maxLength={4000}/>
+   <Field name="teto" label="Teto de saída, em tokens" type="number" min="16" max="4000" value={500} mudar={limita}/><Field name="instrucao" label="Instrução" type="longo" maxLength={2000} optional ajuda="Como o modelo deve se comportar."/><Field name="esquema" label="Formato da resposta" type="longo" maxLength={1500} optional ajuda="Esquema JSON do tipo object. Se a resposta não seguir, volta ao modelo até duas vezes."/><Field name="temperatura" label="Temperatura" type="number" min="0" max="2" step="0.1" optional ajuda="Variação da resposta. Nem todo provedor aceita."/>
+  </Form>
+  {!r.local&&!r.simulado&&<p>{maximo?`Custo máximo por envio: cerca de ${r.moeda} ${numero(maximo)}. Repetição ou correção de formato conta como outro envio.`:'Custo desconhecido: informe o preço do modelo.'}</p>}
+  {v&&<div className="bancada" aria-busy={!!v.correndo}><h4>Resposta</h4><p role="status">{v.correndo?'O modelo está respondendo.':v.falha?[v.falha,v.fazer].filter(Boolean).join(' '):`${v.simulado?'Simulado. ':''}Pronto em ${numero(v.segundos)} s.`}</p>
+   {v.texto&&<pre tabIndex={0} aria-label="Texto da resposta">{v.texto}</pre>}{v.correndo&&<Botao type="button" onClick={()=>corta.current?.abort()}>Parar</Botao>}
+   {v.fim&&<><p>Entrada: {numero(v.consumo.entrada)} tokens{v.consumo.cache>0&&`, ${numero(v.consumo.cache)} em cache`} · Saída: {numero(v.consumo.saida)} tokens{v.consumo.raciocinio>0&&`, ${numero(v.consumo.raciocinio)} de raciocínio`} · {v.consumo.medido?'medido pelo provedor':'estimado'}</p>{!r.local&&<p>Custo: {v.custo}{v.economia&&` · desconto do cache: ${v.economia}`}</p>}
+    {v.tentativas>1&&<p>Respondeu na tentativa {v.tentativas}.</p>}{v.correcoes>0&&<p>Formato corrigido pelo modelo em {v.correcoes} volta(s).</p>}{v.parada==='teto'&&<p>A resposta parou no teto de saída.</p>}{v.parada==='conteudo'&&<p>O provedor recusou este conteúdo pelas regras dele.</p>}{v.avisos.map(a=><p key={a}>{a}</p>)}</>}</div>}
+ </Operacao>
+}
 export default function Connections({data,send,trial}){
  const viva=r=>r.status!=='Revogado'&&!r.pessoal
  return <section>
@@ -88,6 +122,7 @@ export default function Connections({data,send,trial}){
      <Termos r={r} send={send}/>
      {!trial&&<Destino {...{r,f,data,send}}/>}
      <Liberar {...{r,f,data,send}}/>
+     {f.capacidades.texto!==false&&<Bancada r={r}/>}
      <Operacao titulo="Teto, alcance e limites" op="ajustar"><Form op="ajustar" title="Salvar" nome="Teto, alcance e limites" send={send} extra={{id:r.id}} prepara={x=>({...x,alcance:[].concat(x.alcance||[])})}>
       {!r.local&&<Field name="teto" label={`Teto por mês, em ${r.moeda}`} type="number" min="0.01" step="any" value={r.teto||''}/>}<Marcas name="alcance" label="Quem pode usar" options={data.alcances} value={r.alcance.map(a=>a.nivel+':'+a.alvo)} ajuda="Sem marcar nada, vale para toda a fábrica."/>
       {f.ajustes.map(a=><Field key={a.id} name={a.id} label={a.nome} type="number" min={a.de} max={a.ate} value={r.ajustes[a.id]} ajuda={`Padrão: ${a.valor}.`}/>)}</Form></Operacao>

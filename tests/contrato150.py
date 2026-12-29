@@ -53,7 +53,7 @@ def d_anthropic(b,host):
         if ids:need(m['role']=='user' and {c['tool_use_id'] for c in res}==set(ids) and kinds[:len(res)]==['tool_result']*len(res),'resultados fora de ordem');M.append(dict(papel='ferramenta',resultados=[dict(nome=ids[c['tool_use_id']],texto=c['content']) for c in res]));ids={}
         for c in m['content']:
             if c['type']=='tool_use':ids[c['id']]=c['name'];need(isinstance(c['input'],dict),'input')
-            if c['type']=='text' and m['role']=='user':M.append(dict(papel='pessoa',texto=c['text']))
+            if c['type']=='text':M.append(dict(papel='pessoa' if m['role']=='user' else 'modelo',texto=c['text']))
             if c['type']=='thinking':need(c['signature']=='rac-1','raciocínio alterado')
     need(not ids,'ferramenta sem resultado');c=b.get('tool_choice') or {};return ''.join(s['text'] for s in b.get('system',[])),M,tools(b.get('tools'),lambda t:(t['name'],t['input_schema'])),c.get('name') or {'none':'nenhuma','any':'obrigatoria'}.get(c.get('type'),'auto'),(b.get('output_config') or {}).get('format',{}).get('schema')
 def d_interactions(b,host):
