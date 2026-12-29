@@ -42,6 +42,29 @@ stateDiagram-v2
     Suporte --> [*] : encerramento humano
 ```
 
+### Modelos de verdade, saída de rede e integração
+
+Tomadas pelo usuário em 29/12/2026, para as etapas 143 a 171 (Ciclo 8).
+
+| Nº | Decisão | Substitui |
+|---|---|---|
+| 1 | Conexão real com provedor liberada em homologação e produção, com teto de gasto obrigatório. A chave é do usuário, e só ele a digita, na tela. A simulação nunca chama provedor | A proibição de serviço pago e de credencial do AGENTS.md, neste ciclo |
+| 2 | A saída de rede é de um serviço próprio, com lista de destinos permitidos. API, worker, banco e portal continuam sem internet | A ausência de qualquer saída de rede nos três ambientes (etapa 32) |
+| 3 | Chave de API é o caminho padrão. A assinatura do Claude ou do ChatGPT só entra por uma ponte pessoal opcional: o programa oficial, sem modificação, já aberto pelo usuário no próprio Mac, para as tarefas dele. A plataforma nunca lê, pede, guarda nem repassa o token. Se os termos não permitirem, a ponte fica desligada | O cadastro de Codex, Claude Code e Antigravity como produto interativo, sem chamada (etapa 18) |
+| 4 | O layout usa só componentes livres do repositório `tailgrids/tailgrids`, com licença MIT, e telas próprias. O template File Manager é pago: serve de referência de organização, e nada do código, das imagens, dos ícones ou dos textos dele entra no projeto | Complementa a decisão 4 do Ciclo 7, que continua valendo para o editor |
+| 5 | Motor próprio com os conceitos do CrewAI, que estende o que existe, com equipe em YAML. Não instalar CrewAI, LangChain nem LangGraph. Permissão, aprovação, custo e auditoria ficam na plataforma | Nada. Confirma a decisão da etapa 05 sobre LangGraph |
+| 6 | Nenhum recurso some. O que for unificado tem destino e prova | Nada |
+| 7 | Integração na `main` só na etapa 171, depois do ensaio e da auditoria aprovados, por avanço direto e sem força, no repositório `jsrgyn/forgeia-lab` | A exceção de envio de 27/12/2026, que valeu só para o Ciclo 7 |
+
+Limites que permanecem:
+
+- Commits só locais até a etapa 171. Implantação exige outra autorização.
+- Os dados existentes são preservados. Só `sh lab32 up --zerar`, digitado pelo usuário, apaga a base da homologação. Agente usa `--zerar` apenas na instância descartável.
+- Pacote novo, só os da [lista única](ciclo-8/etapa-143.md#lista-única-de-pacotes) que o usuário aprovar. Fora dela, é preciso pedir, com nome, versão, licença e motivo.
+- Agente não instala programa no Mac, não baixa modelo, não cria conta e não gera gasto. Quando for preciso, escreve o passo para o usuário.
+- Agente nunca pede, digita nem lê uma chave. Se o usuário colar uma na conversa, o agente não a usa nem a repete, e orienta a revogar e a cadastrar outra pela tela.
+- Dados inventados continuam sendo a regra. Uso com dado real é decisão humana, fora deste ciclo.
+
 ### Acesso, navegação, cadastros e operação
 
 Tomadas pelo usuário em 25/12/2026, para as etapas 119 a 142 (Ciclo 7).
@@ -58,9 +81,7 @@ Tomadas pelo usuário em 25/12/2026, para as etapas 119 a 142 (Ciclo 7).
 
 Limites que permanecem:
 
-- Envio da branch e avanço da `main` autorizados em 27/12/2026, como está em [Repositório](#repositório). Implantação exige nova autorização. A autorização de 25/12 valeu só para o roteiro 87 a 118.
 - Subir uma versão mantém os cadastros. Só `sh lab32 up --zerar`, digitado pelo usuário, apaga a base da homologação. Agente usa `--zerar` apenas na instância descartável.
-- Pacote fora da decisão 4 exige autorização com nome, versão, licença e motivo.
 - Produção é ensaiada só em instância local e descartável. Liberar uso real continua decisão humana.
 
 ### Emergência e autonomia
@@ -88,7 +109,7 @@ Etapa 02. O usuário autorizou Compose 5.4.0, VM Colima exclusiva `forgeia-lab` 
 
 - A regra geral é commit local por etapa, sem push, conforme AGENTS.md. Decisão do usuário em 24/12/2026.
 - O destino de integração é `main`, porque `refs/heads/master` não existe no servidor. Não criar `master`.
-- Exceção de 27/12/2026, registrada pelo relato da sessão “Forgeia ciclo 7 fase 7 final”: o usuário autorizou essa sessão a enviar a branch `forgeia/ciclo-7-119-142` ao repositório `jsrgyn/forgeia-lab` e a avançar a `main` antes do fim do ensaio, repetindo o envio a cada correção até concluir. Vale só para esse repositório e esse roteiro.
+- A única integração autorizada no Ciclo 8 é a da etapa 171, nas condições da [decisão 7](#modelos-de-verdade-saída-de-rede-e-integração).
 - Continuam proibidos push forçado, implantação e outros remotos.
 
 ### Isolamento e catálogo
@@ -163,3 +184,8 @@ Etapa 05.
 | Manuais organizados por etapa | Até o Ciclo 6 | Decisão 7 do Ciclo 7 |
 | Autorização de 25/12/2026 para enviar a branch `forgeia/87-118-engenharia` ao repositório `jsrgyn/forgeia-lab` a cada etapa validada e, depois da 118 testada, integrá-la na `main` por avanço direto. Substituía, só para esse repositório e esse roteiro, a proibição de push do AGENTS.md e a decisão de 24/12. Push forçado, criação de `master`, implantação e outros remotos seguiam proibidos | Ciclos 81 a 118 | Encerrada com o roteiro 87 a 118. Commits só locais |
 | Autorização, no mesmo dia, para encerrar o agente travado da VM exclusiva e religá-la, sem recriar disco ou volumes | Ciclos 81 a 118 | Pontual. Outra ação desse tipo pede outra autorização |
+| Proibição de serviço pago e de credencial, sem exceção | AGENTS.md, desde a etapa 01 | Decisão 1 do Ciclo 8: só a chave que o usuário digita na tela, em homologação ou produção, com teto |
+| Nenhuma saída de rede nos três ambientes | Etapa 32 | Decisão 2 do Ciclo 8: só o serviço de saída alcança a internet |
+| Codex, Claude Code e Antigravity cadastrados como produto interativo, sem chamada | Etapa 18 | Decisão 3 do Ciclo 8: ponte pessoal opcional, se os termos permitirem |
+| Pacote fora da decisão 4 do Ciclo 7 exige autorização com nome, versão, licença e motivo | Ciclo 7 | Lista única do Ciclo 8. Fora dela, a mesma exigência |
+| Autorização de 27/12/2026, registrada pelo relato da sessão “Forgeia ciclo 7 fase 7 final”, para enviar a branch `forgeia/ciclo-7-119-142` ao repositório `jsrgyn/forgeia-lab` e avançar a `main` antes do fim do ensaio, repetindo o envio a cada correção | Ciclo 7 | Encerrada com o Ciclo 7. Commits só locais até a etapa 171 |
