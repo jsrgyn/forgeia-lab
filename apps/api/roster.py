@@ -170,6 +170,9 @@ def dispatch(c,project,kind,code=''):
     assigned=[owner(j) for j in work(c)]
     choices=[r for r in pool if r['status']=='Ativo' and r['validated'] and assigned.count(r['id'])<r['capacity']]
     require(choices,409,'Sem executor disponível')
+    # Quem perdeu uma ferramenta pela configuração não trava a fila: o trabalho vai para o próximo apto.
+    import escopos
+    choices=[r for r in choices if not escopos.allows_tools(c,org,project,r['id'],r['tools'])] or choices
     r=min(choices,key=lambda x:(-x['priority'],assigned.count(x['id']),x['id']))
     serves(c,r)
     return [ticket(r)]
@@ -177,6 +180,9 @@ def serves(c,r):
     if r['tools']:
         items=library.items(c)
         for t in r['tools']:library.serves(items,t,r['function'])
+        import escopos
+        out=escopos.allows_tools(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],r['scope'],r['id'],r['tools'])
+        require(not out,409,'Ferramenta não permitida para este agente pela configuração: '+', '.join(items[t]['name'] for t in out))
 
 
 # ---------- Conferência ----------
@@ -375,6 +381,9 @@ def described(c,org,project,records,bosses,r,changed):
     if on('docs') and fresh_('docs')-set(readable(c)):bad['docs']='Escolha documentos publicados'
     if on('bases') and fresh_('bases')-set(rag81.states(c,org,project)):bad['bases']='Escolha bases da lista'
     if on('persona') and r['persona'] and r['persona'] not in P('Personalidade'):bad['persona']='Escolha uma persona da lista'
+    if on('persona') and changed['persona'] and r['persona']:
+        import escopos
+        if (p:=escopos.value(c,org,project,r['id'],'persona')) and p['fixado'] and p['fixado']['nivel']!='Agente' and p['valor']!=r['persona']:bad['persona']='A persona está fixada em '+escopos.where(p['fixado'])+'. Use a mesma ou fale com quem a fixou'
     if on('persona') and not r['persona'] and r['served'] and changed['persona']:bad['persona']='Escolha outra persona: depois de ativo, ele não fica sem'
     if on('specialties') and fresh_('specialties')-P('Especialização'):bad['specialties']='Escolha especialidades da lista'
     if r['specialties'] and not r['persona'] and (on('specialties') or on('persona')):bad['persona']='Escolha a persona que recebe estas especialidades'

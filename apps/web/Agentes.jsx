@@ -16,6 +16,7 @@ import Elo from './Elo.jsx'
 import {Quem} from './Ligacoes.jsx'
 import {Afetados,Antes,Vindo,voltar} from './Dependencias.jsx'
 import {local} from './metrics.mjs'
+import Configuracao,{Visao} from './Configuracao.jsx'
 
 const AREA='Pessoas e agentes'
 const FATO={create:'Cadastrado',duplicar:'Copiado de outro agente',edit:'Dados alterados',descartar:'Mudança descartada',place:'Mudou de setor',validate:'Exercício feito',activate:'Ativado',pause:'Pausado',drain:'Parou de receber trabalho',transfer:'Trabalhos passados',disable:'Inativado',migrar:'Cadastro completado','transferir responsável':'Mudou de responsável'}
@@ -130,6 +131,8 @@ export default function Agentes({session,registro,consulta}){
       abas={d?{dados:{nome:'Dados',mostra:()=><>{d.apresentacao&&<p>{d.apresentacao}</p>}<Dados itens={resumo(d,d).filter(([k])=>k!=='Apresentação')}/><p><Elo para={rotaDe('Agentes',registro)}>Ver no monitor de agentes</Elo></p>
             <Detalhes itens={{'Identificador':d.id,'Código':d.codigo,'Credencial de serviço':d.servico,'Autoria nos repositórios':d.git?.author,'Repositórios':d.git?.repositories?.join(', ')}}/></>},
         conhecimento:{nome:'Conhecimento',mostra:()=><><p className="ajuda">Bases que este agente consulta. As regras da fábrica entram sempre, sem precisar de ligação.</p><Quem session={session} agente={registro} liga={grava}/></>},
+        configuracao:{nome:'Configuração efetiva',mostra:()=><Configuracao session={session} tipo="agente" id={registro} niveis={d.nivel==='Orquestrador'?[['agente','Só este agente'],['orquestrador','Todos os que ele orquestra']]:[]}/>},
+        alcance:{nome:'O que alcança',mostra:()=><Visao session={session} id={registro}/>},
         acesso:{nome:'Acesso',mostra:()=><Acesso {...{api}} id={registro} versao={d.versao}/>},
         exercicio:{nome:'Exercício',mostra:()=>d.exercicio?<><p>{d.exercicio.aprovado?'Aprovado':'Não aprovado'} em {local(new Date(d.exercicio.em*1000).toISOString())}, versão {d.exercicio.versao}.</p><Casos p={d.exercicio}/></>:<p>Este agente foi ativado antes de existir exercício. Ele será pedido na próxima ativação.</p>},
         equipe:{nome:'Equipe e trabalhos',mostra:()=><><h3>Quem responde a ele</h3>{d.equipe.length?<ul className="ligados">{d.equipe.map(x=><li key={x.id}><Elo para={rotaDe(AREA,x.id)}>{x.nome}</Elo><small>{x.situacao}</small></li>)}</ul>:<p>Ninguém.</p>}<h3>Trabalhos em andamento</h3>{d.trabalhos.length?<ul className="ligados">{d.trabalhos.map(x=><li key={x.id}><Elo para={rotaDe('Demandas',x.codigo)}>{x.codigo}</Elo><small>{x.estado} · versão {x.versao} do agente</small></li>)}</ul>:<p>Nenhum.</p>}</>},

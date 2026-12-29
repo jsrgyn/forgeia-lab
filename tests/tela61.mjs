@@ -1,6 +1,6 @@
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,sobra,aceita} from './ui.mjs'
+import {abrir,sobra,aceita,escolhe} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'})
 try {
   const page=await browser.newPage({viewport:{width:390,height:844}})
@@ -16,7 +16,7 @@ try {
   await page.locator('select[name=ref]').selectOption({index:1}).catch(()=>{})
   await click('Cadastrar simulador')
   await page.getByRole('button',{name:'Desativar '+name}).waitFor()
-  await page.locator('select[name=primary]').selectOption({label:name+' · ativo'})
+  await escolhe(page,'Provedor principal',new RegExp('^'+name+' · ativo'),name) // com mais de 100 provedores, a lista vira busca
   await page.locator('textarea[name=prompt]').fill('Material fictício de Aurora')
   await click('Enfileirar pedido')
   await page.getByRole('heading',{name:'texto · Na fila'}).first().waitFor()

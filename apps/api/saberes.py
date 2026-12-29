@@ -182,7 +182,11 @@ def links(c,org,project,actor,op,args,pool,states):
         rows=[dict(link_row(project,s,b,names),_s=s,_b=b) for s in seen_ for b in s.get('bindings',[])];orders=dict(nome='nome',base='base_nome',tipo='tipo',situacao=lambda x:LINKED.index(x['situacao']))
         p=listas.Pedido(args,orders,dict(base=None,tipo=WIDE,situacao=LINKED,agente=None),'situacao');same=lambda k:lambda x,v:x[k]==v
         out=listas.recorte(p,rows,'id',orders,('nome','base_nome','motivo'),dict({k:same(k) for k in ('base','tipo','situacao')},agente=lambda x,v:touches(x['_s'],x['_b'],v,pool.get(v))))
-        for x in out['itens']:x.pop('_s');x.pop('_b')
+        import escopos
+        for x in out['itens']:
+            x.pop('_s');x.pop('_b')
+            # Ligação aprovada não atravessa setor: falta o compartilhamento de quem responde pela base.
+            x['aviso']='A base é de outro setor. Falta um compartilhamento aprovado.' if x['tipo']=='Agente' and x['situacao']!='Encerrada' and x['uso']!='Negado' and x['alvo'] in pool and not escopos.seen(c,x['alvo'],'base',x['base']) else ''
         return dict(out,opcoes=dict(base=[dict(id=s['alias'],nome=s['name']) for s in seen_],tipo=list(WIDE),situacao=list(LINKED),agente=[dict(id=k,nome=v) for k,v in names['Agente'].items()]))
     if op=='opcoes':
         import designer

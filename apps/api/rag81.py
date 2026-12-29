@@ -112,6 +112,8 @@ def search(c,org,project,actor,s,a):
     agent=a.get('agent')
     # Sem agente, é a conferência de quem cuida do conteúdo.
     require((not agent and (actor==s['owner'] or secrecy(s)!='Restrita')) or allowed(actor,s,agent,agents(c,org,project),a.get('process','')),403,'Agente fora do vínculo')
+    import escopos
+    require(not agent or escopos.seen(c,agent,'base',s['alias']),403,'Esta base é de outro setor. Falta um compartilhamento aprovado')
     require(s['active'] and s['generation']['dimension']==s['dimension'],409,'Índice indisponível')
     require(a.get('collection',s['collection'])==s['collection'],403)
     mode=a.get('mode',s['mode'])
@@ -318,6 +320,9 @@ def manage(c,org,project,actor,cmd,version,log):
             s.update(dimension=a['dimension'],active=False,profile=profile(c,org,project,actor,a['dimension'],log))
         elif op=='disable':s['active']=False
         else:require(op=='reindex',422)
+    if op=='wizard' and s['agent']:
+        import escopos
+        escopos.born(c,org,actor,'base',alias,s['agent'])
     result=dict(alias=alias)
     if op in ('wizard','ingest','reindex','dimension') and s['docs']:
         ticket=uuid.uuid4().hex

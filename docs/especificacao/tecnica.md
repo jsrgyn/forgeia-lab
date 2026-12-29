@@ -209,7 +209,7 @@ Os passos estão em [Instalação](../instalacao/README.md).
 ## Cópia e restauração
 
 - A cópia é cifrada, assinada e tirada em um único instante do banco.
-- A restauração abre um banco isolado, sem rede, e compara as 47 tabelas e as políticas com a origem.
+- A restauração abre um banco isolado, sem rede, e compara as 50 tabelas e as políticas com a origem.
 - A chave das cópias e a chave mestra ficam fora da cópia. Guarde as duas em outro lugar.
 - Trocar o banco em uso pela cópia não tem comando pronto.
 

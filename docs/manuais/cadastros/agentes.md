@@ -73,6 +73,11 @@ O que muda o trabalho espera na versão seguinte. O agente continua com a atual 
 
 É preciso haver outro agente ativo com o mesmo tipo de execução e nível. **Voltar ao trabalho** reativa um agente pausado.
 
+### Ver a configuração e o alcance
+
+- **Configuração efetiva** mostra o valor que vale para o agente e quem o definiu: a fábrica, o setor, a equipe, o orquestrador ou o próprio cadastro. Em um orquestrador, **Todos os que ele orquestra** muda o valor da equipe dele. As regras estão em [Fábrica, escritórios e setores](estrutura.md#configuração-efetiva).
+- **O que alcança** lista memórias, bases, conexões e entregas que o agente pode ler agora. O que é de outro setor aparece só em número.
+
 ### Mudar os limites dos alertas
 
 Use **Limites dos alertas**. A função Operações e os administradores ajustam os valores usados no [Monitor de agentes](../acompanhar/agentes.md).
@@ -106,6 +111,7 @@ O agente em trabalho aparece como Ativo e recebe um código AG. A aba **Acesso**
 | “A chefia precisa ser de um nível acima” | O chefe tem nível igual ou menor. | Escolha outro. |
 | “Falta escolher a pessoa responsável.” | Ninguém responde por ele. | Escolha uma pessoa ativa. |
 | “Faça o exercício deste cadastro antes de ativar” | O cadastro mudou depois do exercício. | Refaça. |
+| “Ferramenta não permitida para este agente pela configuração” | A fábrica, o setor ou a equipe não permite. | Tire a ferramenta ou mude a [configuração](estrutura.md#configuração-efetiva). |
 | “Último responsável. Cadastre substituto.” | Não há quem assuma. | Ative outro agente igual. |
 | “Quem assume não tem capacidade para tantos trabalhos” | O destino está cheio. | Escolha outro ou aumente a capacidade. |
 

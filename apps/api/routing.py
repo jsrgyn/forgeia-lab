@@ -30,12 +30,16 @@ def choose(policy,profiles,metrics,request,permitted,now):
     scores={}
     scope='Padrão'
     preferred=None
-    for k in ORDER:
+    # Valor fixado em um nível vem antes de regra, sessão e escolha de quem pede.
+    if request.get('locked'):scope,preferred='Configuração fixada',request['locked']
+    for k in () if preferred else ORDER:
         matches=policy['rules'].get(k,[])
         if k=='Sessão' and request.get('session'):
             matches=[request['session']]
         if k=='Agente' and request.get('agent'):
             matches=[request['agent']]
+        if not matches and k in request.get('place',{}):
+            matches=[request['place'][k]]
         if matches:
             scope=k
             if len(set(matches))>1:
@@ -43,13 +47,17 @@ def choose(policy,profiles,metrics,request,permitted,now):
             preferred=matches[0]
             break
     choices=policy['choices']
-    if policy['mode']=='Fixo':
+    if request.get('locked'):
+        choices=[preferred] if preferred in choices else []
+    elif policy['mode']=='Fixo':
         choices=choices[:1]
     for key in choices:
         m=profiles.get(key)
         reason=None
         if not permitted or not m:
             reason='Permissão ou organização'
+        elif request.get('providers') is not None and request['vendors'].get(m['connection']) not in request['providers']:
+            reason='Provedor não permitido neste lugar'
         elif key in policy['revoked']:
             reason='Modelo revogado'
         elif m['embeddings'] or m['profile'] not in (request.get('task','Programação'),'Simulação'):
@@ -130,15 +138,18 @@ def manage(c,org,project,actor,cmd,version,log,session_key):
         else:
             require(op in ('simulate','reserve'),422)
             access.check(c,project,actor,'Executar')
-            require(set(d)<={'id','session','activity','data','agent'} and d['data'] in ('Restrita','Sintética'),422)
+            require(set(d)<={'id','session','activity','data','agent','executor'} and d['data'] in ('Restrita','Sintética'),422)
             require(isinstance(d['activity'],str) and 0<len(d['activity'])<=80,422)
-            for field in ('session','agent'):
+            for field in ('session','agent','executor'):
                 require(isinstance(d.get(field,''),str),422)
             key=actor+'/'+d['activity']
             require(session_key)
             session='session/'+session_key
             prior=p['pins'].get(key) or p['pins'].get(session)
-            request=dict(d)
+            import escopos,roster
+            require(not d.get('executor') or d['executor'] in roster.roster(c,org,project),422,'Agente desconhecido')
+            # Sem agente informado, vale o que a instância e a fábrica definem.
+            request={**d,**escopos.routed(c,org,project,d.get('executor') or '')}
             if prior:
                 request.update(session=prior['selected'],data=prior['data'] if prior['data']=='Restrita' else d['data'])
             result=choose(p,profiles,metrics,request,True,now)

@@ -81,6 +81,8 @@ Quando o pedido não é do responsável pela base, é o responsável quem decide
 
 Documento marcado para entrar sempre fica preso à versão. Se outra versão for publicada, a atividade para. Tire o acesso e peça a ligação de novo.
 
+Se a base é de outro setor, a ligação mostra um aviso. O agente só a consulta depois do [compartilhamento](../cadastros/estrutura.md#compartilhamento) aprovado por quem responde pelo setor dela.
+
 ### Tirar o acesso
 
 Use **Tirar acesso** na ligação. Vale a partir da próxima atividade.

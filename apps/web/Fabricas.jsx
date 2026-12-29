@@ -9,6 +9,7 @@ import {avisar,Dialog} from './Dialogo.jsx'
 import Lista,{Quadro} from './Lista.jsx'
 import Formulario from './Formulario.jsx'
 import Ficha,{useRegistro} from './Ficha.jsx'
+import Configuracao from './Configuracao.jsx'
 
 export default function Fabricas({session,registro,enter}){
   const api=(op,args={})=>post('fabricas/'+op,args,session.csrf),novo=registro==='novo'
@@ -32,6 +33,7 @@ export default function Fabricas({session,registro,enter}){
           grupos={[{campos:[...campos(d.fusos),{nome:'responsavel',rotulo:'Responsável',obrigatorio:true,opcoes:[...d.pessoas.map(p=>({id:p.id,nome:p.nome,sobre:p.funcao})),...(d.responsavel_ativo||!d.responsavel?[]:[{id:d.responsavel,nome:d.responsavel_nome,sobre:'sem acesso'}])],ajuda:'Só aparecem pessoas ativas desta fábrica. Para incluir outras, use Usuários.'}]}]}
           salvar={(v,versao)=>api('salvar',{...v,id:registro,versao})} depois={async()=>{await feito('Alterações salvas.');await renova(registro)}}/>},
         numeros:{nome:'Números',mostra:()=><Dados itens={[['Pessoas ativas',d.numeros.pessoas],['Escritórios',d.numeros.escritorios],['Setores',d.numeros.setores],['Demandas abertas',d.numeros.demandas],['Trabalhos na fila ou em execução',d.numeros.trabalhos],['Criada em',local(d.criada)]]}/>},
+        configuracao:{nome:'Configuração efetiva',mostra:()=>d.id===session.project?<Configuracao session={session} tipo="fabrica" niveis={[['fabrica','Esta fábrica'],['instancia','Toda a instância']]}/>:<p>Entre nesta fábrica para ver e mudar a configuração dela.</p>},
         historico:{nome:'Histórico',mostra:()=>d.historico.length?<ol className="historico">{d.historico.map(x=><li key={x.seq}><strong>{x.acao}</strong><small>{local(x.quando)} · por {x.quem}{x.motivo&&' · '+x.motivo}</small></li>)}</ol>:<p>Nenhuma mudança registrada.</p>}}:{}}>{d?.falta.length>0&&<section role="note" className="atencao"><h3>O que falta</h3><ul>{d.falta.map(x=><li key={x}>{x}</li>)}</ul></section>}</Ficha>
   const muda=async(ativa,motivo='')=>{await api('situacao',{id:registro,versao:d.versao,ativa,motivo});await feito(ativa?'Fábrica reativada.':'Fábrica inativada.');await renova(registro)}
   return <><Acoes><button type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Nova fábrica</button></Acoes><Quadro lista={lista} registro={painel}/>

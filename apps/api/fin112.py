@@ -28,6 +28,11 @@ def price(x,kind,provider,item,inp,out,cached,seconds,at):
     P=[p for p in x.items('preco',AREA).values() if (p['provider'],p['item'])==(provider,item) and p['since']<=at]
     if not P:return None
     p=max(P,key=lambda p:p['since']);return {p['currency']:round(p['value']*(1 if p['unit']=='chamada' else seconds/3600),8)}
+def clean(x):return evo.Ctx(x.c,x.org,x.project,x.actor,AREA,{},x.version,x.log)
+def whole(x):
+    """Razão da fábrica inteira, só para somar contra os tetos. Leitura à parte: nada daqui fica na memória do pedido nem vai para a tela."""
+    return evo.access.aberta(x.c,lambda:ledger(clean(x)))
+def limits(x):return list(evo.access.aberta(x.c,lambda:clean(x).items('limite')).values())
 def month(at=None):t=time.localtime(at or time.time());return time.mktime((t.tm_year,t.tm_mon,1,0,0,0,0,0,-1))
 def matches(l,scope):return l['key'] in ('*',scope.get(l['scope_'])) and l['scope_'] in scope
 def used(l,rows,scope,now=None):
@@ -36,9 +41,10 @@ def used(l,rows,scope,now=None):
     return dict(money=round(sum(r['money'].get(l['currency'],0) for r in R),8),tokens=sum(r['tokens'] for r in R),calls=sum(r['calls'] for r in R),seconds=round(sum(r['seconds'] for r in R),3),unknown=sum(r['unknown'] for r in R))
 def room(x,scope,est,extra=None,rows=None):
     """Confere todos os limites da cadeia. Devolve o motivo da recusa, ou vazio. O menor saldo manda."""
-    L=[l for l in x.items('limite',AREA).values() if l['active'] and matches(l,scope)]
-    if not L:return '',[]
-    rows=ledger(x) if rows is None else rows;hit=[]
+    import escopos
+    L=[l for l in limits(x) if l['active'] and matches(l,scope)];why=escopos.spending(x,scope,est,rows)
+    if why or not L:return why,L
+    rows=whole(x) if rows is None else rows;hit=[]
     for l in L:
         u=used(l,rows,scope);name=f"{l['scope_']} {scope[l['scope_']]}"
         for k,label in (('money',l['currency']),('tokens','tokens'),('calls','chamadas'),('seconds','segundos')):
@@ -61,8 +67,9 @@ def warn(x,l,key,k,pct):
 def gate(x,t,feature,refs,cfg):
     """Confere o saldo antes de cada tentativa do modelo e devolve o limite de saída. A trava da organização torna conferência e registro um só passo."""
     y=x.of(AREA);m=motor.MODELS[cfg['model']];scope=chain(x,refs,feature,m['provider'])
-    if not any(l['active'] and matches(l,scope) for l in y.items('limite').values()):return None
-    rows=ledger(y)
+    import escopos
+    if not any(l['active'] and matches(l,scope) for l in limits(y)) and not evo.access.aberta(x.c,lambda:escopos.capped(x.c)):return None
+    rows=whole(y)
     def before(n,inp):
         done=obs103.money(x,t.spans,t.at);spent=dict(tokens=done['entrada']+done['saida'],calls=done['chamadas'],seconds=0);est=lambda out:dict(money=price(y,'inferência',m['provider'],cfg['model'],inp,out,0,0,time.time()),tokens=inp+out,calls=1,seconds=1)
         # Soma o que esta mesma requisição já gastou em tentativas anteriores.

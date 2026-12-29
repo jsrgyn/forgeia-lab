@@ -12,6 +12,7 @@ import Formulario from './Formulario.jsx'
 import Ficha,{Historico,useRegistro} from './Ficha.jsx'
 import Elo from './Elo.jsx'
 import {Afetados,Antes,Vindo,voltar} from './Dependencias.jsx'
+import Configuracao,{Compartilhamento} from './Configuracao.jsx'
 
 const SITUACAO=['Ativo','Inativo']
 const FATO={create:'Criado',edit:'Dados alterados',move:'Mudou de lugar',link:'Vínculo incluído',archive:'Inativado',restore:'Reativado',allocate:'Demanda alocada',conceder:'Acesso concedido ao responsável'}
@@ -57,7 +58,8 @@ export default function Estrutura({session,registro,consulta}){
       acoes={grava&&d?[{nome:'Duplicar',fazer:()=>ir(comRegistro('novo',rotaDe('Estrutura')+'?de='+registro))},{nome:'Mudar de lugar',some:d.situacao!=='Ativo'||!d.superior,fazer:()=>abre('mover')},{nome:'Inativar',some:d.situacao!=='Ativo',fazer:()=>abre('inativar')},{nome:'Reativar',principal:true,some:d.situacao==='Ativo',fazer:()=>abre('reativar')}]:[]}
       abas={d?{dados:{nome:'Dados',mostra:()=>grava&&d.situacao==='Ativo'&&opcoes?<Formulario key={d.versao} inicial={{...valoresDe(d),tipo:d.tipo}} versao={d.versao} grupos={[{campos:[nome,...sobre,responsavel,substituto]},trabalho]} botao="Salvar alterações" reler={async()=>{const x=await api('ver',{id:registro});return {valores:valoresDe(x),versao:x.versao}}}
             salvar={(v,versao)=>manda('edit',{id:registro,...paraApi(v,d.tipo),versao})} depois={()=>{feito('Alterações salvas.');return r.reler()}}/>:<Dados itens={[['Nome',d.nome],['Tipo',d.tipo_nome],['Fica em',d.superior_nome],d.tipo==='Unidade'&&['Onde fica',d.local],[d.tipo==='Unidade'?'Descrição':'Finalidade',d.sobre],['Responsável',d.responsavel_nome],...(EQUIPE.includes(d.tipo)?[['Substituto',d.substituto_nome],['Orquestrador',d.orquestrador_nome],['Horário de trabalho',frase(d.horario)]]:[])]}/>},
-        vinculos:{nome:'Vínculos e trabalho',mostra:()=><Vinculos {...{d,grava:grava&&d.situacao==='Ativo',abre}}/>},historico:{nome:'Histórico',mostra:()=><Historico key={d.versao} ler={p=>api('historico',{...p,registro})} frase={x=>FATO[x.action]}/>}}:{}}>{d&&d.situacao==='Ativo'&&<><Alcance key={d.versao+vez} {...{api,registro}} feito={()=>feito('Acesso concedido.')}/>{d.falta.length>0&&<section className="atencao" role="note"><h3>O que falta</h3><ul>{d.falta.map(x=><li key={x}>{x}</li>)}</ul></section>}</>}</Ficha>
+        vinculos:{nome:'Vínculos e trabalho',mostra:()=><Vinculos {...{d,grava:grava&&d.situacao==='Ativo',abre}}/>},...(d.tipo==='Projeto'?{}:{configuracao:{nome:'Configuração efetiva',mostra:()=><Configuracao session={session} tipo="lugar" id={registro}/>}}),...(d.tipo==='Setor'?{partilha:{nome:'Compartilhamento',mostra:()=><Compartilhamento session={session} id={registro}/>}}:{}),
+        historico:{nome:'Histórico',mostra:()=><Historico key={d.versao} ler={p=>api('historico',{...p,registro})} frase={x=>FATO[x.action]}/>}}:{}}>{d&&d.situacao==='Ativo'&&<><Alcance key={d.versao+vez} {...{api,registro}} feito={()=>feito('Acesso concedido.')}/>{d.falta.length>0&&<section className="atencao" role="note"><h3>O que falta</h3><ul>{d.falta.map(x=><li key={x}>{x}</li>)}</ul></section>}</>}</Ficha>
   // Agente pode ficar sem setor; lugar abaixo, demanda e vínculo em vigor precisam de outro lugar.
   const prende=d&&(d.abaixo.length>0||d.pendencias.length>0||d.padrao||d.vinculos.some(x=>!x.fim||x.fim>=hoje()))
   const depois=async t=>{feito(t);await r.reler();}

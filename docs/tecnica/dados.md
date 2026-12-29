@@ -1,6 +1,6 @@
 # Dados, versões e migrações
 
-O banco é PostgreSQL 17. Ele tem 47 tabelas. Cada item abaixo diz onde a informação fica e como a versão funciona.
+O banco é PostgreSQL 17. Ele tem 50 tabelas. Cada item abaixo diz onde a informação fica e como a versão funciona.
 
 ## Onde fica cada informação
 
@@ -30,6 +30,9 @@ O banco é PostgreSQL 17. Ele tem 47 tabelas. Cada item abaixo diz onde a inform
 | Quem está em cada lugar | `affiliations`, `assignments` | pessoas e agentes |
 | Lugar do agente | `agent_nodes` | sem linha, o agente é da fábrica inteira |
 | Afastamentos | `absences` | período, substituto e o que passou e voltou |
+| Configuração por nível | `scope_settings` | valor, quem definiu e se está fixado; a organização zero guarda o que vale na instância |
+| Setor de origem de um item | `item_homes` | sem linha, o item é da fábrica inteira |
+| Compartilhamento entre setores | `sector_shares` | pedido, decisão, prazo e fim; nunca é apagado |
 | Responsável atual de item com autoria | `stewards` | troca o responsável sem mudar o registro original |
 
 ### Trabalho
@@ -131,6 +134,7 @@ As migrações são aplicadas pelo serviço `migrate` sempre que o ambiente sobe
 | 0025 | fatos dos agentes |
 | 0026 | coluna calculada `registro` e índice em `admin_log`, para abrir um registro sem percorrer a história |
 | 0027 | coluna calculada `tipo` e índice em `admin_log`, para listar uma área sem abrir as versões antigas |
+| 0028 | configuração por nível, setor de origem e compartilhamento entre setores |
 
 `alembic downgrade` é recusado de propósito. As tabelas são só acrescentadas. Para voltar a uma imagem anterior, use a cópia feita antes da atualização.
 

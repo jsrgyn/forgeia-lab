@@ -137,6 +137,13 @@ Cada decisão traz o contexto, o motivo, a consequência e o caminho de volta. A
 - Consequência: a regra que transforma fato em situação existe no servidor e no navegador, e um teste compara as duas. Acima de 5.000 fatos de distância, o quadro é refeito.
 - Como voltar: ler o quadro inteiro a cada intervalo.
 
+### 21. Uma conta só para a configuração, e o setor aplicado pelo banco
+
+- Contexto: cada módulo resolvia o alcance do seu jeito, e nada separava os setores de uma fábrica.
+- Motivo: `escopos.py` responde qual valor vale e de onde veio. O que os módulos já guardavam entra na conta no nível certo, sem migração. A separação entre setores é política de linha: a transação leva os lugares do agente, e memória, base, conexão e entrega de outro setor não saem do banco.
+- Consequência: quem lê em nome de um agente abre `escopos.como_agente`. Sem isso, vale o alcance da pessoa. Item sem setor vale para a fábrica inteira.
+- Como voltar: apagar os valores de `scope_settings` devolve o comportamento anterior. Sem linhas em `item_homes`, nenhum item tem setor.
+
 ## Decisões substituídas
 
 ### 13. Integração na `main` por avanço direto

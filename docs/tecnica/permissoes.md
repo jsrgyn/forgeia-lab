@@ -112,11 +112,12 @@ O acesso do agente é a interseção entre situação ativa, lugar na estrutura,
 Antes de cada ação, nesta ordem:
 
 1. Não há parada ativa para a fábrica, o setor, o agente, o fornecedor ou a ferramenta.
-2. A ferramenta está concedida neste ambiente.
-3. A política mais restritiva permite. Sem política, ele só observa.
-4. O limite diário e o orçamento têm saldo.
-5. Se houver saída de dados, o fornecedor está aprovado para a finalidade e a classe.
-6. Tudo é conferido outra vez na hora do efeito.
+2. O item é do setor do agente, da fábrica inteira ou foi compartilhado com o setor dele, dentro do prazo.
+3. A ferramenta está concedida neste ambiente e permitida pela configuração da fábrica, do setor e da equipe.
+4. A política mais restritiva permite. Sem política, ele só observa.
+5. O limite diário e o orçamento têm saldo.
+6. Se houver saída de dados, o fornecedor está aprovado para a finalidade e a classe.
+7. Tudo é conferido outra vez na hora do efeito.
 
 Risco alto e dado sensível sempre exigem uma pessoa. Produção, orçamento, fornecedor e acesso ao servidor nunca são de agente.
 

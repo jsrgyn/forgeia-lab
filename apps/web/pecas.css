@@ -173,3 +173,7 @@ progress{width:min(100%,480px);height:12px;accent-color:var(--destaque)}
 .diferenca pre{position:relative;margin:0;max-height:50vh;overflow:auto;white-space:pre-wrap;padding:var(--e2);border:1px solid var(--borda);border-radius:var(--raio)}
 .diferenca del,.diferenca ins{display:block;text-decoration:none;padding:0 var(--e1);border-left:4px solid var(--erro);background:color-mix(in srgb,var(--erro) 14%,transparent)}.diferenca ins{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .diferenca>section{min-width:0}.diferenca pre{overflow-wrap:anywhere}.padrao>.acoes{margin-bottom:var(--e3)}
+/* Configuração efetiva: parâmetro, valor, origem e atalho, um por linha. */
+.parametros>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--e1) var(--e3);align-items:center}.parametros>li>small,.parametros>li>details{grid-column:1/-1}.parametros>li>.acoes{grid-column:2;grid-row:1;margin:0}
+.parametros .valor{margin-left:var(--e2);overflow-wrap:anywhere}.parametros details p,.parametros details ol{margin:var(--e1) 0}
+@media(max-width:500px){.parametros>li{grid-template-columns:minmax(0,1fr)}.parametros>li>.acoes{grid-column:1;grid-row:auto}}

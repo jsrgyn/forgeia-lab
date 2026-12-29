@@ -84,19 +84,28 @@ def main():
                         from live import publish
                         publish(c)
                     c.execute('UPDATE heartbeat SET beat=now() WHERE singleton')
-                    ready={future for future in futures if future.done()}
-                    primeiro(c,{futures[future]['project'] for future in ready})
+                    ready=[future for future in futures if future.done()]
                     for future,job in list(futures.items()):
                         if not renew(c,job):
                             futures.pop(future)
-                        elif future in ready and not stopping:
+                # Uma transação por entrega: concluir em uma fábrica não segura a trava de outra. Fábrica ocupada fica para a próxima volta.
+                for future in ready:
+                    job=futures.get(future)
+                    if not job or stopping:
+                        continue
+                    with connect() as db:
+                        c=db.cursor(row_factory=dict_row)
+                        scheduler(c)
+                        if not primeiro(c,[job['project']]):
+                            continue
+                        if renew(c,job):
                             try:
                                 finish(c,job,future.result())
                             except psycopg.Error:
                                 raise
                             except Exception as exc:
                                 release_error(c,job,type(exc).__name__)
-                            futures.pop(future)
+                    futures.pop(future)
                 Path('/tmp/heartbeat').touch()
                 while len(futures)<3 and not stopping:
                     with connect() as db:

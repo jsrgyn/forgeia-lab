@@ -68,7 +68,18 @@ def effective(s,ctx):
     return policy
 
 
-def resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake',papers=(),conta=None):
+def resolve(c,org,project,actor,agent,question,activity,extra=None,*a,**k):
+    """O agente lê só o que é do setor dele, da fábrica inteira ou compartilhado com ele. Quem garante é o banco."""
+    import escopos
+    pool=rag81.agents(c,org,project)
+    if agent in pool:
+        # Fonte obrigatória que saiu do alcance do agente bloqueia. Sem esta conferência ela só sumiria da lista.
+        ctx=context(pool[agent],project,activity,extra or {})
+        for s in rag81.states(c,org,project).values():
+            if rag81.serves(s,agent,pool,ctx['Processo']) and (p:=effective(s,ctx)) and (p['mandatory'] or p['mode']=='Obrigatório'):
+                require(escopos.seen(c,agent,'base',s['alias']),409,f"Esclarecimento necessário. A base obrigatória {s['name']} é de outro setor e não está compartilhada")
+    with escopos.como_agente(c,agent):return _resolve(c,org,project,actor,agent,question,activity,extra,*a,**k)
+def _resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake',papers=(),conta=None):
     from admin import log
     started=time.monotonic()
     pool=rag81.agents(c,org,project)

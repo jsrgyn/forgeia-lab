@@ -53,7 +53,7 @@ Cada trabalho volta à fila uma vez. O que outra parada ainda cobre continua ret
 | `executar após aprovação` | Espera uma pessoa |
 | `executar automaticamente` | Executa dentro do limite diário |
 
-Entre as políticas que se aplicam, vale a mais restritiva. Sem política, o agente só observa. O cadastro do [agente](../cadastros/agentes.md) pode restringir ainda mais.
+Entre as políticas que se aplicam, vale a mais restritiva. Sem política, o agente só observa. O cadastro do [agente](../cadastros/agentes.md) pode restringir ainda mais. A [configuração](../cadastros/estrutura.md#configuração-efetiva) da fábrica, do setor e da equipe também, e nem uma exceção passa por cima dela.
 
 ### Pedir uma exceção
 

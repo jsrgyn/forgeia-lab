@@ -139,6 +139,11 @@ def decide(x,action,klass='Interna',agent='',sector='',extra=(),skip=''):
         if L:n=2;why=['Limite diário atingido: '+L[0]['name']]
     if n==3 and (risk=='Alto' or klass=='Sensível' and action!='responder pergunta'):n=2;why.append('Aprovação humana obrigatória para este risco ou classe')
     return dict(nivel=LEVELS[n],motivos=why,exception=E and E['id'],q=q)
+    # A configuração por escopo só restringe, e exceção não passa por cima dela.
+    import escopos
+    for param,over in (('autonomia',lambda v:LEVELS.index(v)<n),('classe',lambda v:CLASSES.index(klass)>CLASSES.index(v))):
+        s=escopos.value(x.c,x.org,x.project,agent,param)
+        if s and over(s['valor']):n=LEVELS.index(s['valor']) if param=='autonomia' else 0;why=[f"{escopos.PARAMS[param]['nome']} definida em {escopos.where(s['origem'])}: {s['valor']}"]
 def clean(x):
     v={f:str(x.args.get(f) or '*').strip()[:80] for f in FIELDS};O=dict(action=ACTIONS,risk=RISKS,where=ENVS,klass=CLASSES,sector=SECTORS);[require(v[f]=='*' or v[f] in o,422,'Valor desconhecido em '+f) for f,o in O.items()];return dict(v,level=x.pick('level',LEVELS))
 def policy(x):

@@ -49,6 +49,6 @@ export function Quem({session,base='',agente='',liga=true,feito}){
   if(!d)return <Estado tipo={erro?'erro':'carregando'} texto={erro}/>
   if(novo)return <Ligar {...{session,base,agente}} fechar={()=>abre(false)} feito={depois}/>
   return <>{d.itens.length?<ul className="ligados soltos">{d.itens.map(x=><li key={x.id} data-ligacao={x.id}><strong>{base?alvo(x):<Elo para={rotaDe('Conhecimento · RAG',x.base)}>{x.base_nome}</Elo>}</strong><span className="selo" data-situacao={x.situacao}>{x.situacao}</span>
-      <small>{x.uso}{agente&&x.tipo!=='Agente'?` · pelo ${x.tipo.toLowerCase()} ${x.nome}`:''}{x.motivo?' · '+x.motivo:''} · pedida por {x.autor_nome}{x.aprovou?' · aprovada por '+x.aprovou:''}</small>{x.situacao!=='Encerrada'&&<Decide key={vez+x.situacao} session={session} id={x.id} feito={depois}/>}</li>)}</ul>:<p>{base?'Ninguém usa esta base ainda.':'Nenhuma base ligada. Este agente trabalha só com as regras da fábrica.'}</p>}
+      <small>{x.uso}{agente&&x.tipo!=='Agente'?` · pelo ${x.tipo.toLowerCase()} ${x.nome}`:''}{x.motivo?' · '+x.motivo:''} · pedida por {x.autor_nome}{x.aprovou?' · aprovada por '+x.aprovou:''}</small>{x.aviso&&<p role="note">{x.aviso}</p>}{x.situacao!=='Encerrada'&&<Decide key={vez+x.situacao} session={session} id={x.id} feito={depois}/>}</li>)}</ul>:<p>{base?'Ninguém usa esta base ainda.':'Nenhuma base ligada. Este agente trabalha só com as regras da fábrica.'}</p>}
     {liga&&<button type="button" className="principal" onClick={()=>abre(true)}>{base?'Ligar a quem vai usar':'Ligar uma base'}</button>}</>
 }

@@ -65,7 +65,15 @@ def turn(x,r,h,q,chain,out):
         if cost+(cfg['retrieval']['top']*300*t['input']+500*t['output'])/1e6>r['budget']:return stop('Teto de custo da sala atingido')
     ok=approved(x,r)
     if a['skills']==['propor'] and not ok:return stop('Aguarda aprovação formal da análise. Mensagem no chat não vale como aprovação')
-    D,least=reads(r,x);rec,res,_=obs103.ask(x,q,cfg,'chat',dict(demanda=r['demand'],agente=h,sessao=r['id']),docs=D,classes=least);t=res['text'] if res and not res['problems'] else 'Não consegui uma resposta com fonte. Encaminhe a '+a['human']+'.'
+    D,least=reads(r,x)
+    if a.get('agent'):
+        # Convocado por uma pessoa, ele responde. O que o lugar dele define pode calar ou estreitar a leitura.
+        import escopos
+        s=escopos.value(x.c,x.org,x.project,a['agent'],'autonomia')
+        if s and s['valor']==escopos.AUTONOMY[0]:return stop('Só observa, por '+escopos.where(s['origem']))
+        s=escopos.value(x.c,x.org,x.project,a['agent'],'classe')
+        if s:least=[k for k in least if escopos.CLASSES.index(k)<=escopos.CLASSES.index(s['valor'])];D=[d for d in D if d.get('klass','Interna') in least]
+    rec,res,_=obs103.ask(x,q,cfg,'chat',dict(demanda=r['demand'],agente=a.get('agent') or h,apelido=h,sessao=r['id']),docs=D,classes=least);t=res['text'] if res and not res['problems'] else 'Não consegui uma resposta com fonte. Encaminhe a '+a['human']+'.'
     if a['persona']:
         import personas88
         p=personas88.personas(x).get(a['persona']);f=p and p['profile']['state']=='Ativo' and personas88.answer(p,q);t+=' Orientação: '+'; '.join(f['achados'])+'.' if f and f['achados'] else ''

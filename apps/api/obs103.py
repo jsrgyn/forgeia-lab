@@ -76,14 +76,19 @@ def ask(x,question,cfg=None,feature='ensaio',refs=None,fault='',docs=None,tool=N
             except Exception:s['status']='recusado';raise PermissionError
             # Parada e autonomia valem para chat, A2A, avaliação e comparação: todas as perguntas passam aqui.
             import gov116
-            halt=gov116.blocked(x.c,x.project,x.actor,agent=t.refs.get('agente') or '',vendor=motor.MODELS[cfg['model']]['provider'],tool=AREA)
+            halt=next(filter(None,(gov116.blocked(x.c,x.project,x.actor,agent=k or '',vendor=motor.MODELS[cfg['model']]['provider'],tool=AREA) for k in dict.fromkeys((t.refs.get('agente'),t.refs.get('apelido'))))),'')
             m=motor.MODELS[cfg['model']]
             # Fornecedor externo revogado, vencido ou com termo recusado não recebe pergunta, mesmo com o modelo ainda habilitado.
             if not halt and m['external']:halt=(w:=sec97.standing(x.of(sec97.AREA),m['provider'],'modelo','Pública',False)) and f"Fornecedor {m['provider']}: {w}"
             if halt:s['status']='recusado';raise Halted(halt)
             if t.refs.get('agente'):
-                d=gov116.decide(x,'responder pergunta',max((k.get('klass','Interna') for k in docs if k.get('klass','Interna') in classes),key=CLASSES.index,default='Pública'),t.refs['agente'])
+                d=gov116.decide(x,'responder pergunta',max((k.get('klass','Interna') for k in docs if k.get('klass','Interna') in classes),key=CLASSES.index,default='Pública'),t.refs.get('apelido') or t.refs['agente'])
                 if d['nivel']!=gov116.LEVELS[3]:s['status']='recusado';raise Halted('Política de autonomia ('+d['nivel']+'): '+'; '.join(d['motivos']))
+        # O motor local por regras não é um provedor. O simulado faz o papel de um.
+        if m['external']:
+            import escopos
+            p=escopos.value(x.c,x.org,x.project,t.refs.get('agente') or '','provedores')
+            if p and p['valor'] is not None and 'Simulador' not in p['valor']:raise Halted('Provedor não permitido em '+escopos.where(p['origem']))
         # O acesso já foi conferido acima; a chave inclui classes e revisão das fontes.
         key,pol=(None,None) if fault or tool else fin112.cache_key(x,question,cfg,docs,classes,feature)
         if key:
@@ -128,7 +133,7 @@ def nodes(x):
     """Cada registro declara as chaves que conhece. Registros com chave em comum pertencem à mesma história."""
     import ci93,qual96,art98,dep100,glpi101,support89
     for r in x.items('requisicao',AREA).values():
-        yield 'IA',r['id'],f"{r['model'] or 'sem modelo'} · {r['status']}",{'trace:'+r['trace'],*(f'{k}:{v}' for k,v in r['refs'].items() if k!='agente')},r['at'],[('RAG',f"{len(r['docs'].get('enviados',[]))} fontes enviadas"),('prompt',f"{r['prompt']} v{r['prompt_version']}")]
+        yield 'IA',r['id'],f"{r['model'] or 'sem modelo'} · {r['status']}",{'trace:'+r['trace'],*(f'{k}:{v}' for k,v in r['refs'].items() if k not in ('agente','apelido'))},r['at'],[('RAG',f"{len(r['docs'].get('enviados',[]))} fontes enviadas"),('prompt',f"{r['prompt']} v{r['prompt_version']}")]
     for r in x.items('execucao',ci93.AREA).values():yield 'build e teste',r['id'],f"{r['name']} {r['sha'][:10]} · {r['state']}",{'execucao:'+r['id'],'sha:'+r['sha'],*(['digest:'+r['digest']] if r.get('digest') else []),*(['trace:'+r['trace'].split('-')[1]] if r.get('trace') else [])},r['at'],[('commit',r['sha'][:12])]
     R=x.items('requisito',qual96.AREA)
     for r in R.values():yield 'requisito',r['id'],r['title'],{'demanda:'+r['id'],'requisito:'+r['id']},r['at'],[]

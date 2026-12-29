@@ -34,7 +34,7 @@ def _channel(what):
 FREE=Module()
 MODULES={
     # Essenciais: funcionam nos três ambientes.
-    **{k:FREE for k in ('Estrutura','Pessoas e acesso','Pessoas e agentes','Biblioteca','Skills','Avaliação de skills','Biblioteca editorial','Memórias',
+    **{k:FREE for k in ('Estrutura','Pessoas e acesso','Pessoas e agentes','Configuração por escopo','Biblioteca','Skills','Avaliação de skills','Biblioteca editorial','Memórias',
         'Conhecimento · RAG','Conhecimento e RAG','Transferência de conhecimento','Biblioteca de arquivos','Personalidades e especializações',
         'Personas e kits','Biblioteca de personas','Orquestração','Designer','Execução durável','Coordenação','Fábrica de Software','Fábrica ao vivo','Nova unidade',
         'IA · Conexões','IA · Modelos e perfis','IA · Políticas de seleção','IA · Local','Portabilidade','Recuperação','Runtimes e formatos',

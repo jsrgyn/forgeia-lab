@@ -369,6 +369,9 @@ def ajuste(c,org,agente,pedido,f,fato,fase=None,**k):
     fatos.registra(c,org,agente,'Ajuste de arquivo',f'arquivo-{pedido}',fato,fase,demanda=f['demanda'],**k)
 def trabalha(c,project,org,r):
     f=c.execute('SELECT * FROM files WHERE id=%s FOR UPDATE',(r['arquivo'],)).fetchone();agent=str(r['agente']);who=dict(agente=agent,pedido=str(r['id']))
+    import escopos
+    with escopos.como_agente(c,agent):mine=c.execute('SELECT 1 FROM files WHERE id=%s',(r['arquivo'],)).fetchone()
+    require(mine,409,'Este arquivo é de outro setor. Peça o compartilhamento na ficha do setor ou escolha um agente de lá')
     tell=lambda *a,**k:ajuste(c,org,agent,r['id'],f,*a,**k);ask=sha(r['texto'].encode())[:32];tell('iniciada','Lendo',marca='início',texto='Abriu o arquivo e o pedido',tentativa=1,info=dict(entrada=ask));tell('produção','Revisando',texto='Corrige a versão devolvida')
     raw,doubt=ajusta(conteudo(c,f),f['formato'],r['texto'])
     if doubt:c.execute("UPDATE file_requests SET situacao='Com dúvida',pergunta=%s,mudou=now() WHERE id=%s",(doubt,r['id']));marca(c,org,f['id'],f['versao'],f['hash'],None,'Agente perguntou',dict(who,texto=doubt));tell('pergunta','Com dúvida',marca='início',nivel='Aviso',de=agent,para=r['autor'],texto='Fez uma pergunta');return 'Com dúvida'

@@ -1,5 +1,6 @@
 from fastapi import HTTPException as access_denied
 from uuid import uuid4
+from psycopg.errors import LockNotAvailable
 from psycopg.types.json import Jsonb
 from agents import Contract
 
@@ -16,22 +17,33 @@ def release_error(c,j,message,ms=0):
       WHERE id=%s AND token=%s""",(Jsonb(error.model_dump()),j['id'],j['token']))
 
 def primeiro(c,projects):
-    """Quem grava pelo portal segura a fábrica e depois muda os trabalhos dela. Aqui vale a mesma ordem: ao contrário, um espera o outro e o banco derruba os dois."""
+    """Quem grava pelo portal segura a fábrica e depois muda os trabalhos dela. Aqui vale a mesma ordem: ao contrário, um espera o outro e o banco derruba os dois.
+    Fábrica ocupada espera a próxima volta, para não atrasar as outras: 200 ms por fábrica e 600 ms no total. Devolve as que ficaram livres."""
     import access
-    if access.ACTIVE and projects:
-        for r in c.execute('SELECT org_id FROM lab_orgs WHERE project=ANY(%s) ORDER BY org_id',(list(projects),)).fetchall():access.lock(c,r['org_id'])
+    if not access.ACTIVE:return set(projects)
+    from time import monotonic
+    end=monotonic()+.6;free=set();old=c.execute("SELECT current_setting('lock_timeout') v").fetchone()['v']
+    for r in c.execute('SELECT project,org_id FROM lab_orgs WHERE project=ANY(%s) ORDER BY org_id',(list(projects),)).fetchall():
+        c.execute('SAVEPOINT vez');c.execute("SELECT set_config('lock_timeout',%s,true)",(f'{max(1,min(200,int((end-monotonic())*1000)))}ms',))
+        try:access.lock(c,r['org_id']);free.add(r['project'])
+        except LockNotAvailable:c.execute('ROLLBACK TO SAVEPOINT vez')
+        c.execute('RELEASE SAVEPOINT vez');c.execute("SELECT set_config('lock_timeout',%s,true)",(old,))
+    return free
 
 def claim(c):
     scheduler(c)
     c.execute("SELECT pg_advisory_xact_lock(51005)")
     late=[r['project'] for r in c.execute("SELECT DISTINCT project FROM jobs WHERE lease<=clock_timestamp()").fetchall()]
-    primeiro(c,late)
+    late=list(primeiro(c,late))
     for stale in c.execute("SELECT * FROM jobs WHERE lease<=clock_timestamp() AND project=ANY(%s) FOR UPDATE",(late,)).fetchall():
         release_error(c,stale,'Prazo de posse expirado')
     # Uma vaga por especialidade, duas comuns e uma exclusiva para emergência.
-    found=c.execute(NEXT.format('j.project','','')).fetchone()
-    if not found:return None
-    primeiro(c,[found['project']])
+    busy=[]
+    while True:
+        found=c.execute(NEXT.format('j.project','AND j.project<>ALL(%s)',''),(busy,)).fetchone()
+        if not found:return None
+        if primeiro(c,[found['project']]):break
+        busy.append(found['project'])
     return c.execute('WITH candidate AS ('+NEXT.format('j.id,s.n','AND j.project=%s','FOR UPDATE OF j SKIP LOCKED')+""")
       UPDATE jobs SET state='executando',attempts=attempts+1,slot=candidate.n,
         token=%s,beat=clock_timestamp(),lease=clock_timestamp()+interval '8 seconds'

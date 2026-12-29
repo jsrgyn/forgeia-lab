@@ -50,6 +50,9 @@ def propose(x):
     if not short:require(rev in evo.access.jobs(x.project) and rev not in (x.actor,'Agente'),422,'Escolha outra pessoa para revisar')
     m=x.num('minutes',-1 if ambiente.trial() else 1,525600,LIMIT.get(k,129600));require(m<=LIMIT.get(k,525600),422,f'Prazo máximo para {k}: {LIMIT.get(k)} minutos')
     r=x.save('memoria',dict(kind_=k,scope=s,team=team,subject=sec97.minimize(x.of(sec97.AREA),x.text('subject',120,3))[0],holder=x.actor,reviewer=rev,klass=c,basis=basis,origin=x.text('origin',200,3),session=x.text('session',60,1) if short else '',hash=digest(clean),state='Ativa na sessão' if short else 'Proposta',minutes=m,removed=found,**(dict(chave=chave) if chave else {})),'propor memória')
+    if (setor:=str(x.args.get('setor') or '')) and not short:
+        import escopos
+        require(s!='Pessoal',422,'Memória pessoal não pertence a um setor');require(escopos.born(x.c,x.org,x.actor,'memoria',r['id'],node=setor),422,'Escolha um setor ativo')
     put(x,r['id'],'memoria',dict(text=clean),minutes=m);put(x,evo.new(),'indice',dict(terms=sorted(motor.STEM(r['subject']+' '+clean)),version=INDEX),r['id'],m);CACHE.clear()
     if x.args.get('responsavel') and not short and s!='Pessoal':responsaveis.assign(x.c,x.org,x.project,x.actor,'Memórias',r['id'],str(x.args['responsavel']))
     return dict(id=r['id'],situacao=r['state'],conflitos=[o['id'] for o in rivals(x,r)] or 'nenhum',removidos=found or 'nada')
@@ -89,7 +92,14 @@ def find(x,q,session='',top=5):
         if i in M and b:out.append((M[i],b['text'],-n))
     return out,hit
 def recall(x):
-    x.check('Ler');R,hit=find(x,x.text('query',300,3),str(x.args.get('session') or '')[:60]);return dict(memorias=[dict(id=m['id'],tipo=m['kind_'],escopo=m['scope'],assunto=m['subject'],texto=t,origem=m['origin'],nota=n) for m,t,n in R] or 'Nada encontrado',cache=hit)
+    x.check('Ler');q,session,agent=x.text('query',300,3),str(x.args.get('session') or '')[:60],str(x.args.get('agente') or '')
+    if agent:
+        # Consulta em nome de um agente: outra leitura, com o que o banco entrega a ele.
+        import escopos,roster
+        require(agent in roster.roster(x.c,x.org,x.project),404,'Agente indisponível')
+        with escopos.como_agente(x.c,agent):R,hit=find(evo.Ctx(x.c,x.org,x.project,x.actor,AREA,x.args,x.version,x.log),q,session)
+    else:R,hit=find(x,q,session)
+    return dict(memorias=[dict(id=m['id'],tipo=m['kind_'],escopo=m['scope'],assunto=m['subject'],texto=t,origem=m['origin'],nota=n) for m,t,n in R] or 'Nada encontrado',cache=hit)
 
 
 # ---------- Manuais com revisão imutável ----------
@@ -205,7 +215,8 @@ def ver(x):
         pode=dict(comecar=m['state']=='Proposta' and m['reviewer']==x.actor and bool(t),decidir=m['state'] in OPEN and m['reviewer']==x.actor and bool(t),contestar=s=='Vigente' and sees(x,m),esquecer=m['state']!='Esquecida' and (m['holder']==x.actor or x.job=='Operações')),responde=m['kind_'] not in SHORT and m['scope']!='Pessoal' and m['state']!='Esquecida')
 def opcoes(x):
     import responsaveis
-    able=responsaveis.able(x.c,x.project,'Memórias');return dict(tipos=[dict(id=k,nome=k.capitalize()) for k in KINDS],escopos=[dict(id='Pessoal',nome='Pessoal',sobre='Só você vê'),dict(id='Equipe',nome='Equipe',sobre='Quem tem a sua função'),dict(id='Projeto',nome='Fábrica',sobre='Todos da fábrica')],classes=[k for k in CLASSES if k!='Sensível'],pessoas=able,revisores=[p for p in able if p['id']!=x.actor],limites={k:LIMIT.get(k,525600) for k in KINDS},eu=x.actor)
+    able=responsaveis.able(x.c,x.project,'Memórias');return dict(tipos=[dict(id=k,nome=k.capitalize()) for k in KINDS],escopos=[dict(id='Pessoal',nome='Pessoal',sobre='Só você vê'),dict(id='Equipe',nome='Equipe',sobre='Quem tem a sua função'),dict(id='Projeto',nome='Fábrica',sobre='Todos da fábrica')],classes=[k for k in CLASSES if k!='Sensível'],pessoas=able,revisores=[p for p in able if p['id']!=x.actor],limites={k:LIMIT.get(k,525600) for k in KINDS},eu=x.actor,
+        setores=[dict(id=str(r['id']),nome=r['name']) for r in x.c.execute("SELECT id,name FROM nodes WHERE kind='Setor' AND NOT archived ORDER BY name")])
 
 
 OPS={k:globals()[k] for k in ('lista','ver','opcoes','assume','propose','review','conflict','contest','forget','recall','manual','manual_review','readers','manual_erase','regime','ask','reopen','settle')}

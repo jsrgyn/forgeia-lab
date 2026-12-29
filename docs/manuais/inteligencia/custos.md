@@ -42,7 +42,7 @@ Não some duas dimensões. Elas mostram o mesmo gasto de jeitos diferentes. A pr
 3. Informe o período e os tetos.
 4. Envie.
 
-Quando há vários limites, o menor saldo manda. Para parar de usar um limite, escolha **Encerrar limite**.
+Quando há vários limites, o menor saldo manda. O **Teto de gasto por mês** da [configuração](../cadastros/estrutura.md#configuração-efetiva) de cada nível entra na mesma conta. Para parar de usar um limite, escolha **Encerrar limite**.
 
 ### Cadastrar um preço
 
