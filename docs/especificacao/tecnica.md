@@ -6,7 +6,7 @@ Visão geral de como a plataforma é construída, protegida e medida. O detalhe 
 
 - Portal web em uma máquina local, com três ambientes separados.
 - Todas as portas ficam em 127.0.0.1.
-- Os contêineres rodam em rede interna, sem saída para a internet.
+- Os contêineres rodam em rede interna, sem saída para a internet. A exceção é o serviço de saída, que só alcança destino cadastrado.
 - Uma base PostgreSQL por ambiente guarda cadastros, eventos e arquivos.
 - Um worker executa o trabalho dos agentes.
 - Uso real depende de decisão humana. A produção é apenas ensaiada.
@@ -23,6 +23,8 @@ flowchart TB
     G[migrate: esquema] --> D
     A -->|canal sem rede| O[office66: documentos]
     A -->|canal sem rede| T[tools67: verificações]
+    A -->|canal sem rede, com recibo| S[saida: cofre e destinos]
+    S -->|HTTPS, destino cadastrado| I[Provedor de IA]
     A -.->|só na simulação| E[data48 e mcp60: exemplos]
     R[Pessoa no terminal] --> C[lab32 e recovery38]
     C --> M[Motor de contêineres local]
@@ -48,6 +50,7 @@ Também é possível criar instâncias descartáveis de homologação ou produç
 |---|---|---|
 | `web`, `worker`, `db`, `migrate` | sempre | 384 MB cada |
 | `api` | sempre | 384 MB; 768 MB na simulação |
+| `saida` | só em homologação e produção | 160 MB |
 | `office66` | opcional fora da simulação | 512 MB |
 | `tools67` | opcional fora da simulação | 1.024 MB |
 | `mcp60`, `data48` | só na simulação | 384 MB cada |
@@ -153,7 +156,8 @@ São três vagas de trabalho ao mesmo tempo, uma delas para emergência. Um trab
 | Cadastros e eventos | PostgreSQL | sem prazo de guarda |
 | Arquivos produzidos | PostgreSQL, uma vez por conteúdo | 10 MB por arquivo e 300 MB por fábrica |
 | Anexos de pedidos | PostgreSQL | 8 arquivos de até 400 KB, por 180 dias |
-| Segredos | arquivos fora do banco e da cópia | não aparecem em tela nem em registro |
+| Segredos da instalação | arquivos fora do banco e da cópia | não aparecem em tela nem em registro |
+| Chaves de provedor | banco, cifradas | a tela mostra os quatro últimos caracteres; revogar apaga o valor |
 | Cópias de segurança | disco da mesma máquina, cifradas | uma pessoa decide quando apagar |
 
 O tipo de um arquivo é reconhecido pelo conteúdo. Executável, macro, extensão trocada e compactado exagerado são recusados.
@@ -162,12 +166,12 @@ O tipo de um arquivo é reconhecido pelo conteúdo. Executável, macro, extensã
 
 | Proteção | Como funciona |
 |---|---|
-| Rede | portas em loopback e rede interna sem saída |
+| Rede | portas em loopback e rede interna sem saída; só o serviço de saída alcança a internet |
 | Navegador | política de conteúdo restrita, sem moldura externa e sem cópia em cache |
 | Permissão | perfil, alcance, função e independência, conferidos no servidor e no banco |
 | Pedidos demais | limites por sessão, por instância e por tentativa de entrada |
 | Conteúdo recebido | arquivo aberto em área isolada; SVG limpo; texto de documento tratado como dado, não como instrução |
-| Segredos | só por referência; o texto digitado é filtrado antes de gravar |
+| Segredos | chave de provedor cifrada, aberta só pelo serviço de saída; nos outros campos, só referência, e o texto digitado é filtrado antes de gravar |
 | Saída de dados | fornecedor, finalidade, classe, parada e gasto conferidos antes do envio |
 | Emergência | parada por fábrica, setor, agente, fornecedor ou ferramenta |
 | Motor de contêineres | a API não tem acesso |
@@ -181,6 +185,7 @@ O tipo de um arquivo é reconhecido pelo conteúdo. Executável, macro, extensã
 - Um PDF que pede para executar algo não é aberto na tela, só baixado. Objetos comprimidos dentro do PDF não são inspecionados, então o aviso pode não aparecer.
 - A credencial da API pública pode valer até 10 minutos depois de a senha da pessoa ser redefinida ou trocada. Para encerrar na hora, bloqueie a pessoa ou revogue a credencial.
 - A validação de SQL lê o texto. Ela não substitui a conta somente leitura.
+- Quem controlar a API consegue assinar um pedido em nome de uma conexão. Não consegue ler a chave nem mandá-la a outro destino.
 - As cópias ficam no mesmo disco do ambiente até alguém levá-las para outro lugar.
 
 ## Observabilidade
@@ -209,8 +214,8 @@ Os passos estão em [Instalação](../instalacao/README.md).
 ## Cópia e restauração
 
 - A cópia é cifrada, assinada e tirada em um único instante do banco.
-- A restauração abre um banco isolado, sem rede, e compara as 50 tabelas e as políticas com a origem.
-- A chave das cópias e a chave mestra ficam fora da cópia. Guarde as duas em outro lugar.
+- A restauração abre um banco isolado, sem rede, e compara as 52 tabelas e as políticas com a origem.
+- A chave das cópias, a chave mestra e a chave do cofre ficam fora da cópia. Guarde as três em outro lugar.
 - Trocar o banco em uso pela cópia não tem comando pronto.
 
 Comandos: [Operação](../instalacao/operacao.md).
@@ -265,7 +270,7 @@ Os testes ficam em `tests`. `tests/suite.sh` roda o conjunto.
 | Um só banco, também para arquivos e grafo | uma cópia, uma restauração e uma regra de acesso |
 | Isolamento por linha no banco | uma falha na aplicação não expõe outra fábrica |
 | API sem acesso ao motor de contêineres | uma falha no portal não controla a máquina |
-| Rede sem saída | nenhum dado sai por engano |
+| Um só serviço com internet | nenhum dado sai sem destino cadastrado e decisão registrada |
 | Identidade local | homologação e produção precisam de entrada própria |
 | Parada e retomada por pessoas diferentes | evita religar por pressa |
 

@@ -1,4 +1,4 @@
-"""Provider contracts. The sole transport is a short-lived loopback simulator."""
+"""Conexões com provedores. Na simulação, só o ensaio em laço local. Em homologação e produção, a chave fica cifrada no cofre e o pedido sai pelo serviço de saída."""
 from datetime import date
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler,HTTPServer
@@ -8,7 +8,7 @@ import json,time
 from pydantic import BaseModel,Field
 import library,access
 from catalog import require
-import ambiente,providers
+import ambiente,cofre,destinos,evo,providers
 
 AREA='IA · Conexões'
 PERSONAL=['Codex com ChatGPT','Claude Code','Google Antigravity']
@@ -47,6 +47,15 @@ class Gemini:
 
 
 ADAPTERS={'OpenAI':OpenAI(),'Anthropic':Anthropic(),'Gemini Developer':Gemini(),'DeepSeek':DeepSeek(),'Compatível':Chat()}
+
+
+# Destino de cada provedor conhecido: nome, caminhos liberados e forma da chave. O primeiro caminho lista modelos, sem custo.
+KNOWN={'OpenAI':('api.openai.com',['/v1/models','/v1/chat/completions'],'bearer'),'Anthropic':('api.anthropic.com',['/v1/models','/v1/messages'],'x-api-key'),
+    'Gemini Developer':('generativelanguage.googleapis.com',['/v1beta/models','/v1beta/models/{m}:generateContent','/v1beta/models/{m}:streamGenerateContent'],'x-goog-api-key'),
+    'DeepSeek':('api.deepseek.com',['/models','/chat/completions'],'bearer')}
+HEADERS={'Anthropic':{'anthropic-version':'2023-06-01'}}
+OWNERS={v[0]:k for k,v in KNOWN.items()}
+HERE='Servidor de modelos deste Mac'
 
 
 def simulate(provider,model,key,case='200'):
@@ -108,14 +117,62 @@ def records(c):
         "SELECT info FROM admin_log WHERE area=%s ORDER BY seq",(AREA,))}
 
 
+def target(r,d):
+    """Destino liberado para esta conexão, montado aqui: a pessoa só informa endereço quando o provedor não é conhecido."""
+    if r['provider'] in KNOWN:
+        require(not {'onde','nome','porta','base','servidor'}&set(d),422,'O destino deste provedor é fixo')
+        name,paths,auth=KNOWN[r['provider']];out=dict(esquema='https',nome=name,porta=443,caminhos=[p.replace('{m}',r['model']) for p in paths],cabecalho=auth)
+    elif d.get('onde')=='mac':
+        port=str(d.get('servidor') or '');require(port.isdecimal() and int(port) in destinos.MAC_PORTS,422,'Escolha o servidor de modelos deste Mac')
+        out=dict(esquema='http',nome=destinos.MAC,porta=int(port),caminhos=['/v1/models','/v1/chat/completions'],cabecalho='bearer' if d.get('valor') else '')
+    else:
+        port=str(d.get('porta') or 443);require(port.isdecimal() and len(port)<6,422,'Porta inválida');base=str(d.get('base') or '/v1').rstrip('/')
+        out=dict(esquema='https',nome=str(d.get('nome') or '').strip().lower(),porta=int(port),caminhos=[base+'/models',base+'/chat/completions'],cabecalho='bearer')
+    why=destinos.wrong(out);require(not why,422,why)
+    # Com outro nome, a parada e o teto do fornecedor não alcançariam a conexão.
+    require(r['provider'] in KNOWN or out['nome'] not in OWNERS,422,f"Este endereço é do provedor {OWNERS.get(out['nome'])}. Cadastre a conexão com ele");return out
+def vendor(r):
+    """Nome do fornecedor que precisa estar aprovado em Segurança e privacidade."""
+    return r['provider'] if r['provider'] in KNOWN else HERE if r['destino']['nome']==destinos.MAC else r['destino']['nome']
+
+
+def check(c,org,project,actor,r,version,log):
+    """Pede a lista de modelos ao destino. O pedido sai depois de confirmar a transação, e o resultado entra em outra."""
+    import sec97
+    require(r.get('destino'),409,'Cadastre o destino e a chave desta conexão');require(date.fromisoformat(r['expires'])>date.today(),409,'A validade da conexão passou');require(r['used']<r['quota'],409,'A cota de testes desta conexão acabou')
+    x=evo.Ctx(c,org,project,actor,AREA,{},version,log);d=r['destino'];age=lambda c:(cofre.row(c,r['id']) or {}).get('version');before=age(c)
+    e=sec97.egress(x.of(sec97.AREA),vendor(r),'modelo','Pública','',envio=dict(destino=d,caminho=d['caminhos'][0],metodo='GET',item=r['id'],cabecalhos=HEADERS.get(r['provider']),segundos=20,ferramenta=AREA),interno=d['nome']==destinos.MAC)
+    if not e['ok']:
+        # A decisão da porta de saída fica registrada: por isso a recusa volta como resultado, e não como erro que desfaz a gravação.
+        text='Pedido não enviado. '+e['motivo'];log(c,org,actor,AREA,'conferir',dict(item=dict(r,last=text)));return dict(ok=False,texto=text,fornecedor=vendor(r))
+    out={}
+    def run():
+        status=0;found=None
+        try:
+            a=cofre.send(e['envio']);status=a.status;raw=a.read();why=''
+            if status==200:
+                try:v=json.loads(raw);found=any(str(m.get('id') or m.get('name') or '').removeprefix('models/')==r['model'] for m in (v.get('data') or v.get('models') or []))
+                except (ValueError,AttributeError,TypeError):why='O destino respondeu, mas não com uma lista de modelos'
+        except cofre.Refused as x:why=str(x)
+        text=why or {200:'O destino respondeu e a conexão está conferida.'+('' if found else f" O modelo {r['model']} não apareceu na lista dele."),401:'O destino recusou a chave',403:'A chave não tem permissão neste destino',404:'O destino não tem este caminho',429:'O destino pediu para esperar: limite atingido'}.get(status,f'O destino respondeu com o código {status}')
+        good=status==200 and not why
+        def write(x):
+            now=records(x.c)[r['id']]
+            # Quem trocou a chave ou o destino no meio da conferência não herda o resultado da anterior.
+            if now['status']!='Revogado' and now.get('destino')==d and age(x.c)==before and (not d['cabecalho'] or cofre.row(x.c,r['id'])['state']=='Ativa'):x.log(x.c,x.org,x.actor,AREA,'conferir',dict(item=dict(now,used=now['used']+1,last=text,real='Conferido em '+time.strftime('%d/%m/%Y %H:%M') if good else 'Não verificado')))
+        evo.within(project,actor,AREA,write);out.update(ok=good,texto=text,codigo=status)
+    out['_after']=[run];return out
+
+
 def manage(c,org,project,actor,cmd,version,log):
-    rows=records(c)
+    rows=records(c);cut=False
     op,d=cmd.op,cmd.args
     if op=='list':
-        return dict(version=version,trial=ambiente.trial(),engine=providers.engine(),providers=list(ADAPTERS),personal=PERSONAL,scope=project,records=list(rows.values()),
+        keys=cofre.show(c,rows);live=[dict(r,credencial=keys.get(k),onde=destinos.address(r['destino']) if r.get('destino') else None,fornecedor=vendor(r) if r.get('destino') else None) for k,r in rows.items()]
+        return dict(saida=cofre.absent(),conhecidos={k:v[0] for k,v in KNOWN.items()},mac=[dict(id=str(p),name=f'{n}, porta {p}') for p,n in destinos.MAC_PORTS.items()],version=version,trial=ambiente.trial(),engine=providers.engine(),providers=list(ADAPTERS),personal=PERSONAL,scope=project,records=live,
                     audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
     require(cmd.expected==version,409,'Atualize conexões')
-    access.check(c,project,actor,'Usar conexão' if op=='test' else 'Gerenciar modelo')
+    access.check(c,project,actor,'Usar conexão' if op in ('test','conferir') else 'Gerenciar modelo')
     if op=='create':
         cfg=Config.model_validate(d)
         require(cfg.provider in ADAPTERS or cfg.provider in PERSONAL,422)
@@ -128,10 +185,23 @@ def manage(c,org,project,actor,cmd,version,log):
         require(r,404)
         require(r['status']!='Revogado',409)
         if op=='revoke':
+            cofre.revoke(c,r['id'],actor);cut=True
             r.update(status='Revogado',ref=None)
+        elif op=='chave':
+            # O valor chega uma vez, vai cifrado para o cofre e não entra no registro nem na resposta.
+            require(set(d)<={'id','valor','onde','nome','porta','base','servidor'},422,'Verifique os campos da chave');require(r['ref'],403,'Este produto usa o seu próprio login: não guarde chave aqui')
+            cofre.ready();r['destino']=target(r,d);value=d.get('valor') or ''
+            if r['destino']['cabecalho']:cofre.store(c,org,actor,r['id'],value,r['destino'],'modelo',date.fromisoformat(r['expires']))
+            else:cofre.revoke(c,r['id'],actor)
+            r.update(real='Não verificado',last=None)
+        elif op=='revogar_chave':
+            require(cofre.revoke(c,r['id'],actor),409,'Não há chave ativa nesta conexão');cut=True;r.update(real='Não verificado',last=None)
+        elif op=='conferir':
+            return check(c,org,project,actor,r,version,log)
         else:
             require(r['provider'] in ADAPTERS and r['ref'],403,'Produto interativo sem delegação')
             if op=='rotate':
+                require(ambiente.trial(),409,'Cadastre a chave nova em Destino e chave')
                 r.update(ref=str(uuid4()),status='Configurado')
             elif op=='test':
                 case=d.get('case','200')
@@ -147,4 +217,5 @@ def manage(c,org,project,actor,cmd,version,log):
             else:
                 require(False,403)
     log(c,org,actor,AREA,op,dict(item=r))
-    return r
+    # Revogar também encerra o que já estava saindo com esta chave.
+    return dict(r,_after=[lambda:cofre.halt(org,'Conexão',r['id'])]) if cut and not ambiente.trial() else r

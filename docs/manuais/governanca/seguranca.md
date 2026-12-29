@@ -20,7 +20,7 @@ Um perfil próprio que altere parâmetros também serve.
 
 ### Aprovar um fornecedor
 
-Sem fornecedor aprovado, nenhum dado sai.
+Sem fornecedor aprovado, nenhum dado sai. A regra vale também para uma [conexão de modelo](../inteligencia/modelos.md) com chave guardada.
 
 1. Use **Propor fornecedor**. Informe finalidades, classe máxima, região, retenção, salvaguardas e validade.
 2. Outra pessoa, com a função Produto, usa **Decidir**.
@@ -46,7 +46,7 @@ Achado crítico ou alto bloqueia. Relatório ausente ou com mais de 30 dias tamb
 2. Confira com **Verificar acesso**.
 3. De tempos em tempos, a função Produto usa **Revisar acessos**. O que não for marcado em **Manter** é revogado.
 
-Em **Registrar referência de segredo**, escreva só o nome, no formato `cofre:nome`. Em **Cadastrar certificado**, cole só o certificado público.
+Em **Registrar referência de segredo**, escreva só o nome, no formato `cofre:nome`. A chave de um provedor de IA tem campo próprio, em **Conexões e modelos**. Em **Cadastrar certificado**, cole só o certificado público.
 
 ### Registrar privacidade
 

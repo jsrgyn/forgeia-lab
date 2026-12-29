@@ -7,10 +7,11 @@ ENV=os.getenv('FORGEIA_ENV','simulation')
 SIM,HOM,PROD='simulation','staging','production'
 NAMES={SIM:'Simulação',HOM:'Homologação',PROD:'Produção'}
 ALL=(SIM,HOM,PROD)
-# Serviços à parte, sem rede, alcançados só por este arquivo de canal.
+# Serviços à parte, alcançados só por este arquivo de canal. Só o de saída tem rede externa, e ele não existe na simulação.
 SERVICES={
     'documentos':('/office/service.sock','O serviço de documentos não está no ar neste ambiente.','Prepare a imagem com sh prepare66 e suba o ambiente de novo com sh lab32 up.'),
     'ferramentas':('/tools/service.sock','O serviço de ferramentas técnicas não está no ar neste ambiente.','Prepare a imagem com sh prepare67 e suba o ambiente de novo com sh lab32 up.'),
+    'saida':('/saida/service.sock','O serviço de saída não está no ar. Nenhum pedido sai para provedores.','Suba o ambiente de novo com sh lab32 up. O restante da plataforma continua funcionando.'),
 }
 
 

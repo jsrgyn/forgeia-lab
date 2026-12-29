@@ -11,6 +11,7 @@ O desenho dos serviços está na [especificação técnica](../especificacao/tec
 | `worker` | Executa os trabalhos dos agentes, os afastamentos e os avisos | interna |
 | `db` | PostgreSQL 17 | interna |
 | `migrate` | Aplica as migrações e termina. Na simulação, também carrega os exemplos | interna |
+| `saida` | Cifra as chaves de provedor e leva pedidos aos destinos cadastrados. Só em homologação e produção | própria, com internet; a API o alcança por arquivo de canal |
 | `office66` | Converte documentos e lê texto de imagem | nenhuma; atende por arquivo de canal |
 | `tools67` | Roda as verificações técnicas e o navegador de teste | nenhuma; atende por arquivo de canal |
 | `mcp60` | Servidores MCP de exemplo, só na simulação | interna |
@@ -18,7 +19,26 @@ O desenho dos serviços está na [especificação técnica](../especificacao/tec
 
 `office66` e `tools67` são opcionais fora da simulação. Sem a imagem ou sem memória livre, o ambiente sobe sem eles e a tela diz o que falta.
 
-A rede interna não tem saída para a internet. A API não tem acesso ao motor de contêineres. Quando um pedido depende dele, o portal registra e uma pessoa roda o comando no terminal, como `sh efemero95 sync` ou `sh iac99 apply ID`.
+A rede interna não tem saída para a internet. `saida` fica em outra rede e não alcança o banco nem a API.
+
+### Como um pedido sai
+
+1. O módulo chama `sec97.egress`, que confere fornecedor, finalidade, classe, termos, parada e gasto.
+2. Se tudo permite, a API assina um recibo. Ele vale uma vez, por até 60 segundos, e fixa fábrica, conexão, versão da chave, destino, caminho e o hash do conteúdo.
+3. Depois de confirmar a transação, [cofre.py](../../apps/api/cofre.py) manda o recibo, o conteúdo e o valor ainda cifrado pelo canal.
+4. [saida.py](../../apps/api/saida.py) confere o recibo e o destino, resolve o nome, recusa endereço interno, confere o certificado, abre a chave e envia.
+5. A resposta volta em partes, na hora. Se trouxer a própria chave, ela é apagada do texto.
+
+| Limite | Valor |
+|---|---|
+| Pedido | 8 MB |
+| Resposta | 32 MB |
+| Conexão, silêncio e total | 10 s, 120 s e 300 s |
+| Pedidos ao mesmo tempo | 4 por destino, 12 no total |
+
+Redirecionamento e resposta comprimida são recusados. O registro do serviço traz destino, tamanho, tempo, situação e hash, nunca o conteúdo.
+
+A API não tem acesso ao motor de contêineres. Quando um pedido depende dele, o portal registra e uma pessoa roda o comando no terminal, como `sh efemero95 sync` ou `sh iac99 apply ID`.
 
 ## Caminho de um pedido
 
@@ -37,7 +57,7 @@ A ordem completa das conferências está em [Permissões](permissoes.md#ordem-de
 
 - `MODULES` declara os ambientes, o serviço necessário, o motivo e o que falta.
 - `TRIALS` e `FIELDS` listam operações e campos de ensaio, recusados fora da simulação.
-- `SERVICES` confere se `office66` e `tools67` respondem. A resposta vale por 10 segundos.
+- `SERVICES` confere se `office66`, `tools67` e `saida` respondem. A resposta vale por 10 segundos.
 - [providers.py](../../apps/api/providers.py) decide quem responde em cada especialidade. Sem provedor apto, o trabalho espera sem gastar tentativa.
 
 Nenhum outro arquivo compara o nome do ambiente, salvo a configuração de início e as sementes. `tests/ambiente122.py` confere isso.

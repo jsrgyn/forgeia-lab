@@ -6,3 +6,6 @@ Um registro por etapa. O detalhe está no arquivo da etapa.
 |---|---|---|---|
 | 143 | VALIDADA | 29/12/2026, 02:00 | [Linha de base e decisões](etapa-143.md) |
 | 144 | VALIDADA | 29/12/2026, 03:30 | [Configuração por escopo e isolamento](etapa-144.md) |
+| 145 | VALIDADA | 29/12/2026, 03:35 | [Cofre de credenciais e saída controlada](etapa-145.md) |
+
+Fechamento da [fase 1](fase-1.md).

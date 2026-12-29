@@ -20,6 +20,6 @@ COPY apps/api/fonts69.lock /usr/share/fonts/dejavu69.lock
 RUN cd /usr/share/fonts/dejavu69 && sha256sum -c ../dejavu69.lock
 COPY apps/api/ .
 COPY apps/worker/ ./worker/
-RUN mkdir /channel && chown 10001:10001 /channel
+RUN mkdir /channel /saida && chown 10001:10001 /channel /saida
 USER 10001:10001
 CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8000"]

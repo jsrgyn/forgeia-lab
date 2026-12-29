@@ -60,16 +60,20 @@ def term_ok(x,v,purpose):
 def write_term(x,v,purpose,state,basis,until):return x.save('termo',dict(id=digest([v['id'],purpose])[:20],vendor=v['id'],name=v['name'],purpose=purpose,state=state,basis=basis,until=until,vendor_hash=v['hash'],reviewer=x.actor),'revisar termos',AREA)
 def term(x):
     v=x.get('fornecedor',x.text('id',20));x.role('Produto');x.independent(v);p=x.pick('purpose',v['purposes']);until=day(x.args.get('until') or v['valid_until'],'validade').isoformat();require(until>today(),422,'A validade precisa ser futura');write_term(x,v,p,'Aceito' if x.pick('result',['aceitar','recusar'])=='aceitar' else 'Recusado',x.text('note',400,3),min(until,v['valid_until']))
-def egress(x,destination,purpose,klass,payload,subject=''):
-    """Decide antes do envio e devolve o conteúdo já minimizado. Bloqueio traz alternativa local. Registra só hash e contagem."""
+def egress(x,destination,purpose,klass,payload,subject='',envio=None,interno=False):
+    """Decide antes do envio e devolve o conteúdo já minimizado. Bloqueio traz alternativa local. Registra só hash e contagem.
+    `envio` (destino, caminho, item) pede também o recibo do serviço de saída. `interno`: servidor de modelos do próprio Mac, sem fornecedor."""
     require(klass in CLASSES and purpose in PURPOSES,422);text=payload if isinstance(payload,str) else json.dumps(payload,ensure_ascii=False);out,found=minimize(x,text);personal=[k for k in found if k!='segredo'];real=klass
     # A classe declarada não pode ser menor que a evidência encontrada no próprio conteúdo.
     if personal and CLASSES.index(klass)<CLASSES.index('Pessoal'):real='Pessoal'
-    v=next((v for v in x.items('fornecedor',AREA).values() if v['name']==destination),None);why='Destino sem cadastro de fornecedor' if not v else vendor_ok(v,purpose,real) or term_ok(x,v,purpose)
+    v=next((v for v in x.items('fornecedor',AREA).values() if v['name']==destination),None);why='' if interno else 'Destino sem cadastro de fornecedor' if not v else vendor_ok(v,purpose,real) or term_ok(x,v,purpose)
     import gov116,fin112
-    y=x.of(fin112.AREA);why=why or gov116.blocked(x.c,x.project,x.actor,vendor=destination) or fin112.room(y,fin112.chain(y,None,purpose,destination),dict(money={},tokens=0,calls=0,seconds=0))[0]
-    x.save('saida',dict(destination=destination,purpose=purpose,declared=klass,klass=real,decision='bloqueada' if why else 'permitida',reason=why,vendor=v and v['id'],policy=v and v.get('hash'),size=len(out),hash=digest(out),removed=found,subject=digest(subject) if subject else ''),'decidir saída',AREA)
-    return dict(ok=not why,motivo=why,conteudo=None if why else out,removidos=found,classe=real,alternativa='Modelo ou serviço local aprovado, sem saída de dados' if why else '')
+    y=x.of(fin112.AREA);why=why or gov116.blocked(x.c,x.project,x.actor,vendor=destination,**{k:str(v) for k,v in (('agent',(envio or {}).get('agente')),('tool',(envio or {}).get('ferramenta'))) if v}) or fin112.room(y,fin112.chain(y,None,purpose,destination),dict(money={},tokens=0,calls=0,seconds=0))[0]
+    done=x.save('saida',dict(destination=destination,purpose=purpose,declared=klass,klass=real,decision='bloqueada' if why else 'permitida',reason=why,vendor=v and v['id'],policy=v and v.get('hash'),size=len(out),hash=digest(out),removed=found,subject=digest(subject) if subject else ''),'decidir saída',AREA);pair=None
+    if envio and not why:
+        import cofre
+        pair=cofre.ticket(x.c,x.org,envio,out,dict(Fornecedor=destination,Setor=x.job,Agente=envio.get('agente'),Ferramenta=envio.get('ferramenta'),**{'Conexão':envio['item']}))
+    return dict(ok=not why,motivo=why,conteudo=None if why else out,removidos=found,classe=real,alternativa='Modelo ou serviço local aprovado, sem saída de dados' if why else '',registro=done['id'],envio=pair)
 def guard(c,org,project,actor,log,destination,purpose,klass,payload):
     """Para módulos anteriores. A negativa interrompe o envio."""
     r=egress(evo.Ctx(c,org,project,actor,AREA,{},0,log),destination,purpose,klass,payload);require(r['ok'],403,f"Saída bloqueada para {destination}: {r['motivo']}. {r['alternativa']}");return r

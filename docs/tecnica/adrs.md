@@ -144,6 +144,13 @@ Cada decisão traz o contexto, o motivo, a consequência e o caminho de volta. A
 - Consequência: quem lê em nome de um agente abre `escopos.como_agente`. Sem isso, vale o alcance da pessoa. Item sem setor vale para a fábrica inteira.
 - Como voltar: apagar os valores de `scope_settings` devolve o comportamento anterior. Sem linhas em `item_homes`, nenhum item tem setor.
 
+### 22. A saída cifra e decifra; a API só transporta
+
+- Contexto: a plataforma passou a guardar chave de provedor, e só um serviço pode alcançar a internet.
+- Motivo: a API já conhece `factory_master`. Cifrar com ela deixaria uma falha na API abrir o cofre. Por isso há outra chave mestra, só no contêiner `saida`, que devolve o valor cifrado e nunca o valor.
+- Consequência: sem `saida` não se cadastra chave nem se envia pedido. Cada envio leva um recibo assinado pela API, de uso único. Quem controlar a API pode assinar um pedido, mas o destino faz parte da cifra: a chave não segue para outro endereço.
+- Como voltar: parar o serviço. Nada mais depende dele.
+
 ## Decisões substituídas
 
 ### 13. Integração na `main` por avanço direto

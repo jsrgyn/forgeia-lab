@@ -1,7 +1,7 @@
-"""Serviços à parte dos três ambientes: documentos (office66) e ferramentas técnicas (tools67).
-Mesma imagem, sem rede, sem privilégio, com limite próprio. Fora da simulação são opcionais: se faltar a imagem ou a memória,
-o ambiente sobe sem eles e a tela do módulo diz o que falta."""
-import re,subprocess,sys
+"""Serviços à parte: documentos (office66), ferramentas técnicas (tools67) e saída de rede (saida).
+Os dois primeiros são iguais nos três ambientes, sem rede, sem privilégio e com limite próprio. Fora da simulação são opcionais: se faltar
+a imagem ou a memória, o ambiente sobe sem eles e a tela do módulo diz o que falta. A saída só existe em homologação e produção."""
+import re,secrets,subprocess,sys
 import alvo
 
 # need: quanto o serviço precisa livre para subir sem apertar os outros, medido com a carga dos testes.
@@ -42,3 +42,27 @@ def configure(config,name,project,root,action):
             pids_limit=s['pids'],mem_limit=s['limit'],cpus=1,pull_policy='never',stop_grace_period='3s',
             healthcheck=dict(test=['CMD','/usr/bin/python3','-c',f'from pathlib import Path; assert Path("{s["path"]}/service.sock").is_socket()'],interval='5s'))
         if not optional:services['api']['depends_on'][key]={'condition':'service_healthy'}
+
+
+def outbound(config,name,folder,place,action):
+    """Único serviço com rede externa. A chave mestra do cofre é montada só nele; a de recibos, também em quem decide a saída."""
+    if name=='simulation':return
+    services=config['services']
+    for key in ('saida_master','saida_recibo'):
+        path=folder/key
+        if action=='up' and not path.exists():
+            # Nasce uma vez e fica fora da cópia de segurança. Trocar o arquivo invalida as credenciais guardadas.
+            with path.open('xb') as f:f.write(secrets.token_bytes(32))
+            path.chmod(0o444)
+        if not path.exists():return
+        if path.is_symlink() or path.stat().st_size!=32:sys.exit('Chave do serviço de saída inválida')
+        config['secrets'][key]={'file':str(path)}
+    config['volumes']['saida']={}
+    config['networks']['saida']={'driver':'bridge','ipam':{'config':[{'subnet':place.outside}]}}
+    for key in ('api','worker'):
+        services[key]['volumes']=[*services[key].get('volumes',[]),'saida:/saida:ro'];services[key]['secrets']=[*services[key]['secrets'],'saida_recibo']
+    services['saida']=dict(image=services['api']['image'],command=['python','-B','saida.py'],user='10001:10001',init=True,read_only=True,
+        environment=dict(FORGEIA_ENV=name,FORGEIA_NETWORK='saida'),secrets=['saida_master','saida_recibo'],networks=['saida'],
+        volumes=['saida:/saida'],tmpfs=['/tmp:rw,noexec,nosuid,size=16m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
+        pids_limit=64,mem_limit='160m',cpus=0.75,pull_policy='never',stop_grace_period='5s',
+        healthcheck=dict(test=['CMD','python','-c','import socket; s=socket.socket(socket.AF_UNIX); s.settimeout(2); s.connect("/saida/service.sock"); s.sendall(b\'{"op":"estado"}\\n\'); assert b"true" in s.recv(400)'],interval='5s'))

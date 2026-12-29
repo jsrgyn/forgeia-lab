@@ -381,7 +381,7 @@ def admin(project:str,command:Operation,request:Request):
             names={r['person']:r['name'] for r in access.people.factory(project).rows}
             return dict(vistas.pagina(result,pede,names,command.area) if pede else vistas.recortar(result,command.area),nomes=names)
         import evo
-        if command.area in evo.MODULES:return evo.finish(result)
+        if command.area in evo.MODULES or command.area==connections.AREA:return evo.finish(result)
         import rag81
         if command.area in (rag81.AREA,'Biblioteca editorial','Conhecimento e RAG') and isinstance(result,dict) and result.get("ticket"):
             for job in (result,*result.get('outros',[])):rag81.schedule(project,job.get("runner",person),job)

@@ -76,7 +76,7 @@ São modelos locais e só de leitura.
 
 **Desconectar** apaga a credencial guardada. **Revogar** encerra a conexão de vez. Mover, compartilhar, excluir e publicar formulário exigem autorização específica. A tela ainda não oferece essa autorização, então essas ações ficam bloqueadas.
 
-Na simulação, um servidor simulado local responde no lugar do Google. A opção **Conta de serviço** aparece no cadastro, mas segue o mesmo consentimento de usuário. Um uso real ainda depende de saída de rede, fornecedor aprovado e conta autorizada.
+Na simulação, um servidor simulado local responde no lugar do Google. A opção **Conta de serviço** aparece no cadastro, mas segue o mesmo consentimento de usuário. Um uso real ainda depende de levar esta tela ao serviço de saída, de fornecedor aprovado e conta autorizada.
 
 ## Resultado
 

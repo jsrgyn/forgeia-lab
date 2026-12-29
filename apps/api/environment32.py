@@ -31,6 +31,30 @@ def validate(env):
     return target
 
 
+def outbound(env):
+    """Partida do serviço de saída: só fora da simulação, na rede própria, sem destino de banco."""
+    name = env.get("FORGEIA_ENV")
+    if name not in ("staging", "production") or env.get("FORGEIA_NETWORK") != "saida" or env.get("FORGEIA_TARGET"):
+        raise ValueError("O serviço de saída não existe neste ambiente")
+
+
+def networks(config, name):
+    """Só o serviço de saída alcança a rede externa. Os demais ficam na rede interna ou sem rede."""
+    nets, services = config["networks"], config["services"]
+    if nets["default"].get("internal") is not True or set(nets) - {"default", "saida"}:
+        raise ValueError("Rede fora do laboratório")
+    if ("saida" in nets) != ("saida" in services) or "saida" in services and name == "simulation":
+        raise ValueError("Serviço de saída incompatível com o ambiente")
+    for key, spec in services.items():
+        if key == "saida":
+            if spec.get("networks") != ["saida"] or spec.get("ports") or set(spec.get("secrets", [])) != {"saida_master", "saida_recibo"}:
+                raise ValueError("Serviço de saída fora da rede própria")
+        else:
+            attached = spec.get("networks") or []
+            if set(attached) - {"default"} or spec.get("network_mode") not in (None, "none") or "saida_master" in spec.get("secrets", []):
+                raise ValueError("Somente o serviço de saída alcança a rede externa: " + key)
+
+
 def verify(connection, expected):
     with connection.cursor() as cursor:
         cursor.execute("SELECT target FROM forgeia_guard.destination")

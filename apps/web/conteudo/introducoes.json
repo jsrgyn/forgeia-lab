@@ -1318,13 +1318,13 @@
   }
  },
  "IA · Conexões": {
-  "o_que": "Onde cada modelo de IA está e como a chave é localizada.",
-  "para_que": "Ligar um provedor sem gravar a chave aqui.",
+  "o_que": "Onde cada modelo de IA está e com qual chave a plataforma fala com ele.",
+  "para_que": "Guardar a chave cifrada e liberar só o destino certo.",
   "quando": "Antes de cadastrar um modelo.",
   "como": [
    "Escolha o provedor e dê um apelido.",
-   "Informe a referência da chave no cofre, nunca a chave.",
-   "Na simulação, teste a resposta. Cadastrar não liga modelo nenhum."
+   "Fora da simulação, abra a conexão e use Destino e chave. A chave é informada uma vez.",
+   "Confira a conexão. Cadastrar não liga modelo nenhum."
   ],
   "exemplo": {
    "Provedor": "Local",

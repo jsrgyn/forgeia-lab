@@ -19,6 +19,9 @@ Os comandos abaixo rodam na pasta do projeto. Troque `simulation` por `staging` 
 | Chamado não chega do GLPI | conexão inativa ou sem mapeamento | confira a conexão em **Atendimento → Incidentes e mudanças** |
 | Rastro não chega ao destino | destino fora do ar ou fila cheia | as respostas seguem; reenvie depois |
 | Ambiente temporário não aparece | falta o comando de quem opera | `sh efemero95 sync` |
+| "O serviço de saída não está no ar" em Conexões | serviço `saida` fora do ar; o resto funciona | `FORGEIA_ENV=staging sh lab32 health`; depois `sh lab32 up` |
+| "Credencial precisa ser cadastrada de novo" | a base veio de outra instalação ou a chave da saída mudou | quem administra cadastra a chave outra vez |
+| "O nome do destino aponta para uma rede interna" | o endereço resolve para dentro da máquina ou da rede local | confira o nome; não há como liberar |
 | Autorização some | o conteúdo mudou | peça outra autorização |
 | `Revisar inventário antes do backup` | banco mais recente que o código | use a versão do código que criou o banco |
 | Base de conhecimento parada depois de reiniciar | a indexação se perdeu com a API | peça para indexar outra vez |

@@ -136,7 +136,9 @@ def manage(c,org,project,actor,cmd,version,log):
 def finish(result):
     """Efeitos assíncronos só depois da confirmação da transação."""
     if isinstance(result,dict):
-        for fn in result.pop('_after',[]):fn()
+        for fn in result.pop('_after',[]):
+            r=fn()
+            if isinstance(r,dict) and '_mostrar' in r:result.update(r['_mostrar'])   # o que só se sabe depois de confirmar
     return result
 
 

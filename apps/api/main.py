@@ -1,5 +1,7 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from db import connect, psycopg
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -9,6 +11,18 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 def busy(request,error):
     """Banco ocupado além do limite: a transação foi desfeita, nada ficou pela metade."""
     return JSONResponse({"detail":"A plataforma está ocupada agora. Nada foi gravado. Tente de novo em instantes"},status_code=503)
+
+
+@app.exception_handler(RequestValidationError)
+def malformed(request,error):
+    """Diz qual campo está errado sem repetir o que foi enviado: poderia ser uma senha ou uma chave."""
+    return JSONResponse({"detail":[{k:e[k] for k in ("type","loc","msg") if k in e} for e in error.errors()]},status_code=422)
+
+
+@app.exception_handler(ValidationError)
+def unfit(request,error):
+    """Campo recusado dentro de um módulo. Sem este tratamento, o rastro no registro traria o valor recebido."""
+    return JSONResponse({"detail":"Verifique: "+", ".join(sorted({".".join(map(str,e["loc"])) or "conteúdo" for e in error.errors()}))[:300]},status_code=422)
 
 
 def pulse():

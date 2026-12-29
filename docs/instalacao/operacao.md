@@ -38,6 +38,7 @@ Troque `staging` por `simulation` ou `production` conforme o ambiente.
 | `migrate` | Atualiza o esquema e termina |
 | `office66` | Documentos. Opcional fora da simulação |
 | `tools67` | Verificação de código. Opcional fora da simulação |
+| `saida` | Único serviço com internet. Leva pedidos aos destinos cadastrados e guarda as chaves cifradas. Só em homologação e produção |
 | `mcp60` | Servidor MCP local. Só na simulação |
 
 Um serviço que cai por erro ou falta de memória volta sozinho, até dez vezes. Um serviço parado por pessoa continua parado.
@@ -69,7 +70,7 @@ O esquema do banco só avança. A versão anterior do programa só serve se acei
 
 As cópias ficam em `.local/recovery/`, no mesmo disco. Leve uma cópia e a chave para outro lugar.
 
-A cópia tem o banco inteiro, com cadastros, decisões e arquivos produzidos. Não tem chaves, certificado nem sessões abertas.
+A cópia tem o banco inteiro, com cadastros, decisões e arquivos produzidos. Não tem as chaves da instalação, certificado nem sessões abertas. As chaves de provedor vão cifradas, sem o que as abre: em outra instalação, cada conexão pede que a chave seja cadastrada de novo.
 
 ## Restaurar
 
@@ -99,6 +100,7 @@ A tela **Sistema → Cópia e recuperação** mostra a data da última cópia e 
 | `Muitos pedidos em pouco tempo` | Mais de 600 pedidos por minuto na mesma sessão | Espere um minuto |
 | `A plataforma está ocupada agora` | Muitas consultas pesadas ao mesmo tempo | Nada foi gravado. Espere alguns segundos e repita. Se continuar, veja a memória e os [registros](#registros) da API |
 | Alguém gravou antes de você | Dois acessos ao mesmo registro | Atualize a tela e repita |
+| `O serviço de saída não está no ar` | O serviço `saida` caiu ou foi parado. O resto continua funcionando | `sh lab32 health` e depois `sh lab32 up` |
 | `Destino divergente` | O banco não é o deste ambiente | Pare e chame Operações. Não troque volumes à mão |
 | O navegador recusa o certificado | Venceu, depois de 7 dias | `sh lab32 rotate-tls && sh lab32 up` |
 

@@ -6,7 +6,7 @@ Menu: **Inteligência artificial → Conexões e modelos**.
 
 | Aba | Situação |
 |---|---|
-| Conexões | cadastro real. Nenhum provedor externo é chamado |
+| Conexões | real em homologação e produção: guarda a chave e confere o destino. Na simulação, só ensaio |
 | Modelos locais | opcional. Depende de um servidor de modelos nesta máquina |
 | Perfis de modelo | real. A comparação só existe na simulação |
 | Gateway | só na simulação |
@@ -31,14 +31,42 @@ Cadastrar uma conexão não muda quem responde às tarefas. Em homologação e p
 5. Informe a região, a cota de testes (1 a 1.000) e a validade.
 6. Escolha **Configurar**.
 
-Não existe campo para a chave. Nunca escreva senha ou chave no apelido. A plataforma cria uma referência no cofre local. Produtos de uso pessoal, como aplicativos de linha de comando, guardam só o apelido.
+Nunca escreva senha ou chave no apelido. Produtos de uso pessoal, como aplicativos de linha de comando, guardam só o apelido.
+
+### Guardar a chave
+
+Só em homologação e produção. Na simulação, a plataforma recusa.
+
+1. Abra a conexão e escolha **Destino e chave**.
+2. Confira o destino. Em OpenAI, Anthropic, Gemini Developer e DeepSeek ele é fixo.
+3. No provedor Compatível, diga **Onde está o servidor**: na internet ou neste Mac.
+4. Cole a chave no campo **Chave** e escolha **Guardar**.
+
+A chave vai cifrada para o cofre. Depois disso, a tela mostra só os quatro últimos caracteres e a data. Ninguém consegue lê-la de volta, nem quem administra. Não cole a chave em nenhum outro lugar. Se isso acontecer, revogue-a no provedor e crie outra.
+
+Quem usa a chave é só o serviço de saída, e só no destino desta conexão. Mudar o destino pede a chave outra vez.
+
+| Onde está o servidor | Regra |
+|---|---|
+| Endereço na internet | HTTPS, nome público, porta 443 ou de 1024 a 65535 |
+| Este Mac | portas 11434 (Ollama), 8080 (llama.cpp) ou 8000 (vLLM). A chave é opcional |
+
+### Conferir
+
+1. Aprove o fornecedor em [Segurança e privacidade](../governanca/seguranca.md), com a finalidade **modelo**. O nome precisa ser igual ao mostrado na recusa. Um servidor deste Mac usa **Servidor de modelos deste Mac**.
+2. Na conexão, escolha **Conferir conexão**.
+
+A plataforma pede a lista de modelos ao destino. O pedido não leva conteúdo seu e conta um teste da cota.
 
 ### Trocar ou encerrar
 
-- **Rotacionar** troca a credencial guardada.
-- **Revogar** encerra a conexão. Não há retorno.
+- **Trocar a chave** guarda outra. A anterior deixa de valer no pedido seguinte.
+- **Revogar a chave** apaga o valor cifrado. A conexão continua cadastrada.
+- **Revogar** encerra a conexão e apaga a chave. Não há retorno.
 
-Na simulação, **Testar simulação** ensaia respostas como credencial inválida e limite atingido.
+Trocar ou revogar aqui não cancela a chave no provedor. Faça isso também na conta dele.
+
+Na simulação, **Testar simulação** ensaia respostas como credencial inválida e limite atingido, e **Rotacionar** troca a referência fictícia.
 
 ## Aba Modelos locais
 
@@ -93,12 +121,16 @@ Fila de pedidos de texto, imagem, vídeo, áudio e embeddings. A resposta é sim
 
 ## Resultado
 
-A conexão aparece como **Configurado**. O modelo local testado aparece como **Teste local concluído**. O perfil testado aparece como **Validado**.
+A conexão aparece como **Configurado**. Depois da conferência, mostra a data e a hora em que o destino respondeu. O modelo local testado aparece como **Teste local concluído**. O perfil testado aparece como **Validado**.
 
 ## Erros comuns
 
 | Mensagem ou sintoma | Causa | O que fazer |
 |---|---|---|
+| O serviço de saída não está no ar | o serviço de saída não está no ar | peça a quem opera para usar `sh lab32 health` |
+| Credencial precisa ser cadastrada de novo | a base foi restaurada em outra instalação | cadastre a chave em **Trocar a chave** |
+| Pedido não enviado. Destino sem cadastro de fornecedor | falta aprovar o fornecedor | faça a aprovação em Segurança e privacidade |
+| O destino recusou a chave | chave errada, vencida ou revogada no provedor | cadastre outra |
 | Servidor desligado ou indisponível | o servidor de modelos não está no ar | suba o servidor escolhido |
 | Modelo ausente | o nome não está instalado | confira os modelos instalados |
 | Memória insuficiente | o modelo passa do limite ou da memória livre | escolha um modelo menor |
@@ -109,7 +141,8 @@ A conexão aparece como **Configurado**. O modelo local testado aparece como **T
 
 ## Limites
 
-- Ligar um modelo externo exige autorização humana e controle de saída de rede. Esta tela não faz isso.
+- Guardar a chave não faz o modelo responder às tarefas. Quem responde continua sendo o motor local por regras.
+- O bloqueio de gasto do provedor é configurado na conta dele. Defina um teto lá antes de cadastrar a chave.
 - Sem placa de vídeo visível, a aba Modelos locais informa que ela está indisponível.
 
 ## Veja também

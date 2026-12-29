@@ -44,11 +44,12 @@ flowchart LR
     W --> A[api: regras e permissões]
     A --> D[(PostgreSQL)]
     K[worker: executa os agentes] --> D
+    A -. fora da simulação .-> S[saida: destinos cadastrados]
     A -. opcional .-> O[office66: documentos]
     A -. opcional .-> T[tools67: verificação de código]
 ```
 
-O portal é a única porta de entrada. Banco, API e executor ficam em rede interna, sem saída para a internet. Mais em [especificação técnica](docs/especificacao/tecnica.md).
+O portal é a única porta de entrada. Banco, API e executor ficam em rede interna, sem saída para a internet. Em homologação e produção, só o serviço `saida` alcança a internet, e só os destinos cadastrados em uma conexão. Mais em [especificação técnica](docs/especificacao/tecnica.md).
 
 ## Início rápido
 
@@ -85,7 +86,7 @@ Defina `FORGEIA_ENV` em cada terminal que abrir. `sh lab32 up` atualiza e manté
 - Nenhuma ação de negócio acontece sem uma pessoa. Quem escreve não aprova.
 - Uma fábrica não lê dados de outra: o próprio banco aplica a separação.
 - O histórico de decisões não pode ser alterado nem apagado pela plataforma.
-- Os endereços só abrem no próprio computador. Os serviços rodam sem privilégio e sem internet.
+- Os endereços só abrem no próprio computador. Os serviços rodam sem privilégio. Só o serviço de saída alcança a internet, para destino cadastrado.
 - Senhas são guardadas como resumo. Segredos ficam em arquivos fora do Git.
 
 Detalhes: [segurança](docs/especificacao/tecnica.md#segurança).

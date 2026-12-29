@@ -47,8 +47,9 @@ def optional():
     """Serviços à parte que este ambiente deveria ter."""
     out=[]
     for key,(_,reason,needs) in ambiente.SERVICES.items():
-        name={'documentos':'Documentos','ferramentas':'Ferramentas técnicas'}[key]
-        out.append(item(key,name,{'documentos':'Gera e confere documentos, planilhas e apresentações.','ferramentas':'Verifica código em ambiente isolado.'}[key],ambiente.up(key),main=False,fix=reason+' '+needs))
+        if key=='saida' and ambiente.trial():continue
+        name={'documentos':'Documentos','ferramentas':'Ferramentas técnicas','saida':'Saída de rede'}[key]
+        out.append(item(key,name,{'documentos':'Gera e confere documentos, planilhas e apresentações.','ferramentas':'Verifica código em ambiente isolado.','saida':'Leva pedidos só aos destinos cadastrados em Conexões e guarda as chaves cifradas.'}[key],ambiente.up(key),main=False,fix=reason+' '+needs))
     if ambiente.trial():
         out.append(item('exemplo','Base de exemplo','Banco de leitura usado nas consultas de demonstração.',reaches('data48',5432),main=False,fix=UP))
     return out

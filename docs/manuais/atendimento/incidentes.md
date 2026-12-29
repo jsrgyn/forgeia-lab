@@ -43,7 +43,7 @@ Crie as filas e os [chamados](chamados.md). Problemas e prazos partem deles.
 5. Em **Ferramentas do chamado**, use **Abrir no GLPI**, **Comentar** ou **Consultar no GLPI**.
 6. Use **Sincronizar** para trazer mudanças e **Enviar pendentes** para repetir envios.
 
-Um GLPI real exige credencial no cofre, fornecedor aprovado em [Segurança e privacidade](../governanca/seguranca.md) e saída de rede. A plataforma não tem saída de rede por padrão. O ensaio completo está em [Primeiro atendimento com GLPI](../../tutoriais/primeiro-atendimento-glpi.md).
+Um GLPI real exige credencial no cofre, fornecedor aprovado em [Segurança e privacidade](../governanca/seguranca.md) e saída de rede. A saída de rede de hoje atende só as conexões de modelo de IA. O ensaio completo está em [Primeiro atendimento com GLPI](../../tutoriais/primeiro-atendimento-glpi.md).
 
 ## Prazos e mudanças
 

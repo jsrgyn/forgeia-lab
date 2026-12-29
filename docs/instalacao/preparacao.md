@@ -10,7 +10,7 @@ Faça uma vez por computador. No fim, as imagens estão construídas e qualquer 
 | Pasta | `/Volumes/MyDisc/Projetos/forgeia-lab`. Os comandos recusam qualquer outra, para não atingir outro projeto |
 | Memória | 4 GB livres para a máquina virtual |
 | Disco | Cerca de 15 GB livres |
-| Rede | Só na preparação. Depois, tudo funciona sem internet |
+| Rede | Na preparação. Depois, só para falar com um provedor de IA que você cadastrar |
 | Ferramentas | Colima, Docker CLI, plugin Compose, Python 3.12 ou superior, Git, OpenSSL e curl. Node 22 ou superior só para os testes de tela |
 | Permissão | A do dono da pasta. Nenhum comando usa `sudo` |
 

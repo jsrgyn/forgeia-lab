@@ -26,11 +26,11 @@ def resolve():
     if env not in PORTS:sys.exit('Informe FORGEIA_ENV=simulation, staging ou production')
     if instance is None:
         return SimpleNamespace(env=env,instance='',key=env,project='forgeia33-'+env,folder=SHARE/env,port=PORTS[env],
-            subnet=f'10.238.{PORTS[env]-4200}.0/24',command=f'FORGEIA_ENV={env} ')
+            subnet=f'10.238.{PORTS[env]-4200}.0/24',outside=f'10.237.{PORTS[env]-4200}.0/28',command=f'FORGEIA_ENV={env} ')
     folder=SHARE/'instancias'/instance
     if not re.fullmatch(INSTANCE,instance) or env=='simulation':sys.exit('Instância descartável inválida')
     if not (folder/'porta').is_file() or (folder/'ambiente').read_text()!=env:sys.exit('Instância inexistente ou de outro ambiente. Use sh instancia listar')
     port=int((folder/'porta').read_text())
     if port not in INSTANCE_PORTS:sys.exit('Porta fora da faixa das instâncias')
     return SimpleNamespace(env=env,instance=instance,key='instancia-'+instance,project='forgeia121-'+instance,folder=folder,port=port,
-        subnet=f'10.239.{port-INSTANCE_PORTS.start}.0/24',command=f'FORGEIA_ENV={env} FORGEIA_INSTANCIA={instance} ')
+        subnet=f'10.239.{port-INSTANCE_PORTS.start}.0/24',outside=f'10.236.{port-INSTANCE_PORTS.start}.0/28',command=f'FORGEIA_ENV={env} FORGEIA_INSTANCIA={instance} ')

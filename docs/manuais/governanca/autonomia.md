@@ -27,8 +27,8 @@ Tenha duas pessoas com acesso a esta tela. Quem parou não autoriza a retomada.
 1. Use **Ver alcance** para saber o que será afetado.
 2. Para toda a fábrica, use **Parar tudo neste projeto**. Para um setor, agente, fornecedor ou ferramenta, use **Parar um escopo**.
 3. Escolha **Modo**:
-   - `drenar` deixa terminar o que está rodando;
-   - `interromper` solta tudo agora e pede conferência.
+   - `drenar` deixa terminar o que está rodando, e nenhum pedido novo sai para um provedor;
+   - `interromper` solta tudo agora, corta o envio em curso a um provedor e pede conferência.
 4. Escreva **Motivo** e confirme.
 
 **Alvos disponíveis** lista os nomes aceitos. A parada vale para portal, API, MCP, A2A, conversas e fila de trabalho. Consultar continua permitido. Também continua permitido cancelar uma execução ou tarefa externa e decidir fornecedores.

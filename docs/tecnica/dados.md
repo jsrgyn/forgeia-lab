@@ -1,6 +1,6 @@
 # Dados, versões e migrações
 
-O banco é PostgreSQL 17. Ele tem 50 tabelas. Cada item abaixo diz onde a informação fica e como a versão funciona.
+O banco é PostgreSQL 17. Ele tem 52 tabelas. Cada item abaixo diz onde a informação fica e como a versão funciona.
 
 ## Onde fica cada informação
 
@@ -108,7 +108,21 @@ Os nomes de exemplo ficam em `apps/api/sementes` e só são carregados na simula
 
 ## Cofre
 
+### Referências
+
 A chave de cada fábrica sai da chave mestra da instância, `factory_master`, e do identificador da organização. A chave mestra não entra na cópia de segurança. Sem ela, as referências de segredo não abrem. As duas fábricas de exemplo usam arquivos próprios.
+
+### Chaves de provedor
+
+| Tabela | Guarda |
+|---|---|
+| `vault_keys` | a chave de dados de cada fábrica, cifrada pela chave mestra da saída |
+| `vault_secrets` | cada versão da credencial: valor cifrado, quatro últimos caracteres, criador, uso, prazo, último uso e situação |
+
+- A cifra é AES-GCM. Fábrica, conexão, versão e destino entram como dado autenticado. Uma linha levada para outro lugar não abre.
+- A chave mestra da saída, `saida_master`, só existe no contêiner `saida`. A API guarda e transporta o valor, mas não consegue abri-lo.
+- Trocar, revogar ou encerrar apaga o valor cifrado anterior. A linha continua, para a história.
+- `saida_master` não entra na cópia. Em outra instalação, a conexão aparece como “Credencial precisa ser cadastrada de novo”.
 
 ## Duas pessoas ao mesmo tempo
 
@@ -135,6 +149,7 @@ As migrações são aplicadas pelo serviço `migrate` sempre que o ambiente sobe
 | 0026 | coluna calculada `registro` e índice em `admin_log`, para abrir um registro sem percorrer a história |
 | 0027 | coluna calculada `tipo` e índice em `admin_log`, para listar uma área sem abrir as versões antigas |
 | 0028 | configuração por nível, setor de origem e compartilhamento entre setores |
+| 0029 | chaves de provedor, cifradas |
 
 `alembic downgrade` é recusado de propósito. As tabelas são só acrescentadas. Para voltar a uma imagem anterior, use a cópia feita antes da atualização.
 

@@ -54,7 +54,7 @@ def scope_of(x):
     s=x.pick('scope',SCOPES);k=str(x.args.get('key') or '').strip()
     if s=='Global':return s,''
     require(k and len(k)<=120,422,'Informe o alvo da parada');require(s!='Setor' or k in SECTORS,422,'Setor desconhecido');require(s!='Ferramenta' or k in tools(),422,'Ferramenta desconhecida');return s,k
-def tools():return ['Fila de trabalho',*evo.MODULES,'Webhooks de saída','E-mail','Notificações','Conhecimento · RAG','Biblioteca editorial']
+def tools():return ['Fila de trabalho',*evo.MODULES,'IA · Conexões','Webhooks de saída','E-mail','Notificações','Conhecimento · RAG','Biblioteca editorial']
 def inflight(x,s):
     """O que já tinha saído ou estava no meio quando a parada começou. O resultado externo é incerto até alguém conferir."""
     import webhooks41
@@ -85,7 +85,12 @@ def suspend(x):
         if j['state']=='executando':U.append(dict(key=f"trabalho:{j['id']}",type='trabalho',ref=str(j['id']),name=f"{j['code']} · {j['specialty']}",why=f"Interrompido na tentativa {j['attempts']}",decision=''))
     for r in R:
         if r['state']=='Executando' and m=='interromper':x.save('execucao',dict(r,state='Cancelada',cancelled='emergência'),'interromper por emergência','Integração e entrega contínuas');U.append(dict(key='pipeline:'+r['id'],type='pipeline',ref=r['id'],name='Pipeline '+r['sha'][:12],why='Interrompido durante a execução',decision=''))
-    x.save('parada',dict(s,mode=m,reason=why,seq=x.version,uncertain=U,held=held,state='Ativa'),'parar');return dict(parada=s['id'],retidos=len(held),terminam_sozinhos=sum(j['state']=='executando' for j in J)+sum(r['state']=='Executando' for r in R) if m=='drenar' else 0,efeitos_a_conferir=len(U))
+    x.save('parada',dict(s,mode=m,reason=why,seq=x.version,uncertain=U,held=held,state='Ativa'),'parar')
+    if m=='interromper':
+        import cofre
+        def cut(o=x.org):n=cofre.halt(o,sc,k);return dict(_mostrar=dict(envios_encerrados='não confirmado: o serviço de saída não respondeu. Pare-o com quem opera o ambiente' if n is None else n))
+        x.after.append(cut)   # depois de confirmar: fecha o que está saindo agora
+    return dict(parada=s['id'],retidos=len(held),terminam_sozinhos=sum(j['state']=='executando' for j in J)+sum(r['state']=='Executando' for r in R) if m=='drenar' else 0,efeitos_a_conferir=len(U))
 def reconcile(x):
     s=x.get('parada',x.text('id',20));require(s['state']=='Ativa',409,'Parada encerrada');x.role('Operações','Produto','Engenharia');k=x.text('item',120);u=next((u for u in s['uncertain'] if u['key']==k),None);require(u,404,'Efeito fora desta parada');d=x.pick('decision',['repetir','já concluído','descartar']);x.save('parada',dict(s,uncertain=[dict(v,decision=d,evidence=x.text('evidence',400,5),by=x.actor,when=evo.now()) if v['key']==k else v for v in s['uncertain']]),'conciliar efeito');return dict(faltam=sum(not v['decision'] for v in s['uncertain'])-(not u['decision']))
 def resume(x):
@@ -134,16 +139,16 @@ def decide(x,action,klass='Interna',agent='',sector='',extra=(),skip=''):
             if top<n:n=top;why=['Limite do cadastro do agente '+r['label']]
     E=next((e for e in x.items('excecao',AREA).values() if e['state']=='Aprovada' and e['until']>time.time() and matches(e,q) and LEVELS.index(e['level'])>n),None)
     if E:n=LEVELS.index(E['level']);why=['Exceção temporária: '+E['reason']]
-    if n==3:
-        L=[p for p in P if p['daily'] is not None and sum(r['auto'] and r['created'][:10]==evo.now()[:10] and matches(p,r['q']) for r in x.items('pedido',AREA).values())>=p['daily']]
-        if L:n=2;why=['Limite diário atingido: '+L[0]['name']]
-    if n==3 and (risk=='Alto' or klass=='Sensível' and action!='responder pergunta'):n=2;why.append('Aprovação humana obrigatória para este risco ou classe')
-    return dict(nivel=LEVELS[n],motivos=why,exception=E and E['id'],q=q)
     # A configuração por escopo só restringe, e exceção não passa por cima dela.
     import escopos
     for param,over in (('autonomia',lambda v:LEVELS.index(v)<n),('classe',lambda v:CLASSES.index(klass)>CLASSES.index(v))):
         s=escopos.value(x.c,x.org,x.project,agent,param)
         if s and over(s['valor']):n=LEVELS.index(s['valor']) if param=='autonomia' else 0;why=[f"{escopos.PARAMS[param]['nome']} definida em {escopos.where(s['origem'])}: {s['valor']}"]
+    if n==3:
+        L=[p for p in P if p['daily'] is not None and sum(r['auto'] and r['created'][:10]==evo.now()[:10] and matches(p,r['q']) for r in x.items('pedido',AREA).values())>=p['daily']]
+        if L:n=2;why=['Limite diário atingido: '+L[0]['name']]
+    if n==3 and (risk=='Alto' or klass=='Sensível' and action!='responder pergunta'):n=2;why.append('Aprovação humana obrigatória para este risco ou classe')
+    return dict(nivel=LEVELS[n],motivos=why,exception=E and E['id'],q=q)
 def clean(x):
     v={f:str(x.args.get(f) or '*').strip()[:80] for f in FIELDS};O=dict(action=ACTIONS,risk=RISKS,where=ENVS,klass=CLASSES,sector=SECTORS);[require(v[f]=='*' or v[f] in o,422,'Valor desconhecido em '+f) for f,o in O.items()];return dict(v,level=x.pick('level',LEVELS))
 def policy(x):

@@ -202,7 +202,7 @@ Telas: [Meus pedidos](../manuais/trabalho/pedidos.md), [Chamados](../manuais/ate
 | E-mail e webhooks | interceptados na simulação e na homologação; indisponíveis em produção |
 | Central MCP, conectores, serviços e Git | só na simulação |
 | Bancos de dados | leitura de um banco de exemplo, só na simulação |
-| Modelos de IA externos | não vêm ligados; exigem autorização e saída de rede |
+| Modelos de IA externos | em homologação e produção, a chave é guardada cifrada e o destino é conferido de verdade; o modelo ainda não responde às tarefas |
 
 Rotas e limites: [Contratos](../tecnica/contratos.md). Telas: [Sistemas e APIs](../manuais/integracoes/sistemas.md) e [Acesso externo à plataforma](../manuais/integracoes/externo.md).
 

@@ -7,7 +7,7 @@ import secrets
 import subprocess
 import sys
 import alvo, zerar
-from apps.api.environment32 import PORTS, validate
+from apps.api.environment32 import PORTS, networks, validate
 from apps.api.sementes import base as exemplos
 
 ACTIONS = ('prepare','validate','up','health','stop','portal','convite','recuperar','rotate-tls')
@@ -149,6 +149,7 @@ if name == 'simulation':
     services['api']['mem_limit']='768m'
 import servicos122
 servicos122.configure(config,name,project,root,action)
+servicos122.outbound(config,name,folder,place,action)
 if name == 'simulation':
     config['volumes']['mcp60'] = {}
     services['mcp60'] = dict(image=services['api']['image'], command=['python','-B','bridge60.py'],
@@ -176,6 +177,7 @@ if place.instance:
     for group in (services,config['volumes'],config['networks']):
         for spec in group.values():
             spec.setdefault('labels',{}).update(mark)
+networks(config, name)
 args = {'validate':['config','-q'],'up':['up','-d','--wait','--wait-timeout','120'],
         'health':['ps'],'stop':['stop']}[action]
 done = subprocess.run(base+['-f','-']+args, input=json.dumps(config).encode())
