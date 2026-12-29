@@ -1,0 +1,51 @@
+{
+ "id": "openrouter",
+ "nome": "OpenRouter",
+ "versao": 1,
+ "destino": {
+  "nome": "openrouter.ai",
+  "caminhos": {
+   "modelos": "/api/v1/models",
+   "conversa": "/api/v1/chat/completions",
+   "chave": "/api/v1/key"
+  }
+ },
+ "modelos": {
+  "nome": "name",
+  "contexto": "context_length",
+  "desligamento": "expiration_date",
+  "preco": {
+   "entrada": "pricing.prompt",
+   "saida": "pricing.completion",
+   "moeda": "USD",
+   "por": 1
+  },
+  "prova_chave": false
+ },
+ "corpo": {
+  "provider": {
+   "data_collection": "deny",
+   "require_parameters": true
+  }
+ },
+ "dados": {
+  "treino": "Não guarda nem treina, salvo se a pessoa aceitar. Repassa a outros fornecedores; a plataforma pede só os que não coletam dados",
+  "guarda": "Depende do fornecedor que atende",
+  "treina": "não"
+ },
+ "termos": "https://openrouter.ai/terms",
+ "nao_confirmado": [
+  "Ferramentas pedidas juntas: depende do modelo"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": [
+   "https://openrouter.ai/docs/api-reference/overview",
+   "https://openrouter.ai/docs/api_reference/errors-and-debugging.md",
+   "https://openrouter.ai/docs/api_reference/limits.md",
+   "https://openrouter.ai/docs/guides/routing/provider-selection.md",
+   "https://openrouter.ai/docs/guides/privacy/data-collection.md"
+  ]
+ }
+}

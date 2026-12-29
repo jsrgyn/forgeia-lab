@@ -54,10 +54,12 @@ def rows():
     src=(ROOT/'profiles32.py').read_text();out+=[('Comando',f'sh lab32 {a}','profiles32.py') for a in ast.literal_eval(re.search(r'^ACTIONS = (\(.*?\))$',src,re.M)[1])]
     return sorted(set(out))
 
+# Saiu de propósito, com o que ficou no lugar.
+SAIU={('Operação','IA · Conexões · rotate'):'chave',('Operação','IA · Conexões · test'):'ensaio e provar',('Tela','/inteligencia/modelos · perfis-de-modelo'):'aba Conexões, com o endereço antigo redirecionado'}
 def main():
     now=rows()
     if len(sys.argv)==3 and sys.argv[1]=='--confere':
-        old=set(re.findall(r'^\| (.+?) \| `(.+?)` \|',Path(sys.argv[2]).read_text(),re.M));have={(g,r) for g,r,_ in now};gone=sorted(old-have)
+        old=set(re.findall(r'^\| (.+?) \| `(.+?)` \|',Path(sys.argv[2]).read_text(),re.M));have={(g,r) for g,r,_ in now};gone=sorted(old-have-set(SAIU))
         for g,r in gone:print('sumiu:',g,r)
         print(f'{len(old)} recursos guardados, {len(have)} hoje, {len(have-old)} novos, {len(gone)} ausentes');sys.exit(bool(gone) or not old)
     if len(sys.argv)!=1:sys.exit(__doc__)

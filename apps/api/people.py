@@ -115,6 +115,13 @@ def system(c):
     return _load(c)
 
 
+def alone(c):
+    """Só há uma pessoa ativa na instância. A contagem não abre dado de ninguém e devolve o contexto em seguida."""
+    keys=('lab.project','lab.person');old=[c.execute("SELECT coalesce(current_setting(%s,true),'') v",(k,)).fetchone()['v'] for k in keys];put=lambda v:c.execute('SELECT set_config(%s,%s,true),set_config(%s,%s,true)',tuple(i for p in zip(keys,v) for i in p));put(('@scheduler','@worker'))
+    try:return c.execute("SELECT count(*) n FROM people WHERE status='Ativo'").fetchone()['n']==1
+    finally:put(old)
+
+
 def everywhere():
     from catalog import connect,dict_row
     with connect() as db:return system(db.cursor(row_factory=dict_row))

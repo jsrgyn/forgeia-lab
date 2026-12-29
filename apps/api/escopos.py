@@ -267,12 +267,12 @@ def place(c,org,project,a):
     steps=access.aberta(c,lambda:chain(c,org,project,'agente' if kind=='orquestrador' else kind,key,str(a.get('agente') or '') if kind=='tarefa' else ''))
     return (steps[:-1] if kind=='orquestrador' else steps),LEVEL[kind],'' if kind in ('instancia','fabrica') else key
 def options(c,param):
-    import connections,library,model_profiles,profiles83
+    import fichas,library,model_profiles,profiles83
     if param=='modelo':return [dict(id=k,nome=f"{m['model']} · {m['profile']}") for k,m in model_profiles.records(c).items() if not m['embeddings']]
     if param=='persona':
         return [dict(id=x['id'],nome=x['name']) for x in profiles83.state(c,people_project(c))['profile'].values() if x['type']=='Personalidade' and x['state']=='Ativo']
     if param=='ferramentas':return [dict(id=k,nome=t['name']) for k,t in library.items(c).items() if t['tab']=='Ferramentas' and t['status']=='Publicado']
-    if param=='provedores':return [dict(id=k,nome=k) for k in ('Simulador','Modelo local',*connections.ADAPTERS)]
+    if param=='provedores':return [dict(id=k,nome=k) for k in ('Simulador','Modelo local',*fichas.FICHAS)]
     return [dict(id=k,nome=k) for k in PARAMS[param].get('opcoes',[])]
 def people_project(c):return c.execute("SELECT current_setting('lab.project',true) p").fetchone()['p']
 def text(param,v,names):

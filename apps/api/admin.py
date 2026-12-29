@@ -110,7 +110,7 @@ def reading(area,op):
 # Consultas dos módulos que não têm lista própria de leituras.
 CONSULTS={(area,op) for area,ops in {'Pessoas e agentes':'organograma acesso profissoes','Configuração por escopo':'visao setor','Estrutura':'preview arvore ausencias alcance','Nova unidade':'preview','Biblioteca':'preview','Biblioteca editorial':'comments compare find fragments open','Biblioteca de arquivos':'inspect openapi',
     'Conhecimento · RAG':'search conteudo','Conhecimento e RAG':'mostrar','Memórias':'search','Skills':'preview','Documentos locais':'inspect template','Personas e kits':'compare simulate','Personalidades e especializações':'card','Portabilidade':'preview',
-    'Suporte e logs':'query','Analistas e BI':'report','Áudio local':'contracts','Estúdio de imagem':'contracts preview','E-mail':'preview','Vídeo local':'preview','Revisão de texto':'guide','Kit de Design':'files guide tokens',
+    'IA · Conexões':'modelos','Suporte e logs':'query','Analistas e BI':'report','Áudio local':'contracts','Estúdio de imagem':'contracts preview','E-mail':'preview','Vídeo local':'preview','Revisão de texto':'guide','Kit de Design':'files guide tokens',
     'Kit de Marketing':'files','Kit de Social & Conteúdo':'files','Kit de Vendas':'files','Kit de Finanças':'files','Kit Jurídico':'files','Kit de Operações':'report'}.items() for op in ops.split()}
 
 
@@ -292,6 +292,7 @@ def run(c,project,person,command,session_key=None):
     if area==routing.AREA and access.ACTIVE:
         return routing.manage(c,org,project,person,command,version,log,session_key)
     if area==model_profiles.AREA and access.ACTIVE:
+        require(command.op in ('list','compare','check'),409,'O cadastro de modelo agora é um só. Libere o modelo em Conexões')
         return model_profiles.manage(c,org,project,person,command,version,log)
     if area==local_ai.AREA and access.ACTIVE:
         return local_ai.manage(c,org,project,person,command,version,log)

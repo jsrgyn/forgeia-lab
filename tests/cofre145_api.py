@@ -28,7 +28,7 @@ A,PA=crew('Fábrica Farol');B,PB=crew('Fábrica Barco')
 def op(area,o,F=None,who=OWNER,**a):return evo.finish(tx(lambda c:admin.manage(c,F or A,who,admin.Operation(area=area,op=o,args=a,expected=access.version(c))),F or A,who))
 org=lambda F:tx(lambda c:str(c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']),F,OWNER)
 OA,OB=org(A),org(B);assert cofre.absent()=='' and cofre.master()
-new=lambda F=None,prov='Compatível',**k:op(CON,'create',F,**{**dict(provider=prov,account='conta-teste',model='modelo-contrato',region='br',quota=200,expires='2030-01-01'),**k})['id']
+new=lambda F=None,prov='Compatível',**k:op(CON,'create',F,**{**dict(provider=prov,account='conta-teste',teto=50,expires='2030-01-01'),**k})['id']
 AT=dict(onde='internet',nome='bom.contrato.test',porta='8443');con=new();key=lambda i,v,F=None,**k:op(CON,'chave',F,id=i,valor=v,**{**AT,**k})
 item=lambda i,F=None:next(r for r in op(CON,'list',F)['records'] if r['id']==i)
 
@@ -37,16 +37,14 @@ for a,t in ((dict(nome='10.0.0.1'),'nome público'),(dict(nome='44.190.200.10'),
     (dict(nome='https://bom.contrato.test'),'nome público'),(dict(nome='bom.contrato.test@mal.test'),'nome público'),(dict(porta='22'),'Porta fora'),(dict(porta='x'),'Porta inválida'),(dict(base='/v1?x=1'),'Caminho inválido'),(dict(base='/../x'),'Caminho inválido'),(dict(onde='mac',servidor='5432'),'servidor de modelos')):no(422,t,lambda:key(con,K1,**a))
 for v in ('curta','com espaço aqui','linha\nquebrada1',None,'acentuação-longa',['x'*20]):no(422,'chave precisa',lambda:key(con,v))
 no(422,'provedor OpenAI',lambda:key(con,K1,nome='api.openai.com',porta='443'));no(422,'destino deste provedor é fixo',lambda:key(new(prov='OpenAI'),K1));assert 'credencial' in item(con) and not item(con)['credencial'] and not item(con).get('destino');no(409,'Cadastre o destino',lambda:op(CON,'conferir',id=con))
-pess=op(CON,'create',provider='Claude Code',account='pessoal',model='x',region='br',quota=3,expires='2030-01-01')['id'];no(403,'próprio login',lambda:key(pess,K1))
+no(422,'Escolha um provedor',lambda:new(prov='Claude Code'))
 r=key(con,K1);assert K1 not in json.dumps(r,default=str);v=item(con);assert v['credencial']['final']==K1[-4:] and v['credencial']['situacao']=='Credencial guardada' and v['onde']=='bom.contrato.test:8443' and K1 not in json.dumps(v,default=str)
 ok('Destino e chave conferidos no cadastro; a tela recebe só os quatro últimos caracteres')
 
 # Porta de saída: sem fornecedor aprovado, nada sai.
-r=op(CON,'conferir',id=con);assert not r['ok'] and 'sem cadastro de fornecedor' in r['texto'],r
-def approve(name,F,other):
-    i=op(SEC,'vendor',F,name=name,purposes=['modelo'],max_class='Interna',terms='Termos de ensaio lidos',training='não usa',retention='30 dias',suboperators='nenhum',region='Brasil',safeguards='Contrato de ensaio',valid_until='2030-01-01',owner='Marta',evidence='Documento de ensaio')['id'];op(SEC,'vendor_decide',F,other,id=i,result='aprovar',note='Conferido no ensaio');return i
-V=approve('bom.contrato.test',A,PA);approve('bom.contrato.test',B,PB)
-r=op(CON,'conferir',id=con);assert r['ok'] and r['codigo']==200 and 'não apareceu' not in r['texto'],r;v=item(con);assert v['real'].startswith('Conferido em') and v['credencial']['usada'];ok('Com fornecedor aprovado, a conferência chega ao servidor de contrato')
+r=op(CON,'conferir',id=con);assert not r['ok'] and 'sem aprovação' in r['texto'],r
+op(CON,'termos',who=PA,id=con,result='aprovar',note='Conferido no ensaio');first=new(B);key(first,K2,B);op(CON,'termos',B,PB,id=first,result='aprovar',note='Conferido no ensaio')
+r=op(CON,'conferir',id=con);assert r['ok'] and r['codigo']==200 and 'aceitou a chave' in r['texto'],r;v=item(con);assert v['situacao']=='Verificada' and v['conferida'] and v['credencial']['usada'];ok('Com fornecedor aprovado, a conferência chega ao servidor de contrato')
 
 # Envio direto, com conteúdo, pelo caminho completo: decisão, recibo, credencial e resposta.
 D=lambda **k:dict(dict(esquema='https',nome='bom.contrato.test',porta=8443,caminhos=['/v1/models','/v1/chat/completions'],cabecalho='bearer'),**k)
@@ -100,7 +98,7 @@ n=lambda F:tx(lambda c:c.execute('SELECT count(*) n FROM vault_secrets WHERE ite
 old=pair(con,D(),'/v1/models',method='GET');key(con,K2);v=item(con)['credencial'];assert v['versao']==2 and v['final']==K2[-4:] and op(CON,'conferir',id=con)['ok']
 c1=tx(lambda c:c.execute('SELECT version,state,cipher IS NULL vazio FROM vault_secrets WHERE item=%s ORDER BY version',(con,)).fetchall(),A,OWNER);assert [(r['state'],r['vazio']) for r in c1]==[('Trocada',True),('Ativa',False)],c1
 assert cofre.send(old).read()   # recibo de antes da troca ainda vale até vencer, só para o mesmo destino
-late=pair(con,D(),'/v1/models',method='GET');op(CON,'revogar_chave',id=con);refused('revogada',lambda:cofre.send(late));assert item(con)['credencial']['situacao']=='Credencial revogada';no(409,'Credencial revogada',lambda:op(CON,'conferir',id=con));no(409,'Não há chave ativa',lambda:op(CON,'revogar_chave',id=con));no(409,'Destino e chave',lambda:op(CON,'rotate',id=con))
+late=pair(con,D(),'/v1/models',method='GET');op(CON,'revogar_chave',id=con);refused('revogada',lambda:cofre.send(late));assert item(con)['credencial']['situacao']=='Credencial revogada';no(409,'Credencial revogada',lambda:op(CON,'conferir',id=con));no(409,'Não há chave ativa',lambda:op(CON,'revogar_chave',id=con))
 e=new(expires=str(date.today()+timedelta(1)));key(e,K1)
 real=cofre.date
 class Later(real):
@@ -142,7 +140,7 @@ def swap(p):cofre.send=orig;a=orig(p);key(tr,K2);return a
 cofre.send=swap
 try:op(CON,'conferir',id=tr)
 finally:cofre.send=orig
-assert item(tr)['real']=='Não verificado',item(tr);ok('A parada passa com o serviço cheio, e a conferência antiga não vale para a chave nova')
+assert item(tr)['situacao']=='Não verificada',item(tr);ok('A parada passa com o serviço cheio, e a conferência antiga não vale para a chave nova')
 # Memória no pior caso aceito: conteúdos de 8 MB ao mesmo tempo, no teto por destino.
 def big():
     try:r=cofre.send((lambda m,b:(m,b))(*pair_big()));r.read();res.append('foi')

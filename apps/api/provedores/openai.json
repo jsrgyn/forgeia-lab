@@ -1,0 +1,62 @@
+{
+ "id": "openai",
+ "nome": "OpenAI",
+ "familia": "responses",
+ "versao": 1,
+ "destino": {
+  "nome": "api.openai.com",
+  "caminhos": {
+   "modelos": "/v1/models",
+   "conversa": "/v1/responses"
+  }
+ },
+ "modelos": {
+  "desligamento": "shutdown_date"
+ },
+ "campos": {
+  "teto_saida": "max_output_tokens"
+ },
+ "parametros": {
+  "temperatura": "avisado",
+  "parada": "recusado",
+  "esforco": "traduzido"
+ },
+ "capacidades": {
+  "imagem_entrada": true
+ },
+ "erros": {
+  "codigos": {
+   "insufficient_quota": "saldo",
+   "credit_balance_exhausted": "saldo",
+   "organization_spend_limit_exceeded": "saldo",
+   "project_spend_limit_exceeded": "saldo",
+   "api_key_spend_limit_exceeded": "saldo",
+   "organization_usage_limit_exceeded": "saldo",
+   "context_length_exceeded": "contexto",
+   "invalid_prompt": "conteudo"
+  }
+ },
+ "dados": {
+  "treino": "Não usa o que chega pela API para treinar, salvo se a organização aceitar",
+  "guarda": "Até 30 dias, para controle de abuso",
+  "treina": "não"
+ },
+ "termos": "https://openai.com/policies/usage-policies",
+ "nao_confirmado": [
+  "Quais modelos recusam temperatura",
+  "Se listar modelos é cobrado",
+  "Parada por texto na interface Responses"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": [
+   "https://developers.openai.com/api/reference/overview",
+   "https://developers.openai.com/api/docs/guides/migrate-to-responses",
+   "https://developers.openai.com/api/docs/guides/reasoning",
+   "https://developers.openai.com/api/docs/guides/error-codes",
+   "https://developers.openai.com/api/docs/deprecations",
+   "https://developers.openai.com/api/docs/guides/your-data"
+  ]
+ }
+}

@@ -35,17 +35,19 @@ class Model(BaseModel,extra='forbid'):
     variant:Literal['A','B']='A'
 
 
-def records(c):
-    return {r['info']['item']['id']:r['info']['item'] for r in c.execute(
+def records(c,todos=False):
+    """Modelos liberados, um por conexão e tipo de trabalho. O retirado sai das escolhas e fica no histórico."""
+    rows={r['info']['item']['id']:r['info']['item'] for r in c.execute(
         "SELECT info FROM admin_log WHERE area=%s AND info ? 'item' ORDER BY seq",(AREA,))}
+    return rows if todos else {k:r for k,r in rows.items() if r['status']!='Retirado'}
 
 
 def available(c):
     out={'fake':dict(name='Simulador',id='fake')} if ambiente.trial() else {}
     out['local81']=dict(id='local81',name='Local · vetorização por termos',model='termos-pt')
     for r in connections.records(c).values():
-        if r['ref'] and r['status']!='Revogado' and date.fromisoformat(r['expires'])>date.today():
-            out[r['id']]=dict(name=r['provider']+' · '+r['model'],id=r['id'],model=r['model'],remote=True)
+        if r['provider'] in connections.known() and connections.situation(r) not in ('Revogada','Vencida') and not r.get('fila'):
+            out[r['id']]=dict(name=r['provider']+' · '+r['account'],id=r['id'],model='',remote=not connections.local(r))
     for row in c.execute('SELECT info FROM admin_log WHERE area=%s ORDER BY seq',(local_ai.AREA,)):
         r=row['info']['item']
         out[r['id']]=dict(name=r['server']+' · '+r['model'],id=r['id'],model=r['model'],local=r)

@@ -72,7 +72,7 @@ MODULES={
 # Operações de ensaio dos módulos abertos: fora da simulação não aparecem nem respondem.
 TRIALS={('Ambientes temporários','expire'),('Publicações','traffic'),('Integração e entrega contínuas','fixture'),
     ('Integração e entrega contínuas','sign'),('Comparação e roteamento','outage'),('Observabilidade de IA','collector'),('Incidentes e problemas','sign_event'),
-    ('Incidentes e problemas','simulate'),('Suporte e logs','inject'),('Suporte e logs','otlp'),('IA · Conexões','test'),('Conhecimento · RAG','provider'),
+    ('Incidentes e problemas','simulate'),('Suporte e logs','inject'),('Suporte e logs','otlp'),('IA · Conexões','ensaio'),('Conhecimento · RAG','provider'),
     ('Personalidades e especializações','evaluate'),('IA · Modelos e perfis','compare'),('IA · Modelos e perfis','check')}
 # Campos de ensaio: relógio adiantado, falha provocada e afins.
 FIELDS={'ahead','clock','fault','simulate','interrupt'}

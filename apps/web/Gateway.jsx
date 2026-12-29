@@ -1,6 +1,8 @@
 import React,{useState} from 'react'
 import {Botao} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
+import {ir} from './rotas.js'
+import {rotaDe} from './telas.js'
 import {Ato,Colecao,Consulta,EscolhaDe,Item,Operacao,baixar} from './Colecao.jsx'
 const EXT={texto:'txt',imagem:'svg','vídeo':'svg','áudio':'wav',embeddings:'json'}
 export default function Gateway({data,send}){
@@ -18,18 +20,15 @@ export default function Gateway({data,send}){
         <Field name="seed" label="Semente" type="number" min="0" value="7" ajuda="O mesmo número repete o mesmo resultado."/>
         <Field name="prompt" label="Pedido" type="longo" maxLength={512}/>
       </Form></Operacao>
-    <Colecao de="jobs" nome={['pedido','pedidos']} titulo="Pedidos" ordem="recentes" filtros={{mode:'Modalidade',status:'Situação'}} vazio={['Nenhum pedido','Cadastre um provedor e faça o primeiro pedido.']}>{j=>
+    <Colecao de="jobs" nome={['pedido','pedidos']} titulo="Pedidos" ordem="recentes" filtros={{mode:'Modalidade',status:'Situação'}} vazio={['Nenhum pedido','Cadastre um Simulador em Conexões e faça o primeiro pedido.']}>{j=>
       <Item key={j.id} titulo={`${j.mode} · ${j.status}`} selo={j.approved?'Aprovado':j.status} linhas={[j.prompt,`${j.label} · pedido por ${j.author}`]} acoes={<>
         {j.status==='Na fila'&&<><Botao type="button" onClick={()=>send()}>Atualizar estado</Botao><Ato op="cancel" args={{id:j.id}} confirma="O pedido sai da fila. Você pode retomar depois.">Cancelar pedido</Ato></>}
         {j.status!=='Concluído'&&<Ato op="resume" args={{id:j.id}}>Retomar pedido</Ato>}
         {j.status==='Concluído'&&(j.approved?<Ato op="export" args={{id:j.id}} depois={r=>baixar(r.content,'ia-'+r.metadata.hash.slice(0,12)+'.'+EXT[r.metadata.mode],true,r.metadata.format)}>Baixar ativo aprovado</Ato>:<Ato op="approve" args={{id:j.id}}>Aprovar como revisor</Ato>)}</>}>
         <Consulta titulo="Proveniência e custo" r={j}/></Item>}</Colecao>
-    <h3>Provedores e orçamento</h3>
-    <Operacao titulo="Cadastrar provedor" op="register" sobre="Crie antes a referência em Central de APIs. A cota vale para toda a organização.">
-      <Form op="register" send={send} title="Cadastrar simulador" limpa prepara={f=>({...f,budget:+f.budget,quota:+f.quota})}>
-        <Field name="name" label="Nome do provedor"/><Field name="ref" label="Referência" options={Object.entries(data.refs).map(([id,name])=>({id,name}))}/>
-        <Field name="budget" label="Orçamento em créditos" type="number" min="1" value="50"/><Field name="quota" label="Cota de pedidos" type="number" min="1" value="20"/></Form></Operacao>
-    <Colecao de="providers" nome={['provedor','provedores']} ordem="recentes" vazio={['Nenhum provedor cadastrado','Cadastre um provedor para começar a fazer pedidos.']}>{p=>
+    <h3>Quem atende a fila</h3>
+    <p>Cada conexão do tipo Simulador atende a fila. <Botao type="button" onClick={()=>ir(rotaDe('IA · Conexões'))}>Cadastrar em Conexões</Botao></p>
+    <Colecao de="providers" nome={['provedor','provedores']} ordem="recentes" vazio={['Nenhum provedor cadastrado','Cadastre um Simulador em Conexões para começar.']}>{p=>
       <Item key={p.id} titulo={p.name} selo={p.enabled?'Ativo':'Desativado'} linhas={[`Versão ${p.version} · ${p.spent} de ${p.budget} créditos gastos · ${p.reserved} reservados · ${p.calls} de ${p.quota} pedidos`]}
        acoes={<Ato op="toggle" args={{id:p.id}} confirma={p.enabled?'Novos pedidos deixam de usar este provedor.':undefined}>{(p.enabled?'Desativar ':'Ativar ')+p.name}</Ato>}/>}</Colecao>
   </section>

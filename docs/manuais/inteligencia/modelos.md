@@ -6,9 +6,8 @@ Menu: **Inteligência artificial → Conexões e modelos**.
 
 | Aba | Situação |
 |---|---|
-| Conexões | real em homologação e produção: guarda a chave e confere o destino. Na simulação, só ensaio |
+| Conexões | real em homologação e produção. Na simulação só existe o **Simulador**, com respostas ensaiadas |
 | Modelos locais | opcional. Depende de um servidor de modelos nesta máquina |
-| Perfis de modelo | real. A comparação só existe na simulação |
 | Gateway | só na simulação |
 
 Cadastrar uma conexão não muda quem responde às tarefas. Em homologação e produção, quem responde é o motor local por regras. Ele copia regras aprovadas e cita fontes. Trabalho que exige um modelo fica à espera, com o motivo.
@@ -18,29 +17,28 @@ Cadastrar uma conexão não muda quem responde às tarefas. Em homologação e p
 | Aba | Ver | Gravar |
 |---|---|---|
 | Conexões, Gateway | Administrador, Operador, Suporte, Auditor | cadastros: Administrador. Pedidos no gateway: também o Operador |
-| Modelos locais, Perfis de modelo | os perfis acima, Curador de conhecimento, responsáveis e monitores | Administrador e responsáveis por escritório, setor ou agentes |
+| Modelos locais | os perfis acima, Curador de conhecimento, responsáveis e monitores | Administrador e responsáveis por escritório, setor ou agentes |
 
 ## Aba Conexões
+
+Uma conexão junta tudo de um provedor: chave, teto de gasto, quem pode usar e modelos liberados. Pode haver várias do mesmo provedor.
+
+Provedores: OpenAI, Anthropic, Gemini Developer, DeepSeek, Mistral, Groq, xAI, OpenRouter, Cohere e ElevenLabs. **Outro, compatível com OpenAI** serve para um endereço seu ou um servidor deste Mac.
+
+Codex com ChatGPT e Claude Code usam o login de uma pessoa. Eles não atendem agentes.
 
 ### Cadastrar
 
 1. Abra **Inteligência artificial → Conexões e modelos → Conexões**.
 2. Escolha **Cadastrar conexão**.
-3. Escolha o provedor e dê um apelido.
-4. Informe o nome do modelo como o provedor escreve.
-5. Informe a região, a cota de testes (1 a 1.000) e a validade.
-6. Escolha **Configurar**.
-
-Nunca escreva senha ou chave no apelido. Produtos de uso pessoal, como aplicativos de linha de comando, guardam só o apelido.
-
-### Guardar a chave
-
-Só em homologação e produção. Na simulação, a plataforma recusa.
-
-1. Abra a conexão e escolha **Destino e chave**.
-2. Confira o destino. Em OpenAI, Anthropic, Gemini Developer e DeepSeek ele é fixo.
-3. No provedor Compatível, diga **Onde está o servidor**: na internet ou neste Mac.
-4. Cole a chave no campo **Chave** e escolha **Guardar**.
+3. Escolha o **Provedor** e leia o que ele faz com os dados.
+4. Dê um **Apelido**.
+5. Cole a chave no campo **Chave**. Se preferir, deixe vazio e cadastre depois.
+6. Confira **Válida até**.
+7. Defina o **Teto por mês** e a moeda. Use a moeda em que o provedor publica os preços.
+8. Escolha o **Dado mais sensível que pode sair**.
+9. Em **Quem pode usar**, marque setores, equipes ou agentes. Sem marcar nada, vale para toda a fábrica.
+10. Escolha **Cadastrar**.
 
 A chave vai cifrada para o cofre. Depois disso, a tela mostra só os quatro últimos caracteres e a data. Ninguém consegue lê-la de volta, nem quem administra. Não cole a chave em nenhum outro lugar. Se isso acontecer, revogue-a no provedor e crie outra.
 
@@ -49,24 +47,56 @@ Quem usa a chave é só o serviço de saída, e só no destino desta conexão. M
 | Onde está o servidor | Regra |
 |---|---|
 | Endereço na internet | HTTPS, nome público, porta 443 ou de 1024 a 65535 |
-| Este Mac | portas 11434 (Ollama), 8080 (llama.cpp) ou 8000 (vLLM). A chave é opcional |
+| Este Mac | portas 11434 (Ollama), 1234 (LM Studio), 8080 (llama.cpp) ou 8000 (vLLM). A chave é opcional. Sem cobrança e sem teto |
 
-### Conferir
+### Deixar pronta para agentes
 
-1. Aprove o fornecedor em [Segurança e privacidade](../governanca/seguranca.md), com a finalidade **modelo**. O nome precisa ser igual ao mostrado na recusa. Um servidor deste Mac usa **Servidor de modelos deste Mac**.
-2. Na conexão, escolha **Conferir conexão**.
+A conexão mostra os passos que faltam.
 
-A plataforma pede a lista de modelos ao destino. O pedido não leva conteúdo seu e conta um teste da cota.
+1. Abra a conexão e use **Conferir termos do fornecedor**. Quem cadastrou não aprova: outra pessoa com a função Produto decide. Se só há uma pessoa ativa na instalação, ela mesma decide, e o registro guarda a exceção.
+2. Use **Conferir chave**. A plataforma pede só a lista de modelos, sem conteúdo seu.
+3. Em **Liberar modelo**, busque o modelo e marque os tipos de trabalho.
+4. Confira o preço de entrada e o de saída, com a página e a data. Sem preço, o custo é desconhecido e agentes não usam o modelo.
+5. Escolha **Liberar**.
+6. Use **Conferir resposta**. É um pedido curto, com custo. A tela mostra o preço antes de confirmar.
+
+Cohere não oferece a lista de modelos por este caminho. Escreva o nome do modelo como está na documentação dela e use **Conferir resposta**.
+
+### Situações
+
+| Situação | O que fazer |
+|---|---|
+| Não verificada | use **Conferir chave** |
+| Verificada em (data) | nada |
+| Recusada | confira a chave no painel do provedor e cadastre outra |
+| Sem saldo | ponha crédito ou aumente o limite no painel do provedor |
+| Limite atingido | espere alguns minutos e confira de novo |
+| Fora do ar | tente mais tarde |
+| Vencida | cadastre outra conexão com validade nova |
+| Revogada | cadastre outra conexão |
+
+### Teto
+
+A plataforma reserva o valor antes de cada pedido. Se passar do teto, o pedido não sai. Há aviso em 50%, 80% e 100%. O gasto do mês aparece na conexão e em [Custos](custos.md).
+
+Mude em **Teto, alcance e limites**. Defina também um limite no painel do provedor.
 
 ### Trocar ou encerrar
 
 - **Trocar a chave** guarda outra. A anterior deixa de valer no pedido seguinte.
 - **Revogar a chave** apaga o valor cifrado. A conexão continua cadastrada.
+- **Retirar** tira um modelo de um tipo de trabalho.
 - **Revogar** encerra a conexão e apaga a chave. Não há retorno.
 
 Trocar ou revogar aqui não cancela a chave no provedor. Faça isso também na conta dele.
 
-Na simulação, **Testar simulação** ensaia respostas como credencial inválida e limite atingido, e **Rotacionar** troca a referência fictícia.
+Quando o provedor marca a data em que desliga um modelo, a conexão avisa com 90 dias de antecedência. A plataforma não troca de modelo sozinha.
+
+### Regras do provedor
+
+**Dados e regras do provedor** mostra o que ele faz com os dados, as regras que fogem do padrão, as páginas lidas com a data, e o que a documentação não confirma.
+
+Na simulação, **Provocar falha** ensaia chave recusada, falta de saldo, limite atingido e outras.
 
 ## Aba Modelos locais
 
@@ -90,38 +120,19 @@ Na simulação, **Testar simulação** ensaia respostas como credencial inválid
 
 A plataforma não baixa modelos. O modelo já precisa estar instalado no servidor. O teste usa no máximo 2.048 MiB de memória.
 
-## Aba Perfis de modelo
-
-Um perfil diz qual modelo atende um tipo de trabalho: Análise, Raciocínio complexo, Programação, Revisão, QA, Embeddings ou Simulação.
-
-### Cadastrar
-
-1. Escolha **Cadastrar perfil**.
-2. Escolha o tipo de trabalho e a conexão.
-3. Informe o nome do modelo igual ao da conexão.
-4. Informe contexto, saída, preço e política de dados.
-5. Escolha **Cadastrar perfil**.
-
-Deixe o preço vazio se não souber. Ele aparece como custo desconhecido. Conexão com provedor externo não aceita a política **Somente local**.
-
-### Validar
-
-Escolha **Validar com teste local real**. O teste só existe para o tipo Análise, com um modelo do Ollama já conferido na aba Modelos locais. Os demais perfis ficam na situação **Informado**.
-
 ## Aba Gateway
 
 Fila de pedidos de texto, imagem, vídeo, áudio e embeddings. A resposta é simulada e os créditos são fictícios.
 
-1. Crie uma referência em [Sistemas e APIs](../integracoes/sistemas.md).
-2. Use **Cadastrar provedor**, com orçamento e cota.
-3. Use **Fazer pedido**, com até 512 caracteres e classificação Interna.
-4. Use **Atualizar estado** até concluir.
-5. Outra pessoa, com perfil Administrador e função Operações, usa **Aprovar como revisor**.
-6. Use **Baixar ativo aprovado**.
+1. Cadastre uma conexão do tipo **Simulador** na aba Conexões.
+2. Use **Fazer pedido**, com até 512 caracteres e classificação Interna.
+3. Use **Atualizar estado** até concluir.
+4. Outra pessoa, com perfil Administrador e função Operações, usa **Aprovar como revisor**.
+5. Use **Baixar ativo aprovado**.
 
 ## Resultado
 
-A conexão aparece como **Configurado**. Depois da conferência, mostra a data e a hora em que o destino respondeu. O modelo local testado aparece como **Teste local concluído**. O perfil testado aparece como **Validado**.
+A conexão mostra a situação e, quando nada falta, **Pronta para agentes**. O modelo local testado aparece como **Teste local concluído**.
 
 ## Erros comuns
 
@@ -129,20 +140,19 @@ A conexão aparece como **Configurado**. Depois da conferência, mostra a data e
 |---|---|---|
 | O serviço de saída não está no ar | o serviço de saída não está no ar | peça a quem opera para usar `sh lab32 health` |
 | Credencial precisa ser cadastrada de novo | a base foi restaurada em outra instalação | cadastre a chave em **Trocar a chave** |
-| Pedido não enviado. Destino sem cadastro de fornecedor | falta aprovar o fornecedor | faça a aprovação em Segurança e privacidade |
-| O destino recusou a chave | chave errada, vencida ou revogada no provedor | cadastre outra |
+| Pedido não enviado. Fornecedor sem aprovação vigente | falta aprovar os termos | use **Conferir termos do fornecedor** |
+| O pedido passaria do teto | o gasto do mês chegou perto do teto | aumente o teto ou espere o mês seguinte |
+| O provedor recusou a chave | chave errada, vencida ou revogada no provedor | cadastre outra |
 | Servidor desligado ou indisponível | o servidor de modelos não está no ar | suba o servidor escolhido |
 | Modelo ausente | o nome não está instalado | confira os modelos instalados |
 | Memória insuficiente | o modelo passa do limite ou da memória livre | escolha um modelo menor |
 | Confira origem e licença | falta a conferência | faça a conferência antes do teste |
-| Exige teste real do perfil e evidência local | o perfil não é de Análise com modelo local | veja a seção de validação |
-| Capacidade incompatível | embeddings marcado em outro tipo de trabalho | corrija o campo |
-| Orçamento ou cota insuficiente | o provedor do gateway atingiu o limite | cadastre outro provedor |
+| Orçamento ou cota insuficiente | o provedor do gateway atingiu o limite | cadastre outra conexão do Simulador |
 
 ## Limites
 
 - Guardar a chave não faz o modelo responder às tarefas. Quem responde continua sendo o motor local por regras.
-- O bloqueio de gasto do provedor é configurado na conta dele. Defina um teto lá antes de cadastrar a chave.
+- O bloqueio de gasto do provedor é configurado na conta dele. Defina um limite lá antes de cadastrar a chave.
 - Sem placa de vídeo visível, a aba Modelos locais informa que ela está indisponível.
 
 ## Veja também

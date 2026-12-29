@@ -1,0 +1,69 @@
+{
+ "id": "gemini",
+ "nome": "Gemini Developer",
+ "familia": "interactions",
+ "versao": 1,
+ "destino": {
+  "nome": "generativelanguage.googleapis.com",
+  "cabecalho": "x-goog-api-key",
+  "caminhos": {
+   "modelos": "/v1beta/models",
+   "conversa": "/v1beta/interactions"
+  }
+ },
+ "modelos": {
+  "lista": "models",
+  "id": "name",
+  "nome": "displayName",
+  "contexto": "inputTokenLimit",
+  "saida": "outputTokenLimit"
+ },
+ "campos": {
+  "teto_saida": "max_output_tokens"
+ },
+ "parametros": {
+  "temperatura": "avisado",
+  "parada": "recusado",
+  "esforco": "traduzido"
+ },
+ "capacidades": {
+  "imagem_entrada": true
+ },
+ "erros": {
+  "codigos": {
+   "quota_exceeded": "saldo",
+   "payment_required": "saldo",
+   "safety": "conteudo",
+   "prohibited_content": "conteudo",
+   "image_safety": "conteudo",
+   "authentication": "credencial",
+   "permission_denied": "permissao",
+   "model_not_found": "indisponivel"
+  }
+ },
+ "dados": {
+  "treino": "No nível gratuito, o conteúdo pode melhorar produtos e ser lido por revisores. No pago, não",
+  "guarda": "Registro por período limitado, para detectar abuso. A plataforma pede para não guardar a conversa",
+  "treina": "depende do plano"
+ },
+ "termos": "https://aistudio.google.com/docs/terms",
+ "nao_confirmado": [
+  "Exemplo oficial de duas ferramentas juntas sem guardar a conversa",
+  "Como o bloqueio de segurança aparece na resposta",
+  "Se listar modelos é cobrado",
+  "Nome do campo que traz a lista de modelos"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": [
+   "https://aistudio.google.com/docs/interactions-overview",
+   "https://aistudio.google.com/docs/function-calling",
+   "https://aistudio.google.com/docs/structured-output",
+   "https://aistudio.google.com/docs/streaming",
+   "https://aistudio.google.com/docs/api-errors",
+   "https://aistudio.google.com/docs/terms",
+   "https://aistudio.google.com/api-reference/models"
+  ]
+ }
+}

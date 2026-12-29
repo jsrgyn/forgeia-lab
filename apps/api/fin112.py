@@ -11,7 +11,7 @@ class Refused(Exception):pass
 
 # ---------- Razão ----------
 def chain(x,refs=None,feature='',provider='',job=None):
-    r=refs or {};return {k:str(v) for k,v in dict(Organização=x.project,Setor=job or x.job,Funcionalidade=feature,Fornecedor=provider,Agente=r.get('agente'),Tarefa=r.get('demanda') or r.get('tarefa'),Sessão=r.get('sessao')).items() if v}
+    r=refs or {};return {k:str(v) for k,v in dict(Organização=x.project,Setor=job or x.job,Funcionalidade=feature,Fornecedor=provider,Agente=r.get('agente'),Tarefa=r.get('demanda') or r.get('tarefa'),Sessão=r.get('sessao'),Conexão=r.get('conexao')).items() if v}
 def ledger(x):
     """Requisição de IA vem da 103; reserva ligada a uma requisição não soma de novo."""
     out=[]
@@ -46,7 +46,7 @@ def room(x,scope,est,extra=None,rows=None):
     if why or not L:return why,L
     rows=whole(x) if rows is None else rows;hit=[]
     for l in L:
-        u=used(l,rows,scope);name=f"{l['scope_']} {scope[l['scope_']]}"
+        u=used(l,rows,scope);name=f"{l['scope_']} {l.get('nome') or scope[l['scope_']]}"
         for k,label in (('money',l['currency']),('tokens','tokens'),('calls','chamadas'),('seconds','segundos')):
             if l[k] is None:continue
             e=est[k]
@@ -56,14 +56,15 @@ def room(x,scope,est,extra=None,rows=None):
                     e={}
                 e=e.get(l['currency'],0)
             now=u[k]+(extra or {}).get(k,0)
-            if now+e>l[k]+1e-9:return f"{name}: {label} {now+e:g} passaria do teto de {l[k]:g}",L
+            if now+e>l[k]+1e-9:warn(x,l,scope[l['scope_']],k,100);return f"{name}: {label} {now+e:g} passaria do teto de {l[k]:g}",L
             pct=100*(now+e)/l[k] if l[k] else 100
-            if pct>=l['alert']:hit.append((l,scope[l['scope_']],k,round(pct,1)))
-    for l,key,k,pct in hit:warn(x,l,key,k,pct)
+            if marks:=[a for a in l.get('avisos') or [l['alert']] if pct>=a]:hit.append((l,scope[l['scope_']],k,round(pct,1),max(marks)))
+    for l,key,k,pct,at in hit:warn(x,l,key,k,pct,at)
     return '',L
-def warn(x,l,key,k,pct):
-    i=digest([l['id'],key,k,month() if l['period']=='mês' else 0])[:20]
-    if i not in x.items('alerta',AREA):x.save('alerta',dict(id=i,limit=l['id'],title=f"{l['scope_']} {key}",measure=k,pct=pct,at_pct=l['alert']),'avisar consumo',AREA)
+def warn(x,l,key,k,pct,at=None):
+    """Um aviso por marca e por período. A recusa por teto cheio avisa como 100%."""
+    at=at or (100 if l.get('avisos') else l['alert']);i=digest([l['id'],key,k,month() if l['period']=='mês' else 0,*([at] if l.get('avisos') else [])])[:20]
+    if i not in x.items('alerta',AREA):x.save('alerta',dict(id=i,limit=l['id'],title=f"{l['scope_']} {l.get('nome') or key}",measure=k,pct=pct,at_pct=at),'avisar consumo',AREA)
 def gate(x,t,feature,refs,cfg):
     """Confere o saldo antes de cada tentativa do modelo e devolve o limite de saída. A trava da organização torna conferência e registro um só passo."""
     y=x.of(AREA);m=motor.MODELS[cfg['model']];scope=chain(x,refs,feature,m['provider'])
@@ -97,7 +98,7 @@ def settle(x):
     r=own(x);n=dict(inp=x.num('input',0,10**7,0),out=x.num('output',0,10**6,0),cached=x.num('cached',0,10**7,0),seconds=x.num('seconds',0,10**6,0,float));require(n['cached']<=n['inp'],422,'Cache maior que a entrada');h=digest(n)
     if r['state']=='Conciliada':require(r.get('usage_hash')==h,409,'Já conciliada com outros números');return dict(situacao='Já conciliada',custo=shown(r['used']['money']))
     require(r['state'] in ('Reservada','Sem resposta'),409,'Reserva já encerrada');m=price(x,r['kind_'],r['provider'],r['item'],n['inp'],n['out'],n['cached'],n['seconds'],r['ts']);c=x.args.get('charged');c=None if c is None else x.num('charged',0,10**6,None,float)
-    x.save('reserva',dict(r,state='Conciliada',measure=x.pick('measure',MEASURE,'medido'),used=dict(money=m,tokens=n['inp']+n['out'],calls=1,seconds=n['seconds']),usage_hash=h,charged=c),'conciliar uso');e=r['est']['money'];return dict(situacao='Conciliada',custo=shown(m),estimado=shown(e),diferenca_da_fatura='não informada' if c is None else 'sem tarifa para comparar' if m is None else round(c-sum(m.values()),6))
+    x.save('reserva',dict(r,state='Conciliada',measure=x.pick('measure',MEASURE,'medido'),used=dict(money=m,tokens=n['inp']+n['out'],calls=1,seconds=n['seconds']),usage_hash=h,charged=c,detalhe=x.args.get('detalhe')),'conciliar uso');e=r['est']['money'];return dict(situacao='Conciliada',custo=shown(m),estimado=shown(e),diferenca_da_fatura='não informada' if c is None else 'sem tarifa para comparar' if m is None else round(c-sum(m.values()),6))
 def lose(x):
     """Tempo esgotado: o fornecedor pode ter cobrado. A estimativa continua ocupando saldo e a nova tentativa faz outra reserva."""
     r=own(x);require(r['state']=='Reservada',409);x.save('reserva',dict(r,state='Sem resposta',measure='estimado'),'registrar tempo esgotado');return dict(situacao='Sem resposta: valor mantido até conciliar')
@@ -181,7 +182,7 @@ def view(x):
     for l in evo.novos(x.items('limite').values()):
         if not l['active']:continue
         keys=sorted({r['scope'][l['scope_']] for r in R if l['scope_'] in r['scope']}) if l['key']=='*' else [l['key']];S=[(k,used(l,R,{l['scope_']:k})) for k in keys];S.sort(key=lambda s:-(s[1]['money']+s[1]['calls']));f=lambda k,n:l[k] is not None and f"{n}: {S[0][1][k] if S else 0:g} de {l[k]:g}"+(f' (maior consumo, {S[0][0]})' if l['key']=='*' and S else '')
-        L.append(evo.card(f"{l['scope_']} · {'cada um' if l['key']=='*' else l['key']}",f('money',l['currency']),f('tokens','Tokens'),f('calls','Chamadas'),f('seconds','Segundos'),'Sem tarifa, não chama' if l['strict'] else 'Sem tarifa, chama e marca como desconhecido',S and S[0][1]['unknown'] and f"{S[0][1]['unknown']} chamada(s) sem tarifa fora do valor",badge=l['period'],key=l['id'],actions=[evo.action('unlimit','Encerrar limite',True,id=l['id'])] if team else []))
+        L.append(evo.card(f"{l['scope_']} · {'cada um' if l['key']=='*' else l.get('nome') or l['key']}",f('money',l['currency']),f('tokens','Tokens'),f('calls','Chamadas'),f('seconds','Segundos'),'Sem tarifa, não chama' if l['strict'] else 'Sem tarifa, chama e marca como desconhecido',S and S[0][1]['unknown'] and f"{S[0][1]['unknown']} chamada(s) sem tarifa fora do valor",badge=l['period'],key=l['id'],actions=[evo.action('unlimit','Encerrar limite',True,id=l['id'])] if team and not l.get('avisos') else []))
     P=[]
     for m,d in motor.MODELS.items():
         q=[r for r in M if r['model']==m];bad=sum(r['status']=='falhou' for r in q);P.append([m,d['provider'],'indisponível' if comp106.down(x,m) else 'disponível',f'{bad} de {len(q)}' if q else 'sem amostra',sum(r['calls'] for r in q),'execução local' if not d['external'] else 'simulado'])

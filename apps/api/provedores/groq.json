@@ -1,0 +1,44 @@
+{
+ "id": "groq",
+ "nome": "Groq",
+ "versao": 1,
+ "destino": {
+  "nome": "api.groq.com",
+  "caminhos": {
+   "modelos": "/openai/v1/models",
+   "conversa": "/openai/v1/chat/completions"
+  }
+ },
+ "modelos": {
+  "contexto": "context_window"
+ },
+ "campos": {
+  "teto_saida": "max_completion_tokens"
+ },
+ "capacidades": {
+  "esquema_com_ferramentas": false
+ },
+ "dados": {
+  "treino": "Não pode usar para treinar sem permissão",
+  "guarda": "Não guarda por padrão. Até 30 dias em caso de falha ou abuso",
+  "treina": "não"
+ },
+ "termos": "https://console.groq.com/docs/legal/services-agreement",
+ "nao_confirmado": [
+  "Código próprio de saldo insuficiente",
+  "Se listar modelos exige chave",
+  "Consumo de cache e de raciocínio"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": [
+   "https://console.groq.com/docs/openai",
+   "https://console.groq.com/docs/api-reference",
+   "https://console.groq.com/docs/structured-outputs",
+   "https://console.groq.com/docs/errors",
+   "https://console.groq.com/docs/rate-limits",
+   "https://console.groq.com/docs/legal/services-agreement"
+  ]
+ }
+}

@@ -1,43 +1,99 @@
-import React,{useState} from 'react'
-import {Field,Form} from './campos.jsx'
+import React,{useContext,useEffect,useState} from 'react'
+import {Field,Form,Marca,Marcas} from './campos.jsx'
 import {avisar} from './Dialogo.jsx'
-import {Ato,Colecao,Item,Operacao} from './Colecao.jsx'
-// Destino e chave de uma conexão. A chave vai uma vez, o campo é limpo e a tela só volta a mostrar os quatro últimos caracteres.
-function Destino({r,data,send}){
- const fixo=data.conhecidos[r.provider],[onde,mudar]=useState(r.destino?.nome==='mac'?'mac':'internet'),mac=!fixo&&onde==='mac'
+import {Ato,Colecao,Item,Operacao,Tela} from './Colecao.jsx'
+import {Campo,Procura,Tabela} from './Pecas.jsx'
+import {chama} from './chamada.js'
+import {Botao} from './componentes/base.jsx'
+const SENHA={type:'password',autoComplete:'new-password',spellCheck:false,minLength:8}
+const ANO=()=>{const d=new Date();d.setFullYear(d.getFullYear()+1);return d.toISOString().slice(0,10)}
+const numero=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:4}),dia=v=>v?v.split('-').reverse().join('/'):''
+// Cada provedor segue o padrão ou tem regra própria: a tela mostra item a item, com a página lida e o que ninguém confirmou.
+function Ficha({f}){
+ const [todas,ver]=useState(false),regras=todas?f.regras:f.regras.filter(r=>r.regra==='regra própria')
+ return <div className="ficha-provedor">
+  <h4>O que {f.nome} faz com os dados</h4>
+  <p><strong>Treino:</strong> {f.dados.treino}.</p><p><strong>Guarda:</strong> {f.dados.guarda}.</p>
+  {f.termos&&<p>Termos: <a href={f.termos} target="_blank" rel="noreferrer noopener">{f.termos}</a></p>}
+  {f.nao_confirmado.length>0&&<><p><strong>Não confirmado na documentação:</strong></p><ul>{f.nao_confirmado.map(x=><li key={x}>{x}</li>)}</ul></>}
+  {f.regras.length>0&&<details><summary>Regras deste provedor</summary>{regras.length?<Tabela titulo={`Regras de ${f.nome}`} colunas={['Item','Como é','Origem']} linhas={regras.map(r=>[r.item,r.texto,r.regra])}/>:<p>Tudo segue o padrão.</p>}<Botao type="button" onClick={()=>ver(!todas)}>{todas?'Mostrar só as regras próprias':'Mostrar todas as regras'}</Botao>
+   {f.conferido&&<><p>Conferido em {dia(f.conferido.em)}. Páginas lidas:</p><ul>{f.conferido.paginas.map(p=><li key={p}><a href={p} target="_blank" rel="noreferrer noopener">{p}</a></li>)}</ul></>}</details>}
+ </div>
+}
+const Servidor=({data,onde,mudar,r})=><><Field name="onde" label="Onde está o servidor" options={[{id:'internet',name:'Endereço na internet'},{id:'mac',name:'Este Mac'}]} value={onde} mudar={v=>v&&mudar(v)}/>
+ {onde==='mac'?<Field name="servidor" label="Servidor de modelos" options={data.mac} ajuda="O programa precisa estar aberto neste Mac."/>:<><Field name="nome" label="Nome do servidor" placeholder="api.exemplo.com.br" value={r?.destino?.nome&&r.destino.nome!=='mac'?r.destino.nome:''} ajuda="Só o nome público, sem https:// e sem endereço por número."/><Field name="porta" label="Porta" type="number" min="443" max="65535" value="443"/><Field name="base" label="Caminho base" value="/v1" ajuda="Como o servidor documenta. O mais comum é /v1."/></>}</>
+const Chave=({mac,opcional})=><Field name="valor" label="Chave" {...SENHA} optional={mac||opcional} ajuda={mac?'Deixe vazio se o servidor não pede chave.':'Vai cifrada para o cofre e nunca mais aparece. Não cole a chave em nenhum outro lugar.'}/>
+function Nova({data,send,trial}){
+ const [provider,pick]=useState(data.fichas.length===1?data.fichas[0].id:''),[onde,mudar]=useState('internet'),f=data.fichas.find(x=>x.id===provider),mac=!!f?.informado&&onde==='mac'
+ return <Form op="create" title="Cadastrar" nome="Cadastrar conexão" send={send} limpa depois={()=>avisar('Conexão cadastrada. Siga os passos que faltam, na lista.')}>
+  <Field name="provider" label="Provedor" options={data.fichas.map(x=>({id:x.id,name:x.informado?'Outro, compatível com OpenAI':x.nome}))} value={provider} mudar={pick}/>
+  {f&&<Ficha key={f.id} f={f}/>}
+  <Field name="account" label="Apelido" maxLength={40} ajuda="Como você reconhece esta conexão. Pode haver várias do mesmo provedor."/>
+  {f?.informado&&<Servidor {...{data,onde,mudar}}/>}
+  {!trial&&f&&<Chave mac={mac} opcional/>}
+  <Field name="expires" label="Válida até" type="date" value={ANO()}/>
+  {!mac&&<><Field name="teto" label="Teto por mês" type="number" min="0.01" step="any" ajuda="Ao chegar nele, a plataforma para de enviar. Avisos em 50%, 80% e 100%. Confira também o limite no painel do provedor."/><Field name="moeda" label="Moeda do teto e das tarifas" options={data.moedas} value={trial?'BRL':'USD'} ajuda="Use a moeda em que o provedor publica os preços."/></>}
+  {!trial&&!mac&&<Field name="classe" label="Dado mais sensível que pode sair" options={data.classes} value="Interna" ajuda="Vale para o fornecedor. Outra pessoa confere e aprova."/>}
+  <Marcas name="alcance" label="Quem pode usar" options={data.alcances} ajuda="Sem marcar nada, vale para toda a fábrica."/>
+ </Form>
+}
+function Destino({r,f,data,send}){
+ const [onde,mudar]=useState(r.local?'mac':'internet'),mac=!!f.informado&&onde==='mac'
  return <Operacao titulo={r.credencial?'Trocar a chave':'Destino e chave'} op="chave"><Form op="chave" title="Guardar" send={send} extra={{id:r.id}} limpa confirm={r.credencial?.situacao==='Credencial guardada'?'A chave anterior deixa de valer no próximo pedido.':false}>
-  {fixo?<p>Destino: <strong>{fixo}</strong>, por HTTPS. Só este endereço é liberado para esta conexão.</p>:<Field name="onde" label="Onde está o servidor" options={[{id:'internet',name:'Endereço na internet'},{id:'mac',name:'Este Mac'}]} value={onde} mudar={v=>v&&mudar(v)}/>}
-  {!fixo&&!mac&&<><Field name="nome" label="Nome do servidor" placeholder="api.exemplo.com.br" value={r.destino?.nome&&r.destino.nome!=='mac'?r.destino.nome:''} ajuda="Só o nome público, sem https:// e sem endereço por número."/>
-   <Field name="porta" label="Porta" type="number" min="443" max="65535" value="443"/><Field name="base" label="Caminho base" value="/v1" ajuda="Como o servidor documenta. O mais comum é /v1."/></>}
-  {mac&&<Field name="servidor" label="Servidor de modelos" options={data.mac} ajuda="O programa precisa estar aberto neste Mac."/>}
-  <Field name="valor" label="Chave" type="password" autoComplete="new-password" spellCheck={false} minLength={8} optional={mac} ajuda={mac?'Deixe vazio se o servidor não pede chave.':'Vai cifrada para o cofre e nunca mais aparece. Não cole a chave em nenhum outro lugar.'}/>
- </Form></Operacao>
+  {f.informado?<Servidor {...{data,onde,mudar,r}}/>:<p>Destino: <strong>{f.destino}</strong>, por HTTPS. Só este endereço é liberado para esta conexão.</p>}
+  <Chave mac={mac}/></Form></Operacao>
+}
+// A lista do provedor pode passar de mil modelos: a busca é no servidor.
+function Liberar({r,f,data,send}){
+ const t=useContext(Tela),[m,escolhe]=useState(null),[nome,nomear]=useState(''),achado=m||{},lista=f.lista&&r.catalogo
+ const procurar=q=>chama(t.session,t.area,'modelos',{id:r.id,busca:q}).then(x=>x.itens.map(i=>({...i,nome:i.nome?`${i.id} · ${i.nome}`:i.id})))
+ return <Operacao titulo="Liberar modelo" op="liberar" sobre={lista?`${r.catalogo.total} modelo(s) informados pelo provedor em ${r.catalogo.em}.`:'Este provedor não informou a lista. Escreva o nome como está na documentação dele.'}>
+  <Form op="liberar" title="Liberar" nome="Liberar modelo" send={send} extra={{id:r.id}} limpa depois={x=>avisar(x.texto)} key={(achado.id||'')+r.modelos.length}>
+   {lista?<Campo rotulo="Modelo" obrigatorio ajuda="Digite parte do nome.">{liga=><><input type="hidden" name="modelo" value={achado.id||''} data-falta={!achado.id||undefined}/><Procura liga={liga} valor={achado.id||''} nome={nome} mudar={(id,o)=>{escolhe(o||null);nomear(o?.nome||'')}} procurar={procurar}/></>}</Campo>:<Field name="modelo" label="Modelo" maxLength={120}/>}
+   {achado.desliga&&<p role="status">O provedor desliga este modelo em {dia(achado.desliga)}.</p>}
+   <Marcas name="trabalhos" label="Tipos de trabalho" options={data.trabalhos} value={['Análise']}/>
+   <Field name="contexto" label="Contexto, em tokens" type="number" min="1" optional value={achado.contexto||''} ajuda="Quanto texto ele lê de uma vez. Token é um pedaço de palavra."/><Field name="saida" label="Saída, em tokens" type="number" min="1" optional value={achado.saida||''} ajuda="Quanto texto ele escreve de uma vez."/>
+   {!r.local&&!r.simulado&&<><Field name="preco_entrada" label={`Preço de entrada, em ${r.moeda} por milhão de tokens`} type="number" step="any" min="0" optional aVista value={achado.preco?.moeda===r.moeda?achado.preco.entrada:''} ajuda="Sem preço, o custo é desconhecido e o teto não deixa agentes usarem."/><Field name="preco_saida" label={`Preço de saída, em ${r.moeda} por milhão de tokens`} type="number" step="any" min="0" optional aVista value={achado.preco?.moeda===r.moeda?achado.preco.saida:''}/><Field name="preco_cache" label="Preço da entrada em cache" type="number" step="any" min="0" optional ajuda="Vazio: conta como entrada comum."/><Field name="fonte" label="De onde veio o preço" optional aVista maxLength={200} ajuda="Página e data. Por exemplo: página de preços, 29/12/2026."/></>}
+   {f.capacidades.imagem_entrada!==false&&<Marca name="imagem" label="Este modelo entende imagem"/>}
+  </Form></Operacao>
+}
+function Termos({r,send}){
+ const v=r.fornecedor
+ if(!v||v.estado==='Aprovado')return null
+ return <Operacao titulo="Conferir termos do fornecedor" sobre={`${v.nome}: até a classe ${v.classe}. Uso para treino: ${v.treina}. Guarda: ${v.guarda}.`}>
+  <p>Termos: {/^https:/.test(v.termos)?<a href={v.termos} target="_blank" rel="noreferrer noopener">{v.termos}</a>:v.termos}</p><p>{v.evidencia}</p>
+  {v.excecao&&<p role="status">{v.excecao}</p>}
+  {v.decide?<Form op="termos" title="Registrar decisão" send={send} extra={{id:r.id}} depois={x=>avisar(x.texto)}><Field name="result" label="Decisão" options={[{id:'aprovar',name:'Aprovar'},{id:'recusar',name:'Recusar'}]}/><Field name="note" label="O que você leu e concluiu" type="longo" minLength={3} maxLength={400}/></Form>:<p>{v.estado==='Em revisão'?'Quem cadastrou não aprova. Peça a outra pessoa com a função Produto.':`Situação: ${v.estado}. Reveja em Segurança e privacidade.`}</p>}
+ </Operacao>
 }
 function guardada(r){
  const k=r.credencial
  return !r.destino?'Sem destino: nenhum pedido sai por esta conexão':[`Destino: ${r.onde}`,k?`${k.situacao}${k.final?` · termina em ${k.final}`:''} · cadastrada em ${k.em}${k.usada?` · usada em ${k.usada}`:''}`:'sem chave'].join(' · ')
 }
 export default function Connections({data,send,trial}){
- const [provider,pick]=useState(data.providers[0]),pessoal=data.personal.includes(provider)
+ const viva=r=>r.status!=='Revogado'&&!r.pessoal
  return <section>
-  <h2>IA · Conexões · {data.scope}</h2>
-  <p>{trial?'Somente simulação: nenhum provedor é chamado e nada é cobrado. Cadastrar uma conexão não autoriza tarefas.':`Quem responde agora: ${data.engine.name}. Uma conexão só envia pedido ao destino cadastrado nela, com fornecedor aprovado em Segurança e privacidade.`}</p>
+  <h2>Conexões e modelos</h2>
+  <p>{trial?'Somente simulação: as respostas são ensaiadas, nenhum provedor é chamado e nada é cobrado.':`Quem responde agora: ${data.engine.name}. Uma conexão só envia pedido ao destino cadastrado nela, com fornecedor aprovado, teto definido e chave conferida.`}</p>
   {!trial&&data.saida&&<p role="status">{data.saida}</p>}
-  <Operacao titulo="Cadastrar conexão" op="create" principal>
-   <Form op="create" title="Configurar" send={send}>
-    <Field name="provider" label="Provedor" options={[...data.providers,...data.personal]} value={provider} mudar={v=>v&&pick(v)} ajuda={pessoal?'Entre pelo aplicativo oficial, com seu próprio login. Aqui fica só um apelido: nunca envie senha, token ou arquivo.':trial?'A credencial fica no cofre local. Aqui aparece só a referência.':'Depois de cadastrar, abra a conexão e use Destino e chave.'}/>
-    <Field name="account" label="Apelido" value="conta-lab"/>
-    <Field name="model" label={trial?'Modelo simulado':'Modelo'} value={trial?'modelo-lab':''} ajuda="O nome do modelo como o provedor escreve."/>
-    <Field name="region" label="Região" value="local"/><Field name="quota" label="Cota de testes" type="number" min="1" value="10"/><Field name="expires" label="Válida até" type="date"/>
-   </Form></Operacao>
-  <Colecao de="records" nome={['conexão','conexões']} titulo="Conexões" ordem="recentes" filtros={{provider:'Provedor',status:'Situação'}} vazio={['Sem conexões','Cadastre a primeira para os modelos terem de onde responder.']}>{r=>
-   <Item key={r.id} titulo={`${r.provider} · ${r.account}`} selo={r.status} linhas={[`${r.provider} · ${r.account} · ${r.status} · ${r.real}`,`${r.product} · modelo ${r.model} · ${r.used} de ${r.quota} testes · vale até ${r.expires}`,...(trial||!r.ref?[]:[guardada(r),r.last])].filter(Boolean)} tecnico={{Referência:r.ref,Execução:r.runtime,Escopo:r.scope,Região:r.region,'Último teste':r.last}} acoes={<>
-     {r.ref&&trial&&<Ato op="rotate" args={{id:r.id}} confirma="A credencial guardada é trocada e a conexão precisa de novo teste.">Rotacionar</Ato>}
-     {!trial&&r.destino&&r.status!=='Revogado'&&<Ato op="conferir" args={{id:r.id}} confirma={`A plataforma pede a lista de modelos a ${r.onde}. O pedido não leva conteúdo seu.`} depois={x=>avisar(x.texto)}>Conferir conexão</Ato>}
+  <Operacao titulo="Cadastrar conexão" op="create" principal><Nova {...{data,send,trial}}/></Operacao>
+  <Colecao de="records" nome={['conexão','conexões']} titulo="Conexões" ordem="recentes" filtros={{provider:'Provedor',situacao:'Situação'}} vazio={['Sem conexões','Cadastre a primeira para os modelos terem de onde responder.']}>{r=>{const f=data.fichas.find(x=>x.id===r.provider);return <Item key={r.id} titulo={r.titulo} selo={r.situacao==='Verificada'&&r.conferida?`Verificada em ${r.conferida}`:r.situacao} linhas={[r.simulado&&'Simulado: respostas ensaiadas',r.last,r.situacao!=='Verificada'&&r.fazer,...(r.pessoal?[]:[r.impede?`Agentes não usam: ${r.impede}`:r.modelos.length?'Pronta para agentes':'Agentes não usam: libere um modelo',!trial&&guardada(r),r.local?'Sem cobrança, roda no seu Mac':r.teto?`Gasto do mês: ${r.moeda} ${numero(r.gasto)} de ${numero(r.teto)} · ${r.chamadas} chamada(s)`:'Sem teto por mês',`Quem usa: ${r.alcance_texto} · válida até ${dia(r.expires)}`])].filter(Boolean)} acoes={viva(r)&&f&&<>
+     <Ato op="conferir" args={{id:r.id}} confirma={r.simulado?undefined:`A plataforma pede a lista de modelos a ${r.onde}. O pedido não leva conteúdo seu.`} depois={x=>avisar([x.texto,x.fazer].filter(Boolean).join(' '))}>{r.local||r.simulado?'Conferir conexão':'Conferir chave'}</Ato>
      {r.credencial?.situacao==='Credencial guardada'&&<Ato op="revogar_chave" args={{id:r.id}} perigo confirma="O valor cifrado é apagado. A conexão fica sem chave até você cadastrar outra.">Revogar a chave</Ato>}
-     {r.status!=='Revogado'&&<Ato op="revoke" args={{id:r.id}} perigo confirma={`${r.provider} · ${r.account} deixa de responder para esta fábrica.`}>Revogar</Ato>}</>}>
-    {r.ref&&trial&&<Operacao titulo="Testar simulação" op="test"><Form op="test" title="Testar simulação" send={send} extra={{id:r.id}}><Field name="case" label="Resposta simulada" options={[{id:'200',name:'Funciona'},{id:'401',name:'Credencial inválida'},{id:'403',name:'Sem permissão'},{id:'429',name:'Limite atingido'},{id:'timeout',name:'Demora demais'}]} value="200"/></Form></Operacao>}
-    {r.ref&&!trial&&<Destino r={r} data={data} send={send}/>}
-   </Item>}</Colecao>
+     <Ato op="revoke" args={{id:r.id}} perigo confirma={`${r.titulo} deixa de responder para esta fábrica.`}>Revogar</Ato></>}>
+    {viva(r)&&f&&<>
+     <ol className="passos-conexao" aria-label={`Passos de ${r.account}`}>{r.passos.map(p=><li key={p.nome} data-feito={p.feito}>{p.nome}: {p.feito?'feito':'falta'}</li>)}</ol>
+     {r.modelos.length>0&&<ul className="modelos-conexao">{r.modelos.map(m=><li key={m.id}><strong>{m.modelo}</strong> · {m.trabalho} · contexto {numero(m.contexto)} · saída {numero(m.saida)}<br/>{r.local?'Sem cobrança, roda no seu Mac':`${m.preco}${m.fonte?` · ${m.fonte}, em ${dia(m.desde)}`:''}`}{m.aviso&&<p role="status">{m.aviso}</p>}
+       <span className="acoes">{f.capacidades.texto!==false&&<Ato op="provar" args={{id:r.id,modelo:m.modelo}} confirma={r.simulado?undefined:r.local?'Um pedido curto ao modelo deste Mac, sem cobrança.':`Um pedido curto, de até 64 tokens de saída. ${m.preco}. O gasto entra no teto desta conexão.`} depois={x=>avisar([x.texto,x.fazer].filter(Boolean).join(' '))}>Conferir resposta</Ato>}<Ato op="retirar" args={{id:r.id,perfil:m.id}} confirma={`${m.modelo} deixa de atender ${m.trabalho}. Agentes que dependem dele passam a esperar.`}>Retirar</Ato></span></li>)}</ul>}
+     <Termos r={r} send={send}/>
+     {!trial&&<Destino {...{r,f,data,send}}/>}
+     <Liberar {...{r,f,data,send}}/>
+     <Operacao titulo="Teto, alcance e limites" op="ajustar"><Form op="ajustar" title="Salvar" nome="Teto, alcance e limites" send={send} extra={{id:r.id}} prepara={x=>({...x,alcance:[].concat(x.alcance||[])})}>
+      {!r.local&&<Field name="teto" label={`Teto por mês, em ${r.moeda}`} type="number" min="0.01" step="any" value={r.teto||''}/>}<Marcas name="alcance" label="Quem pode usar" options={data.alcances} value={r.alcance.map(a=>a.nivel+':'+a.alvo)} ajuda="Sem marcar nada, vale para toda a fábrica."/>
+      {f.ajustes.map(a=><Field key={a.id} name={a.id} label={a.nome} type="number" min={a.de} max={a.ate} value={r.ajustes[a.id]} ajuda={`Padrão: ${a.valor}.`}/>)}</Form></Operacao>
+     {trial&&<Operacao titulo="Provocar falha" op="ensaio"><Form op="ensaio" title="Aplicar" send={send} extra={{id:r.id}}><Field name="caso" label="Resposta ensaiada" options={data.casos} value={r.ensaio||'ok'}/></Form></Operacao>}
+     {f.regras.length>0&&<details><summary>Dados e regras do provedor</summary><Ficha f={f}/></details>}</>}
+   </Item>}}</Colecao>
+  {data.pessoais.length>0&&<details><summary>Produtos com login pessoal</summary>{data.pessoais.map(p=><p key={p.nome}><strong>{p.nome}:</strong> {p.texto}</p>)}</details>}
  </section>
 }

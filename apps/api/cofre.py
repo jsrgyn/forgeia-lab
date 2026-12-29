@@ -125,7 +125,7 @@ def signed(kind,**k):
 
 def ticket(c,org,envio,content,labels):
     """Só `sec97.egress` chama, depois de permitir a saída. Junta destino, credencial e conteúdo em um recibo de uso único."""
-    ready();d=envio['destino'];why=destinos.wrong(d);require(not why,422,why);require(envio['caminho'] in d['caminhos'],422,'Caminho fora da lista deste destino')
+    ready();d=envio['destino'];why=destinos.wrong(d);require(not why,422,why);require(destinos.fits(d,envio['caminho']),422,'Caminho fora da lista deste destino')
     body=content.encode() if envio.get('metodo')!='GET' else b'';cred=key=cipher=None
     if d['cabecalho']:
         r=row(c,envio['item']);now=master();state=situation(r,now);require(state=='Credencial guardada',409,state);require(r['destination']==d,409,AGAIN)

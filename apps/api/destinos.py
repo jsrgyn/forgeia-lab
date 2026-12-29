@@ -3,11 +3,13 @@ import re
 
 # Servidor de modelos do próprio Mac: única exceção ao HTTPS, só nestas portas.
 MAC='mac'
-MAC_PORTS={11434:'Ollama',8080:'llama.cpp',8000:'vLLM'}
+MAC_PORTS={11434:'Ollama',1234:'LM Studio',8080:'llama.cpp',8000:'vLLM'}
 # Forma do cabeçalho de autenticação. O valor só é montado dentro do serviço de saída.
-AUTH={'bearer':('Authorization','Bearer '),'x-api-key':('x-api-key',''),'x-goog-api-key':('x-goog-api-key','')}
+AUTH={'bearer':('Authorization','Bearer '),'x-api-key':('x-api-key',''),'x-goog-api-key':('x-goog-api-key',''),'xi-api-key':('xi-api-key','')}
 HOST=re.compile(r'(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}')
-PATH=re.compile(r'/[A-Za-z0-9._~:/-]{0,199}')
+# {id} no caminho cadastrado aceita um identificador do próprio destino, como o de uma voz ou de um arquivo.
+PATH=re.compile(r'/(?:[A-Za-z0-9._~:/-]|\{id\}){0,199}(?:\?alt=media)?')
+IDENT=r'[A-Za-z0-9_-]{1,160}'
 INSIDE=('.local','.internal','.localhost','.lan','.intranet','.corp','.home','.localdomain','.arpa','.onion')
 FIELDS={'esquema','nome','porta','caminhos','cabecalho'}
 
@@ -25,6 +27,11 @@ def wrong(d):
     if not isinstance(d['nome'],str) or not HOST.fullmatch(d['nome']) or d['nome'].endswith(INSIDE):return 'Informe o nome público do servidor, sem https:// e sem endereço por número'
     if d['porta']!=443 and not 1024<=d['porta']<=65535:return 'Porta fora da faixa: 443 ou de 1024 a 65535'
     return ''
+
+
+def fits(d,path):
+    """O caminho pedido está entre os cadastrados."""
+    return isinstance(path,str) and any(re.fullmatch(IDENT.join(map(re.escape,p.split('{id}'))),path) for p in d['caminhos'])
 
 
 def address(d):

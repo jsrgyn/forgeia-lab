@@ -196,3 +196,7 @@
  h5{margin:var(--e4) 0 var(--e1);font-size:var(--m);font-weight:650}
  blockquote{margin:var(--e2) 0;padding:var(--e2) var(--e4);border-left:3px solid var(--destaque);white-space:pre-wrap}
 }
+/* Passos que faltam numa conexão e os modelos dela. */
+.passos-conexao{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:var(--e1) var(--e4);margin:0;padding:0;list-style-position:inside}
+.passos-conexao [data-feito=true]{color:var(--suave)}
+.modelos-conexao{display:grid;gap:var(--e2);margin:0;padding-inline-start:var(--e4)}

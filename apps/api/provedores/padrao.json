@@ -1,0 +1,80 @@
+{
+ "id": "padrao",
+ "nome": "Padrão",
+ "familia": "chat",
+ "versao": 1,
+ "destino": {
+  "nome": "",
+  "porta": 443,
+  "cabecalho": "bearer",
+  "fixos": {},
+  "caminhos": {
+   "modelos": "/v1/models",
+   "conversa": "/v1/chat/completions"
+  }
+ },
+ "modelos": {
+  "lista": "data",
+  "id": "id",
+  "nome": "",
+  "contexto": "",
+  "saida": "",
+  "desligamento": "",
+  "prova_chave": true,
+  "manual": false
+ },
+ "campos": {
+  "teto_saida": "max_tokens",
+  "sistema": "system",
+  "consumo_em_partes": true
+ },
+ "parametros": {
+  "temperatura": "traduzido",
+  "teto_saida": "traduzido",
+  "parada": "traduzido",
+  "esforco": "avisado",
+  "escolha_ferramenta": "traduzido"
+ },
+ "capacidades": {
+  "texto": true,
+  "ferramentas": true,
+  "paralelas": true,
+  "esquema": "json_schema",
+  "imagem_entrada": false,
+  "partes": true
+ },
+ "limites": {
+  "tempo": 120,
+  "tentativas": 3,
+  "saida": 4096
+ },
+ "erros": {
+  "situacoes": {
+   "400": "formato",
+   "401": "credencial",
+   "402": "saldo",
+   "403": "permissao",
+   "404": "indisponivel",
+   "408": "tempo",
+   "413": "contexto",
+   "422": "formato",
+   "429": "limite",
+   "500": "indisponivel",
+   "502": "indisponivel",
+   "503": "indisponivel",
+   "504": "tempo",
+   "529": "indisponivel"
+  },
+  "codigos": {}
+ },
+ "ajustes": [
+  "tempo",
+  "saida"
+ ],
+ "dados": {
+  "treina": "não confirmado",
+  "treino": "",
+  "guarda": ""
+ },
+ "termos": ""
+}

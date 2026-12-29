@@ -24,7 +24,7 @@ export const partes=(t,rights,session)=>t.partes.filter(p=>podeParte(p,rights,se
 export const visiveis=(rights,session)=>telas.filter(t=>partes(t,rights,session).length)
 export const endereco=(t,p,registro='')=>`/${t.categoria}/${t.chave}`+(registro?'/'+encodeURIComponent(registro):'')+(p&&t.partes.length>1&&p!==t.partes[0]?'?aba='+p.chave:'')
 // Tela e aba de um módulo pelo nome que a API usa, ou pela página.
-export function achar(nome){for(const t of telas)for(const p of t.partes)if((p.modulo||p.pagina)===nome)return {tela:t,parte:p}}
+export function achar(nome){for(const t of telas)for(const p of t.partes)if((p.modulo||p.pagina)===nome||p.tambem?.includes(nome))return {tela:t,parte:p}}
 export function rotaDe(nome,registro=''){const x=achar(nome);return x?endereco(x.tela,x.parte,registro):'/'}
 
 // Endereço → tela. Endereço antigo devolve o destino novo.

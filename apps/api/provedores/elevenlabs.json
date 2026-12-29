@@ -1,0 +1,55 @@
+{
+ "id": "elevenlabs",
+ "nome": "ElevenLabs",
+ "familia": "midia",
+ "versao": 1,
+ "destino": {
+  "nome": "api.elevenlabs.io",
+  "cabecalho": "xi-api-key",
+  "caminhos": {
+   "modelos": "/v1/models",
+   "conversa": "",
+   "fala": "/v1/text-to-speech/{id}",
+   "transcricao": "/v1/speech-to-text"
+  }
+ },
+ "modelos": {
+  "lista": "",
+  "id": "model_id",
+  "nome": "name"
+ },
+ "capacidades": {
+  "texto": false,
+  "ferramentas": false,
+  "paralelas": false,
+  "esquema": "",
+  "partes": false
+ },
+ "erros": {
+  "codigos": {
+   "insufficient_credits": "saldo",
+   "payment_required": "saldo",
+   "rate_limit_exceeded": "limite",
+   "concurrent_limit_exceeded": "limite"
+  }
+ },
+ "dados": {
+  "treino": "Não confirmado nas páginas lidas",
+  "guarda": "Não confirmado nas páginas lidas",
+  "treina": "não confirmado"
+ },
+ "termos": "",
+ "nao_confirmado": [
+  "Se os dados da API são usados em treino",
+  "Endereço dos termos",
+  "Espera informada no limite de uso"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": [
+   "https://elevenlabs.io/docs/api-reference/models/list.md",
+   "https://elevenlabs.io/docs/eleven-api/resources/errors.md"
+  ]
+ }
+}

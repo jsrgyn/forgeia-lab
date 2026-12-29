@@ -208,7 +208,7 @@ MS,MG,MB=memo('Colheita das uvas',S1),memo('Colheita das maçãs'),memo('Colheit
 def publish(slug,text):d=op('draft','Biblioteca editorial',document=dict(slug=slug,folder='Manuais',title=slug,kind='Manual',priority=3,markdown=text,rag={}),base=0);return op('approve','Biblioteca editorial',who=P['Noé'],id=d['id'])
 publish('guia-da-colheita','# Prazo\n\nA colheita das uvas dura quarenta dias.')
 BASE=op('wizard','Conhecimento · RAG',name='Guia da colheita',description='',owner=P['Íris'],sensitivity='Interna',retention=365,chave='b1')['alias'];op('incluir','Conhecimento · RAG',who=P['Íris'],alias=BASE,documento='guia-da-colheita')
-CON=op('create','IA · Conexões',provider='OpenAI',account='conta-colheita',model='modelo-x',region='br',quota=5,expires='2030-01-01');CON=tx(lambda c:next(k for k,v in connections.records(c).items() if v['account']=='conta-colheita'),A,OWNER)
+CON=op('create','IA · Conexões',provider='OpenAI',account='conta-colheita',teto=5,expires='2030-01-01');CON=tx(lambda c:next(k for k,v in connections.records(c).items() if v['account']=='conta-colheita'),A,OWNER)
 def entrega(c):
     raw=b'Uvas: 40 caixas\n';h=arquivos.guarda(c,org(c),raw);i,_=arquivos.registra(c,org(c),nome='uvas.txt',formato='TXT',tamanho=len(raw),hash=h,origem=dict(de='envio'),chave='t144-'+S,autor=OWNER,node=TEAM);return str(c.execute('SELECT grupo FROM files WHERE id=%s',(i,)).fetchone()['grupo'])
 FILE=tx(entrega,A,OWNER)

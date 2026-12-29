@@ -215,7 +215,7 @@ class Handler(socketserver.StreamRequestHandler):
         try:
             r=s.server.receipts.read(m,'enviar');d=r['destino'];cred=r.get('credencial')
             if bad:=destinos.wrong(d):raise No(bad)
-            if r['caminho'] not in d['caminhos'] or r['metodo'] not in METHODS:raise No('Caminho fora da lista deste destino')
+            if not destinos.fits(d,r['caminho']) or r['metodo'] not in METHODS:raise No('Caminho fora da lista deste destino')
             if set(r['cabecalhos'])-EXTRA:raise No('Cabeçalho não permitido')
             sent=r['tamanho']
             if type(sent) is not int or not 0<=sent<=BODY:raise No('Conteúdo maior que o limite de 8 MB')

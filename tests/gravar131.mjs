@@ -12,7 +12,7 @@ const CASOS=[
  ['Lia','Kit de Direção','Planejar trimestre',{'Orçamento em reais':'25000'}],['Lia','Kit Jurídico','Revisar contrato fictício'],['Lia','Kit de Operações','=Simular incidente na fila'],
  ['Lia','Kit de Finanças','Calcular fechamento'],['Lia','Kit de Vendas','Criar oportunidade',{Pessoas:'25','Valor em reais':'12000'}],
  ['Ana','IA · Local','Cadastrar no catálogo',{Modelo:'modelo-'+t,Origem:'Repositório de exemplo','Revisão':hex,'Licença':'MIT','Quantização':'Q4',Contexto:'4096','Memória em MiB':'512','Tamanho em MiB':'300','Pedidos ao mesmo tempo':'1','Tempo limite em segundos':'3'}],
- ['Ana','IA · Modelos e perfis','Cadastrar perfil',{'Nome do modelo':'modelo-'+t,'Revisão':'r1','Parâmetros':'1B',Contexto:'4096','Saída':'512','Unidade com moeda':'BRL por milhão de tokens','Data do preço':'2026-12-01'}],
+ ['Ana','IA · Conexões','Cadastrar conexão',{Provedor:'Simulador',Apelido:'ensaio-'+t,'Teto por mês':'5'}],
  ['Ana','IA · Políticas de seleção','Salvar política',{Nome:'Política '+t}],['Ana','Coordenação','Enfileirar',{'Prazo em minutos':'60',Demanda:analise,'Competência':'Analista'}],
  ['Davi','Engenharia e tecnologias','Encaminhar projeto',{Nome:'Projeto '+t,'Lista de arquivos, um caminho por linha':'package.json\nsrc/app.js'}],
  ['Ana','Central de qualidade','Registrar requisito',{'Código da demanda ou requisito':'REQ-'+t.toUpperCase(),'Título':'Buscar só ativos','Critérios, um por linha':'Não mostra inativos'}],

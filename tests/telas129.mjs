@@ -13,11 +13,11 @@ print(json.dumps(dict(modulos=sorted(a for a in ambiente.MODULES),areas=sorted(m
 const partes=telas.filter(t=>!t.simulacao).flatMap(t=>t.partes.map(p=>({t,p,n:p.modulo||p.pagina}))),dono={session:{admin:true,editorial:'autor',trial:false,extras:true},rights:{paginas:null,modulos:null}}
 // 1 · Um destino por módulo e por página, e nenhum módulo sem lugar.
 const vezes={};for(const x of partes)vezes[x.n]=(vezes[x.n]||0)+1;assert.deepEqual(Object.entries(vezes).filter(([,n])=>n>1),[])
-const noMenu=new Set(partes.filter(x=>x.p.modulo).map(x=>x.n)),FORA={'Avaliação de skills':'ação dentro de Habilidades','Configuração por escopo':'aba de Fábricas, Estrutura e Agentes'}
+const noMenu=new Set(partes.filter(x=>x.p.modulo).map(x=>x.n)),FORA={'IA · Modelos e perfis':'dentro de Conexões','Avaliação de skills':'ação dentro de Habilidades','Configuração por escopo':'aba de Fábricas, Estrutura e Agentes'}
 assert.deepEqual(api.areas.filter(a=>!noMenu.has(a)&&!vezes[a]&&!(a in FORA)),[],'módulo sem destino');assert.deepEqual([...noMenu].filter(a=>!api.areas.includes(a)),[],'destino sem módulo')
 for(const n of ['Visão geral','Demandas','Minha fila','Agentes','Versões','Suporte','Operação','Fábrica ao vivo','Regras','Usuários','Perfis'])assert.equal(vezes[n],1,n)
 // O que era uma parte da tela de provas virou a tela da memória.
-const ASSUNTO={'Memória e provas':'Memória'}
+const ASSUNTO={'Memória e provas':'Memória','IA · Modelos e perfis':'IA · Conexões'}
 // 2 · Todo endereço antigo leva ao mesmo assunto, com o registro junto.
 const antes=JSON.parse(execFileSync('git',['show','5c79813:apps/web/telas.json'],{encoding:'utf8'}));let mudou=0
 for(const t of antes.telas){const p=t.partes[0],n=p.modulo||p.pagina;let r=resolver(`/${t.categoria}/${t.chave}/R1`),fim='';if(r?.ir)mudou++;while(r?.ir){fim=r.ir;const u=new URL(r.ir,'http://x');r=resolver(u.pathname,Object.fromEntries(u.searchParams))}assert.equal(r?.parte.modulo||r?.parte.pagina,ASSUNTO[n]||n,t.chave);

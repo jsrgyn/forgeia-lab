@@ -1,0 +1,39 @@
+{
+ "id": "mistral",
+ "nome": "Mistral",
+ "versao": 1,
+ "destino": {
+  "nome": "api.mistral.ai"
+ },
+ "modelos": {
+  "contexto": "max_context_length",
+  "desligamento": "deprecation"
+ },
+ "erros": {
+  "codigos": {
+   "2308": "saldo",
+   "2303": "saldo",
+   "2314": "saldo",
+   "1300": "limite",
+   "1500": "indisponivel"
+  }
+ },
+ "dados": {
+  "treino": "Não confirmado. Existe opção de recusar o uso em treino na conta",
+  "guarda": "Não confirmado",
+  "treina": "não confirmado"
+ },
+ "termos": "https://mistral.ai/terms",
+ "nao_confirmado": [
+  "Se os dados da API são usados em treino"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": [
+   "https://docs.mistral.ai/resources/error-glossary.md",
+   "https://docs.mistral.ai/resources/faq.md",
+   "https://docs.mistral.ai/admin/monitor-comply/zero-data-retention.md"
+  ]
+ }
+}

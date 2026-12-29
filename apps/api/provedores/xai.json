@@ -1,0 +1,46 @@
+{
+ "id": "xai",
+ "nome": "xAI",
+ "familia": "responses",
+ "versao": 1,
+ "destino": {
+  "nome": "api.grok.com",
+  "caminhos": {
+   "modelos": "/v1/models",
+   "conversa": "/v1/responses"
+  }
+ },
+ "modelos": {
+  "contexto": "context_length"
+ },
+ "campos": {
+  "teto_saida": "max_output_tokens"
+ },
+ "parametros": {
+  "temperatura": "avisado",
+  "parada": "recusado",
+  "esforco": "avisado"
+ },
+ "dados": {
+  "treino": "Não treina com o que chega pela API sem permissão expressa",
+  "guarda": "30 dias",
+  "treina": "não"
+ },
+ "termos": "",
+ "nao_confirmado": [
+  "Código próprio de saldo insuficiente",
+  "Espera informada no limite de uso",
+  "Endereço dos termos",
+  "Parada por texto na interface Responses"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": [
+   "https://docs.grok.com/developers/rest-api-reference/inference/models.md",
+   "https://docs.grok.com/developers/rest-api-reference/inference/chat-completions.md",
+   "https://docs.grok.com/developers/model-capabilities/text/structured-outputs.md",
+   "https://docs.grok.com/developers/debugging.md"
+  ]
+ }
+}

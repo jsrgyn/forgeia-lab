@@ -1318,19 +1318,18 @@
   }
  },
  "IA · Conexões": {
-  "o_que": "Onde cada modelo de IA está e com qual chave a plataforma fala com ele.",
-  "para_que": "Guardar a chave cifrada e liberar só o destino certo.",
-  "quando": "Antes de cadastrar um modelo.",
+  "o_que": "De onde os modelos de IA respondem: chave, teto por mês, quem pode usar e modelos liberados.",
+  "para_que": "Usar um provedor sem expor a chave e sem passar do gasto definido.",
+  "quando": "Antes de ligar um modelo aos agentes.",
   "como": [
-   "Escolha o provedor e dê um apelido.",
-   "Fora da simulação, abra a conexão e use Destino e chave. A chave é informada uma vez.",
-   "Confira a conexão. Cadastrar não liga modelo nenhum."
+   "Escolha o provedor, dê um apelido, cole a chave e defina o teto por mês.",
+   "Aprove os termos e confira a chave.",
+   "Libere um modelo, com o preço, e teste a resposta."
   ],
   "exemplo": {
-   "Provedor": "Local",
-   "Apelido": "ia-local",
-   "Região": "Nesta máquina",
-   "Cota de testes": "10"
+   "Provedor": "OpenAI",
+   "Apelido": "conta-principal",
+   "Teto por mês": "20"
   }
  },
  "IA · Local": {
@@ -1348,35 +1347,18 @@
    "Quantização": "4 bits"
   }
  },
- "IA · Modelos e perfis": {
-  "o_que": "Os modelos e o perfil de uso de cada um.",
-  "para_que": "Trocar o modelo por trás do perfil sem mexer nos agentes.",
-  "quando": "Depois de aprovar uma conexão.",
-  "como": [
-   "Escolha a conexão e o modelo.",
-   "Informe contexto e saída.",
-   "Crie o perfil que os agentes usam."
-  ],
-  "exemplo": {
-   "Perfil": "Respostas rápidas",
-   "Conexão": "ia-local",
-   "Nome do modelo": "modelo-local",
-   "Contexto": "8192"
-  }
- },
  "Gateway de IA": {
   "o_que": "A fila de pedidos de imagem, áudio e vídeo aos provedores.",
   "para_que": "Limitar gasto e evitar pedido repetido.",
   "quando": "Ao ligar um provedor de mídia ou acompanhar um pedido.",
   "como": [
-   "Cadastre o provedor e o orçamento.",
+   "Cadastre uma conexão do tipo Simulador, na aba Conexões.",
    "Defina uma alternativa.",
    "Acompanhe o pedido até o resultado."
   ],
   "exemplo": {
    "Modalidade": "Imagem",
-   "Nome do provedor": "Simulado",
-   "Orçamento em créditos": "100"
+   "Pedido": "Um barco azul no cais"
   }
  },
  "IA · Políticas de seleção": {

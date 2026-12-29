@@ -1,0 +1,39 @@
+{
+ "id": "cohere",
+ "nome": "Cohere",
+ "versao": 1,
+ "destino": {
+  "nome": "api.cohere.ai",
+  "caminhos": {
+   "modelos": "",
+   "conversa": "/compatibility/v1/chat/completions"
+  }
+ },
+ "modelos": {
+  "manual": true,
+  "prova_chave": false
+ },
+ "capacidades": {
+  "paralelas": false
+ },
+ "dados": {
+  "treino": "Não confirmado. Os termos permitem usar dados para melhorar os serviços",
+  "guarda": "Não confirmado",
+  "treina": "não confirmado"
+ },
+ "termos": "https://cohere.com/terms-of-use",
+ "nao_confirmado": [
+  "Se os dados da API são usados em treino",
+  "Código próprio de saldo insuficiente",
+  "Lista de modelos no mesmo endereço da conversa: informe o nome do modelo à mão"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": [
+   "https://docs.cohere.com/v2/reference/chat.md",
+   "https://docs.cohere.com/docs/usage-policy",
+   "https://cohere.com/terms-of-use"
+  ]
+ }
+}

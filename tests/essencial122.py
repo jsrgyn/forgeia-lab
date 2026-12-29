@@ -91,7 +91,7 @@ assert 'Nenhum provedor apto' in job('Autoria','retomar',409,id=j['id'])['detail
 demand('Autoria','Cadastrar',0,code='D02',content=T);job('Autoria','solicitar',code='D02',specialty='Suporte')
 # 6 · Ensaio recusado, módulo fechado explica, serviço à parte responde.
 for who,a,op,args in (('Operações','Ambientes temporários','expire',dict(id='x')),('Operações','Publicações','traffic',dict(id='x')),('QA','Integração e entrega contínuas','fixture',dict(scope='x')),('Operações','Comparação e roteamento','outage',dict(model='x')),('Operações','Observabilidade de IA','collector',dict(mode='recusa')),
-        ('Operações','Suporte e logs','inject',{}),('Operações','IA · Conexões','test',dict(id='x')),('Produto','Conhecimento · RAG','provider',dict(alias=alias)),('Operações','Observabilidade de IA','watch',dict(ahead=60)),('Autoria','Orquestração','request',dict(simulate=dict(fail={})) | dict(simulate=dict(fail=dict(a=1))))):
+        ('Operações','Suporte e logs','inject',{}),('Operações','IA · Conexões','ensaio',dict(id='x',caso='ok')),('Produto','Conhecimento · RAG','provider',dict(alias=alias)),('Operações','Observabilidade de IA','watch',dict(ahead=60)),('Autoria','Orquestração','request',dict(simulate=dict(fail={})) | dict(simulate=dict(fail=dict(a=1))))):
     assert 'só existe na simulação' in area(who,a,op,403,**args)['detail'],(a,op)
 shut=post('admin/'+F,dict(area='Estrutura',op='modules'),'Autoria')['modules'];assert shut['Kit de Marketing']['reason'] and shut['Kit de Marketing']['needs']
 closed=area('Operações','Kit de Marketing')['unavailable'];assert closed==shut['Kit de Marketing'];assert closed['needs'] in area('Operações','Kit de Marketing','setup',409)['detail'];ok(f'{len(shut)} módulos fechados com motivo: '+', '.join(shut))

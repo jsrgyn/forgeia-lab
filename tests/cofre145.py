@@ -82,14 +82,14 @@ try:
         sid,csrf=D['J'];now=t.post('admin/'+(F or D['A']),dict(area='IA · Conexões',op='list',args={},expected=0),'forgeia_staging_'+t.name+'='+sid,csrf)[1];answers.append(json.dumps(now))
         s,x,_=t.post('admin/'+(F or D['A']),dict(area='IA · Conexões',op=op,args=a,expected=now['version']),'forgeia_staging_'+t.name+'='+sid,csrf);answers.append(json.dumps(x));return s,x
     s,x=api('chave',id=D['con'],valor=KEYS[0],onde='internet',nome='bom.contrato.test',porta='8443',base='/v1');assert s==200,(s,x)
-    s,x=api('conferir',id=D['con']);assert s==200 and x['ok'] and 'conferida' in x['texto'],(s,x)
+    s,x=api('conferir',id=D['con']);assert s==200 and x['ok'] and 'aceitou a chave' in x['texto'],(s,x)
     s,x=api('chave',id=D['con'],valor=KEYS[1]+' com espaço',onde='internet',nome='bom.contrato.test',porta='8443');assert s==422 and KEYS[1] not in json.dumps(x),(s,x)
     s,x=api('chave',id=D['con'],valor=[KEYS[1]],nome='x');assert s in (409,422) and KEYS[1] not in json.dumps(x),(s,x)
     # Pedido fora do formato: a recusa diz o campo e não repete o valor, nem na resposta nem no registro.
     sid,csrf=D['J']
     for wrong in (dict(area='IA · Conexões',op='chave',args={},expected=0,valor=KEYS[1]),dict(area='IA · Conexões',op='chave',args=KEYS[1],expected=0),dict(area='IA · Conexões',op='chave',args=[KEYS[1]],expected=0)):
         s,x,_=t.post('admin/'+D['A'],wrong,'forgeia_staging_'+t.name+'='+sid,csrf);answers.append(json.dumps(x));assert s==422 and KEYS[1] not in json.dumps(x),(s,x)
-    s,x=api('create',provider='Compatível',account='x',model=[KEYS[1]],region='br',quota=1,expires='2030-01-01',valor=KEYS[1]);assert s==422 and KEYS[1] not in json.dumps(x),(s,x)
+    s,x=api('create',provider='Compatível',account='x',teto=[KEYS[1]],expires='2030-01-01',valor=KEYS[1]);assert s==422 and KEYS[1] not in json.dumps(x),(s,x)
     s,x=api('revogar_chave',id=D['con']);assert s==200;s,x=api('conferir',id=D['con']);assert s==409 and 'revogada' in json.dumps(x),(s,x)
     ok('Pela API, com cookie: guardar, conferir, recusar e revogar sem a chave na resposta')
 

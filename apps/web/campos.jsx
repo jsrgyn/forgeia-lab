@@ -24,7 +24,7 @@ export function conferir(form){
 export function Entregue({erros,children}){return <Erros.Provider value={erros}>{children}</Erros.Provider>}
 export function Controle({label,name,obrigatorio,ajuda,children}){const erro=useContext(Erros)[name];return <Campo rotulo={label} ajuda={ajuda} erro={erro} obrigatorio={obrigatorio}>{children}</Campo>}
 
-export function Field({label,name,options,optional=false,value='',type='text',ajuda,vazio='Selecione',mudar,...resto}){
+export function Field({label,name,options,optional=false,value='',type='text',ajuda,vazio='Selecione',mudar,aVista:_,...resto}){
   if(type==='markdown')return <Texto {...{label,name,ajuda,optional,value,mudar}} {...resto}/>
   // Uma opção só não é escolha: ela já vem marcada.
   if(options?.length===1&&!optional&&!value)value=options[0].id??options[0]
@@ -43,7 +43,7 @@ export const Marcas=({label,name,options,value=[],ajuda})=><fieldset className="
 /* prepara(campos, dados) monta o pedido; depois(resposta, form) segue com a tela; fazer troca o envio padrão. */
 export function Form({op,send,children,title,extra={},confirm=false,prepara,depois,fazer,nome,limpa=false}){
   const trava=useRef(false),[erros,setErros]=useState({}),[falha,fail]=useState(''),pode=allowed(useContext(Permission),op)
-  const et=useEtapas({itens:soltos(children),opcional:x=>!!x.props?.optional&&!!x.props.name&&!x.props.mudar,chave:[location.pathname,nome||title,op,JSON.stringify(extra)].join('|')})
+  const et=useEtapas({itens:soltos(children),opcional:x=>!!x.props?.optional&&!!x.props.name&&!x.props.mudar&&!x.props.aVista,chave:[location.pathname,nome||title,op,JSON.stringify(extra)].join('|')})
   // Sem permissão de gravar, o formulário nem aparece: a API recusaria do mesmo jeito.
   if(op&&!pode)return null
   const faltam=Object.entries(erros)

@@ -1,7 +1,7 @@
 """Etapa 97 · referências de cofre, permissões com escopo, SBOM, relatórios defensivos, assinatura, privacidade e porta única de saída de dados.
 Nada aqui explora vulnerabilidade nem emite parecer jurídico. Conteúdo bloqueado ou enviado nunca é gravado, só o hash."""
 import datetime as dt,hashlib,hmac,importlib.metadata as md,json,re,time
-import evo
+import access,evo
 from catalog import digest,require
 
 AREA='Segurança e privacidade'
@@ -62,17 +62,17 @@ def term(x):
     v=x.get('fornecedor',x.text('id',20));x.role('Produto');x.independent(v);p=x.pick('purpose',v['purposes']);until=day(x.args.get('until') or v['valid_until'],'validade').isoformat();require(until>today(),422,'A validade precisa ser futura');write_term(x,v,p,'Aceito' if x.pick('result',['aceitar','recusar'])=='aceitar' else 'Recusado',x.text('note',400,3),min(until,v['valid_until']))
 def egress(x,destination,purpose,klass,payload,subject='',envio=None,interno=False):
     """Decide antes do envio e devolve o conteúdo já minimizado. Bloqueio traz alternativa local. Registra só hash e contagem.
-    `envio` (destino, caminho, item) pede também o recibo do serviço de saída. `interno`: servidor de modelos do próprio Mac, sem fornecedor."""
+    `envio` (destino, caminho, item) pede também o recibo do serviço de saída. Com `corpo`, a decisão vale para `payload` e o que sai é o corpo já montado para o provedor. `interno`: servidor de modelos do próprio Mac, sem fornecedor."""
     require(klass in CLASSES and purpose in PURPOSES,422);text=payload if isinstance(payload,str) else json.dumps(payload,ensure_ascii=False);out,found=minimize(x,text);personal=[k for k in found if k!='segredo'];real=klass
     # A classe declarada não pode ser menor que a evidência encontrada no próprio conteúdo.
     if personal and CLASSES.index(klass)<CLASSES.index('Pessoal'):real='Pessoal'
     v=next((v for v in x.items('fornecedor',AREA).values() if v['name']==destination),None);why='' if interno else 'Destino sem cadastro de fornecedor' if not v else vendor_ok(v,purpose,real) or term_ok(x,v,purpose)
     import gov116,fin112
-    y=x.of(fin112.AREA);why=why or gov116.blocked(x.c,x.project,x.actor,vendor=destination,**{k:str(v) for k,v in (('agent',(envio or {}).get('agente')),('tool',(envio or {}).get('ferramenta'))) if v}) or fin112.room(y,fin112.chain(y,None,purpose,destination),dict(money={},tokens=0,calls=0,seconds=0))[0]
-    done=x.save('saida',dict(destination=destination,purpose=purpose,declared=klass,klass=real,decision='bloqueada' if why else 'permitida',reason=why,vendor=v and v['id'],policy=v and v.get('hash'),size=len(out),hash=digest(out),removed=found,subject=digest(subject) if subject else ''),'decidir saída',AREA);pair=None
+    y=x.of(fin112.AREA);why=why or gov116.blocked(x.c,x.project,x.actor,vendor=destination,**{k:str(v) for k,v in (('agent',(envio or {}).get('agente')),('tool',(envio or {}).get('ferramenta'))) if v}) or fin112.room(y,fin112.chain(y,dict(conexao=(envio or {}).get('item'),agente=(envio or {}).get('agente')),purpose,destination),dict(money={},tokens=0,calls=0,seconds=0))[0]
+    done=x.save('saida',dict(destination=destination,purpose=purpose,declared=klass,klass=real,decision='bloqueada' if why else 'permitida',reason=why,vendor=v and v['id'],policy=v and v.get('hash'),size=len((envio or {}).get('corpo') or out),hash=digest((envio or {}).get('corpo') or out),removed=found,subject=digest(subject) if subject else ''),'decidir saída',AREA);pair=None
     if envio and not why:
         import cofre
-        pair=cofre.ticket(x.c,x.org,envio,out,dict(Fornecedor=destination,Setor=x.job,Agente=envio.get('agente'),Ferramenta=envio.get('ferramenta'),**{'Conexão':envio['item']}))
+        pair=cofre.ticket(x.c,x.org,envio,envio.get('corpo') or out,dict(Fornecedor=destination,Setor=x.job,Agente=envio.get('agente'),Ferramenta=envio.get('ferramenta'),**{'Conexão':envio['item']}))
     return dict(ok=not why,motivo=why,conteudo=None if why else out,removidos=found,classe=real,alternativa='Modelo ou serviço local aprovado, sem saída de dados' if why else '',registro=done['id'],envio=pair)
 def guard(c,org,project,actor,log,destination,purpose,klass,payload):
     """Para módulos anteriores. A negativa interrompe o envio."""
@@ -82,11 +82,18 @@ def try_egress(x):
 def vendor(x):
     x.check('Editar');name=x.text('name',80,2);old=next((v for v in x.items('fornecedor').values() if v['name']==name),{});until=day(x.args.get('valid_until'),'validade').isoformat();d=dict(old,name=name,purposes=x.many('purposes',PURPOSES),max_class=x.pick('max_class',CLASSES),terms=x.text('terms',300,3),training=x.pick('training',['não usa','usa']),retention=x.text('retention',120,2),suboperators=x.text('suboperators',400,2),region=x.text('region',80,2),safeguards=x.text('safeguards',600,5),valid_until=until,owner=x.text('owner',60,2),evidence=x.text('evidence',400,5),state='Em revisão',version=old.get('version',0)+1,author=x.actor)
     require(d['purposes'],422,'Informe ao menos uma finalidade');d['hash']=digest({k:d[k] for k in ('name','purposes','max_class','terms','training','retention','suboperators','region','safeguards','valid_until')});return dict(id=x.save('fornecedor',d,'propor fornecedor')['id'],estado='Em revisão')
+ALONE='Você é a única pessoa ativa desta instância. A decisão fica registrada como exceção, sem segunda pessoa.'
+def judge(x,v):
+    """Quem pode decidir sobre o fornecedor e, com uma pessoa só na instância, a exceção que fica registrada."""
+    if v['author']!=x.actor:return x.job=='Produto',''
+    return (True,ALONE) if access.people.alone(x.c) else (False,'')
 def vendor_decide(x):
-    v=x.get('fornecedor',x.text('id',20));x.role('Produto');x.independent(v);require(v['state'] in ('Em revisão','Aprovado'),409);r=x.pick('result',['aprovar','recusar','revogar'])
+    v=x.get('fornecedor',x.text('id',20));able,alone=judge(x,v)
+    if not able:x.role('Produto');x.independent(v)
+    require(v['state'] in ('Em revisão','Aprovado'),409);r=x.pick('result',['aprovar','recusar','revogar'])
     if r=='aprovar':
         require(v['state']=='Em revisão',409);require(v['valid_until']>today(),422,'A validade precisa ser futura');require(v['training']=='não usa' or CLASSES.index(v['max_class'])<CLASSES.index('Pessoal'),409,'Fornecedor que treina com os dados não recebe dado pessoal')
-    x.save('fornecedor',dict(v,state=dict(aprovar='Aprovado',recusar='Recusado',revogar='Revogado')[r],decided=x.actor,note=x.text('note',400,3)),r+' fornecedor')
+    x.save('fornecedor',dict(v,state=dict(aprovar='Aprovado',recusar='Recusado',revogar='Revogado')[r],decided=x.actor,note=x.text('note',400,3),excecao=alone),r+' fornecedor'+(' sem segunda pessoa' if alone else ''))
     # A aprovação registra, finalidade por finalidade, a revisão humana dos termos lidos.
     if r=='aprovar':
         for p in v['purposes']:write_term(x,v,p,'Aceito',x.text('note',400,3),v['valid_until'])
@@ -191,7 +198,7 @@ def view(x):
     return dict(title=AREA,intro='Toda saída de dados passa por uma única decisão. Sem fornecedor aprovado, o envio é bloqueado.',sections=[
         evo.section('Alertas',table=evo.table(['Alerta'],[[a] for a in alerts])),
         evo.section('Fornecedores e saída de dados',forms=[evo.form('try_egress','Testar uma saída',F('destination','Destino'),F('purpose','Finalidade','text',PURPOSES),F('class','Classe declarada','text',CLASSES),F('payload','Conteúdo de teste fictício','textarea')),evo.form('vendor','Propor fornecedor',F('name','Nome do destino'),F('purposes','Finalidades','multi',PURPOSES),F('max_class','Classe máxima','text',CLASSES),F('terms','Termos e versão'),F('training','Uso para treinamento','text',['não usa','usa']),F('retention','Retenção'),F('suboperators','Suboperadores'),F('region','Região'),F('safeguards','Salvaguardas','textarea'),F('valid_until','Validade','date'),F('owner','Responsável'),F('evidence','Evidência da revisão','textarea'))],
-            cards=[evo.card(v['name'],f"Finalidades: {', '.join(v['purposes'])} · até {v['max_class']}",f"Região {v['region']} · retenção {v['retention']} · treinamento: {v['training']}",'Salvaguardas: '+v['safeguards'],f"Válido até {v['valid_until']}",badge='Vencido' if v['state']=='Aprovado' and v['valid_until']<now_ else v['state'],key=v['id'],forms=[evo.form('vendor_decide','Decidir',F('result','Decisão','text',['aprovar','recusar'] if v['state']=='Em revisão' else ['revogar']),F('note','Motivo'),extra=dict(id=v['id']))] +[evo.form('term','Revisar termos por finalidade',F('purpose','Finalidade','text',v['purposes'],v['purposes'][0]),F('result','Decisão','text',['aceitar','recusar'],'aceitar'),F('until','Validade','date',value=v['valid_until']),F('note','O que foi lido e concluído'),extra=dict(id=v['id']))]*(v['state']=='Aprovado') if x.job=='Produto' and v['author']!=x.actor and v['state'] in ('Em revisão','Aprovado') else [],table=evo.table(['Finalidade','Termos','Até','Quem leu'],[[t['purpose'],'vencida' if t['vendor_hash']!=v['hash'] else t['state'],t['until'],t['reviewer']] for t in x.items('termo').values() if t['vendor']==v['id']])) for v in V],
+            cards=[evo.card(v['name'],f"Finalidades: {', '.join(v['purposes'])} · até {v['max_class']}",f"Região {v['region']} · retenção {v['retention']} · treinamento: {v['training']}",'Salvaguardas: '+v['safeguards'],f"Válido até {v['valid_until']}",badge='Vencido' if v['state']=='Aprovado' and v['valid_until']<now_ else v['state'],key=v['id'],forms=[evo.form('vendor_decide','Decidir',F('result','Decisão','text',['aprovar','recusar'] if v['state']=='Em revisão' else ['revogar']),F('note','Motivo'),extra=dict(id=v['id']))] +[evo.form('term','Revisar termos por finalidade',F('purpose','Finalidade','text',v['purposes'],v['purposes'][0]),F('result','Decisão','text',['aceitar','recusar'],'aceitar'),F('until','Validade','date',value=v['valid_until']),F('note','O que foi lido e concluído'),extra=dict(id=v['id']))]*(v['state']=='Aprovado' and v['author']!=x.actor) if judge(x,v)[0] and v['state'] in ('Em revisão','Aprovado') else [],table=evo.table(['Finalidade','Termos','Até','Quem leu'],[[t['purpose'],'vencida' if t['vendor_hash']!=v['hash'] else t['state'],t['until'],t['reviewer']] for t in x.items('termo').values() if t['vendor']==v['id']])) for v in V],
             table=evo.table(['Quando','Destino','Finalidade','Classe','Decisão','Motivo','Removidos'],[[evo.hora(s['at']),s['destination'],s['purpose'],s['klass'],s['decision'],s['reason'],', '.join(f'{k} {n}' for k,n in s['removed'].items())] for s in list(x.items('saida').values())[-500:][::-1]])),
         evo.section('Código, dependências e pacotes',open=False,forms=[evo.form('sbom','Gerar SBOM',F('source','Origem','text',['API deste ambiente','package-lock'],'API deste ambiente'),F('content','package-lock.json','textfile',optional=True)),evo.form('scan','Importar relatório defensivo',F('kind','Tipo','text',list(REPORTS)),F('format','Formato','text',['sarif','npm','osv','trivy'],optional=True),F('digest','Digest do pacote'),F('unavailable','Ferramenta indisponível','checkbox'),F('content','Relatório','textfile',optional=True)),evo.form('check','Conferir pacote',F('digest','Digest')),*([evo.form('sign','Assinar pacote',F('digest','Digest'))] if x.job=='Operações' else []),evo.form('exception','Pedir exceção',F('finding','Achado'),F('component','Componente'),F('reason','Motivo','textarea'),F('mitigation','Mitigação','textarea'),F('until','Validade','date'))],
             cards=[evo.card(e['finding']+' · '+e['component'],e['reason'],'Mitigação: '+e['mitigation'],'Até '+e['until'],badge='Vencida' if e['until']<now_ else e['state'],key=e['id'],forms=[evo.form('exception_decide','Decidir exceção',F('result','Decisão','text',['aprovar','recusar']),extra=dict(id=e['id']))] if e['state']=='Pendente' and x.job in ('QA','Produto') and e['author']!=x.actor else []) for e in evo.novos(x.items('excecao').values())]),

@@ -1,0 +1,47 @@
+{
+ "id": "deepseek",
+ "nome": "DeepSeek",
+ "versao": 1,
+ "destino": {
+  "nome": "api.deepseek.com",
+  "caminhos": {
+   "modelos": "/models",
+   "conversa": "/chat/completions"
+  }
+ },
+ "modelos": {
+  "nome": "name",
+  "contexto": "context_window",
+  "saida": "max_output_tokens"
+ },
+ "parametros": {
+  "temperatura": "avisado",
+  "esforco": "avisado"
+ },
+ "capacidades": {
+  "paralelas": false,
+  "esquema": "json_object"
+ },
+ "dados": {
+  "treino": "A política geral prevê uso para treinar, com direito de recusa. Não diz se vale para a API",
+  "guarda": "Dados guardados na China, enquanto durar a conta",
+  "treina": "sim"
+ },
+ "termos": "https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html",
+ "nao_confirmado": [
+  "Ferramentas pedidas juntas",
+  "Se listar modelos exige chave",
+  "Se os dados da API são usados em treino",
+  "Como pedir esforço de raciocínio"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": [
+   "https://api-docs.deepseek.com/api/list-models/",
+   "https://api-docs.deepseek.com/api/create-chat-completion/",
+   "https://api-docs.deepseek.com/quick_start/error_codes/",
+   "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html"
+  ]
+ }
+}

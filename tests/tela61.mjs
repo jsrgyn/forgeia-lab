@@ -10,11 +10,12 @@ try {
   const click=name=>page.getByRole('button',{name,exact:true}).click()
   await page.goto('http://127.0.0.1:4232/')
   await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
+  // O provedor da fila é uma conexão do tipo Simulador: o cadastro é um só.
+  await abrir(page,'IA · Conexões')
+  const name='sim-'+Date.now(),nova=page.locator('form').filter({has:page.locator('[name=account]')}).first()
+  await nova.locator('[name=account]').fill(name);await nova.locator('[name=teto]').fill('50')
+  await nova.getByRole('button',{name:'Cadastrar',exact:true}).click();await page.getByText('Simulador · '+name).first().waitFor()
   await abrir(page,'Gateway de IA')
-  const name='sim-'+Date.now()
-  await page.locator('input[name=name]').fill(name)
-  await page.locator('select[name=ref]').selectOption({index:1}).catch(()=>{})
-  await click('Cadastrar simulador')
   await page.getByRole('button',{name:'Desativar '+name}).waitFor()
   await escolhe(page,'Provedor principal',new RegExp('^'+name+' · ativo'),name) // com mais de 100 provedores, a lista vira busca
   await page.locator('textarea[name=prompt]').fill('Material fictício de Aurora')

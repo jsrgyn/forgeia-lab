@@ -3,7 +3,7 @@ import base64, io, math, os, re, struct, time, uuid, wave
 from hashlib import sha256
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import HTTPException
-import access, api59, library, model_profiles, providers, routing, telemetry, webhooks41
+import access, api59, connections, library, model_profiles, providers, routing, telemetry, webhooks41
 from catalog import connect, dict_row, require, digest
 import ambiente
 
@@ -46,8 +46,18 @@ def render(job):
 def records(c,project):
     rows=c.execute("SELECT seq,actor,action,created,info FROM admin_log WHERE area=%s AND info->>'project'=%s AND info->>'env'=%s ORDER BY seq",
                    (AREA,project,ENV)).fetchall()
-    latest={r['info']['id']:r['info'] for r in rows}
+    latest={**suppliers(c,project),**{r['info']['id']:r['info'] for r in rows if r['info'].get('kind')!='provider'}}
     return latest,[{k:r[k] for k in ('seq','actor','action','created')} for r in rows[-30:][::-1]]
+
+
+def suppliers(c,project):
+    """Quem atende a fila: as conexões do tipo Simulador, com créditos e cota próprios. O cadastro é um só, em Conexões."""
+    out={}
+    for k,r in connections.records(c).items():
+        if r['provider']!=connections.SIMULADOR or r['scope']!=project or connections.situation(r) in ('Revogada','Vencida'):continue
+        f=r.get('fila') or dict(ref='',budget=1000,quota=1000,enabled=True)
+        out[k]=dict(kind='provider',id=k,project=project,env=ENV,name=r['account'],ref=f['ref'],adapter='fake',version='1.0',capabilities=FORMATS,limits={'characters':512},estimated=RATES,latency_ms=1500,license='Uso interno fictício',policy='Dados sintéticos internos',budget=f['budget'],quota=f['quota'],enabled=f['enabled'],author=r['owner'])
+    return out
 
 
 def usage(jobs,key):
@@ -64,7 +74,7 @@ def choose(c,project,items,choices,mode):
     reasons={}
     for key in choices:
         p=items.get(key,{})
-        if p.get('kind')!='provider' or not p['enabled'] or refs.get(p['ref'],{}).get('status')!='Ativa':
+        if p.get('kind')!='provider' or not p['enabled'] or p['ref'] and refs.get(p['ref'],{}).get('status')!='Ativa':
             reasons[key]='Provedor desativado ou referência revogada'
             continue
         u=usage([j for j in items.values() if j['kind']=='job'],key)
@@ -100,14 +110,18 @@ def manage(c,org,project,actor,cmd,version,log):
         access.check(c,project,actor,'Gerenciar modelo')
         if op=='toggle':
             require(obj and obj['kind']=='provider',404)
-            return save(dict(obj,enabled=not obj['enabled']))
+            r=connections.get(c,obj['id']);r['fila']=dict(r.get('fila') or {k:obj[k] for k in ('ref','budget','quota')},enabled=not obj['enabled'])
+            log(c,org,actor,connections.AREA,'fila',dict(item=r))
+            return suppliers(c,project)[obj['id']]
         name=a.get('name','')
         require(isinstance(name,str) and re.fullmatch('[a-z][a-z0-9-]{1,30}',name) and all(p['name']!=name for p in ps),422,'Nome inválido ou repetido')
         require(api59.state(c,project)['vault'].get(a.get('ref'),{}).get('status')=='Ativa',403,'Referência inválida')
         require(all(type(a.get(k))==int and 1<=a[k]<=10000 for k in ('budget','quota')),422,'Orçamento e cota de 1 a 10000')
-        return save(dict(kind='provider',id=uuid.uuid4().hex,name=name,ref=a['ref'],adapter='fake',version='1.0',
-            capabilities=FORMATS,limits={'characters':512},estimated=RATES,latency_ms=1500,license='Uso interno fictício',
-            policy='Dados sintéticos internos',budget=a['budget'],quota=a['quota'],enabled=True,author=actor))
+        import evo
+        r=connections.now(dict(id=uuid.uuid4().hex,provider=connections.SIMULADOR,account=name,expires='2099-01-01',scope=project,owner=actor,teto=float(a['budget']),status='Configurado',criada=evo.now(),
+            fila=dict(ref=a['ref'],budget=a['budget'],quota=a['quota'],enabled=True)))
+        log(c,org,actor,connections.AREA,'fila',dict(item=r))
+        return suppliers(c,project)[r['id']]
     if op=='submit':
         access.check(c,project,actor,'Usar conexão')
         require(a.get('policy')=='Interna',403,'Política de dados exige material fictício interno')
@@ -169,7 +183,7 @@ def _complete(project,actor,ident,attempt):
         raw=render(job)
         h=sha256(raw).hexdigest()
         event=dict(id=ident,type='forgeia.ativo',source='gateway61',specversion='1.0',data={'hash':h})
-        status,_=webhooks41.deliver(library.secret(org,project,p['ref']),dict(event=event,id=ident,sub=p['id']))
+        status,_=webhooks41.deliver(library.secret(org,project,p['ref'] or p['id']),dict(event=event,id=ident,sub=p['id']))
         require(status in (200,202),502)
         admin.log(c,org,actor,AREA,'asset',dict(id='asset-'+ident,kind='asset',project=project,env=ENV,bytes=base64.b64encode(raw).decode()))
         admin.log(c,org,actor,AREA,'settle',dict(job,status='Concluído',hash=h,updated=time.time(),callback=status,

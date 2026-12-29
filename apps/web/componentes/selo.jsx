@@ -7,5 +7,5 @@ export const selo=cva('inline-flex max-w-full items-center gap-1.5 rounded-full 
   defaultVariants:{tom:'neutro'}
 })
 const TOM={Ativo:'certo',Ativa:'certo',Aprovado:'certo',Finalizada:'certo',Feito:'certo',Publicado:'certo',Entregue:'certo',Concluída:'certo',Inativo:'tracejado',Suspenso:'tracejado',Pausada:'tracejado',Cancelada:'tracejado','Substituído':'tracejado','Falta algo antes':'tracejado',
-  Bloqueada:'erro',Reprovado:'erro',Falhou:'erro',Recusada:'erro','Em andamento':'destaque','Com dúvida':'aviso','Aguardando aprovação':'aviso','Aguardando decisão':'aviso','Em revisão':'aviso','Ajustes pedidos':'aviso',Devolvida:'aviso'}
+  Bloqueada:'erro',Reprovado:'erro',Falhou:'erro',Recusada:'erro','Sem saldo':'erro',Vencida:'erro','Não verificada':'aviso','Limite atingido':'aviso','Fora do ar':'aviso',Revogada:'tracejado','Fora de uso':'tracejado','Em andamento':'destaque','Com dúvida':'aviso','Aguardando aprovação':'aviso','Aguardando decisão':'aviso','Em revisão':'aviso','Ajustes pedidos':'aviso',Devolvida:'aviso'}
 export const Etiqueta=({situacao,tom,className,...p})=><span data-slot="selo" data-situacao={situacao} className={cn(selo({tom:tom||TOM[situacao]}),'selo',className)} {...p}/>

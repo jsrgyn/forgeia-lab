@@ -148,7 +148,7 @@ PASSOS=[
     ('estrutura','Criar escritórios e setores',True,'setor','setor','Estrutura','Criar setor','Os setores dizem onde cada trabalho acontece e quem responde por ele.'),
     ('usuarios','Cadastrar usuários e responsáveis',True,'','responsavel','Usuários','Criar usuário','Cada etapa é decidida por uma função. Quem escreve não aprova o próprio trabalho.'),
     ('regras','Escrever as regras da fábrica',True,'regras','','Regras','Escrever regras','Os agentes só trabalham com regras escritas por uma pessoa e aprovadas por outra. Quem tem a função Produto ou Autoria escreve; Engenharia ou QA aprova.'),
-    ('motor','Conectar ou escolher o motor de IA',True,'','','IA · Modelos e perfis','Ver motores','É o que produz as sugestões dos agentes.'),
+    ('motor','Conectar ou escolher o motor de IA',True,'','','IA · Conexões','Ver motores','É o que produz as sugestões dos agentes.'),
     ('documentos','Cadastrar documentos e bases de conhecimento',False,'','','Biblioteca editorial','Escrever documento','Com documentos próprios, o agente cita a fonte do que responde.'),
     ('ferramentas','Cadastrar ferramentas e habilidades',False,'ferramenta','','Biblioteca','Cadastrar ferramenta','Dizem o que o agente pode usar e como deve fazer.'),
     ('orquestrador','Cadastrar o orquestrador do setor',True,'orquestrador','orquestrador','Pessoas e agentes','Criar orquestrador','Divide o trabalho entre os agentes e recebe o que eles entregam.'),
@@ -251,7 +251,7 @@ def prontidao(c,project,person):
     add('regras','Regras incompletas','Os agentes não trabalham sem todas as regras aprovadas.','Regras',[*[it(n,sobre='Falta escrever') for n in write],*[it(n,sobre='Espera aprovação') for n in approve]],'conhecimento')
     import rag81
     add('base-sem-documento','Base sem documento publicado','O agente procura nela e não encontra nada.','Conhecimento · RAG',[it(s['name'],s['alias']) for s in bases(c,org,project) if not rag81.current(s)],'conhecimento')
-    add('motor','Motor de IA indisponível','O trabalho destes agentes espera até haver um motor que atenda a função.','IA · Modelos e perfis',[it(f,sobre='Agentes: '+junta(n)) for f,(_,n) in parados(r).items()],'agentes')
+    add('motor','Motor de IA indisponível','O trabalho destes agentes espera até haver um motor que atenda a função.','IA · Conexões',[it(f,sobre='Agentes: '+junta(n)) for f,(_,n) in parados(r).items()],'agentes')
     import responsaveis
     lost={}
     for x in responsaveis.saberes(c,org,project):

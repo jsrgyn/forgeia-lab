@@ -1,0 +1,23 @@
+{
+ "id": "compativel",
+ "nome": "Compatível",
+ "versao": 1,
+ "informado": true,
+ "destino": {
+  "nome": ""
+ },
+ "dados": {
+  "treino": "Depende de quem mantém o servidor",
+  "guarda": "Depende de quem mantém o servidor",
+  "treina": "não confirmado"
+ },
+ "termos": "",
+ "nao_confirmado": [
+  "Tudo: leia a documentação do servidor antes de aprovar"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem chamada ao serviço",
+  "paginas": []
+ }
+}
