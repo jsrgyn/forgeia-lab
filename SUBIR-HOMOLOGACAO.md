@@ -15,7 +15,7 @@ Já tem uma homologação no ar? Vá para [atualizar mantendo os cadastros](#atu
 | Já está tudo ligado | Só confira o destino |
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 sh start-vm
 (. ./engine.sh && docker info --format '{{.Name}}')
 ```
@@ -27,7 +27,7 @@ Resultado esperado: `colima-forgeia-lab` na última linha. Com outro nome, pare.
 Só na primeira vez:
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 export FORGEIA_ENV=staging
 sh lab32 prepare
 sh recovery38 init
@@ -53,14 +53,14 @@ Se aparecer `Serviço de documentos fora do ar` ou `Serviço de ferramentas téc
 Em um segundo terminal, que permanece aberto:
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 FORGEIA_ENV=staging sh lab32 portal
 ```
 
 Para confirmar, em um terceiro terminal:
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 d=.local/share/33/staging
 if test -f "$d/certificate"; then d="$d/$(cat "$d/certificate")"; fi
 curl --noproxy '*' --cacert "$d/tls_cert" https://127.0.0.1:4233/api/readiness
@@ -111,7 +111,7 @@ Para seguir um exemplo do início ao fim, faça o tutorial [do convite à primei
 Antes, confira a versão que está na pasta: `git status --short` não mostra nada e `git log -1` mostra a versão que você quer subir. Só suba uma versão aprovada nos testes.
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 export FORGEIA_ENV=staging
 sh recovery38 backup
 sh lab32 build
@@ -133,7 +133,7 @@ Só para quem vem de uma versão sem senha. As contas continuam, mas ninguém en
 1. Com o portal aberto, gere o código em outro terminal:
 
    ```sh
-   cd /Volumes/MyDisc/Projetos/forgeia-lab
+   cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
    FORGEIA_ENV=staging sh lab32 recuperar
    ```
 

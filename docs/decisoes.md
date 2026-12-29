@@ -165,6 +165,14 @@ Etapa 05.
 - Na simulação, os exemplos de QA são sintéticos para D01 e D02. Outros cenários sem oráculo são registrados como incerteza. A latência de seis segundos é artificial, para observar a reserva.
 - Não há LangGraph. Uma segunda máquina de estados não traz benefício demonstrado neste fluxo.
 
+### Computador e raiz do laboratório
+
+Decisão do usuário em 29/12/2026.
+
+- A raiz oficial é `/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab`. A anterior, `/Volumes/MyDisc/Projetos/forgeia-lab`, vale só para os registros antigos.
+- A máquina virtual exclusiva fica em `/Volumes/Dados/johnathansilvaresende/.forgeia`. O endereço do socket não pode passar de 104 caracteres.
+- `temp.zip` não é versionado. O histórico não é reescrito.
+
 ## Decisões substituídas
 
 | Decisão | Origem | O que vale hoje |

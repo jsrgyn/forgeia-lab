@@ -7,7 +7,7 @@ import sys
 import time
 
 ROOT=Path.cwd()
-if ROOT!=Path("/Volumes/MyDisc/Projetos/forgeia-lab"):
+if ROOT!=Path("/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab"):
     sys.exit("Raiz incorreta")
 sys.path.insert(0,str(ROOT/"apps/api"))
 import providers as p

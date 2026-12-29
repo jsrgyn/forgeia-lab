@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from apps.api.environment32 import PORTS,INSTANCE,INSTANCE_PORTS
 
-ROOT=Path('/Volumes/MyDisc/Projetos/forgeia-lab')
+ROOT=Path('/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab')
 SHARE=ROOT/'.local/share/33'
 
 

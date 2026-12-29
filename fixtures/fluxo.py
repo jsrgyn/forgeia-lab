@@ -10,7 +10,7 @@ import subprocess
 import sys
 import uuid
 
-ROOT = Path("/Volumes/MyDisc/Projetos/forgeia-lab")
+ROOT = Path("/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab")
 if Path.cwd() != ROOT or Path(__file__).resolve() != ROOT / "fixtures/fluxo.py":
     raise SystemExit("Raiz incorreta")
 F = ROOT / "fixtures"

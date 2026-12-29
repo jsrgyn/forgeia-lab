@@ -11,7 +11,7 @@ Ambiente para conhecer a plataforma. Traz duas fábricas de exemplo, uma de soft
 | Já está tudo ligado | Só confira o destino |
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 sh start-vm
 (. ./engine.sh && docker info --format '{{.Name}}')
 ```
@@ -23,7 +23,7 @@ Resultado esperado: `colima-forgeia-lab` na última linha. Com outro nome, pare.
 Terminal 1:
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 export FORGEIA_ENV=simulation
 sh lab32 prepare
 sh lab32 validate && sh lab32 up && sh lab32 health
@@ -44,7 +44,7 @@ Se `prepare` falhar com `FileExistsError`: o ambiente já foi preparado. Siga pa
 O portal fica em um segundo terminal, que permanece aberto:
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 FORGEIA_ENV=simulation sh lab32 portal
 ```
 

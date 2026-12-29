@@ -1,3 +1,5 @@
 #!/bin/sh
 . ./env.sh
+# O Colima ignora COLIMA_HOME quando a pasta não existe.
+mkdir -p "$COLIMA_HOME" && chmod 700 "$COLIMA_HOME"
 colima start --profile forgeia-lab --activate=false --cpu 2 --memory 4 --disk 30 --runtime docker --mount "$root/.local/share:w" --ssh-agent=false

@@ -23,7 +23,7 @@
 2. Rode, em um terminal:
 
    ```sh
-   cd /Volumes/MyDisc/Projetos/forgeia-lab
+   cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
    FORGEIA_ENV=staging sh lab32 up --zerar
    ```
 

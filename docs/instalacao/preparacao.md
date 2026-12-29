@@ -7,7 +7,7 @@ Faça uma vez por computador. No fim, as imagens estão construídas e qualquer 
 | Item | Valor |
 |---|---|
 | Computador | Mac com processador Apple (arm64). Linux e Windows não são suportados pelos comandos deste repositório |
-| Pasta | `/Volumes/MyDisc/Projetos/forgeia-lab`. Os comandos recusam qualquer outra, para não atingir outro projeto |
+| Pasta | `/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab`. Os comandos recusam qualquer outra, para não atingir outro projeto |
 | Memória | 4 GB livres para a máquina virtual |
 | Disco | Cerca de 15 GB livres |
 | Rede | Na preparação. Depois, só para falar com um provedor de IA que você cadastrar |
@@ -27,10 +27,10 @@ Se falhar: rode `brew doctor` e siga as instruções dele.
 ## 2. Entrar na pasta
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab && pwd -P
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab && pwd -P
 ```
 
-Resultado esperado: `/Volumes/MyDisc/Projetos/forgeia-lab`.
+Resultado esperado: `/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab`.
 Se falhar: em outra pasta, os comandos saem com código 1 e sem mensagem.
 
 ## 3. Criar as pastas e chaves locais
@@ -43,7 +43,7 @@ Resultado esperado: a versão do Docker Compose na última linha.
 Para confirmar: `ls .local/share` mostra `admin`, `app` e `init.sql`.
 Se aparecer `Restaurar segredos originais antes de continuar`: a máquina já foi preparada e falta um arquivo. Recupere o original de uma cópia. Não crie outro sobre um banco que existe.
 
-> As pastas `.local` e `.l` guardam chaves, cópias e a máquina virtual. Não vão para o Git. Não apague nem compartilhe.
+> As pastas `.local` e `.l` guardam chaves e cópias. A máquina virtual fica em `/Volumes/Dados/johnathansilvaresende/.forgeia`, porque o macOS limita o tamanho do endereço do socket. Não vão para o Git. Não apague nem compartilhe.
 
 ## 4. Ligar a máquina virtual exclusiva
 
@@ -92,6 +92,12 @@ Na primeira vez, com rede:
 
 ```sh
 sh lab32 build --rede
+```
+
+Baixe também a imagem do banco, fixada por código de conferência. O `up` não usa rede e falha com `No such image` se ela faltar:
+
+```sh
+(. ./engine.sh && docker pull "$(grep -ohE 'postgres:[^ ]+@sha256:[0-9a-f]{64}' compose.yaml | head -1)")
 ```
 
 Nas seguintes, sem rede:

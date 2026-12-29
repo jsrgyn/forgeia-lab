@@ -3,10 +3,10 @@ from pathlib import Path
 import os
 import subprocess
 root=Path.cwd().resolve()
-assert str(root)=='/Volumes/MyDisc/Projetos/forgeia-lab'
+assert str(root)=='/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab'
 assert os.environ.get('DOCKER_CONFIG')==str(root/'.local/docker')
 assert os.environ.get('DOCKER_CONTEXT')=='colima-forgeia-lab' and not os.environ.get('DOCKER_HOST')
-assert subprocess.check_output(['docker','context','inspect','colima-forgeia-lab','--format','{{.Endpoints.docker.Host}}'],text=True).strip()=='unix://'+str(root/'.l/.colima/forgeia-lab/docker.sock')
+assert subprocess.check_output(['docker','context','inspect','colima-forgeia-lab','--format','{{.Endpoints.docker.Host}}'],text=True).strip()=='unix://'+'/Volumes/Dados/johnathansilvaresende/.forgeia/forgeia-lab/docker.sock'
 import time
 from queue_http import post,session
 lia=session('Lia')

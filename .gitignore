@@ -75,3 +75,4 @@ desktop.ini
 *~
 .vscode/*
 !.vscode/extensions.json
+/temp.zip

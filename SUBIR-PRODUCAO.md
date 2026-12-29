@@ -15,7 +15,7 @@ Para ensaiar sem criar o ambiente definitivo, use uma [instância descartável](
 | Já está tudo ligado | Só confira o destino |
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 sh start-vm
 (. ./engine.sh && docker info --format '{{.Name}}')
 ```
@@ -41,7 +41,7 @@ Cada serviço principal tem limite de 384 MB de memória. A API usa até 1,5 pro
 ## 1. Conferir a versão
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 (. ./engine.sh && docker info --format '{{.Name}}')
 cat .local/share/33/python.id .local/share/33/web.id
 (. ./engine.sh && docker inspect forgeia33-staging-api-1 --format '{{.Image}}')
@@ -92,14 +92,14 @@ sh lab32 validate && sh lab32 up && sh lab32 health
 Em outro terminal, que permanece aberto:
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 FORGEIA_ENV=production sh lab32 portal
 ```
 
 Confirme em um terceiro:
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 d=.local/share/33/production
 if test -f "$d/certificate"; then d="$d/$(cat "$d/certificate")"; fi
 curl --noproxy '*' --cacert "$d/tls_cert" https://127.0.0.1:4234/api/readiness

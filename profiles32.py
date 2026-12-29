@@ -112,7 +112,8 @@ if action=='up' and not (folder/'export_key').exists():
                     '-out',str(folder/'export_key')],check=True)
     (folder/'export_key').chmod(0o444)
     subprocess.run(['openssl','pkey','-in',str(folder/'export_key'),'-pubout','-out',str(folder/'export_pub')],check=True)
-(folder/'export_pub').chmod(0o444)
+# Antes do primeiro up o par ainda não existe, e validate não grava nada.
+if (folder/'export_pub').exists(): (folder/'export_pub').chmod(0o444)
 if name!='production':
     config['secrets']['export_key']={'file':str(folder/'export_key')}
     services['api']['secrets'].append('export_key')

@@ -1,9 +1,9 @@
 # Operação
 
-Tarefas de quem mantém um ambiente no ar. Os comandos rodam em `/Volumes/MyDisc/Projetos/forgeia-lab`, com `FORGEIA_ENV` definido:
+Tarefas de quem mantém um ambiente no ar. Os comandos rodam em `/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab`, com `FORGEIA_ENV` definido:
 
 ```sh
-cd /Volumes/MyDisc/Projetos/forgeia-lab
+cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
 export FORGEIA_ENV=staging
 ```
 
@@ -88,7 +88,7 @@ A tela **Sistema → Cópia e recuperação** mostra a data da última cópia e 
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
-| O comando sai sem mensagem | Pasta errada | `cd /Volumes/MyDisc/Projetos/forgeia-lab` |
+| O comando sai sem mensagem | Pasta errada | `cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab` |
 | `Socket exclusivo indisponível` | Máquina virtual parada | `sh start-vm` |
 | `Informe FORGEIA_ENV e prepare…` | Falta a variável ou a ação não existe | `export FORGEIA_ENV=simulation`, `staging` ou `production` |
 | `Configuração ambígua` | Outra variável `FORGEIA_…` ou `DEBUG` no terminal | Abra um terminal limpo |

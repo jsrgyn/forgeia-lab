@@ -3,7 +3,7 @@ O botão que alterna entre Ativar e Desativar entra com os dois nomes, seja qual
 Uso: python3 -B tests/referencia118.py [--conferir]   (depois de `. ./engine.sh`, com a simulação no ar)"""
 import json,os,re,subprocess,sys
 from pathlib import Path
-root=Path('/Volumes/MyDisc/Projetos/forgeia-lab');out=root/'docs/manuais/referencia-operacoes.md'
+root=Path('/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab');out=root/'docs/manuais/referencia-operacoes.md'
 if Path.cwd()!=root or os.getenv('DOCKER_CONTEXT')!='colima-forgeia-lab':raise SystemExit('Use . ./engine.sh na raiz exclusiva')
 INSIDE='''
 import importlib,json,re,backlog,evo
