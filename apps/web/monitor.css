@@ -1,15 +1,14 @@
 /* Monitor de agentes. A situação sai sempre em palavra; a forma ajuda, a cor não decide sozinha. */
-.fase-agente{white-space:nowrap}
 .fase-agente::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--destaque)}
 .fase-agente:is([data-fase=Ocioso],[data-fase=Inativo],[data-fase=Encerrando])::before{background:none;border:2px solid var(--suave)}
 .fase-agente:is([data-fase="Com dúvida"],[data-fase="Aguardando aprovação"],[data-fase=Pausado])::before{background:var(--aviso);border-radius:2px}
 .fase-agente:is([data-fase=Falha],[data-fase=Bloqueado])::before{background:var(--erro);border-radius:0;transform:rotate(45deg)}
 .fase-agente:is([data-fase=Concluindo],[data-fase=Passando])::before{background:var(--ok)}
-.agora{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:var(--e2) var(--e4);margin:var(--e3) 0}.agora>p{flex:1 1 220px;margin:0;overflow-wrap:anywhere}.agora .campo{margin:0}
+.agora{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:var(--e2) var(--e4);margin:var(--e3) 0}.agora>p{flex:1 1 220px;margin:0}.agora .campo{margin:0}
 .numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:var(--e3);margin:var(--e3) 0}
 .numeros>div{padding:var(--e3);border:1px solid var(--borda);border-radius:var(--raio-g);background:var(--superficie);min-width:0}
 .numeros dt{font-weight:650}.numeros dd{margin:0;display:grid;gap:2px}.numeros strong{font-size:1.4rem}.numeros :is(span,small){color:var(--suave);font-size:var(--p)}
-.alerta-agente{margin:var(--e3) 0;padding:var(--e2) var(--e4) var(--e3);border:2px solid var(--aviso);border-radius:var(--raio-g)}.alerta-agente h4{margin:var(--e2) 0}.alerta-agente p{margin:var(--e2) 0}.alerta-agente :is(li,p){overflow-wrap:anywhere}
-.passos li{overflow-wrap:anywhere}.passos [data-nivel=Aviso]{border-left-color:var(--aviso)}.passos [data-nivel=Erro]{border-left:6px double var(--erro)}
+.alerta-agente{margin:var(--e3) 0;padding:var(--e2) var(--e4) var(--e3);border:2px solid var(--aviso);border-radius:var(--raio-g)}.alerta-agente h4{margin:var(--e2) 0}.alerta-agente p{margin:var(--e2) 0}
+.passos [data-nivel=Aviso]{border-left-color:var(--aviso)}.passos [data-nivel=Erro]{border-left:6px double var(--erro)}
 .comparacao th small{display:block;color:var(--suave);font-weight:400}
 .cabe{container-type:inline-size;margin:var(--e3) 0}

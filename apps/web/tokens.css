@@ -16,9 +16,14 @@
   --serie-1:#2369bd;--serie-2:#b8451a;--veu:#16202e99;
 }
 @layer base{
-  *,*::before,*::after{box-sizing:border-box}
-  body{margin:0;background:var(--fundo);color:var(--texto);font:var(--m)/1.5 var(--fonte);overflow-wrap:anywhere}
+  *,*::before,*::after{box-sizing:border-box;/* Grade sem colunas declaradas nunca passa da largura de quem a contém. */grid-auto-columns:minmax(0,1fr)}
+  body{margin:0;background:var(--fundo);color:var(--texto);font:var(--m)/1.5 var(--fonte);overflow-wrap:break-word}
   button,input,select,textarea{font:inherit;color:inherit;margin:0}
 }
 :focus-visible{outline:3px solid var(--foco);outline-offset:2px}input:is([type=date],[type=time],[type=datetime-local],[type=month]):focus-within{outline:3px solid var(--foco);outline-offset:2px}
+/* Só isto pode partir em qualquer letra: código, endereço, impressão e identificador. */
+.codigo,code,pre,kbd{overflow-wrap:anywhere}
+.duas-linhas{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+/* Tela grande vista de longe: a letra e tudo o que se mede por ela crescem juntos. */
+@media(min-width:1921px){html{font-size:118.75%}}@media(min-width:2560px){html{font-size:137.5%}}@media(min-width:3400px){html{font-size:175%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

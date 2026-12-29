@@ -104,7 +104,9 @@ export function Valor({v}){
 }
 // Tabela que rola dentro da própria área. `linhas` traz listas na ordem das colunas ou objetos com essas chaves.
 const coluna=c=>/^[a-z0-9_]+$/i.test(c)&&!/[A-Z]{2}/.test(c)?legivel(c):c
-export const Tabela=({titulo,colunas,linhas})=><Rolavel nome={titulo||'Tabela'}><TabelaBase className="evo-table">{titulo&&<caption>{titulo}</caption>}<thead><tr>{colunas.map(c=><Cabeca key={c}>{coluna(String(c))}</Cabeca>)}</tr></thead>
+// Coluna com frase tem largura de frase: sem espaço, a tabela rola em vez de empilhar palavras.
+const frase=(linhas,c,j)=>linhas.some(l=>{const v=Array.isArray(l)?l[j]:l[c];return typeof v==='object'&&v?!v.props||typeof v.props.children!=='string'||v.props.children.length>22:String(v??'').length>22})
+export const Tabela=({titulo,colunas,linhas})=><Rolavel nome={titulo||'Tabela'}><TabelaBase className="evo-table">{titulo&&<caption>{titulo}</caption>}<thead><tr>{colunas.map((c,j)=><Cabeca key={c} className={frase(linhas,c,j)?'min-w-[18ch]':undefined}>{coluna(String(c))}</Cabeca>)}</tr></thead>
   <tbody>{linhas.length?linhas.map((l,i)=><tr key={i}>{colunas.map((c,j)=><Celula key={c}><Valor v={Array.isArray(l)?l[j]:l[c]}/></Celula>)}</tr>):<tr><Celula colSpan={colunas.length}>Sem registros.</Celula></tr>}</tbody></TabelaBase></Rolavel>
 // Identificador, hash e dado técnico ficam recolhidos, com botão de copiar.
 export function Detalhes({itens,titulo='Detalhes técnicos'}){

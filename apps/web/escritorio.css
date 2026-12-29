@@ -1,5 +1,5 @@
 /* Fábrica ao vivo. O personagem tem cores próprias com contorno; todo texto usa as cores do tema. A fase é dita em palavra, símbolo e gesto. */
-.relogio-cena{margin-left:auto;white-space:nowrap}.relogio-cena time{font:600 1.1rem/1.2 var(--mono)}
+.relogio-cena{margin-left:auto}.relogio-cena time{font:600 1.1rem/1.2 var(--mono)}
 .faixa{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e1) var(--e3);margin:var(--e3) 0;padding:var(--e2) var(--e4);border:2px dashed var(--aviso);border-radius:var(--raio)}
 .queda-cena{border-style:solid;border-color:var(--erro)}.sincronia{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--e4)}.sincronia p{margin:0;color:var(--suave)}
 .totais{display:flex;flex-wrap:wrap;gap:var(--e2);margin:var(--e2) 0 var(--e3);padding:0;list-style:none}.totais li{display:flex;align-items:center;gap:6px;padding:4px 12px;border:1px solid var(--borda);border-radius:99px;background:var(--superficie)}
@@ -21,7 +21,7 @@
 .mesas{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}.mesas.vazias{opacity:.75;justify-items:center;color:var(--suave)}.mesas.vazias p{grid-column:1/-1;font-size:var(--p)}
 .padrao .desk{position:relative;display:grid;align-content:start;justify-items:center;gap:1px;min-width:0;padding:4px;background:none;border:2px solid transparent;color:var(--texto);font-weight:400;text-align:center;contain:layout style}
 .padrao .desk:hover{background:var(--campo)}.padrao .desk[aria-pressed=true]{border-color:var(--destaque)}
-.desk strong{max-width:100%;font-size:.9rem;line-height:1.2;overflow-wrap:anywhere}.fase-mesa{display:inline-flex;align-items:center;gap:5px;font-size:.84rem;line-height:1.25}.desk small{max-width:100%;line-height:1.2;font-size:.78rem}
+.desk strong{max-width:100%;font-size:.9rem;line-height:1.2}.fase-mesa{display:inline-flex;align-items:center;gap:5px;font-size:.84rem;line-height:1.25}.desk small{max-width:100%;line-height:1.2;font-size:.78rem}
 .desk:is([data-fase=Falha],[data-fase=Bloqueado]) .fase-mesa{color:var(--erro)}.desk:is([data-fase="Com dúvida"],[data-fase="Aguardando aprovação"],[data-fase=Pausado]) .fase-mesa{color:var(--aviso)}.desk[data-fase=Concluindo] .fase-mesa{color:var(--ok)}
 .desk[data-chegou],.bandeja[data-chegou],.entrada[data-chegou]{outline:3px solid var(--destaque);outline-offset:1px;border-radius:8px}
 .pessoa{width:104px;height:94px;overflow:visible}
@@ -37,7 +37,7 @@
 .andando{position:absolute;width:30px;height:25px;margin:-13px 0 0 -15px;font-style:normal}.andando svg{display:block;width:100%;height:100%;overflow:visible}.andando b{position:absolute;top:-9px;right:-16px;padding:0 5px;border-radius:9px;background:var(--destaque);color:var(--sobre-destaque);font-size:11px;line-height:17px}
 .andando.parado{width:auto;height:auto;margin:0;padding:1px 8px;border-radius:9px;background:var(--destaque);color:var(--sobre-destaque);font-size:12px;transform:translate(-50%,-60%)}
 .painel-agente,.linha-cena{position:relative;min-width:0;padding:var(--e3) var(--e4);border:1px solid var(--borda);border-radius:var(--raio-g);background:var(--superficie)}.painel-agente{border:2px solid var(--destaque)}.painel-agente h3,.linha-cena h3{margin-top:0}.painel-agente h4{margin:var(--e3) 0 var(--e1)}.painel-agente .dados{gap:var(--e2);grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.painel-agente .ligados small{display:block}
-.linha-cena .historico{max-height:min(60dvh,40rem);overflow:auto}.linha-cena .historico li{overflow-wrap:anywhere}.linha-cena .historico .icone-fase{margin-right:5px}.linha-cena [data-nivel=Aviso]{border-left-color:var(--aviso)}.linha-cena [data-nivel=Erro]{border-left:6px double var(--erro)}
+.linha-cena .historico{max-height:min(60dvh,40rem);overflow:auto}.linha-cena .historico .icone-fase{margin-right:5px}.linha-cena [data-nivel=Aviso]{border-left-color:var(--aviso)}.linha-cena [data-nivel=Erro]{border-left:6px double var(--erro)}
 .so-este{display:flex;align-items:center;gap:var(--e2);margin-bottom:var(--e2)}
 .reproducao input[type=range]{width:100%;min-height:var(--alvo);padding:0;border:0;background:none;accent-color:var(--destaque)}
 @media(max-width:1179px){.linha-cena .historico{max-height:22rem}.cena{max-height:min(70dvh,40rem)}}

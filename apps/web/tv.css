@@ -1,7 +1,7 @@
-.tv{width:92%;max-width:110rem;font-size:clamp(1.3rem,2.6vw,4.5rem);margin:5dvh auto}
+.tv{width:92%;font-size:max(20px,2.7vw);margin:5dvh auto}
 .tv h1{font-size:1.6em;letter-spacing:-.025em}
 .tv article{display:grid;gap:.5em;padding:1em;background:var(--superficie)}
-.tv em,.tv button,.tv span{font-size:.8em}
+.tv em,.tv button,.tv span,.tv p,.tv time{font-size:.8em;line-height:1.3}.tv h2{font-size:1em}.tv :focus-visible{outline:.14em solid var(--foco);outline-offset:.1em}
 .tv nav{gap:1rem}
 .tv button{padding:.55em 1em}
 .tv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13em,100%),1fr));gap:var(--e4)}

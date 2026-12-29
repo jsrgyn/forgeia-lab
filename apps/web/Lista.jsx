@@ -34,7 +34,13 @@ export default function Lista({nome,ler,colunas,filtros=[],padrao={},aberto,rota
   const ordenaveis=colunas.filter(c=>c.ordem).map(c=>[c.ordem===true?c.chave:c.ordem,c.nome]),quantas=Object.keys(escolhidas).length
   const marcador=l=>escolhendo&&<label className="escolhe"><Caixa type="checkbox" checked={l.id in escolhidas} onChange={e=>marca(m=>{const n={...m};if(e.target.checked)n[l.id]=l;else delete n[l.id];return n})}/><span className="so-leitor">Escolher {l[colunas[0].chave]}</span></label>
   const copia=async l=>{try{await navigator.clipboard.writeText(l.map(x=>location.origin+rota(x.id).split('?')[0]).join('\n'));avisar(l.length===1?'Endereço copiado.':l.length+' endereços copiados.')}catch{avisar('O navegador não deixou copiar. Abra o registro e copie o endereço da barra.')}}
-  return <section className="lista-padrao" aria-label={nome[1]} aria-busy={lendo}>
+  // Mede com a tabela inteira e só então escolhe a forma: tabela, menos colunas ou cartões.
+  const caixa=useRef(null)
+  useLayoutEffect(()=>{
+    const e=caixa.current,mede=()=>{const t=e.querySelector('.tabela');if(!t)return;const cabe=()=>t.offsetWidth<=e.clientWidth+1;e.dataset.forma='tabela';if(e.clientWidth<520||!cabe()){e.dataset.forma='menos';if(e.clientWidth<520||!cabe())e.dataset.forma='cartoes'}}
+    mede();const o=new ResizeObserver(mede);o.observe(e);const t=e.querySelector('.tabela tbody');if(t)o.observe(t);return ()=>o.disconnect()
+  },[d,emGrade,escolhendo,aberto])
+  return <section ref={caixa} className="lista-padrao" aria-label={nome[1]} aria-busy={lendo}>
     <div className="consulta" role="search"><div className="campo procurar"><label htmlFor="lista-busca">{busca}</label><Caixa id="lista-busca" type="search" maxLength={80} value={texto} onChange={e=>setTexto(e.target.value)}/></div>
       {filtros.length>0&&<Botao type="button" aria-expanded={mais} aria-controls="lista-filtros" onClick={()=>abrir(!mais)}>Filtros{Object.keys(ativos).length?` · ${Object.keys(ativos).length}`:''}</Botao>}{filtrada&&<Botao type="button" onClick={limpa}>Limpar</Botao>}
       <div className="modos">{emGrade&&ordenaveis.length>0&&<div className="campo"><label htmlFor="lista-ordem">Ordem</label><Selecao id="lista-ordem" value={ordem} onChange={e=>muda({ordem:e.target.value})}>{ordenaveis.flatMap(([k,n])=>[[k,n+', crescente'],['-'+k,n+', decrescente']]).map(([k,n])=><option key={k} value={k}>{n}</option>)}</Selecao></div>}

@@ -11,7 +11,7 @@ import {useAtalhos} from './atalhos.js'
 import {tema,mudarTema,TEMAS} from './tema.js'
 import {Selo} from './Pecas.jsx'
 import './casca.css'
-const Atalhos=lazy(()=>import('./Atalhos.jsx'))
+const Atalhos=lazy(()=>import('./Atalhos.jsx')),Relogio=lazy(()=>import('./Relogio.jsx'))
 
 const ICONES={visao:'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',inicio:'M3 11 12 4l9 7v9h-6v-6H9v6H3z',trabalho:'M4 7h16v13H4zM9 7V4h6v3M4 12h16',acompanhar:'M3 20h18M6 16v-5M11 16V6M16 16v-8M20 16v-3',cadastros:'M4 5h16M4 12h16M4 19h16M8 3v4M15 10v4M10 17v4',conhecimento:'M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14',processos:'M4 4h6v5H4zM14 15h6v5h-6zM7 9v8h7',producao:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',engenharia:'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',qualidade:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8 12l3 3 5-6',atendimento:'M4 13a8 8 0 0 1 16 0M4 13v5h3v-5zM17 13v5h3v-5zM20 18c0 2-3 3-6 3',inteligencia:'M8 8h8v8H8zM5 5h14v14H5zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3',integracoes:'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4',governanca:'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 21h8',sistema:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2',menu:'M4 6h16M4 12h16M4 18h16',busca:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',aviso:'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',conta:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-7 8-7s8 2 8 7',fechar:'M5 5l14 14M19 5L5 19'}
 export const Icone=({nome})=><svg className="icone" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES[nome]}/></svg>
@@ -149,19 +149,21 @@ function Gaveta({fechar,children}){
   return <dialog ref={caixa} className="gaveta" aria-label="Menu" onClose={fechar} onClick={e=>{if(e.target===caixa.current||e.target.closest('a'))fechar()}}><button type="button" className="botao-topo" aria-label="Fechar menu" onClick={fechar}><Icone nome="fechar"/></button>{children}</dialog>
 }
 export default function Casca({session,rights,rota,fechados,trocar,sair,erro,exemplo,titulo,categoria,selo,abas,children}){
-  const largo=useMedia('(min-width:900px)'),folgado=useMedia('(min-width:1180px)'),[estreito,encolher]=useState(()=>!!guarda('menu.estreito')),[gaveta,abrir]=useState(false),[atalhos,listar]=useState(false),h1=useRef(null),primeira=useRef(true),conteudo=useRef(null)
+  const largo=useMedia('(min-width:1101px)'),tablet=useMedia('(min-width:641px) and (max-width:1100px)'),mini=useMedia('(max-width:280px)'),[inteira,mostraTudo]=useState(()=>{try{return sessionStorage.getItem('forgeia.inteira')==='sim'}catch{return false}}),folgado=useMedia('(min-width:1180px)'),[estreito,encolher]=useState(()=>!!guarda('menu.estreito')),[gaveta,abrir]=useState(false),[atalhos,listar]=useState(false),h1=useRef(null),primeira=useRef(true),conteudo=useRef(null)
   const lugar=rota.caminho,aqui=rota.aqui
   useAtalhos({mostrar:()=>listar(true)})
   // Trocou de tela: o leitor de tela e o teclado começam pelo título novo.
-  useEffect(()=>{if(primeira.current){primeira.current=false;return}conteudo.current.scrollTop=0;h1.current?.focus({preventScroll:true});abrir(false)},[lugar.split('/').slice(0,3).join('/')])
+  useEffect(()=>{if(primeira.current){primeira.current=false;return}if(conteudo.current)conteudo.current.scrollTop=0;h1.current?.focus({preventScroll:true});abrir(false)},[lugar.split('/').slice(0,3).join('/')])
   useEffect(()=>{document.title=titulo+' · ForgeIA Lab'},[titulo])
   useEffect(()=>{if(aqui)guardaMeu('telas.recentes',comNovo(meu('telas.recentes',NADA),aqui,8))},[aqui])
-  const espera=useEspera(session,rights),vira=v=>{encolher(v);guarda('menu.estreito',v)},fino=largo&&estreito
+  const espera=useEspera(session,rights),vira=v=>{encolher(v);guarda('menu.estreito',v)},fino=!gaveta&&(tablet||largo&&estreito),amplia=()=>largo?vira(false):abrir(true)
   const trilha=lugar!=='/'&&<Caminho className="trilha" itens={[{nome:'Início',para:'/'},...(categoria&&categoria!=='Início'?[{nome:categoria}]:[]),...(folgado?[{nome:titulo,para:rota.registro?aqui:undefined}]:[])]}/>
-  const menu=<><Lugar {...{session,exemplo,trocar}} estreito={fino} expandir={()=>vira(false)}/><div className="rola-menu"><Minhas {...{rights,session,rota}} estreito={fino}/><Menu {...{rights,session,rota,fechados,espera}} estreito={fino} expandir={()=>vira(false)}/></div></>
-  return <div className="casca" data-menu={!largo?'gaveta':estreito?'estreito':'aberto'}>
+  const menu=<><Lugar {...{session,exemplo,trocar}} estreito={fino} expandir={amplia}/><div className="rola-menu"><Minhas {...{rights,session,rota}} estreito={fino}/><Menu {...{rights,session,rota,fechados,espera}} estreito={fino} expandir={amplia}/></div></>
+  // A tela pequena demais mostra só as pendências. Quem usa zoom alto cai aqui também e pode pedir a tela completa.
+  if(mini&&!inteira&&lugar!=='/minha-conta')return <Suspense fallback={null}><Relogio {...{session,rota}} completa={()=>{try{sessionStorage.setItem('forgeia.inteira','sim')}catch{}mostraTudo(true)}}>{children}</Relogio></Suspense>
+  return <div className="casca" data-menu={tablet||largo&&estreito?'estreito':largo?'aberto':'gaveta'}>
     <a className="pular" href="#conteudo" onClick={e=>{e.preventDefault();h1.current?.focus()}}>Ir para o conteúdo</a>
-    {largo?<aside className="lateral">{menu}</aside>:gaveta&&<Gaveta fechar={()=>abrir(false)}>{menu}</Gaveta>}
+    {(largo||tablet)&&<aside className="lateral">{!gaveta&&menu}</aside>}{!largo&&gaveta&&<Gaveta fechar={()=>abrir(false)}>{menu}</Gaveta>}
     <div className="palco"><header className="barra"><button type="button" className="botao-topo" aria-label={!largo?'Abrir menu':estreito?'Mostrar os nomes do menu':'Recolher o menu'} aria-expanded={largo?!estreito:gaveta} onClick={()=>largo?vira(!estreito):abrir(true)}><Icone nome="menu"/></button>
       {folgado&&trilha}<Faixa/><Busca {...{rights,session,fechados}}/><Sinal/><Avisos {...{session,rights}}/><Tema/><Conta {...{session,sair}} atalhos={()=>listar(true)}/></header>
     {exemplo}

@@ -15,7 +15,7 @@
 .escrita-painel .erro{flex-basis:100%;margin:0}
 .escrita-folha{position:relative;min-width:0}
 .escrita-folha .milkdown{border:1px solid var(--borda-forte);border-radius:var(--raio);background:var(--campo)}
-.escrita-texto{min-height:var(--altura,16rem);max-height:65vh;overflow:auto;padding:var(--e4);outline:none;overflow-wrap:anywhere;white-space:pre-wrap;word-break:break-word;font-variant-ligatures:none}
+.escrita-texto{min-height:var(--altura,16rem);max-height:65vh;overflow:auto;padding:var(--e4);outline:none;white-space:pre-wrap;font-variant-ligatures:none}
 .escrita[data-compacta] .escrita-texto{min-height:var(--altura,8rem);max-height:45vh;padding:var(--e3)}
 .escrita .cm-editor{min-height:var(--altura,16rem)}.escrita[data-compacta] .cm-editor{min-height:var(--altura,8rem)}
 .escrita-folha .milkdown:focus-within{outline:3px solid var(--foco);outline-offset:2px}

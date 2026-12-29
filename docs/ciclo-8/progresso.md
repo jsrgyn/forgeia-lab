@@ -9,5 +9,6 @@ Um registro por etapa. O detalhe está no arquivo da etapa.
 | 145 | VALIDADA | 29/12/2026, 03:35 | [Cofre de credenciais e saída controlada](etapa-145.md) |
 | 146 | VALIDADA | 29/12/2026, 06:46 | [Base visual com componentes livres](etapa-146.md) |
 | 147 | VALIDADA | 29/12/2026, 07:09 | [Casca, coleções e painel de detalhe](etapa-147.md) |
+| 148 | EM ANDAMENTO | 29/12/2026, 07:21 | [Leitura e dispositivos](etapa-148.md) |
 
 Fechamento da [fase 1](fase-1.md).

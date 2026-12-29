@@ -35,7 +35,7 @@ export default function Ficha({titulo,resumo,situacao,acoes=[],abas={},dado,erro
   const fecha=voltar||(()=>ir(comRegistro()))
   async function troca(k){if(k!==aba&&await podeSair())await ir(comConsulta({ver:k===chaves[0]?'':k}),{trocar:true})}
   return <article className="registro" aria-label={titulo||'Registro'}><div className="registro-topo"><Botao type="button" data-fecha="" onClick={fecha}>Fechar registro</Botao>
-      {dado&&<><h2 ref={topo} tabIndex={-1}>{titulo}</h2>{resumo&&<p>{resumo}</p>}{situacao&&<Etiqueta situacao={situacao}>{situacao}</Etiqueta>}
+      {dado&&<><h2 ref={topo} tabIndex={-1} className="duas-linhas" title={typeof titulo==='string'?titulo:undefined}>{titulo}</h2>{resumo&&<p>{resumo}</p>}{situacao&&<Etiqueta situacao={situacao}>{situacao}</Etiqueta>}
         <div className="acoes">{acoes.filter(a=>a&&!a.some).map(a=><Botao key={a.nome} type="button" className={a.principal?'principal':undefined} disabled={!!a.motivo} title={a.motivo} onClick={a.fazer}>{a.nome}</Botao>)}</div>{acoes.filter(a=>a?.motivo&&!a.some).map(a=><p key={a.nome} className="ajuda">{a.nome}: {a.motivo}</p>)}</>}</div>
     {erro&&<Estado tipo="erro" texto={erro}><Botao type="button" onClick={()=>reler().catch(()=>{})}>Tentar de novo</Botao></Estado>}{!dado&&!erro&&<Estado tipo="carregando"/>}
     {dado&&<>{resumido&&<Resumo {...resumido} dado={dado}/>}{children}{chaves.length>1&&<Abas rotulo={'Partes de '+(typeof titulo==='string'?titulo:'registro')} painel="painel-registro" atual={aba} trocar={troca} itens={chaves.map(k=>({chave:k,nome:abas[k].nome}))}/>}

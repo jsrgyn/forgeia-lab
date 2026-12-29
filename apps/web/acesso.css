@@ -28,7 +28,7 @@
 .topo select{padding:8px}
 .acesso:has(.duas){width:min(1240px,94%)}
 .duas{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
-.duas>nav{display:grid;gap:8px;margin:0}
+.duas>nav{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;min-width:0}
 .duas>nav h2{font-size:16px;margin:12px 0 2px}
 .duas>nav button{display:grid;gap:2px;text-align:left;min-width:0}
 .duas small,.matriz small{display:block;border:0;padding:0;background:none;font:400 13px/1.45 system-ui;color:var(--suave);letter-spacing:0;text-transform:none}
