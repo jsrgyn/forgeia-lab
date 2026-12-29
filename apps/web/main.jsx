@@ -13,11 +13,10 @@ import {loadPortalTheme} from './theme69.js'
 import {Card,Dentro,FirstAccess,Login,Recover,MustChange,Again,Welcome,Failure} from './Acesso.jsx'
 import Casca from './Casca.jsx'
 import Elo from './Elo.jsx'
-import Status from './Status.jsx'
-import Inicio from './Inicio.jsx'
 import {Introducao} from './Pecas.jsx'
 import {Avisador} from './Dialogo.jsx'
 
+const Inicio=lazy(()=>import('./Inicio.jsx')),Status=lazy(()=>import('./Status.jsx'))
 const Television=lazy(()=>import('./Television.jsx')),Account=lazy(()=>import('./Conta.jsx')),Modulo=lazy(()=>import('./Modulo.jsx'))
 const Demandas=lazy(()=>import('./Demandas.jsx')),Painel=lazy(()=>import('./Painel.jsx')),Regras=lazy(()=>import('./Regras.jsx')),Live=lazy(()=>import('./Live.jsx'))
 const padroes=n=>lazy(()=>import('./Padroes.jsx').then(m=>({default:m[n]})))
@@ -71,13 +70,14 @@ function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
     else if(achado?.ir)ir(achado.ir,{trocar:true})
   },[rota.texto])
   if(!rights)return <main className="acesso fora"><p role="status">{falha||'Abrindo…'}</p>{falha&&<Botao type="button" onClick={ler}>Tentar de novo</Botao>}</main>
-  let titulo='Início',categoria,selo,abas,tela
+  let titulo='Início',categoria,selo,abas,tela,aqui
   const tenho=achado?.tela?partes(achado.tela,rights,session):[]
   if(rota.caminho==='/minha-conta'){titulo='Minha conta';tela=<Dentro.Provider value={true}><Account {...{session,enter}} simulation={simulacao}/></Dentro.Provider>}
   else if(achado?.tela){
     const t=achado.tela
     // Sem ?aba= a tela abre a primeira parte que a pessoa pode ver.
     const p=rota.consulta.aba||!tenho.length?achado.parte:tenho[0]
+    if(podeParte(p,rights,session))aqui=endereco(t,p)
     titulo=t.nome;selo=t.natureza;categoria=NOMES[t.categoria]
     // A aba aberta fica à vista mesmo quando a faixa rola para o lado.
     if(tenho.length>1)abas=<nav key={t.chave} ref={e=>{const x=e?.querySelector('[aria-current]');if(x&&(x.offsetLeft<e.scrollLeft||x.offsetLeft+x.offsetWidth>e.scrollLeft+e.clientWidth))e.scrollLeft=x.offsetLeft-e.offsetLeft-24}} aria-label={'Partes de '+t.nome} className="partes">{tenho.map(x=><Elo key={x.chave} para={endereco(t,x)} aria-current={x===p?'page':undefined}>{x.nome}</Elo>)}</nav>
@@ -88,7 +88,7 @@ function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
   }else if(rota.caminho==='/')tela=<Inicio key={quem} {...{session,rights}}/>
   else{titulo='Tela não encontrada';tela=<section className="recado-tela"><p>Este endereço não existe na plataforma. Procure pelo menu ou pela busca.</p></section>}
   if(rights.paginas&&!rights.paginas.length&&rota.caminho!=='/minha-conta')tela=<section className="recado-tela"><h2>Seu acesso ainda não abre nenhuma página</h2><p>Falta um perfil nesta fábrica. Quem pode conceder: {rights.quem}.</p><Botao type="button" onClick={ler}>Conferir de novo</Botao></section>
-  return <Casca {...{session,rights,fechados,trocar,sair,erro,titulo,categoria,selo,abas}} rota={{caminho:rota.caminho,tela:achado?.tela}} exemplo={simulacao&&<Exemplo {...{perfis,session,enter}}/>}>
+  return <Casca {...{session,rights,fechados,trocar,sair,erro,titulo,categoria,selo,abas}} rota={{caminho:rota.caminho,tela:achado?.tela,registro:achado?.registro,aqui}} exemplo={simulacao&&<Exemplo {...{perfis,session,enter}}/>}>
     {session.open===false&&<p role="note" className="aviso-volta">Esta fábrica está inativa. O histórico continua aqui, mas trabalho novo não começa até um administrador reativá-la.</p>}{falha&&<p role="alert">{falha}</p>}<Queda key={rota.caminho.split('/').slice(0,3).join('/')+(rota.consulta.aba||'')+quem}><Suspense fallback={<p role="status">Carregando…</p>}>{tela}</Suspense></Queda></Casca>
 }
 const NOMES=Object.fromEntries(categorias.map(c=>[c.chave,c.nome]))
@@ -116,7 +116,7 @@ function Porta(){
   }
   useEffect(()=>{if(wanted!==rota.texto)ir(wanted,{trocar:true,forcar:true})},[wanted,rota.texto])
   if(tv)return <Suspense fallback={null}><Television/></Suspense>
-  if(status)return <Status/>
+  if(status)return <Suspense fallback={null}><Status/></Suspense>
   if(!mode)return <Card title={failed?'A plataforma não respondeu':'Abrindo…'} tag="Acesso"><Failure text={failed}/>{failed&&<div className="acoes"><Botao onClick={load}>Tentar de novo</Botao><Elo para="/status" className="botao">Ver a situação dos serviços</Elo></div>}</Card>
   async function leave(){try{await post('account/sair',{},session.csrf)}catch{}setGone(false);setSession(null);ir('/entrar',{trocar:true,forcar:true})}
   function enter(s){

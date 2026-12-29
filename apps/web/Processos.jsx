@@ -11,7 +11,7 @@ import {Campo,Dados,Detalhes,Estado} from './Pecas.jsx'
 import {avisar,Dialog} from './Dialogo.jsx'
 import Lista,{Quadro} from './Lista.jsx'
 import Formulario from './Formulario.jsx'
-import Ficha,{Historico,useRegistro} from './Ficha.jsx'
+import Ficha,{Historico,useRegistro,doHistorico} from './Ficha.jsx'
 import Elo from './Elo.jsx'
 import {Afetados,Antes,Vindo,voltar} from './Dependencias.jsx'
 
@@ -58,7 +58,7 @@ export default function Processos({session,registro}){
   if(novo)painel=<article className="registro" aria-label="Novo processo"><Vindo session={session}/><Antes {...{session}} titulo="Novo processo" cadastro="processo" fechar={fecha}>{({valores})=>!o?<Estado tipo="carregando"/>:<Formulario titulo="Novo processo" botao="Salvar rascunho" fechar={fecha} grupos={grupos(o)} inicial={{nome:'',etapas:[nova(1)]}} rascunho={valores} salvar={salva()} depois={x=>{avisar('Rascunho salvo. Confira, publique e ative para usar.');recarrega(n=>n+1);return ir(comRegistro(x.id),{forcar:true})}}/>}</Antes></article>
   else if(registro){
     const passo=d&&PASSO[d.situacao],falta=d&&modelo&&d.etapas.filter(e=>!e.owner).map(e=>e.nome)
-    painel=<Ficha {...r} titulo={d?.nome} resumo={d&&(modelo?`Modelo · versão ${d.numero}${d.abertos?` · ${d.abertos} trabalho(s) aberto(s)`:''}`:'Trabalho: '+d.entrega)} situacao={d?.situacao}
+    painel=<Ficha {...r} resumido={d&&{ultimas:doHistorico(p=>api('historico',{...p,registro}),x=>FATO[x.action])}} titulo={d?.nome} resumo={d&&(modelo?`Modelo · versão ${d.numero}${d.abertos?` · ${d.abertos} trabalho(s) aberto(s)`:''}`:'Trabalho: '+d.entrega)} situacao={d?.situacao}
       acoes={!d||edita?[]:modelo?[{nome:passo?.[0],principal:true,some:!passo||!(d.situacao==='Ativo'?grava:modela),motivo:falta?.length&&d.situacao==='Rascunho'?'falta escolher quem decide em '+falta.join(', ')+'.':'',fazer:()=>abre({op:passo[1],titulo:passo[0]+': '+d.nome+'?',nome:passo[0],texto:passo[2]})},{nome:'Editar',some:!modela||!['Rascunho','Simulado'].includes(d.situacao),fazer:()=>editar('mesma')},{nome:'Nova versão',some:!modela||['Rascunho','Simulado'].includes(d.situacao),fazer:()=>editar('nova')},{nome:'Arquivar',some:!modela||d.situacao==='Arquivado',fazer:()=>abre({op:'archive',titulo:`Arquivar ${d.nome}?`,nome:'Arquivar',texto:'Ele sai das listas de uso. O histórico continua.',perigo:true})}]:
         d.meu&&grava?['change','cancel'].map(op=>({nome:DECIDE[op][0],fazer:()=>abre({op,trabalho:true,titulo:DECIDE[op][0]+'?',nome:DECIDE[op][0],texto:DECIDE[op][1]})})):[]}
       abas={d&&!edita?{...(modelo?{}:{agora:{nome:'Agora',mostra:()=><>{d.fila.length?<ul className="ligados">{d.fila.map(n=><li key={n.id}><strong>{n.nome}</strong><small>{n.tipo} · decide {n.responsavel}{n.substituto?' ou '+n.substituto:''} · prazo {local(n.prazo)}{n.quorum>1?` · ${n.votos} de ${n.quorum} aprovações`:''}</small>
@@ -74,7 +74,7 @@ export default function Processos({session,registro}){
     if(janela.op==='activate'&&voltar(session,'processo',{id:registro,nome:d.nome})){avisar('Processo ativo.');return}
     await feito(FATO[janela.op]+'.');if(janela.op==='start')await ir(comRegistro(x.id))
   }
-  return <><Acoes>{modela&&<><Botao type="button" onClick={()=>ir(rotaDe('Modelos prontos'))}>Modelos prontos</Botao><Botao type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Novo processo</Botao></>}</Acoes><Quadro lista={lista} registro={painel}/>
+  return <><Acoes principal={modela&&{nome:'Novo processo',fazer:()=>ir(comRegistro('novo'))}} outras={[modela&&{nome:'Modelos prontos',fazer:()=>ir(rotaDe('Modelos prontos'))}]}/><Quadro lista={lista} registro={painel}/>
     {janela&&<Dialog title={janela.titulo} confirm={janela.nome} danger={janela.perigo} close={()=>abre(null)} run={faz}><p>{janela.texto}</p>{janela.op==='archive'&&<Afetados session={session} tipo="processo" id={registro}/>}
       {janela.op==='start'&&<div className="campo"><label htmlFor="jan-entrega">O que será entregue</label><Caixa id="jan-entrega" name="entrega" required maxLength={200}/></div>}
       {janela.trabalho&&<div className="campo"><label htmlFor="jan-motivo">{janela.op==='change'?'Nova entrega':'Evidência ou motivo'}</label><Caixa id="jan-motivo" name="motivo" required maxLength={300} defaultValue={janela.op==='change'?d.entrega:''}/></div>}</Dialog>}</>

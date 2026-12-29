@@ -129,7 +129,7 @@ def fresh(c,args):
 
 @router.post('/filas/{project}')
 def queue(project:str,request:Request,body:dict|None=None):
-    person=identity(request,project);body=dict(body or {});op=body.pop('op','lista');require(op in ('lista','ver','novo','inicio','painel','execucoes'),404,'Consulta inexistente')
+    person=identity(request,project);body=dict(body or {});op=body.pop('op','lista');require(op in ('lista','ver','novo','inicio','agora','painel','execucoes'),404,'Consulta inexistente')
     with access.vez(),connect() as db:
         c=db.cursor(row_factory=dict_row);access.reading(True);authorize(c,request,project,person,'Ler','demandas');role=backlog.context(c,project,person);r=access.row(c,project,person) if access.ACTIVE else None
         can=not r or 'Editar' in access.effective(c,r,resource='demandas')
@@ -137,6 +137,9 @@ def queue(project:str,request:Request,body:dict|None=None):
         import painel
         if op=='painel':return painel.painel(c,project,person,role,can,body)
         if op=='execucoes':return painel.execucoes(c,body)
+        if op=='agora':
+            import inicio
+            return inicio.agora(c,project,person,body)
         if op=='inicio':
             require(not body,422,'Verifique os campos')
             espera,parado=(listing(c,project,person,role,can,dict(tamanho=10,filtros=dict(corte=k),ordem=o)) for k,o in (('na-minha-fila','prioridade'),('com-alertas','-movimento')))

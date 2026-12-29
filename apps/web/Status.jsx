@@ -16,7 +16,7 @@ export default function Status(){
   }
   useEffect(()=>{document.title='Status · ForgeIA Lab';h1.current?.focus();ver();const t=setInterval(()=>document.hidden||ver(),15000);return ()=>clearInterval(t)},[])
   const bom=data?.situacao==='operacional'
-  return <main className="situacao"><Faixa/><header><h1 ref={h1} tabIndex={-1}>Status</h1><Elo para="/" className="botao">Voltar à plataforma</Elo></header>
+  return <main className="pagina-status"><Faixa/><header><h1 ref={h1} tabIndex={-1}>Status</h1><Elo para="/" className="botao">Voltar à plataforma</Elo></header>
     <p className="geral" role="status" data-cor={!data?'':!bom?'ruim':data.avisos?'aviso':'bom'}><strong>{!data?'Verificando os serviços…':bom?'Operacional':'Indisponível'}</strong>
       {data&&<span>{data.semApi?'O portal abriu, mas o servidor da plataforma não respondeu. Quem instalou deve conferir com sh lab32 health e subir com sh lab32 up.':bom?data.avisos?'Os serviços principais funcionam. Há serviço opcional parado.':'Todos os serviços principais respondem.':'Um serviço principal não responde. O trabalho pode ficar parado até ele voltar. Nada do que foi salvo se perde.'}</span>}</p>
     {data?.servicos?<ul className="servicos">{data.servicos.map(s=><li key={s.chave}><div><h2>{s.nome}</h2><p>{s.sobre}{s.principal?'':' Opcional.'}</p></div>

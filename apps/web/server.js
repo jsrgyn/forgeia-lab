@@ -71,7 +71,7 @@ const handler=async (req,res)=>{
     }catch(e){return semApi(req,res,e)}
   }
   // Arquivo binário: rota única que devolve bytes, em partes quando o reprodutor pede. A permissão é conferida na API a cada pedido.
-  if(/^\/api\/arquivo\/[A-Za-z0-9-]{1,60}\/[0-9a-f-]{36}\/(ver|baixar|legenda)$/.test(req.url)){
+  if(/^\/api\/arquivo\/[A-Za-z0-9-]{1,60}\/[0-9a-f-]{36}\/(ver|baixar|legenda|miniatura)$/.test(req.url)){
     if(!port||req.headers.host!=='127.0.0.1:'+port)return res.writeHead(403).end()
     if(req.method!=='GET')return res.writeHead(405,{Allow:'GET'}).end()
     const headers={'accept-encoding':'identity'},stop=new AbortController()

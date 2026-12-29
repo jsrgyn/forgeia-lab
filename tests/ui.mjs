@@ -99,3 +99,8 @@ export async function start(){
  async function done(name){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(name+' OK')}
  return {browser,ctx,page,errors,external,open,sizes,box,use,procura,done,assert}
 }
+// Ação do cabeçalho da tela: a principal fica à vista e as demais, no menu ao lado.
+export async function acaoDaTela(page,nome){
+ const b=page.locator('#acoes-tela').getByRole('button',{name:nome,exact:true}),m=page.getByRole('button',{name:'Mais ações da tela'});await b.or(m).first().waitFor()
+ if(await b.count())return b.click();await m.click();await page.getByRole('menuitem',{name:nome,exact:true}).click()
+}

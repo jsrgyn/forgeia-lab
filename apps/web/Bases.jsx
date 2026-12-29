@@ -13,7 +13,7 @@ import {Dados,Detalhes,Estado} from './Pecas.jsx'
 import {avisar,Dialog} from './Dialogo.jsx'
 import Lista,{Quadro} from './Lista.jsx'
 import Formulario from './Formulario.jsx'
-import Ficha,{Historico,useRegistro} from './Ficha.jsx'
+import Ficha,{Historico,useRegistro,doHistorico} from './Ficha.jsx'
 import Elo from './Elo.jsx'
 import Autoria from './Autoria.jsx'
 import {Antes,Vindo,voltar} from './Dependencias.jsx'
@@ -61,7 +61,7 @@ export default function Bases({session,registro}){
           {cuida&&<div className="acoes"><Botao type="button" onClick={()=>editar('busca')}>Ajustar a busca</Botao>{d.anterior&&<Botao type="button" onClick={()=>abre({op:'rollback',titulo:'Voltar ao índice anterior?',botao:'Voltar ao índice anterior',texto:'As buscas voltam a usar o índice de antes da última mudança.',ok:'Índice anterior em uso.'})}>Voltar ao índice anterior</Botao>}{session.trial&&<Botao type="button" onClick={()=>abre({op:'provider',titulo:d.disponivel?'Simular busca fora do ar?':'Religar a busca?',botao:d.disponivel?'Simular':'Religar',texto:d.disponivel?'Só existe na simulação. As regras da fábrica continuam valendo sem a busca.':'A busca volta a responder.',ok:'Pronto.'})}>{d.disponivel?'Simular busca fora do ar':'Religar a busca'}</Botao>}</div>}
           <Detalhes itens={{'Endereço curto':d.id,'Identificador':d.tecnico.identificador,'Coleção':d.colecao,'Motor da busca':`${d.tecnico.provedor} · ${d.tecnico.modelo}`,'Privacidade':d.tecnico.privacidade,'Tamanho em bytes':String(d.tecnico.tamanho)}}/></>},
       historico:{nome:'Histórico',mostra:()=><Historico key={d.versao+d.andamento} ler={p=>api('historico',{...p,registro})} frase={x=>FATO[x.action]}/>}}:{}
-    painel=<Ficha {...r} titulo={d?.nome} resumo={d&&`Responsável: ${d.responsavel_nome}`} situacao={d?.situacao} abas={abas}
+    painel=<Ficha {...r} resumido={d&&{responsaveis:[['Responsável',d.responsavel_nome]],ultimas:doHistorico(p=>api('historico',{...p,registro}),x=>FATO[x.action])}} titulo={d?.nome} resumo={d&&`Responsável: ${d.responsavel_nome}`} situacao={d?.situacao} abas={abas}
       acoes={cuida&&!edita?[{nome:'Indexar de novo',principal:d.situacao==='Precisa indexar'||d.situacao==='Falha ao indexar',some:!d.documentos.length||d.andamento==='Na fila',fazer:()=>manda('reindex').then(()=>feito('Indexação começou.')).catch(e=>avisar(e.message))},{nome:'Mudar dados',fazer:()=>editar('dados')},{nome:'Desativar',some:!d.ativa,fazer:()=>abre({op:'disable',titulo:`Desativar ${d.nome}?`,botao:'Desativar',texto:'Os agentes deixam de consultar esta base na próxima atividade. Os documentos continuam guardados.',ok:'Base desativada.',perigo:true})}]:[]}>
       {d?.andamento==='Na fila'&&<p role="status">Indexando. A busca usa o índice novo assim que ele terminar.</p>}{d?.situacao==='Falha ao indexar'&&<p role="alert">A indexação falhou: {d.erro||'sem detalhe'}. Confira o documento e indexe de novo.</p>}
       {edita==='dados'&&o&&<Formulario key={d.versao} titulo={'Mudar dados de '+d.nome} botao="Salvar alterações" fechar={()=>editar('')} grupos={dados(o)} inicial={{name:d.nome,description:d.descricao,sensitivity:d.sensibilidade}} versao={d.versao} salvar={(v,versao)=>api('mudar',{alias:registro,versao,...v,description:v.description||''})} reler={async()=>{const x=await api('ver',{id:registro});return {versao:x.versao,valores:{name:x.nome,description:x.descricao,sensitivity:x.sensibilidade}}}} depois={()=>feito('Alterações salvas.')}/>}

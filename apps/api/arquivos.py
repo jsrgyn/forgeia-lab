@@ -11,6 +11,7 @@ from catalog import authorize,connect,cookie_name,dict_row,identity,require,rout
 AREA='Arquivos'
 FABRICA=300_000_000        # espaço por fábrica para o que é guardado aqui
 CONVERTE=2_000_000         # maior documento que o serviço isolado converte
+MINIATURA=1_500_000        # maior imagem mostrada no cartão da lista
 PARTE=1_000_000            # maior trecho de áudio ou vídeo por pedido
 SITUACOES=('Aguardando decisão','Em revisão','Ajustes pedidos','Aprovado','Reprovado')
 ABERTAS=('Aguardando decisão','Em revisão')
@@ -198,14 +199,59 @@ def revisores(o,f):
     people.enter(o.c,o.project,o.person);return sorted(out,key=lambda x:x['nome'])
 
 
+# ---------- Pastas ----------
+# Pasta é uma visão dos registros: setor, equipe e demanda. Nada é guardado de novo.
+NIVEIS=('setor','equipe','demanda');SEM={'setor':'Sem setor','equipe':'Direto no setor','demanda':'Sem demanda'}
+def onde_fica(o):
+    """Setor e equipe de cada lugar, contando os que estão acima dele."""
+    if not hasattr(o,'_fica'):
+        nodes=nomes(o)[1];o._fica={'':('','')}
+        for k in nodes:
+            at,setor,equipe,seen=k,'','',set()
+            while at in nodes and at not in seen:
+                seen.add(at);kind=nodes[at]['kind']
+                if kind=='Equipe' and not equipe:equipe=at
+                if kind in ('Setor','Unidade') and not setor:setor=at
+                at=str(nodes[at]['parent'] or '')
+            o._fica[k]=(setor,equipe)
+    return o._fica
+def caminho(text):
+    """`setor/equipe/demanda`, com `-` para o que não tem. Devolve só os níveis escritos."""
+    require(isinstance(text,str) and len(text)<=200 and re.fullmatch(r'[^/\x00-\x1f]{1,80}(/[^/\x00-\x1f]{1,80}){0,2}',text),422,'Pasta inválida');return ['' if x=='-' else x for x in text.split('/')]
+def da_pasta(o,text):
+    """Condição para a consulta de arquivos: os lugares que ficam na pasta e, no último nível, a demanda."""
+    path=caminho(text);inside=[k for k,v in onde_fica(o).items() if list(v[:len(path)])==path[:2]];out=[("coalesce(node::text,'')=ANY(%s)",(inside,))]
+    if len(path)==3:out.append(("coalesce(demanda,'')=%s",(path[2],)))
+    return out
+def pastas(o,args):
+    require(set(args)<={'pasta'},422,'Verifique os campos');path=caminho(args['pasta']) if args.get('pasta','')!='' else [];fica,nodes=onde_fica(o),nomes(o)[1];require(len(path)<3,422,'Esta pasta não tem outras dentro')
+    rows=o.c.execute("SELECT coalesce(node::text,'') node,coalesce(demanda,'') demanda,count(*)::int n,sum(tamanho)::bigint tamanho,max(criado) recente FROM files WHERE situacao<>'Substituído'"+('' if o.restrita else " AND sensibilidade='Interna'")+' GROUP BY 1,2').fetchall()
+    name=lambda level,key:SEM[NIVEIS[level]] if not key else key if level==2 else (nodes.get(key) or {}).get('name') or 'Lugar removido'
+    keys=[((*fica.get(r['node'],(r['node'],'')),r['demanda']),r) for r in rows];keys=[(k,r) for k,r in keys if list(k[:len(path)])==path];at=len(path)
+    # Sem nada no alcance, a resposta não confirma nem o nome do lugar.
+    require(keys or not path,404,'Pasta não encontrada, vazia ou fora do seu alcance')
+    # Setor sem equipes vai direto às demandas.
+    if at==1 and all(not k[1] for k,_ in keys):path,at=[*path,''],2
+    G={}
+    for k,r in keys:
+        g=G.setdefault(k[at],dict(arquivos=0,tamanho=0,recente=r['recente']));g['arquivos']+=r['n'];g['tamanho']+=int(r['tamanho']);g['recente']=max(g['recente'],r['recente'])
+    join=lambda p:'/'.join(x or '-' for x in p);items=[dict(g,pasta=join([*path,k]),tipo=NIVEIS[at],nome=name(at,k),dentro=(nodes.get(str(nodes[k]['parent'] or '')) or {}).get('name','') if k in nodes else '',peso=mega(g['tamanho'])) for k,g in G.items()];items.sort(key=lambda x:(x['nome']==SEM[NIVEIS[at]],listas.folded(x['nome'])))
+    up=[dict(pasta=join(path[:i+1]),nome=name(i,path[i])) for i in range(len(path)) if i!=1 or path[1]]
+    return dict(tipo=NIVEIS[at],total=len(items),itens=items[:300],caminho=up,arquivos=sum(g['arquivos'] for g in items),peso=mega(sum(g['tamanho'] for g in items)))
+
+
 # ---------- Consultas ----------
 def lista(o,args):
-    p=listas.Pedido(args,ORDENS,dict(tipo=TIPOS,situacao=SITUACOES,agente=None,setor=None,periodo=tuple(PERIODOS)),'-criado');where=[("situacao<>'Substituído'",())]
+    args=dict(args);pasta,ids=args.pop('pasta',''),args.pop('ids',None);p=listas.Pedido(args,ORDENS,dict(tipo=TIPOS,situacao=SITUACOES,agente=None,setor=None,periodo=tuple(PERIODOS)),'-criado');where=[("situacao<>'Substituído'",())]
     if not o.restrita:where.append(("sensibilidade='Interna'",()))
     for k in ('tipo','situacao'):
         if k in p.filters:where.append((k+'=%s',(p.filters[k],)))
     for k,col in (('agente','agente'),('setor','node')):
         if k in p.filters:where.append((col+'::text=%s',(p.filters[k],)))
+    if pasta!='':where+=da_pasta(o,pasta)
+    if ids is not None:
+        # Favoritos e abertos há pouco: a lista de cada pessoa fica no navegador dela.
+        require(isinstance(ids,list) and len(ids)<=200 and all(isinstance(i,str) and len(i)<=40 for i in ids),422,'Escolha até 200 arquivos');where.append(('id::text=ANY(%s)',(ids,)))
     if 'periodo' in p.filters:where.append(("criado>=now()-make_interval(days=>%s)",(int(p.filters['periodo']),)))
     d=listas.consulta(o.c,p,'SELECT * FROM files',(),'id',ORDENS,('nome',"coalesce(demanda,'')"),where);agents,nodes=nomes(o)
     seen=o.c.execute("SELECT array_agg(DISTINCT agente::text) FILTER (WHERE agente IS NOT NULL) a,array_agg(DISTINCT node::text) FILTER (WHERE node IS NOT NULL) n FROM files WHERE situacao<>'Substituído'").fetchone();opt=lambda ids,name:sorted((dict(id=i,nome=name(i)) for i in ids or [] if name(i)),key=lambda x:listas.folded(x['nome']))
@@ -400,7 +446,7 @@ def tick(connect):
 
 
 # ---------- Portas ----------
-LE=('lista','ver','texto','planilha','converter','trilha','demanda');GRAVA=dict(enviar=enviar,decidir=decidir,guardar=guardar,responder=responder,cancelar=cancelar)
+LE=('lista','pastas','ver','texto','planilha','converter','trilha','demanda');GRAVA=dict(enviar=enviar,decidir=decidir,guardar=guardar,responder=responder,cancelar=cancelar)
 def visto(project,person,f,ato):
     """A trilha é gravada à parte: vale também para quem só consulta. Rever em dez minutos conta uma vez."""
     with connect() as db:
@@ -429,6 +475,7 @@ def arquivos(project:str,request:Request,body:dict|None=None):
         o=porta(db)
         if writes:return GRAVA[op](o,body)
         if op=='lista':return lista(o,body)
+        if op=='pastas':return pastas(o,body)
         if op=='trilha':return trilha(o,body)
         if op=='demanda':campos(body,('demanda',));return dict(itens=da_demanda(o,body['demanda']))
         require(set(body)=={'id'},422,'Escolha um arquivo');return ver(o,body['id'])
@@ -441,7 +488,7 @@ FAIXA=re.compile(r'bytes=(\d*)-(\d*)$')
 def binario_da_tela(project:str,id:str,como:str,request:Request):
     """Conteúdo binário. Sessão, fábrica, permissão e alcance são conferidos a cada pedido, inclusive em cada trecho de vídeo."""
     import sessao
-    require(como in ('ver','baixar','legenda'),404,'Arquivo não encontrado');require(request.headers.get('sec-fetch-site','same-origin') in ('same-origin','none'),403,'Abra o arquivo pela plataforma')
+    require(como in ('ver','baixar','legenda','miniatura'),404,'Arquivo não encontrado');require(request.headers.get('sec-fetch-site','same-origin') in ('same-origin','none'),403,'Abra o arquivo pela plataforma')
     with connect() as db:row=sessao.find(db.cursor(row_factory=dict_row),request.cookies.get(cookie_name),False)
     require(row and not row['must_change'],401,'Sua sessão terminou. Entre de novo');require(row['project']==project,404,'Arquivo não encontrado');person=row['person'];request.state.generation=row['generation']
     def porta(db):c=db.cursor(row_factory=dict_row);access.reading(True);authorize(c,request,project,person,'Ler','demandas');return olhar(c,project,person)
@@ -449,6 +496,9 @@ def binario_da_tela(project:str,id:str,como:str,request:Request):
     with connect() as db:
         o=porta(db);f=acha(o,id);how=modo(f)
         if como=='legenda':require(f['legenda'],404,'Este arquivo não tem legenda');return Response(f['legenda'],media_type='text/vtt; charset=utf-8',headers=head)
+        if como=='miniatura':
+            # Só para o cartão da lista: não conta como visualização e fica de fora o que é restrito ou pesado.
+            require(how=='imagem' and f['sensibilidade']=='Interna' and f['tamanho']<=MINIATURA,404,'Sem miniatura');raw=conteudo(o.c,f);raw=F.svg(raw) if f['formato']=='SVG' else raw;return Response(raw,200,head,F.mime(f['formato']))
         if como=='baixar':require(f['sensibilidade']=='Interna' or o.exporta,403,'Baixar conteúdo restrito exige a permissão Exportar');raw=conteudo(o.c,f)
         elif how in ('audio','video'):
             size=f['tamanho'];a,b=(ranged[1],ranged[2]) if ranged else ('','');start=int(a) if a else max(0,size-int(b)) if b else 0;end=min(int(b) if a and b else size-1,size-1)

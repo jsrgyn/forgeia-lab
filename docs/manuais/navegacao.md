@@ -53,6 +53,9 @@ Quem recebeu senha provisória escolhe a própria senha na primeira entrada, em 
 - O menu só mostra o que seu perfil abre. Se falta uma tela, veja [Perfis e permissões](cadastros/perfis.md).
 - O número ao lado de **Minhas atividades** conta decisões que esperam por você.
 - Um item com a palavra “indisponível” existe, mas não funciona neste ambiente. A tela explica o que falta.
+- No alto do menu está a fábrica ativa. Quem participa de mais de uma troca por ali. Os dados de uma fábrica não aparecem na outra.
+- **Recolher menu** deixa só os ícones. A escolha fica guardada.
+- **Favoritos** traz as telas que você marcou com a estrela do topo. **Recentes** traz as últimas que você abriu.
 - Em telas estreitas, o menu vira uma gaveta. Use **Fechar menu** para sair dela.
 
 ### Busca do topo
@@ -69,6 +72,7 @@ A página **Início** reúne:
 
 | Bloco | O que mostra |
 |---|---|
+| **Agora** | Decisões suas, equipes em execução, falhas dos últimos 7 dias e gasto do mês contra o teto. Cada número diz de onde veio. |
 | **Espera por você** | Decisões suas. |
 | **Parado** | O que não anda. |
 | **Pediram um cadastro a você** | Avisos de quem depende de um cadastro seu. |
@@ -76,9 +80,13 @@ A página **Início** reúne:
 | **Atalhos do seu trabalho** | Até seis telas do seu perfil. |
 | **Tudo o que você pode abrir** | A lista completa. |
 
+O gasto só aparece para quem vê custos da fábrica inteira. Os números de **Agora** se atualizam a cada minuto.
+
 ### Topo da página
 
-- O seletor de fábrica aparece para quem participa de mais de uma. Os dados de uma fábrica não aparecem na outra.
+- O caminho mostra onde você está. O selo do lado diz qual é o ambiente.
+- A estrela marca a tela como favorita.
+- O botão de tema alterna entre claro e escuro.
 - O sinal da situação mostra se os serviços estão no ar. Ele abre a página **Status**.
 - **Avisos** lista as notificações por ler.
 - O menu da conta tem **Minha conta**, **Aparência**, **Modo TV** e **Sair**.
@@ -93,6 +101,22 @@ Cada tela tem uma ajuda própria em **O que é e como usar**. Se você a recolhe
 4. Em **Por página**, escolha 10, 25, 50 ou 100 linhas.
 5. Clique em um item para abrir o registro. Em telas largas ele fica ao lado da lista.
 6. Use **Fechar registro** para voltar.
+
+### Grade ou lista
+
+O botão **Ver em grade** troca a tabela por cartões. **Ver em lista** volta. A troca mantém busca, filtros, página e itens escolhidos. Cada tela lembra a sua escolha.
+
+### Vários de uma vez
+
+1. Use **Escolher vários**.
+2. Marque os itens. **Escolher a página** marca todos os que estão à vista.
+3. Escolha a ação na barra que aparece embaixo, como **Copiar endereços**.
+
+### Registro aberto
+
+No alto do registro ficam o título, a situação e uma ação principal. As demais estão no menu ao lado. O **Resumo** traz os responsáveis, as últimas ações e os atalhos. Ao fechar, você volta ao mesmo ponto da lista.
+
+### Endereço
 
 Busca, filtros, página e registro ficam no endereço. Você pode guardar o endereço ou enviá-lo a um colega que tenha o mesmo acesso.
 
@@ -145,7 +169,13 @@ Em **Aparência**, escolha **Como no sistema**, **Claro** ou **Escuro**. A escol
 | Ctrl+K ou ⌘K | Abre a busca de telas. |
 | Tab | Vai ao próximo campo ou botão. O primeiro Tab oferece **Ir para o conteúdo**. |
 | Setas | Percorrem os resultados da busca e as abas de um registro. |
-| Esc | Fecha a janela aberta, sem confirmar. |
+| Esc | Fecha a janela aberta, sem confirmar. Sem janela, fecha o registro. |
+| / | Vai para a busca de telas. |
+| N | Usa o botão principal do cabeçalho, quase sempre **Novo**. |
+| G | Alterna entre grade e lista. |
+| ? | Mostra a lista de atalhos. |
+
+As teclas sozinhas não valem enquanto você escreve em um campo. Na lista de atalhos você pode desligá-las.
 
 ## Erros comuns
 
@@ -164,6 +194,7 @@ Em **Aparência**, escolha **Como no sistema**, **Claro** ou **Escuro**. A escol
 
 - Não há segundo fator de login nem entrada pela conta da empresa.
 - Cada pessoa pode ter até 20 sessões abertas.
+- Favoritos, recentes, menu recolhido e a escolha entre grade e lista ficam só no navegador em que você os marcou, separados por pessoa e por fábrica. Outra máquina começa sem eles.
 - Os registros de entrada ficam guardados por 90 dias.
 - O endereço de homologação e produção usa certificado local. O navegador pode avisar na primeira visita. Veja [Homologação](../../SUBIR-HOMOLOGACAO.md).
 

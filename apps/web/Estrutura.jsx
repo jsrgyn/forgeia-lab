@@ -10,7 +10,7 @@ import {Dados,Estado} from './Pecas.jsx'
 import {avisar,Dialog} from './Dialogo.jsx'
 import Lista,{Quadro} from './Lista.jsx'
 import Formulario from './Formulario.jsx'
-import Ficha,{Historico,useRegistro} from './Ficha.jsx'
+import Ficha,{Historico,useRegistro,doHistorico} from './Ficha.jsx'
 import Elo from './Elo.jsx'
 import {Afetados,Antes,Vindo,voltar} from './Dependencias.jsx'
 import Configuracao,{Compartilhamento} from './Configuracao.jsx'
@@ -55,7 +55,7 @@ export default function Estrutura({session,registro,consulta}){
       inicial={{tipo,superior:'',nome:base?base.nome+' (cópia)':'',responsavel:''}} grupos={[{titulo:'Identificação',campos:[{nome:'tipo',rotulo:'Tipo',obrigatorio:true,opcoes:opcoes.tipos,puxa:()=>({superior:''}),ajuda:'Setores ficam em escritórios; áreas, em setores; equipes, em áreas ou setores.'},nome,...sobre]},
         {titulo:'Onde fica e quem responde',campos:[{nome:'superior',rotulo:'Fica em',obrigatorio:true,se:v=>v.tipo!=='Unidade',opcoes:v=>superiores(v.tipo),ajuda:'O lugar que está acima deste.',semOpcao:'Falta criar o lugar que fica acima deste.',extra:atalho('escritorio','superior','Criar outro escritório','Estrutura','tipo=Unidade')},{...responsavel,extra:atalho('responsavel','responsavel','Criar outro usuário','Usuários')},substituto]},trabalho]}
       salvar={(v,_,chave)=>manda('create',{kind:v.tipo,...paraApi(v,v.tipo),parent:v.superior||'',chave})} depois={(x,v)=>{feito('Lugar criado.');return voltar(session,v.tipo==='Unidade'?'escritorio':'setor',{id:x.id,nome:v.nome})||ir(comRegistro(x.id,rotaDe('Estrutura')),{forcar:true})}}/>}</Antes></article>
-  else if(registro)painel=<Ficha {...r} titulo={d?.nome} resumo={d&&d.tipo_nome+(d.superior_nome?' em '+d.superior_nome:'')} situacao={d?.situacao}
+  else if(registro)painel=<Ficha {...r} resumido={d&&{responsaveis:[['Responsável',d.responsavel_nome],['Substituto',d.substituto_nome]],ultimas:doHistorico(p=>api('historico',{...p,registro}),x=>FATO[x.action]),atalhos:[d.tipo==='Setor'&&{nome:'Arquivos deste setor',para:rotaDe('Arquivos')+'?visao=pastas&pasta='+encodeURIComponent(registro)}]}} titulo={d?.nome} resumo={d&&d.tipo_nome+(d.superior_nome?' em '+d.superior_nome:'')} situacao={d?.situacao}
       acoes={grava&&d?[{nome:'Duplicar',fazer:()=>ir(comRegistro('novo',rotaDe('Estrutura')+'?de='+registro))},{nome:'Mudar de lugar',some:d.situacao!=='Ativo'||!d.superior,fazer:()=>abre('mover')},{nome:'Inativar',some:d.situacao!=='Ativo',fazer:()=>abre('inativar')},{nome:'Reativar',principal:true,some:d.situacao==='Ativo',fazer:()=>abre('reativar')}]:[]}
       abas={d?{dados:{nome:'Dados',mostra:()=>grava&&d.situacao==='Ativo'&&opcoes?<Formulario key={d.versao} inicial={{...valoresDe(d),tipo:d.tipo}} versao={d.versao} grupos={[{campos:[nome,...sobre,responsavel,substituto]},trabalho]} botao="Salvar alterações" reler={async()=>{const x=await api('ver',{id:registro});return {valores:valoresDe(x),versao:x.versao}}}
             salvar={(v,versao)=>manda('edit',{id:registro,...paraApi(v,d.tipo),versao})} depois={()=>{feito('Alterações salvas.');return r.reler()}}/>:<Dados itens={[['Nome',d.nome],['Tipo',d.tipo_nome],['Fica em',d.superior_nome],d.tipo==='Unidade'&&['Onde fica',d.local],[d.tipo==='Unidade'?'Descrição':'Finalidade',d.sobre],['Responsável',d.responsavel_nome],...(EQUIPE.includes(d.tipo)?[['Substituto',d.substituto_nome],['Orquestrador',d.orquestrador_nome],['Horário de trabalho',frase(d.horario)]]:[])]}/>},
@@ -64,7 +64,7 @@ export default function Estrutura({session,registro,consulta}){
   // Agente pode ficar sem setor; lugar abaixo, demanda e vínculo em vigor precisam de outro lugar.
   const prende=d&&(d.abaixo.length>0||d.pendencias.length>0||d.padrao||d.vinculos.some(x=>!x.fim||x.fim>=hoje()))
   const depois=async t=>{feito(t);await r.reler();}
-  return <><Acoes>{grava&&<><Botao type="button" onClick={()=>abre('alocar')}>Alocar demanda</Botao><Botao type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Novo lugar</Botao></>}</Acoes>
+  return <><Acoes principal={grava&&{nome:'Novo lugar',fazer:()=>ir(comRegistro('novo'))}} outras={[grava&&{nome:'Alocar demanda',fazer:()=>abre('alocar')}]}/>
     <Quadro lista={lista} registro={painel}/>
     {janela==='alocar'&&<Dialog title="Alocar demanda" confirm="Alocar" close={()=>abre('')} run={async v=>{await api('allocate',{name:v.codigo,target:v.lugar});feito('Demanda alocada.')}}><p>Leva a demanda ao lugar que cuida dela. Quem tem alcance limitado só vê as demandas do seu lugar.</p>
       <Escolha nome="codigo" rotulo="Código da demanda"/><Escolha nome="lugar" rotulo="Lugar" opcoes={(opcoes?.lugares||[]).map(l=>({id:l.id,nome:tipoNome(l.tipo)+' · '+l.nome}))}/></Dialog>}

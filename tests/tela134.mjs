@@ -1,7 +1,7 @@
 // Etapa 134 · habilidades e ferramentas pela tela, autor e responsável, e o caminho de cada nome antigo. Bases e ligações: tela81 e tela82; memória: tela107.
 import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {abrir,acessivel,emMarkdown,escolhe,sobra} from './ui.mjs'
+import {abrir,acaoDaTela,acessivel,emMarkdown,escolhe,sobra} from './ui.mjs'
 const browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'}),origin='http://127.0.0.1:4232',errors=[],n=Date.now().toString(36).slice(-6)
 const page=await browser.newPage({viewport:{width:1280,height:850}});page.setDefaultTimeout(12000);await emMarkdown(page)
 try{
@@ -15,7 +15,7 @@ try{
  await fill('Instruções','# Passos\n\n1. Leia o pedido.\n2. Escreva **três frases**.');await page.locator('.campo',{has:page.getByRole('textbox',{name:'Instruções'})}).getByRole('button',{name:'Prévia',exact:true}).click();await page.getByRole('article',{name:'Prévia · Instruções'}).locator('strong').getByText('três frases').waitFor();await tela('habilidade-nova');await click('Salvar rascunho');await selo('Rascunho')
  await page.getByText('quem escreveu não aprova',{exact:false}).waitFor();await aba('Testar');await click('Experimentar');await page.getByRole('heading',{name:'O agente recebe'}).waitFor();await aba('Dados');await page.locator('.autoria').getByText('Ana').first().waitFor();await tela('habilidade-ficha')
  await como('Rui');await page.goto(page.url().replace(/&?ver=[^&]*/,''));await faz('Aprovar');await selo('Aprovada');await como('Ana');await page.goto(page.url().replace(/&?ver=[^&]*/,''));await faz('Ativar');await selo('Ativa');await faz('Criar nova versão');await selo('Rascunho');await aba('Versões');await click('Comparar com esta');await page.getByText('O conteúdo é igual.').waitFor()
- await click('Combinar');await click('Ver a combinação');await page.locator('.ligados').getByRole('link',{name:H}).waitFor();await tela('combinar');await click('Iniciar trabalho com estas versões');await page.getByText('As versões ficaram fixas no trabalho',{exact:false}).waitFor();console.log('Habilidades: OK')
+ await acaoDaTela(page,'Combinar');await click('Ver a combinação');await page.locator('.ligados').getByRole('link',{name:H}).waitFor();await tela('combinar');await click('Iniciar trabalho com estas versões');await page.getByText('As versões ficaram fixas no trabalho',{exact:false}).waitFor();console.log('Habilidades: OK')
  // 2 · Ferramenta: efeito e risco à vista, credencial só por referência, revisão por outra pessoa e troca de responsável.
  const F='Conferir '+n;await abrir(page,'Biblioteca');await tela('ferramentas');await click('Nova ferramenta');await page.getByLabel('Tipo',{exact:true}).last().selectOption({label:'Integração'});await page.getByText('Manda dados a outro sistema.',{exact:false}).waitFor();await fill('Nome',F);await fill('O que faz, em suas palavras','Confere o nome no sistema de exemplo.');await tela('ferramenta-nova');await click('Salvar rascunho')
  await selo('Rascunho');await page.getByText('vincule a credencial primeiro',{exact:false}).waitFor();await page.getByText('Falta vincular').waitFor();await faz('Vincular credencial');await page.getByText('Vinculada por referência ao cofre').waitFor();await faz('Conferir');await selo('Validado');await tela('ferramenta-ficha')

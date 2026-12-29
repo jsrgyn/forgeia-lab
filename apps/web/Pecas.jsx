@@ -21,7 +21,7 @@ const lembra=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localSt
 // Texto de apoio de cada tela, em conteudo/introducoes.json. Quem recolhe continua com ele recolhido.
 // Com um registro aberto ela fica recolhida, para o registro caber na tela.
 export function Introducao({chave,sobre,natureza,quieta,guia}){
-  const [t,set]=useState(null),onde='forgeia.intro.'+chave,[agora,espiar]=useState(false),[guardado,abrir]=useState(()=>{const v=lembra(onde);return v?v==='1':innerWidth>=900&&innerHeight>=700})
+  const [t,set]=useState(null),onde='forgeia.intro.'+chave,[agora,espiar]=useState(false),[guardado,abrir]=useState(()=>{const v=lembra(onde);return v==='1'})
   const on=quieta?agora:guardado,vira=()=>{if(quieta)espiar(!on);else{abrir(!on);lembra(onde,on?'0':'1')}}
   useEffect(()=>{let vivo=true;import('./conteudo/introducoes.json').then(m=>{if(vivo)set(m.default[chave]||null)}).catch(()=>{});return ()=>{vivo=false}},[chave])
   if(!t)return <p className="sobre">{sobre}</p>

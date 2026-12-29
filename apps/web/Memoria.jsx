@@ -11,7 +11,7 @@ import {Dados,Detalhes,Estado} from './Pecas.jsx'
 import {avisar,Dialog} from './Dialogo.jsx'
 import Lista,{Quadro} from './Lista.jsx'
 import Formulario from './Formulario.jsx'
-import Ficha,{Historico,useRegistro} from './Ficha.jsx'
+import Ficha,{Historico,useRegistro,doHistorico} from './Ficha.jsx'
 import Elo from './Elo.jsx'
 import Autoria from './Autoria.jsx'
 
@@ -39,7 +39,7 @@ export default function Memoria({session,registro}){
       salvar={(v,_,chave)=>{const {prazo,...x}=v,n=prazo&&(minutos(v)?prazo:prazo*1440);return api('propose',{...Object.fromEntries(Object.entries(x).filter(([,k])=>k!==''&&k!==undefined)),...(n?{minutes:Math.min(n,o.limites[v.kind])}:{}),chave})}} depois={x=>{avisar(x.situacao==='Proposta'?'Proposta enviada. Ela vale depois da conferência.':'Memória guardada para esta sessão.');recarrega(n=>n+1);return ir(comRegistro(x.id),{forcar:true})}}/>}</article>
   else if(registro){
     const p=d?.pode||{}
-    painel=<Ficha {...r} titulo={d?.assunto} resumo={d&&`${SOBRE[d.tipo]||''} Titular: ${d.titular}`} situacao={d?.situacao}
+    painel=<Ficha {...r} resumido={d&&{responsaveis:[['Titular',d.titular]],ultimas:doHistorico(p=>api('historico',{...p,registro}),x=>FATO[x.action])}} titulo={d?.assunto} resumo={d&&`${SOBRE[d.tipo]||''} Titular: ${d.titular}`} situacao={d?.situacao}
       acoes={grava&&d?[{nome:'Começar revisão',some:!p.comecar,fazer:()=>abre('assume')},{nome:'Decidir',principal:true,some:!p.decidir,fazer:()=>abre('review')},{nome:'Contestar',some:!p.contestar,fazer:()=>abre('contest')},{nome:'Esquecer',some:!p.esquecer,fazer:()=>abre('forget')}]:[]}
       abas={d?{dados:{nome:'Dados',mostra:()=><>{d.texto?<Preview value={d.texto} label="O que se aprendeu" indice={false}/>:<p>O texto não está mais guardado ou você não pode lê-lo.</p>}{d.contestacao&&<section role="note" className="atencao"><h3>Contestada por {d.contestacao.quem}</h3><p>{d.contestacao.motivo}</p></section>}
             {d.conflitos.length>0&&<section role="note" className="atencao"><h3>Já vale outra com este assunto</h3>{d.conflitos.map(c=><p key={c.id}><Elo para={comRegistro(c.id)}>{c.assunto}</Elo>: {c.texto} · origem: {c.origem}</p>)}</section>}
@@ -47,7 +47,7 @@ export default function Memoria({session,registro}){
             {d.responde&&<Autoria session={session} tipo="Memórias" id={registro} mudou={()=>feito('Responsável trocado.')}/>}<Detalhes itens={{Identificador:d.id}}/></>},historico:{nome:'Histórico',mostra:()=><Historico key={d.versao} ler={q=>api('historico',{...q,registro})} frase={x=>FATO[x.action]}/>}}:{}}/>
   }
   const [nome,texto,ok]=FAZ[janela]||[]
-  return <><Acoes>{pode&&<Botao type="button" onClick={()=>{mostra(null);abre('recall')}}>O que seria lembrado</Botao>}{grava&&<Botao type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Propor memória</Botao>}</Acoes><Quadro lista={lista} registro={painel}/>
+  return <><Acoes principal={grava&&{nome:'Propor memória',fazer:()=>ir(comRegistro('novo'))}} outras={[pode&&{nome:'O que seria lembrado',fazer:()=>{mostra(null);abre('recall')}}]}/><Quadro lista={lista} registro={painel}/>
     {nome&&<Dialog title={nome+'?'} confirm={nome} danger={janela!=='assume'} close={()=>abre('')} run={async v=>{await api(janela,{id:registro,versao:d.versao,...(v.motivo?{note:v.motivo}:{})});await feito(ok)}}><p>{texto}</p>{janela!=='assume'&&<div className="campo"><label htmlFor="jan-motivo">Motivo</label><Caixa id="jan-motivo" name="motivo" required maxLength={janela==='forget'?100:300}/></div>}</Dialog>}
     {janela==='review'&&<Dialog title={'Decidir sobre '+d.assunto} confirm="Registrar decisão" close={()=>abre('')} run={async v=>{await api('review',{id:registro,versao:d.versao,result:v.decisao,note:v.motivo,...(v.troca?{replace:true}:{})});await feito(v.decisao==='aprovar'?'Memória em vigor.':'Memória recusada.')}}><Preview value={d.texto} label="O que se aprendeu" indice={false}/>
       <div className="campo"><label htmlFor="jan-decisao">Decisão</label><Selecao id="jan-decisao" name="decisao" required defaultValue=""><option value="">Selecione</option><option value="aprovar">Aprovar: passa a valer</option><option value="recusar">Recusar: fica fora de uso</option></Selecao></div><div className="campo"><label htmlFor="jan-motivo">Motivo</label><Caixa id="jan-motivo" name="motivo" required maxLength={300}/></div>

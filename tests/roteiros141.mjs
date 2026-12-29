@@ -1,7 +1,7 @@
 // Roteiros de tela do ensaio completo, usados por tests/tela141.mjs. Cada passo é o que uma pessoa faria pela tela; o banco só confere.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {acessivel,sobra,vai} from './ui.mjs'
+import {acaoDaTela,acessivel,sobra,vai} from './ui.mjs'
 const PASS='Barco azul no cais',DEM='demanda-D01',HOJE=/\/([0-9a-f-]{36})/
 const senha=l=>PASS+' '+l
 export const GENTE=[['Íris Paz','iris','Autoria',['Operador','Curador de conhecimento']],['Noé Lima','noe','Engenharia',['Operador','Curador de conhecimento']],['Nair Luz','nair','QA',['Operador','Curador de conhecimento']],['Gil Costa','gil','Operações',['Operador']],['Ada Reis','ada','Produto',['Responsável por setor']],['Mila Sol','mila','Nenhuma',['Monitor da fábrica']]]
@@ -77,7 +77,7 @@ export async function entrega(I,B,S){
  await iris.vai('/trabalho/demandas/D01?ver=trabalhos');await iris.ficha.locator('.execucao').first().waitFor();for(let i=0;i<20&&!await iris.ficha.getByText('Fontes usadas').count();i++){await iris.press('Atualizar trabalhos',iris.ficha);await iris.page.waitForTimeout(700)}
  const feito=await iris.ficha.locator('.execucao').first().innerText();for(const x of ['Analista da horta','Orquestrador da horta','Prazo das mudas','quarenta dias'])assert.ok(feito.includes(x),'falta no resultado: '+x);assert.match(feito,/Responsável\s+\p{Lu}\p{L}+ \p{Lu}\p{L}+/u,'responsável sem nome');assert.doesNotMatch(feito,/\bP[a-z]{8,}\b|prompt|sha256|[0-9a-f]{32}/i,'dado técnico no resultado');ok('Dúvida respondida e entrega do agente com fontes')
  // Quem responde por um setor só vê a demanda depois que ela é alocada ao setor.
- await ada.vai('/trabalho/atividades/'+DEM);await ada.page.getByText('Atividade não encontrada',{exact:false}).first().waitFor();await M.vai('/cadastros/estrutura');await M.press('Alocar demanda');await M.fill('Código da demanda','D01',M.dlg);await M.marca('Lugar','Setor · Mudas',M.dlg);await M.press('Alocar',M.dlg);await M.dlg.waitFor({state:'detached'});ok('Demanda alocada ao setor')
+ await ada.vai('/trabalho/atividades/'+DEM);await ada.page.getByText('Atividade não encontrada',{exact:false}).first().waitFor();await M.vai('/cadastros/estrutura');await acaoDaTela(M.page,'Alocar demanda');await M.fill('Código da demanda','D01',M.dlg);await M.marca('Lugar','Setor · Mudas',M.dlg);await M.press('Alocar',M.dlg);await M.dlg.waitFor({state:'detached'});ok('Demanda alocada ao setor')
  const passo=async(w,n,t,s)=>{await decide(w,DEM,n,t);assert.equal(situacao(I),s,n)}
  for(const x of [[iris,'Especificar','Prazo de quarenta dias corridos na lista','Especificação em revisão'],[ada,'Devolver para revisão','Falta dizer o que mostrar na lista','Devolvida'],[iris,'Retomar','Ajusto agora','Análise'],[iris,'Especificar','A lista mostra 40 dias','Especificação em revisão'],[ada,'Aprovar','Confere com a regra','Viabilidade'],[iris,'Planejar','Trocar o texto da lista','Plano em revisão'],[noe,'Aprovar','Plano aceito','Desenvolvimento'],[iris,'Programar','Texto trocado na lista','Revisão de código'],[noe,'Aprovar','Revisado','Integração'],[iris,'Integrar','Junto ao lançamento','QA']])await passo(...x);ok('Devolvida, corrigida e aprovada até a qualidade')
  // Sem prova, a aprovação de QA é recusada e a frase diz onde registrar.

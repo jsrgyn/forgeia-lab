@@ -31,6 +31,21 @@ O tipo é reconhecido pelo conteúdo, não pelo nome do arquivo.
 
 ## Passos
 
+### Achar um arquivo
+
+A tela tem quatro visões:
+
+| Visão | O que mostra |
+|---|---|
+| **Todos** | A lista inteira, com busca e filtros. |
+| **Pastas** | Os mesmos arquivos separados por setor, equipe e demanda. |
+| **Abertos há pouco** | Os últimos que você abriu neste navegador. |
+| **Favoritos** | Os que você marcou no **Resumo** do arquivo. |
+
+As pastas são uma forma de ver. Nada muda de lugar: a pasta sai do setor, da equipe e da demanda gravados no registro. Para um arquivo mudar de pasta, corrija o registro.
+
+A tela mostra também quanto do espaço da fábrica já foi usado.
+
 ### Enviar um arquivo
 
 1. Escolha **Enviar arquivo**.
@@ -84,6 +99,8 @@ O arquivo mostra a situação: Aguardando decisão, Em revisão, Ajustes pedidos
 
 - 10 MB por arquivo e 300 MB por fábrica.
 - A conversão de Word e de Excel antigo aceita até 2 MB.
+- **Abertos há pouco** e **Favoritos** ficam só no seu navegador.
+- Na grade, a miniatura aparece para imagens internas de até 1,5 MB. Os demais mostram um ícone.
 - Fórmulas de planilha não são calculadas. A prévia mostra as primeiras 60 colunas.
 - Aprovar um arquivo não publica a demanda.
 

@@ -2,7 +2,11 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {post,lost} from './api.js'
-import {useRota,ir,comRegistro} from './rotas.js'
+import {AudioLines,Clapperboard,File,FileSpreadsheet,FileText,Folder,Image,Star} from 'lucide-react'
+import {useRota,ir,comConsulta,comRegistro} from './rotas.js'
+import {useMeu,meu,guardaMeu,comNovo,vira} from './pessoal.js'
+import {Caminho} from './componentes/caminho.jsx'
+import {Progresso} from './componentes/progresso.jsx'
 import {rotaDe} from './telas.js'
 import {local} from './metrics.mjs'
 import {Dados,Estado} from './Pecas.jsx'
@@ -13,6 +17,7 @@ import Ficha,{useRegistro,Historico} from './Ficha.jsx'
 import Diferenca from './Diferenca.jsx'
 import {Preview,Codigo} from './Markdown.jsx'
 import Elo from './Elo.jsx'
+import {Acoes} from './Acoes.jsx'
 import {baixar} from './Colecao.jsx'
 
 const ACEITA='.pdf,.docx,.doc,.xlsx,.xls,.csv,.txt,.md,.json,.xml,.png,.jpg,.jpeg,.webp,.svg,.wav,.mp3,.ogg,.mp4,.webm,.zip,.pptx,.html,.css,.js,.jsx,.ts,.tsx,.py,.sql,.yaml,.yml,.log'
@@ -21,21 +26,42 @@ const campoLegenda={nome:'legenda',rotulo:'Legenda para áudio ou vídeo',tipo:'
 export const enderecoDe=(session,id,como)=>`/api/arquivo/${encodeURIComponent(session.project)}/${id}/${como}`
 const tempo=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`
 
+const NADA=[],VISOES={'':'Todos',pastas:'Pastas',recentes:'Abertos há pouco',favoritos:'Favoritos'},CARA={PDF:FileText,Documento:FileText,Texto:FileText,Planilha:FileSpreadsheet,Imagem:Image,'Áudio':AudioLines,'Vídeo':Clapperboard}
 export default function Arquivos({session,registro}){
+  const {consulta:q}=useRota(),visao=q.visao in VISOES?q.visao:'',[favoritos,marcaFav]=useMeu('arquivos.favoritos',NADA),[recentes]=useMeu('arquivos.recentes',NADA),ids=visao==='favoritos'?favoritos:visao==='recentes'?recentes:null
   const chama=(op,args={})=>post('arquivos/'+session.project,{op,...args},session.csrf),[vez,recarrega]=useState(0),[novo,abre]=useState(false),[d,recebe]=useState(null),mudou=()=>recarrega(n=>n+1)
   const filtros=[{chave:'tipo',nome:'Tipo'},{chave:'situacao',nome:'Situação',todos:'Todas'},{chave:'agente',nome:'Agente'},{chave:'setor',nome:'Setor'},{chave:'periodo',nome:'Período',todos:'Qualquer'}]
-  const lista=<Lista nome={['arquivo','arquivos']} busca="Buscar por nome ou demanda" ler={p=>chama('lista',p)} aberto={registro} vez={vez} recebeu={recebe} atualiza={30000} padrao={{ordem:'-criado'}} filtros={filtros} topo={d=>d&&<p className="ajuda">Espaço usado pela fábrica: {d.espaco.texto}. Só conta o que é guardado aqui.</p>}
+  const lista=<Lista nome={['arquivo','arquivos']} busca="Buscar por nome ou demanda" ler={p=>chama('lista',{...p,...(ids?{ids}:{}),...(visao==='pastas'&&q.pasta?{pasta:q.pasta}:{})})} aberto={registro} vez={vez+visao+(q.pasta||'')+(visao==='favoritos'?favoritos.length:'')}
+    lote={[{nome:'Guardar nos favoritos',fazer:l=>{marcaFav(l.reduce((f,x)=>comNovo(f,x.id,200),favoritos));avisar(l.length===1?'1 arquivo nos favoritos.':l.length+' arquivos nos favoritos.')}}]} capa={x=><Capa {...{session,x}}/>} recebeu={recebe} atualiza={30000} padrao={{ordem:'-criado'}} filtros={filtros} topo={d=>d&&visao===''&&<div className="espaco"><Progresso rotulo="Espaço usado pela fábrica" valor={d.espaco.usado} max={d.espaco.limite} texto={d.espaco.texto} tom={d.espaco.usado>d.espaco.limite*.9?'erro':'destaque'}/><p className="ajuda">Só conta o que é guardado aqui. O que um módulo já guarda não ocupa espaço de novo.</p></div>}
     colunas={[{chave:'nome',nome:'Arquivo',ordem:true,abaixo:x=>`${x.tipo} · ${x.peso} · versão ${x.versao}`},{chave:'situacao',nome:'Situação',ordem:true,mostra:x=><><Situacao s={x.situacao}/>{x.sensibilidade==='Restrita'&&<small>Restrito</small>}</>},{chave:'agente_nome',nome:'Quem fez',mostra:x=><>{x.agente_nome||x.autor_nome}{x.setor_nome&&<small>{x.setor_nome}</small>}</>},{chave:'demanda',nome:'Demanda'},{chave:'criado',nome:'Registrado em',ordem:true,mostra:x=>local(x.criado)}]}
-    vazio={{titulo:'Nenhum arquivo ainda',texto:'O que os módulos e os agentes gerarem aparece aqui. Você também pode enviar um.'}}/>
-  return <div className="padrao">{d?.envia&&!novo&&<div className="acoes"><Botao type="button" className="principal" onClick={()=>abre(true)}>Enviar arquivo</Botao></div>}
+    vazio={{'':{titulo:'Nenhum arquivo ainda',texto:'O que os módulos e os agentes gerarem aparece aqui. Você também pode enviar um.'},pastas:{titulo:'Pasta vazia',texto:'Nenhum arquivo está ligado a este lugar.'},recentes:{titulo:'Nada aberto ainda',texto:'Os arquivos que você abrir neste navegador aparecem aqui.'},favoritos:{titulo:'Nenhum favorito',texto:'Abra um arquivo e use Guardar nos favoritos.'}}[visao]}/>
+  return <div className="padrao"><Acoes principal={d?.envia&&!novo&&{nome:'Enviar arquivo',fazer:()=>abre(true)}}/>
     {novo&&<Formulario titulo="Enviar arquivo" inicial={{sensibilidade:'Interna'}} grupos={[{campos:[campoArquivo,{nome:'demanda',rotulo:'Demanda',max:40,ajuda:'Opcional. Escreva o código, como D12.'},{nome:'sensibilidade',rotulo:'Sensibilidade',opcoes:[{id:'Interna',nome:'Interna'},{id:'Restrita',nome:'Restrita'}],obrigatorio:true,ajuda:'Restrita: baixar exige a permissão Exportar.'},campoLegenda]}]} botao="Enviar" fechar={()=>abre(false)}
       salvar={(v,_,chave)=>chama('enviar',{nome:v.arquivo.nome,conteudo:v.arquivo.conteudo,demanda:v.demanda||'',sensibilidade:v.sensibilidade,legenda:v.legenda?.conteudo||'',chave})} depois={r=>{abre(false);mudou();avisar('Arquivo registrado.');ir(comRegistro(r.id))}}/>}
+    <nav className="partes menores" aria-label="Visões">{Object.entries(VISOES).map(([k,n])=><Elo key={k} para={comConsulta({visao:k,pasta:'',pagina:'',ver:''},comRegistro())} aria-current={k===visao?'page':undefined}>{n}</Elo>)}</nav>
+    {visao==='pastas'&&<Pastas key={q.pasta||''} {...{chama,vez,session}} pasta={q.pasta||''}/>}
     <Quadro lista={lista} registro={registro?<Registro key={registro} {...{session,chama,mudou}} id={registro}/>:null}/></div>
+}
+// Miniatura só de imagem leve e sem restrição. O resto mostra o tipo.
+function Capa({session,x}){
+  const [falhou,falha]=useState(false),D=CARA[x.tipo]||File
+  return x.tipo==='Imagem'&&x.sensibilidade==='Interna'&&x.tamanho<=1_500_000&&!falhou?<img src={enderecoDe(session,x.id,'miniatura')} alt="" loading="lazy" decoding="async" onError={()=>falha(true)}/>:<D aria-hidden="true" size={36} strokeWidth={1.5}/>
+}
+// Pastas montadas dos registros: setor, equipe e demanda. Mudar o arquivo de lugar é mudar o registro, não mover um arquivo.
+function Pastas({chama,pasta,session,vez}){
+  const [d,set]=useState(null),[erro,fail]=useState(''),para=p=>comConsulta({pasta:p,pagina:''},comRegistro()),fundo=pasta.split('/').length>2
+  useEffect(()=>{if(fundo&&d)return;let vivo=true;chama('pastas',pasta?{pasta:fundo?pasta.split('/').slice(0,2).join('/'):pasta}:{}).then(r=>vivo&&set(r)).catch(e=>vivo&&fail(e.message));return ()=>{vivo=false}},[pasta,vez])
+  if(erro)return <Estado tipo="erro" texto={erro}/>;if(!d)return <Estado tipo="carregando"/>
+  const ultima=fundo&&(pasta.split('/')[2]==='-'?'Sem demanda':pasta.split('/')[2]),trilha=[{nome:session.factory,para:pasta?para(''):undefined},...d.caminho.map((c,i)=>({nome:c.nome,para:fundo||i<d.caminho.length-1?para(c.pasta):undefined})),...(ultima?[{nome:ultima}]:[])]
+  return <section className="pastas" aria-label="Pastas"><div className="pastas-topo"><Caminho rotulo="Pasta aberta" itens={trilha}/>{!fundo&&<p className="ajuda">{d.arquivos} {d.arquivos===1?'arquivo':'arquivos'} · {d.peso}, em pastas por {({setor:'setor',equipe:'equipe',demanda:'demanda'})[d.tipo]}</p>}</div>
+    {!fundo&&<ul>{d.itens.map(x=><li key={x.pasta}><Elo para={para(x.pasta)}><Folder aria-hidden="true" size={22}/><span><strong>{x.nome}</strong>{x.dentro&&<small>{x.dentro}</small>}<small>{x.arquivos} {x.arquivos===1?'arquivo':'arquivos'} · {x.peso}</small></span></Elo></li>)}</ul>}{!fundo&&d.total>d.itens.length&&<p className="ajuda">Mostrando {d.itens.length} de {d.total} pastas. Use a busca abaixo para achar o arquivo.</p>}</section>
 }
 const Situacao=({s})=><span className="situacao" data-situacao={s}>{s}</span>
 
 function Registro({session,chama,mudou,id}){
   const r=useRegistro(id=>chama('ver',{id}),id),d=r.dado,[acao,faz]=useState(''),[ponto,aponta]=useState(''),[perdeu,perde]=useState(''),caixa=useRef(null),espera=d?.pedidos.some(p=>p.situacao==='Aberto')
+  const [favoritos,marcaFav]=useMeu('arquivos.favoritos',NADA),fav=favoritos.includes(id)
+  useEffect(()=>{if(d)guardaMeu('arquivos.recentes',comNovo(meu('arquivos.recentes',NADA),id,50))},[!!d])
   useEffect(()=>{if(acao)caixa.current?.querySelector('input,textarea,select')?.focus()},[acao])
   // O agente trabalha à parte: enquanto há pedido aberto, a tela confere sozinha.
   useEffect(()=>{if(!espera||acao)return;const t=setInterval(()=>document.hidden||r.reler().catch(()=>{}),4000);return ()=>clearInterval(t)},[espera,acao,id])
@@ -48,7 +74,7 @@ function Registro({session,chama,mudou,id}){
   const abas=d&&!acao?{ver:{nome:'Ver',mostra:()=><Visor {...{session,chama,d,aponta}}/>},decisoes:{nome:'Decisões',mostra:()=><Decisoes {...{d,chama,fim}}/>},versoes:{nome:`Versões · ${d.versoes.length}`,mostra:()=><Versoes {...{session,chama,d}}/>},
     dados:{nome:'Informações',mostra:()=><Dados itens={[['Tipo',`${d.tipo} · ${d.formato}`],['Tamanho',d.peso],['Versão',d.versao],['Sensibilidade',d.sensibilidade],['Demanda',d.demanda&&<Elo para={rotaDe('Demandas',d.demanda)}>{d.demanda}</Elo>],['Execução',d.execucao],['Agente',d.agente_nome],['Setor',d.setor_nome],['Enviado por',d.autor_nome],['Origem',d.origem],['Registrado em',local(d.criado)],['Impressão SHA-256',<code className="impressao">{d.hash}</code>]]}/>},
     ...(d.trilha?{trilha:{nome:'Trilha',mostra:()=><Historico ler={p=>chama('trilha',{id,...p})}/>}}:{})}:{}
-  return <Ficha {...r} titulo={d?.nome||'Arquivo'} resumo={d&&`${d.tipo} · ${d.peso} · versão ${d.versao} · ${d.agente_nome||d.autor_nome||d.origem}`} situacao={d?.situacao} abas={abas}
+  return <Ficha {...r} resumido={d&&{responsaveis:[['Quem fez',d.agente_nome||d.autor_nome],['Setor',d.setor_nome],['Decisão',d.situacao]],ultimas:d.feitas.map(e=>({titulo:`${e.ato}, versão ${e.versao}`,quando:local(e.quando)+' · por '+e.quem})),atalhos:[{nome:fav?'Tirar dos favoritos':'Guardar nos favoritos',fazer:()=>marcaFav(vira(favoritos,id))},d.demanda&&{nome:'Abrir a demanda '+d.demanda,para:rotaDe('Demandas',d.demanda)}]}} titulo={d?.nome||'Arquivo'} resumo={d&&`${d.tipo} · ${d.peso} · versão ${d.versao} · ${d.agente_nome||d.autor_nome||d.origem}`} situacao={d?.situacao} abas={abas}
       acoes={d&&!acao?[...d.decisoes.map((x,i)=>({nome:x.nome,principal:i===0,perigo:x.id==='reprovar',fazer:()=>{perde('');faz(x.id)}})),{nome:'Baixar',motivo:d.baixa?'':'Baixar conteúdo restrito exige a permissão Exportar.',fazer:baixa},{nome:'Enviar nova versão',some:!d.envia,fazer:()=>faz('versao')}]:[]}>
     {d&&<>{perdeu&&<div className="conflito" role="alert"><p>{perdeu}</p></div>}{d.nasceu&&<p className="aviso-volta" role="note">Esta versão responde ao pedido de {d.nasceu.quem}: “{d.nasceu.texto}”{d.nasceu.ponto&&` (${d.nasceu.ponto})`}. Ela precisa de nova decisão.</p>}{d.falta&&<p role="note">{d.falta}</p>}
       {acao&&<div ref={caixa}>{acao==='versao'?<Formulario titulo={'Nova versão de '+d.nome} grupos={[{campos:[campoArquivo,campoLegenda]}]} botao="Enviar nova versão" fechar={()=>faz('')} salvar={(v,_,chave)=>chama('enviar',{de:id,nome:v.arquivo.nome,conteudo:v.arquivo.conteudo,legenda:v.legenda?.conteudo||'',chave})} depois={x=>{faz('');mudou();avisar('Nova versão registrada.');ir(comRegistro(x.id))}}/>:
