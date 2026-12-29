@@ -1,0 +1,99 @@
+{
+ "id": "ollama",
+ "nome": "Ollama",
+ "versao": 1,
+ "local": true,
+ "destino": {
+  "nome": "mac",
+  "porta": 11434,
+  "cabecalho": "",
+  "caminhos": {
+   "modelos": "/api/tags",
+   "conversa": "/v1/chat/completions",
+   "versao": "/api/version",
+   "detalhe": "/api/show",
+   "vetores": "/v1/embeddings"
+  }
+ },
+ "modelos": {
+  "lista": "models",
+  "id": "name",
+  "tamanho": "size"
+ },
+ "descoberta": {
+  "versao": "version",
+  "detalhe": {
+   "capacidades": "capabilities",
+   "nomes": {
+    "tools": "ferramentas",
+    "vision": "imagem",
+    "embedding": "embedding"
+   },
+   "contexto": "model_info.*.context_length",
+   "licenca": "license"
+  }
+ },
+ "capacidades": {
+  "imagem_entrada": true,
+  "esquema": "json_object"
+ },
+ "limites": {
+  "tempo": 300,
+  "simultaneos": 1
+ },
+ "erros": {
+  "situacoes": {
+   "404": "modelo",
+   "503": "indisponivel"
+  },
+  "codigos": {
+   "model_not_found": "modelo",
+   "exceed_context_size_error": "contexto"
+  }
+ },
+ "parametros": {
+  "esforco": "traduzido",
+  "escolha_ferramenta": "filtrado"
+ },
+ "dados": {
+  "treino": "Nada sai deste computador",
+  "guarda": "Só o que o próprio programa grava neste Mac",
+  "treina": "não"
+ },
+ "ajustes": [
+  "tempo",
+  "saida",
+  "simultaneos"
+ ],
+ "termos": "https://github.com/ollama/ollama/blob/main/LICENSE",
+ "guia": {
+  "instalar": [
+   "Abra docs.ollama.com/macos e baixe o arquivo ollama.dmg.",
+   "Abra o arquivo e arraste o Ollama para Aplicativos.",
+   "Abra o Ollama. Ele fica no ar na porta 11434, só neste Mac."
+  ],
+  "conferir": "ollama list",
+  "baixar": "ollama pull NOME-DO-MODELO",
+  "desligar": "Encerre o Ollama pelo ícone dele. Para não abrir sozinho, tire o Ollama dos Itens de Início, nos Ajustes do Mac.",
+  "ocupa": "A documentação não informa o tamanho do programa. Os modelos ocupam o tamanho mostrado na lista.",
+  "exige": "macOS 14 ou mais novo.",
+  "atencao": "Com menos de 24 GB de memória de vídeo, o Ollama abre o modelo com contexto de 4.096 tokens. Texto maior pode ser cortado sem aviso. Aumente no controle de contexto do programa e informe o mesmo número ao liberar o modelo."
+ },
+ "nao_confirmado": [
+  "Formato fixo por esquema: a plataforma pede JSON e confere aqui",
+  "Corpo do erro quando o modelo não existe"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem servidor ligado",
+  "paginas": [
+   "https://docs.ollama.com/macos",
+   "https://docs.ollama.com/faq",
+   "https://docs.ollama.com/context-length",
+   "https://docs.ollama.com/api/openai-compatibility",
+   "https://docs.ollama.com/api-reference/show-model-details",
+   "https://docs.ollama.com/api/tags",
+   "https://docs.ollama.com/api/errors"
+  ]
+ }
+}

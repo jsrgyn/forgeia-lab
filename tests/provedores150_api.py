@@ -1,9 +1,9 @@
 # Parte de tests/provedores150.py que roda dentro da API.
 from pathlib import Path
-V=op('list');assert V['records']==[] and [f['id'] for f in V['fichas']][-1]=='Compatível' and len(V['fichas'])==11 and 'Simulador' not in str(V['fichas']) and 'Antigravity' not in json.dumps(V) and [p['nome'] for p in V['pessoais']]==['Codex com ChatGPT','Claude Code']
+V=op('list');assert V['records']==[] and [f['id'] for f in V['fichas'] if not f.get('local')][-1]=='Compatível' and len([f for f in V['fichas'] if not f.get('local')])==11 and [f['id'] for f in V['fichas'] if f.get('local')]==['llama.cpp','LM Studio','Ollama'] and 'Simulador' not in str(V['fichas']) and 'Antigravity' not in json.dumps(V) and [p['nome'] for p in V['pessoais']]==['Codex com ChatGPT','Claude Code']
 no(422,'Escolha um provedor',lambda:nova('Simulador'));no(422,'teto por mês',lambda:nova('OpenAI',teto=None));no(422,'validade precisa ser futura',lambda:nova('OpenAI',expires='2020-01-01'));no(422,'destino deste provedor é fixo',lambda:nova('OpenAI',nome='x.exemplo.com'))
 no(422,'provedor OpenAI',lambda:nova('Compatível',nome='api.openai.com'))
-TODOS=[f['id'] for f in V['fichas']]
+TODOS=[f['id'] for f in V['fichas'] if not f.get('local')]
 FRASE=dict(credencial='recusou a chave',permissao='não tem permissão',saldo='sem saldo',limite='pediu para esperar',indisponivel='não atendeu',lento='tempo limite',formato='lista de modelos');EST=dict(credencial='Recusada',permissao='Recusada',saldo='Sem saldo',limite='Limite atingido',indisponivel='Fora do ar',lento='Fora do ar',formato='Fora do ar')
 done={}
 def um(p):

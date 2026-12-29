@@ -6,11 +6,11 @@ import destinos
 
 DIR=Path(__file__).with_name('provedores')
 FAMILIAS=('chat','responses','anthropic','interactions','midia')
-TRATO={'traduzido':'enviado no formato do provedor','avisado':'não é enviado, com aviso no resultado','recusado':'o pedido é recusado antes de sair'}
-TIPOS=('credencial','permissao','saldo','limite','conteudo','contexto','indisponivel','tempo','formato')
+TRATO={'traduzido':'enviado no formato do provedor','avisado':'não é enviado, com aviso no resultado','recusado':'o pedido é recusado antes de sair','filtrado':'só a ferramenta escolhida é enviada'}
+TIPOS=('credencial','permissao','saldo','limite','conteudo','contexto','indisponivel','tempo','formato','modelo')
 PARAMETROS={'temperatura':'Temperatura','teto_saida':'Teto de saída','parada':'Texto de parada','esforco':'Esforço de raciocínio','escolha_ferramenta':'Escolha de ferramenta'}
 CAPACIDADES={'texto':'Texto','ferramentas':'Ferramentas','paralelas':'Duas ferramentas no mesmo pedido','esquema':'Resposta em formato fixo','imagem_entrada':'Entende imagem','partes':'Resposta em partes'}
-AJUSTES={'tempo':('Tempo limite em segundos',5,600),'saida':('Teto de saída por pedido, em tokens',16,200000)}
+AJUSTES={'tempo':('Tempo limite em segundos',5,600),'saida':('Teto de saída por pedido, em tokens',16,200000),'simultaneos':('Pedidos ao mesmo tempo',1,4)}
 
 
 def join(base,own):
@@ -29,7 +29,9 @@ def wrong(d):
         if why:=destinos.wrong(destino(d)):return why
     return ''
 def destino(d):
-    t=d['destino'];return dict(esquema='https',nome=t['nome'],porta=t['porta'],caminhos=list(dict.fromkeys(p for p in t['caminhos'].values() if p)),cabecalho=t['cabecalho'])
+    t=d['destino']
+    if d.get('local'):return dict(esquema='http',nome=destinos.MAC,porta=t['porta'],caminhos=list(dict.fromkeys(p for p in t['caminhos'].values() if p)),cabecalho='')
+    return dict(esquema='https',nome=t['nome'],porta=t['porta'],caminhos=list(dict.fromkeys(p for p in t['caminhos'].values() if p)),cabecalho=t['cabecalho'])
 def load(folder=DIR):
     base=json.loads((DIR/'padrao.json').read_text());out={}
     for p in sorted(Path(folder).glob('*.json')):
@@ -63,12 +65,15 @@ def _has(d,path):
     return True
 def card(d):
     """Ficha para a tela, sem o que é interno."""
-    return dict(id=d['nome'],nome=d['nome'],destino=d['destino']['nome'],informado=bool(d.get('informado')),dados=d['dados'],termos=d['termos'],regras=rules(d),conferido=d.get('conferido'),nao_confirmado=d.get('nao_confirmado',[]),
+    return dict(id=d['nome'],nome=d['nome'],local=bool(d.get('local')),guia=d.get('guia'),porta=d['destino']['porta'],destino=destinos.address(destino(d)) if d.get('local') else d['destino']['nome'],informado=bool(d.get('informado')),dados=d['dados'],termos=d['termos'],regras=rules(d),conferido=d.get('conferido'),nao_confirmado=d.get('nao_confirmado',[]),
         capacidades=d['capacidades'],lista=not d['modelos'].get('manual'),ajustes=[dict(id=k,nome=AJUSTES[k][0],de=AJUSTES[k][1],ate=AJUSTES[k][2],valor=d['limites'][k]) for k in d['ajustes']],versao=d['versao'])
 
 
 # ---------- Lista de modelos ----------
 def _at(v,path):
+    """`*` no lugar de um nome: a primeira chave que termina com o que vem depois. O Ollama escreve a família do modelo na chave."""
+    if path and '.*.' in path:
+        a,b=path.split('.*.');v=_at(v,a);return next((x for k,x in v.items() if k.endswith('.'+b)),None) if isinstance(v,dict) else None
     for k in path.split('.') if path else ():v=v.get(k) if isinstance(v,dict) else None
     return v
 def _day(v):
@@ -87,6 +92,9 @@ def models(d,body):
         if p:=m.get('preco'):
             try:one['preco']=dict(entrada=round(float(_at(r,p['entrada']))*1e6/p['por'],6),saida=round(float(_at(r,p['saida']))*1e6/p['por'],6),moeda=p['moeda'])
             except (TypeError,ValueError):pass
+        if d.get('local'):
+            t=_at(r,m.get('tamanho') or '');one.update(tamanho=int(t) if isinstance(t,(int,float)) and t>0 else None,capacidades={k:v for k,p in m.get('capacidades',{}).items() if isinstance(v:=_at(r,p),bool)})
+            if e:=m.get('embedding'):one['capacidades']['embedding']=_at(r,e[0])==e[1]
         out.append(one)
     if rows and not out:raise ValueError('sem modelos')
     return out

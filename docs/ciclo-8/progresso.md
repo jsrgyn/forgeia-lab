@@ -13,5 +13,6 @@ Um registro por etapa. O detalhe está no arquivo da etapa.
 | 149 | VALIDADA | 29/12/2026, 12:13 | [Todas as telas no layout novo](etapa-149.md) |
 | 150 | VALIDADA | 29/12/2026, 14:58 | [Catálogo de provedores e conexões](etapa-150.md) |
 | 151 | VALIDADA | 29/12/2026, 15:04 | [Adaptadores de texto](etapa-151.md) |
+| 152 | VALIDADA | 29/12/2026, 15:38 | [Modelos locais](etapa-152.md) |
 
 Fechamento da [fase 1](fase-1.md) e da [fase 2](fase-2.md).

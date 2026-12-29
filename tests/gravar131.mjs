@@ -4,14 +4,13 @@ import {execFileSync} from 'node:child_process'
 import {start,abrir} from './ui.mjs'
 // Uma demanda em Análise, que aceita trabalho de analista.
 const analise=execFileSync('docker',['exec','forgeia33-simulation-db-1','psql','-XAtq','-U','postgres','-d','lab','-c',"select code from (select distinct on (code) code,event->>'state' s from demand_events where project='Aurora' order by code,version desc) x where s='Análise' limit 1"],{encoding:'utf8'}).trim()
-const {browser,page,open,done,assert}=await start(),filtro=new RegExp(process.argv[2]||''),t=Date.now().toString(36).slice(-6),hex=Array.from({length:40},(_,i)=>((Date.now()>>i%20)+i&15).toString(16)).join('')
+const {browser,page,open,done,assert}=await start(),filtro=new RegExp(process.argv[2]||''),t=Date.now().toString(36).slice(-6)
 // pessoa, módulo, formulário (ou botão), campos. Campo sem valor aqui fica com o que a tela já traz; lista vazia recebe a primeira opção.
 const CASOS=[
  ['Ana','Nova unidade','=Conferir prévia'],['Ana','Nova unidade','=Importar escritório'],['Ana','Nova unidade','=Reverter'],
  // Habilidades e ferramentas têm roteiro próprio (tela134).
  ['Lia','Kit de Direção','Planejar trimestre',{'Orçamento em reais':'25000'}],['Lia','Kit Jurídico','Revisar contrato fictício'],['Lia','Kit de Operações','=Simular incidente na fila'],
  ['Lia','Kit de Finanças','Calcular fechamento'],['Lia','Kit de Vendas','Criar oportunidade',{Pessoas:'25','Valor em reais':'12000'}],
- ['Ana','IA · Local','Cadastrar no catálogo',{Modelo:'modelo-'+t,Origem:'Repositório de exemplo','Revisão':hex,'Licença':'MIT','Quantização':'Q4',Contexto:'4096','Memória em MiB':'512','Tamanho em MiB':'300','Pedidos ao mesmo tempo':'1','Tempo limite em segundos':'3'}],
  ['Ana','IA · Conexões','Cadastrar conexão',{Provedor:'Simulador',Apelido:'ensaio-'+t,'Teto por mês':'5'}],
  ['Ana','IA · Políticas de seleção','Salvar política',{Nome:'Política '+t}],['Ana','Coordenação','Enfileirar',{'Prazo em minutos':'60',Demanda:analise,'Competência':'Analista'}],
  ['Davi','Engenharia e tecnologias','Encaminhar projeto',{Nome:'Projeto '+t,'Lista de arquivos, um caminho por linha':'package.json\nsrc/app.js'}],

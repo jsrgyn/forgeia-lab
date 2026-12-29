@@ -7,14 +7,14 @@ from agents import Contract
 def scheduler(c):
     c.execute("SELECT set_config('lab.person','@worker',true),set_config('lab.project','@scheduler',true)")
 
-def release_error(c,j,message,ms=0):
+def release_error(c,j,message,ms=0,fim=False):
     error=Contract.model_validate(j['payload'])
     error.erro=message
     error.duracao_ms=ms
-    c.execute("""UPDATE jobs SET state=CASE WHEN attempts>=3 THEN 'falhas' ELSE 'fila' END,
+    c.execute("""UPDATE jobs SET state=CASE WHEN attempts>=3 OR %s THEN 'falhas' ELSE 'fila' END,
       available=clock_timestamp()+interval '2 seconds'*power(2,attempts-1),
       audit=audit||jsonb_build_array(%s::jsonb),slot=NULL,lease=NULL,token=NULL
-      WHERE id=%s AND token=%s""",(Jsonb(error.model_dump()),j['id'],j['token']))
+      WHERE id=%s AND token=%s""",(fim,Jsonb(error.model_dump()),j['id'],j['token']))
 
 def primeiro(c,projects):
     """Quem grava pelo portal segura a fábrica e depois muda os trabalhos dela. Aqui vale a mesma ordem: ao contrário, um espera o outro e o banco derruba os dois.

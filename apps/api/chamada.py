@@ -9,7 +9,7 @@ from conversa import Falha,Pedido
 
 def texts(p):
     """Tudo o que é texto do pedido, para a porta de saída decidir. O corpo do provedor traz códigos que não podem ser alterados."""
-    out=[p.instrucao]
+    out=[p.instrucao,*p.vetores]
     for m in p.mensagens:out+=[m.get('texto') or '',*[json.dumps(t['argumentos'],ensure_ascii=False) for t in m.get('pedidos',[])],*[r['texto'] for r in m.get('resultados',[])]]
     return '\n'.join(filter(None,out+[json.dumps(p.ferramentas,ensure_ascii=False) if p.ferramentas else '',json.dumps(p.esquema,ensure_ascii=False) if p.esquema else '']))
 def clean(x,p):
@@ -20,13 +20,15 @@ def clean(x,p):
         if m.get('texto') and m['papel']!='modelo':m['texto']=go(m['texto'])
         if m.get('resultados'):m['resultados']=[dict(r,texto=go(r['texto'])) for r in m['resultados']]
         M.append(m)
-    return replace(p,instrucao=go(p.instrucao),mensagens=M)
+    return replace(p,instrucao=go(p.instrucao),mensagens=M,vetores=[go(t) for t in p.vetores])
 def size(p):return math.ceil(len(texts(p))/3)+1600*sum(len(m.get('imagens') or []) for m in p.mensagens)
 PROVA=25   # a conferência responde na própria tela, que espera até 30 s
 class Recusa(Exception):
     """A plataforma não deixou sair: saldo, fornecedor, credencial ou alcance. Não é falha do provedor."""
 
 
+class Ocupado(Exception):
+    """O servidor deste Mac já atende o número de pedidos combinado, e a espera pela vez acabou."""
 class Cancelado(Exception):
     """A pessoa ou a parada interrompeu. O que já tinha sido usado foi lançado."""
 class Parada:
@@ -38,19 +40,31 @@ class Parada:
 
 
 # ---------- Dentro da transação ----------
+def vez(x,r):
+    """Servidor deste Mac atende um pedido por vez, ou o que a pessoa ajustar. Reserva que passou do prazo não segura a fila."""
+    if not connections.local(r):return False
+    top=connections.limite(r,'simultaneos');same={k for k,v in connections.records(x.c).items() if connections.local(v) and v['destino']['porta']==r['destino']['porta']}
+    now=time.time();return sum(h['state']=='Reservada' and h['scope'].get('Conexão') in same and now-h['ts']<connections.limite(r,'tempo')+30 for h in x.items('reserva',fin112.AREA).values())>=top
+def capaz(x,r,p):
+    """O que o modelo liberado não faz é recusado antes de gastar tempo."""
+    m=next((m for m in connections.models(x.c,r['id']) if m['model']==p.modelo),None);C=(m or {}).get('capacidades') or {};no=lambda k:C.get(k,{}).get('tem') is False
+    if p.ferramentas and no('ferramentas'):raise Recusa('Este modelo não usa ferramentas. Escolha outro.')
+    if any(i.get('imagens') for i in p.mensagens) and no('imagem'):raise Recusa('Este modelo não entende imagem. Escolha outro.')
+    if p.vetores and not r['caminhos'].get('vetores'):raise Recusa('Esta conexão não faz busca por significado.')
 def abrir(x,item,p,refs,klass,feature,provando=False,partes=False,volta=1):
     """Tudo o que pode impedir vem antes de reservar. Devolve o que é preciso para enviar depois."""
     r=connections.get(x.c,item);why=connections.blocked(x,r,refs.get('agente',''),provando)
     if why:raise Recusa(why)
-    f=connections.ficha(r);teto=min(p.teto,connections.limite(r,'saida'));notes=[] if teto==p.teto else ['Teto de saída reduzido ao da conexão.'];p=replace(p,teto=teto);name=connections.vendor(r);partes=partes and f['capacidades']['partes']
+    if vez(x,r):return dict(ocupado=True,tempo=connections.limite(r,'tempo'))
+    f=connections.ficha(r);capaz(x,r,p);teto=min(p.teto,connections.limite(r,'saida'));notes=[] if teto==p.teto else ['Teto de saída reduzido ao da conexão.'];p=replace(p,teto=teto);name=connections.vendor(r);partes=partes and f['capacidades']['partes']
     text=texts(p);limpo=clean(x,p);body,more=conversa.montar(f,limpo,partes);R={**refs,'conexao':r['id']}
     # A recusa por saldo volta como resultado: como erro, desfaria também o aviso de 100%.
-    try:h,again=fin112.hold(x,'inferência',name,p.modelo,size(p),teto,0,R,key=p.chave and f'{p.chave}:{volta}',feature=feature)
+    try:h,again=fin112.hold(x,'embeddings' if p.vetores else 'inferência',name,p.modelo,size(p),teto,0,R,key=p.chave and f'{p.chave}:{volta}',feature=feature)
     except HTTPException as e:return dict(recusa=str(e.detail))
     if again:raise Recusa('Este pedido já foi enviado. Ele não sai nem conta duas vezes.')
-    out=dict(reserva=h['id'],org=x.org,ficha=f,item=r['id'],avisos=notes+more,segundos=min(connections.limite(r,'tempo'),PROVA if provando else 600),simulado=r['provider']=='Simulador',ensaio=r.get('ensaio',''),pedido=p,partes=partes,par=None,idade=connections.age(x.c,r['id']))
+    out=dict(reserva=h['id'],org=x.org,ficha=f,item=r['id'],avisos=notes+more,segundos=min(connections.limite(r,'tempo'),PROVA if provando and not connections.local(r) else 600),simulado=r['provider']=='Simulador',ensaio=r.get('ensaio',''),pedido=p,partes=partes,par=None,idade=connections.age(x.c,r['id']))
     if out['simulado']:return out
-    d=r['destino'];e=sec97.egress(x.of(sec97.AREA),name,'modelo',klass,text,envio=dict(destino=d,caminho=r['caminhos']['conversa'],item=r['id'],cabecalhos=f['destino']['fixos'] or None,segundos=out['segundos'],ferramenta=connections.AREA,agente=refs.get('agente') or None,pedido=h['id'],corpo=json.dumps(body,ensure_ascii=False)),interno=connections.local(r))
+    d=r['destino'];e=sec97.egress(x.of(sec97.AREA),name,'modelo',klass,text,envio=dict(destino=d,caminho=r['caminhos']['vetores' if p.vetores else 'conversa'],item=r['id'],cabecalhos=f['destino']['fixos'] or None,segundos=out['segundos'],ferramenta=connections.AREA,agente=refs.get('agente') or None,pedido=h['id'],corpo=json.dumps(body,ensure_ascii=False)),interno=connections.local(r))
     if not e['ok']:
         fin112.release(x.of(fin112.AREA,dict(id=h['id'],note='Recusado pela porta de saída')));out['recusa']='Pedido não enviado. '+e['motivo'];return out
     out['par']=e['envio'];return out
@@ -70,6 +84,7 @@ def uma(o,mostra=None,parada=None):
     """Um envio. Devolve a resposta no formato comum ou levanta Falha, com o que já tinha chegado em `montagem`."""
     p,f=o['pedido'],o['ficha'];m=conversa.Montagem()
     if o['simulado']:
+        if p.vetores:raise Falha('formato','O Simulador não faz busca por significado.')
         if o['ensaio']:raise Falha(o['ensaio'],espera=0)
         r=ensaio.responde(p.mensagens,p.ferramentas,p.escolha,p.esquema,p.instrucao)
         if mostra:
@@ -94,13 +109,19 @@ def uma(o,mostra=None,parada=None):
     except Falha as e:raise _com(e,m) from None
     try:d=json.loads(raw)
     except ValueError:raise Falha('formato') from None
-    return conversa.ler(f,d)
+    return conversa.ler_vetores(p,d) if p.vetores else conversa.ler(f,d)
 def _com(f,m):f.montagem=m;return f
 def uma_vez(project,actor,item,p,refs,klass,feature,provando,dormir,mostra,parada,base):
     """Uma resposta, com repetição limitada. Cada tentativa tem a sua reserva: só a que respondeu é medida."""
-    tries=0
+    tries=0;fim=None
     while True:
         tries+=1;o=evo.within(project,actor,connections.AREA,lambda x:abrir(x,item,p,refs,klass,feature,provando,bool(mostra),base+tries))
+        if o.get('ocupado'):
+            # Espera a vez fora da transação, até o tempo limite da conexão.
+            tries-=1;fim=fim or time.monotonic()+o['tempo']
+            if parada and parada.pedida:raise Cancelado()
+            if time.monotonic()>=fim:raise Ocupado('O modelo deste Mac está atendendo outro pedido. Tente de novo quando ele terminar.')
+            time.sleep(1);continue
         if o.get('recusa'):raise Recusa(o['recusa'])
         t0=time.monotonic()
         try:r=uma(o,mostra,parada)
@@ -130,7 +151,7 @@ def chamar(project,actor,item,p,refs=None,klass='Interna',feature='bancada',prov
     refs=refs or {};total=None;q=p;valor={};poupado={}
     for n in range(CORRIGE+1):
         r=uma_vez(project,actor,item,q,refs,klass,feature,provando,dormir,mostra,parada,n*10);c=r['consumo'];total={k:(total[k]+v if k!='medido' else total[k] and v) for k,v in c.items()} if total else dict(c);r['consumo']=total;r['correcoes']=n;valor=None if valor is None or r['valor'] is None else {k:round(valor.get(k,0)+r['valor'].get(k,0),8) for k in {*valor,*r['valor']}};poupado={k:round(poupado.get(k,0)+r['poupado'].get(k,0),8) for k in {*poupado,*r['poupado']}};r.update(valor=valor,poupado=poupado,custo=fin112.shown(valor),economia=fin112.shown(poupado) if poupado else '')
-        if not p.esquema or r['pedidos']:return r
+        if p.vetores or not p.esquema or r['pedidos']:return r
         if r['parada'] in ('conteudo','teto'):raise Falha('conteudo' if r['parada']=='conteudo' else 'formato','' if r['parada']=='conteudo' else 'A resposta parou no teto de saída antes de completar o formato. Aumente o teto.',codigo=200)
         r['estruturado'],why=conversa.conferir(r['texto'],p.esquema)
         if not why:return r

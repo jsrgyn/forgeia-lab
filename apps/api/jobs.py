@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 import backlog as b
-import providers
+import motor, providers
 from agents import Contract, SPECIALTIES, TEAMS
 from catalog import router, identity, require, resolve, digest, connect
 
@@ -129,7 +129,7 @@ def manage(c,project,person,order):
         require(role=='Operações' or (role=='Autoria' and order.action!='reprocessar'))
         # Trabalho que aguarda provedor volta à fila por decisão de uma pessoa, depois que houver um apto.
         if order.action=='retomar' and waits(c,project,order.id):
-            e=providers.engine(order.specialty or c.execute('SELECT specialty FROM jobs WHERE project=%s AND id=%s',(project,order.id)).fetchone()['specialty'])
+            held=c.execute('SELECT specialty,audit FROM jobs WHERE project=%s AND id=%s',(project,order.id)).fetchone();e=motor.atende(c,project,person,held['specialty'],motor.dono(held))
             require(e['apt'],409,e['reason'])
         states,target={'pausar':(['fila','executando'],'pausado'),'retomar':(['pausado','aguardando'] if waits(c,project,order.id) else ['pausado'],'fila'),
             'cancelar':(['fila','executando','pausado','aguardando','falhas'],'cancelado'),
@@ -149,7 +149,7 @@ def manage(c,project,person,order):
     for j in jobs:
         j['waits']=reason(j)
     nomes(c,project,jobs)
-    return dict(jobs=jobs,choices=choices,blocked=blocked,role=role,engines={k:providers.engine(k) for k in choices})
+    return dict(jobs=jobs,choices=choices,blocked=blocked,role=role,engines={k:motor.atende(c,project,person,k) for k in choices})
 
 @router.post('/jobs/{project}')
 def route(project:str,order:Order,request:Request):

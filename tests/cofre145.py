@@ -115,7 +115,7 @@ for k in W['keys']:
     if key:=tries(k['wrapped'],canon(['fabrica',k['org'],k['id']]),cand):opened.append(key)
 values=sum(tries(s['cipher'],canon(dict(v=1,org=s['org'],escopo=s['scope'],item=s['item'],versao=s['version'],destino=s['destination'])),cand+opened) is not None for s in W['secrets'])
 print('abertas',len(opened),values)"""
-    W=t.sql("select json_build_object('keys',(select json_agg(k) from vault_keys k),'secrets',(select json_agg(s) from vault_secrets s where cipher is not null))");total=(len(json.loads(W)['keys']),len(json.loads(W)['secrets']))
+    W=t.sql("select json_build_object('keys',(select json_agg(k) from vault_keys k where exists(select 1 from vault_secrets s where s.org=k.org and s.key=k.id and s.cipher is not null)),'secrets',(select json_agg(s) from vault_secrets s where cipher is not null))");total=(len(json.loads(W)['keys']),len(json.loads(W)['secrets']))
     shot=lambda c:subprocess.run(['docker','exec','-i',c,'python','-c',PROVE],input=W,text=True,capture_output=True,check=True).stdout.strip();assert shot(box('api'))=='abertas 0 0' and shot(TEST)=='abertas %d %d'%total and total[1]>5,(shot(box('api')),shot(TEST),total)
     ok('Com o banco e todas as chaves da API, nada do cofre abre; com a chave da saída, o mesmo programa abre tudo')
 

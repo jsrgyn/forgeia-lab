@@ -1,0 +1,84 @@
+{
+ "id": "llamacpp",
+ "nome": "llama.cpp",
+ "versao": 1,
+ "local": true,
+ "destino": {
+  "nome": "mac",
+  "porta": 9931,
+  "cabecalho": "",
+  "caminhos": {
+   "modelos": "/v1/models",
+   "conversa": "/v1/chat/completions",
+   "versao": "/props",
+   "vetores": "/v1/embeddings"
+  }
+ },
+ "modelos": {
+  "contexto": "meta.n_ctx_train",
+  "tamanho": "meta.size"
+ },
+ "descoberta": {
+  "versao": "build_info",
+  "contexto": "default_generation_settings.n_ctx",
+  "capacidades": {
+   "imagem": "modalities.vision"
+  }
+ },
+ "capacidades": {
+  "imagem_entrada": true
+ },
+ "limites": {
+  "tempo": 300,
+  "simultaneos": 1
+ },
+ "erros": {
+  "situacoes": {
+   "404": "modelo",
+   "503": "indisponivel"
+  },
+  "codigos": {
+   "model_not_found": "modelo",
+   "exceed_context_size_error": "contexto"
+  }
+ },
+ "parametros": {
+  "escolha_ferramenta": "filtrado"
+ },
+ "dados": {
+  "treino": "Nada sai deste computador",
+  "guarda": "Só o que o próprio programa grava neste Mac",
+  "treina": "não"
+ },
+ "ajustes": [
+  "tempo",
+  "saida",
+  "simultaneos"
+ ],
+ "termos": "https://github.com/ggml-org/llama.cpp/blob/master/LICENSE",
+ "guia": {
+  "instalar": [
+   "Com o Homebrew instalado, use: brew install llama.cpp",
+   "Baixe um modelo no formato GGUF.",
+   "Ligue o servidor: llama-server -m CAMINHO-DO-MODELO.gguf. Ele usa a porta 9931, só neste Mac."
+  ],
+  "conferir": "curl http://127.0.0.1:9931/health",
+  "baixar": "Arquivo GGUF, da página do modelo.",
+  "desligar": "Ctrl+C na janela em que ele está aberto.",
+  "ocupa": "A documentação não informa o tamanho do programa. O modelo ocupa o tamanho do arquivo.",
+  "exige": "A documentação não informa a versão mínima do macOS.",
+  "atencao": "Cada servidor abre um modelo só. Para busca por significado, ligue com a opção --embedding e um modelo próprio."
+ },
+ "nao_confirmado": [
+  "Se o programa instalado se chama llama-server ou llama serve na sua versão",
+  "Escolha de ferramenta neste caminho"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem servidor ligado",
+  "paginas": [
+   "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+   "https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md"
+  ]
+ }
+}

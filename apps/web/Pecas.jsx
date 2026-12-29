@@ -38,7 +38,7 @@ export function Campo({id:dado,rotulo,ajuda,erro,obrigatorio,largo,extra,childre
     {children({id,'aria-describedby':notas||undefined,'aria-invalid':erro?true:undefined,'aria-required':obrigatorio||undefined})}
     {ajuda&&<p id={id+'-ajuda'} className="ajuda">{ajuda}</p>}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}{extra}</div>
 }
-const deOpcao=o=>typeof o==='string'?{id:o,nome:nomeado(o)}:{id:String(o.id),nome:nomeado(o.nome??o.name),sobre:o.sobre??o.funcao??o.tipo}
+const deOpcao=o=>typeof o==='string'?{id:o,nome:nomeado(o)}:{...o,id:String(o.id),nome:nomeado(o.nome??o.name),sobre:o.sobre??o.funcao??o.tipo}
 // Escolha com busca. `procurar` consulta o servidor; `opcoes` filtra o que já está na tela.
 export function Procura({liga,opcoes,procurar,valor,nome,mudar,vazio='Nenhuma opção com este nome.',name}){
   const todas=opcoes&&opcoes.map(deOpcao),achou=valor&&(todas?.find(o=>o.id===valor)||{id:valor,nome:nome||valor})

@@ -4,7 +4,7 @@ from time import perf_counter_ns
 from typing import Literal
 from uuid import uuid4
 from pydantic import BaseModel,Field
-import access,connections,local_ai
+import access,connections
 from catalog import require,digest
 import ambiente
 
@@ -48,9 +48,6 @@ def available(c):
     for r in connections.records(c).values():
         if r['provider'] in connections.known() and connections.situation(r) not in ('Revogada','Vencida') and not r.get('fila'):
             out[r['id']]=dict(name=r['provider']+' · '+r['account'],id=r['id'],model='',remote=not connections.local(r))
-    for row in c.execute('SELECT info FROM admin_log WHERE area=%s ORDER BY seq',(local_ai.AREA,)):
-        r=row['info']['item']
-        out[r['id']]=dict(name=r['server']+' · '+r['model'],id=r['id'],model=r['model'],local=r)
     return out
 
 
@@ -106,16 +103,6 @@ def manage(c,org,project,actor,cmd,version,log):
         if op=='check':
             compatible(r,d['task'])
             return {'compatível':True}
-        require(op=='validate' and set(d)=={'id'})
-        local=sources[r['connection']].get('local')
-        require(local and local['reviewed'] and local['revision']==r['revision'] and r['profile']=='Análise',409,
-                'Exige teste real do perfil e evidência local')
-        require(local['server']=='Ollama' and local['context']>=r['context'],409)
-        health=local_ai.probe(local,local_ai.diagnostics())
-        require(health['status']=='Disponível' and local['memory']<=min(2048,local_ai.diagnostics()['free']),409)
-        response=local_ai.local_request(local,'/api/generate',dict(model=r['model'],stream=False,
-            prompt='Informe somente o campo ausente entre nome e prazo na ficha nome Lua.',options=dict(num_predict=min(16,r['output']))))
-        require(response.get('done') and response['response'].strip().lower().strip('.')=='prazo',409)
-        r.update(status='Validado',verified=['Análise'],evidence=digest([r['revision'],'prazo',health]))
+        require(False,403,'Operação desconhecida')
     log(c,org,actor,AREA,op,dict(item=r))
     return r

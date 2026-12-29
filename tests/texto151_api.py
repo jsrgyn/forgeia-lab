@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 ALVOS=[]
 for f in op('list')['fichas']:
-    if f['capacidades']['texto']:ALVOS.append((f['id'],pronta(f['id'],'ok'),'casa/contrato-1' if f['id']=='OpenRouter' else 'contrato-1'));op('conferir' if f['id']!='Cohere' else 'provar',id=ALVOS[-1][1],**({} if f['id']!='Cohere' else dict(modelo='contrato-1')))
+    if f['capacidades']['texto'] and not f.get('local'):ALVOS.append((f['id'],pronta(f['id'],'ok'),'casa/contrato-1' if f['id']=='OpenRouter' else 'contrato-1'));op('conferir' if f['id']!='Cohere' else 'provar',id=ALVOS[-1][1],**({} if f['id']!='Cohere' else dict(modelo='contrato-1')))
 assert len(ALVOS)==10;suite(ALVOS)
 P=lambda t='Oi',**k:conversa.Pedido('contrato-1','',[fala(t)],**{'teto':200,**k});res=lambda i:tx(lambda c:[r['info'] for r in c.execute("SELECT DISTINCT ON (registro) info FROM admin_log WHERE area=%s AND tipo='reserva' AND info->'scope'->>'Conexão'=%s ORDER BY registro,seq DESC",(fin112.AREA,i))],A,OWNER)
 def falha(tipo,fn):

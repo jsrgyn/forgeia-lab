@@ -7,10 +7,10 @@ Menu: **Inteligência artificial → Conexões e modelos**.
 | Aba | Situação |
 |---|---|
 | Conexões | real em homologação e produção. Na simulação só existe o **Simulador**, com respostas ensaiadas |
-| Modelos locais | opcional. Depende de um servidor de modelos nesta máquina |
+| Modelos locais | opcional, em homologação e produção. Depende de um servidor de modelos aberto neste Mac |
 | Gateway | só na simulação |
 
-Cadastrar uma conexão não muda quem responde às tarefas. Em homologação e produção, quem responde é o motor local por regras. Ele copia regras aprovadas e cita fontes. Trabalho que exige um modelo fica à espera, com o motivo.
+Com um modelo liberado para o tipo de trabalho, os agentes passam a usá-lo nas tarefas seguintes. Sem nenhum, quem responde é o motor local por regras, que copia regras aprovadas e cita fontes. Trabalho que exige um modelo fica à espera, com o motivo. Na simulação, só o motor ensaiado responde.
 
 ## Quem pode
 
@@ -23,7 +23,7 @@ Cadastrar uma conexão não muda quem responde às tarefas. Em homologação e p
 
 Uma conexão junta tudo de um provedor: chave, teto de gasto, quem pode usar e modelos liberados. Pode haver várias do mesmo provedor.
 
-Provedores: OpenAI, Anthropic, Gemini Developer, DeepSeek, Mistral, Groq, xAI, OpenRouter, Cohere e ElevenLabs. **Outro, compatível com OpenAI** serve para um endereço seu ou um servidor deste Mac.
+Provedores: OpenAI, Anthropic, Gemini Developer, DeepSeek, Mistral, Groq, xAI, OpenRouter, Cohere e ElevenLabs. Neste Mac: Ollama, LM Studio e llama.cpp. **Outro, compatível com OpenAI** serve para um endereço seu ou um servidor deste Mac.
 
 Codex com ChatGPT e Claude Code usam o login de uma pessoa. Eles não atendem agentes.
 
@@ -47,7 +47,7 @@ Quem usa a chave é só o serviço de saída, e só no destino desta conexão. M
 | Onde está o servidor | Regra |
 |---|---|
 | Endereço na internet | HTTPS, nome público, porta 443 ou de 1024 a 65535 |
-| Este Mac | portas 11434 (Ollama), 1234 (LM Studio), 8080 (llama.cpp) ou 8000 (vLLM). A chave é opcional. Sem cobrança e sem teto |
+| Este Mac | portas 11434 (Ollama), 1234 (LM Studio), 9931 (llama.cpp), 8080 ou 8000 (outro programa). A chave é opcional. Sem cobrança e sem teto |
 
 ### Deixar pronta para agentes
 
@@ -127,25 +127,45 @@ Na simulação, **Provocar falha** ensaia chave recusada, falta de saldo, limite
 
 ## Aba Modelos locais
 
-### Cadastrar e testar
+Um modelo local roda neste Mac. Não tem cobrança, e o dado não sai do computador. A plataforma não instala programa nem baixa modelo.
 
-1. Confira a capacidade da máquina no alto da aba.
-2. Escolha **Cadastrar modelo**.
-3. Escolha o servidor: Ollama, llama.cpp ou vLLM.
-4. Informe o modelo, a origem, a revisão e a licença.
-5. Escolha **Cadastrar no catálogo**.
-6. Escolha **Descobrir modelos** para ver se o servidor responde.
-7. Confira a origem e a licença e use **Confirmar conferência de origem e licença**.
-8. Escolha **Testar localmente**.
+### Instalar e cadastrar
 
-| Campo | Regra |
+1. Na aba **Modelos locais**, abra o guia do Ollama, do LM Studio ou do llama.cpp. Um basta.
+2. Siga os passos do guia: instalar, baixar um modelo e deixar o programa aberto.
+3. Veja em **Sugestões** o que cabe na memória do Mac.
+4. Na aba **Conexões**, use **Cadastrar conexão** e escolha o programa.
+5. Use **Conferir conexão**. A lista de modelos instalados aparece.
+6. Em **Liberar modelo**, escolha o modelo, informe a origem, confira a licença e marque os tipos de trabalho.
+7. Use **Conferir resposta**. A primeira vez pode levar minutos: o programa abre o modelo na memória. O resultado aparece na conexão.
+
+### Memória
+
+O modelo aberto pede cerca de 20% além do tamanho do arquivo. É uma regra da plataforma, e não do fabricante.
+
+| Parte da memória do Mac | Situação |
 |---|---|
-| **Revisão** | código hexadecimal de 40 a 64 caracteres |
-| **Contexto** | 128 a 131.072 tokens |
-| **Pedidos ao mesmo tempo** | 1 a 8 |
-| **Tempo limite em segundos** | 1 a 4 |
+| até metade | cabe |
+| até 70% | cabe apertado. O Mac pode ficar lento |
+| acima de 70% | não cabe com folga. Só libera com **Aceito o risco de o Mac travar** |
 
-A plataforma não baixa modelos. O modelo já precisa estar instalado no servidor. O teste usa no máximo 2.048 MiB de memória.
+### O que muda em relação a um provedor externo
+
+| Assunto | Regra |
+|---|---|
+| Dado **Sensível** | só vai a modelo deste Mac. Com o programa fechado, o trabalho espera. Nunca passa para um provedor externo |
+| Pedidos ao mesmo tempo | um por programa. Mude em **Teto, alcance e limites**, até 4 |
+| Tempo de resposta | até 5 minutos |
+| Programa fechado no meio | o trabalho fica à espera, com o motivo, e volta sozinho quando o programa abre |
+| Contexto | use o mesmo valor com que o programa abre o modelo. Texto maior pode ser cortado sem aviso |
+
+A conexão mostra o que o modelo faz: ferramentas, imagem, busca por significado e formato fixo. Cada item diz se foi informado pelo programa ou testado aqui.
+
+### Testar com um modelo real
+
+1. Cadastre e libere o modelo, como acima.
+2. Em **Testar modelo**, envie "Diga bom dia em uma frase". Esperado: texto aos poucos e o tempo no fim.
+3. Feche o programa e envie de novo. Esperado: aviso de que o servidor está desligado.
 
 ## Aba Gateway
 
@@ -159,7 +179,7 @@ Fila de pedidos de texto, imagem, vídeo, áudio e embeddings. A resposta é sim
 
 ## Resultado
 
-A conexão mostra a situação e, quando nada falta, **Pronta para agentes**. O modelo local testado aparece como **Teste local concluído**.
+A conexão mostra a situação e, quando nada falta, **Pronta para agentes**. Na conexão local, a mensagem traz o tempo da resposta.
 
 ## Erros comuns
 
@@ -170,17 +190,19 @@ A conexão mostra a situação e, quando nada falta, **Pronta para agentes**. O 
 | Pedido não enviado. Fornecedor sem aprovação vigente | falta aprovar os termos | use **Conferir termos do fornecedor** |
 | O pedido passaria do teto | o gasto do mês chegou perto do teto | aumente o teto ou espere o mês seguinte |
 | O provedor recusou a chave | chave errada, vencida ou revogada no provedor | cadastre outra |
-| Servidor desligado ou indisponível | o servidor de modelos não está no ar | suba o servidor escolhido |
-| Modelo ausente | o nome não está instalado | confira os modelos instalados |
-| Memória insuficiente | o modelo passa do limite ou da memória livre | escolha um modelo menor |
-| Confira origem e licença | falta a conferência | faça a conferência antes do teste |
+| Abra o programa que serve o modelo neste Mac | o programa está fechado | abra-o e use **Conferir conexão** |
+| O modelo não está instalado neste servidor | o modelo foi apagado ou mudou de nome | baixe-o pelo programa e use **Conferir conexão** |
+| Não cabe com folga | o modelo pede mais de 70% da memória | escolha um menor ou aceite o risco |
+| Confira a origem e a licença do modelo antes de liberar | falta a conferência | preencha a origem e marque a caixa |
+| Dado classificado como Sensível não sai deste computador | a tarefa traz dado Sensível, e a conexão é externa | libere um modelo deste Mac |
+| A memória do Mac não foi informada | a instalação subiu sem o comando | use `sh lab32 up` |
 | Orçamento ou cota insuficiente | o provedor do gateway atingiu o limite | cadastre outra conexão do Simulador |
 
 ## Limites
 
-- Guardar a chave não faz o modelo responder às tarefas. Quem responde continua sendo o motor local por regras.
+- Guardar a chave não basta. O modelo só responde às tarefas depois de liberado e conferido.
 - O bloqueio de gasto do provedor é configurado na conta dele. Defina um limite lá antes de cadastrar a chave.
-- Sem placa de vídeo visível, a aba Modelos locais informa que ela está indisponível.
+- Os tamanhos e as licenças das sugestões vêm da página do Ollama. Nenhum foi testado aqui.
 
 ## Veja também
 

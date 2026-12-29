@@ -25,10 +25,11 @@ class Config(BaseModel,extra='forbid'):
     expires:date
     teto:float|None=Field(default=None,gt=0,le=10**6)
     moeda:Literal['BRL','USD']='BRL'
-    classe:Literal['Pública','Interna','Pessoal','Sensível']='Interna'
+    classe:Literal['Pública','Interna','Pessoal']='Interna'
     alcance:list[str]=Field(default=[],max_length=60)
     tempo:int|None=None
     saida:int|None=None
+    simultaneos:int|None=None
 
 
 # ---------- Registro ----------
@@ -47,7 +48,7 @@ def catalogs(c,one=None):
 def get(c,ident):r=records(c).get(str(ident));require(r,404,'Conexão indisponível');return r
 def known():return [*([SIMULADOR] if ambiente.trial() else fichas.FICHAS)]
 def ficha(r):return fichas.FICHAS['Compatível' if r['provider']==SIMULADOR else r['provider']]
-def limite(r,k):return r['ajustes'].get(k) or ficha(r)['limites'][k]
+def limite(r,k):return r['ajustes'].get(k) or ficha(r)['limites'].get(k,1)
 def local(r):return bool(r.get('destino')) and r['destino']['nome']==destinos.MAC
 def vendor(r):
     """Nome do fornecedor que precisa estar aprovado em Segurança e privacidade."""
@@ -59,7 +60,9 @@ def situation(r):return 'Revogada' if r['status']=='Revogado' else 'Vencida' if 
 def target(r,d):
     """Destino liberado para esta conexão, montado aqui: a pessoa só informa endereço quando o provedor não é conhecido."""
     f=ficha(r);names=f['destino']['caminhos']
-    if not f.get('informado'):
+    if f.get('local'):
+        require(not {'onde','nome','porta','base','servidor'}&set(d),422,'O destino deste servidor é fixo');out=dict(fichas.destino(f),cabecalho='bearer' if d.get('valor') else '')
+    elif not f.get('informado'):
         require(not {'onde','nome','porta','base','servidor'}&set(d),422,'O destino deste provedor é fixo');out=fichas.destino(f)
     else:
         mac=d.get('onde')=='mac';port=str(d.get('servidor') or '') if mac else str(d.get('porta') or 443)
@@ -68,7 +71,7 @@ def target(r,d):
         out=dict(esquema='http' if mac else 'https',nome=destinos.MAC if mac else str(d.get('nome') or '').strip().lower(),porta=int(port),caminhos=list(names.values()),cabecalho='' if mac and not d.get('valor') else 'bearer')
     why=destinos.wrong(out);require(not why,422,why)
     # Com outro nome, a parada e o teto do fornecedor não alcançariam a conexão.
-    owner=next((k for k,x in fichas.FICHAS.items() if x['destino']['nome']==out['nome']),None);require(not f.get('informado') or not owner,422,f'Este endereço é do provedor {owner}. Cadastre a conexão com ele');return out,names
+    owner=next((k for k,x in fichas.FICHAS.items() if x['destino']['nome']==out['nome']),None);require(not f.get('informado') or not owner or out['nome']==destinos.MAC,422,f'Este endereço é do provedor {owner}. Cadastre a conexão com ele');return out,names
 
 
 # ---------- Alcance ----------
@@ -111,14 +114,14 @@ def blocked(x,r,agent=None,provando=False):
         if s in ('Não verificada','Recusada','Sem saldo'):return {'Não verificada':'Conexão ainda não verificada. ','Recusada':'O provedor recusou a chave. ','Sem saldo':'A conta do provedor está sem saldo. '}[s]+SITUACOES[s]
         if agent is not None and not reaches(x,r,agent):return 'Conexão fora do alcance deste agente'
     return ''
-def verdict(project,actor,ident,before,kind='',ok=False,text='',items=None):
+def verdict(project,actor,ident,before,kind='',ok=False,text='',items=None,**extra):
     """Grava o resultado de uma conferência em transação própria. Quem trocou a chave no meio não herda o resultado da anterior."""
     import conversa
     def write(x):
         r=records(x.c).get(ident)
         if not r or r['status']=='Revogado' or age(x.c,ident)!=before:return
         s='Verificada' if ok else conversa.ERROS[kind][0] or r['situacao'] if kind else r['situacao'];r.update(situacao=s,last=text,conferida=evo.now() if ok else r['conferida']);x.log(x.c,x.org,x.actor,AREA,'conferir',dict(item=r))
-        if items is not None:x.log(x.c,x.org,x.actor,AREA,'catalogo',dict(catalogo=dict(id=ident,em=evo.now(),modelos=items)))
+        if items is not None:x.log(x.c,x.org,x.actor,AREA,'catalogo',dict(catalogo=dict(id=ident,em=evo.now(),modelos=items,**extra)))
     evo.within(project,actor,AREA,write)
 def age(c,ident):r=cofre.row(c,ident) if not ambiente.trial() else None;return (r['version'],r['state']) if r else None
 
@@ -143,24 +146,29 @@ def check(x,r):
         pairs.append(e['envio'])
     out={}
     def run():
-        kind='';text='';found=None;status=0
+        kind='';text='';found=None;status=0;extra={}
         try:
             for path,pair in zip(steps,pairs):
                 a=cofre.send(pair);status=a.status;raw=a.read(8*2**20)
                 if status!=200:raise conversa.failure(f,status,a.headers,raw)
                 if path==P.get('modelos'):found=fichas.models(f,json.loads(raw))
+            if found and f.get('local'):import local_ai;extra['versao']=local_ai.descobrir(x.project,x.actor,r,found)
         except cofre.Refused as e:kind='tempo' if 'tempo' in str(e) else 'indisponivel';text=str(e)
         except conversa.Falha as e:kind=e.tipo;text=e.texto+(f' Ele pede {int(e.espera)} segundos.' if e.espera else '')
         except (ValueError,TypeError,AttributeError):kind='formato';text='O destino respondeu, mas não com uma lista de modelos.'
         ok=not kind
         if ok:text='O provedor aceitou a chave'+(f' e informou {len(found)} modelo(s).' if found is not None else '.') if r['destino']['cabecalho'] else f'O servidor respondeu e informou {len(found)} modelo(s).'
-        verdict(x.project,x.actor,r['id'],before,kind,ok,text,found);out.update(ok=ok,texto=text,codigo=status,fazer='' if ok else conversa.ERROS[kind][2])
+        verdict(x.project,x.actor,r['id'],before,kind,ok,text,found,**extra);out.update(ok=ok,texto=text,codigo=status,fazer='' if ok else conversa.ERROS[kind][2])
     out['_after']=[run];return out
 def prove(x,r,model):
     """Segundo nível: um pedido mínimo, com custo. Usa o mesmo caminho dos agentes."""
     import chamada,conversa
     m=next((m for m in models(x.c,r['id']) if m['model']==model),None);require(m,404,'Libere o modelo antes de conferir a resposta');require(ficha(r)['capacidades']['texto'],409,'Este provedor não conversa por texto. Confira na criação de áudio.')
     why=blocked(x,r,provando=True);require(not why,409,why);out={};before=age(x.c,r['id'])
+    if local(r):
+        # Abrir o modelo na memória pode levar minutos: o resultado aparece na conexão.
+        import local_ai
+        text=f'Conferindo {model}. Pode levar alguns minutos: o servidor abre o modelo na memória. O resultado aparece aqui.';x.log(x.c,x.org,x.actor,AREA,'conferir',dict(item=dict(r,last=text)));return dict(ok=True,texto=text,_after=[lambda:local_ai.comeca(x.project,x.actor,r,model,before)])
     def run():
         p=conversa.Pedido(model,'Responda em uma palavra.',[dict(papel='pessoa',texto='Diga OK')],teto=min(PROVA,limite(r,'saida')))
         try:a=chamada.chamar(x.project,x.actor,r['id'],p,{},'Pública','conferência',True)
@@ -180,7 +188,7 @@ def models(c,ident):
 def release(x,r,d):
     """Libera um modelo para tipos de trabalho, com contexto e tarifa. Sem tarifa o custo é desconhecido, e o teto não deixa chamar."""
     import model_profiles,obs103
-    require(set(d)<={'id','modelo','trabalhos','contexto','saida','preco_entrada','preco_saida','preco_cache','fonte','imagem'},422,'Verifique os campos do modelo');name=str(d.get('modelo') or '').strip();require(1<=len(name)<=120 and name.isprintable(),422,'Informe o modelo como o provedor escreve')
+    require(set(d)<={'id','modelo','trabalhos','contexto','saida','preco_entrada','preco_saida','preco_cache','fonte','imagem','origem','licenca','lido','risco'},422,'Verifique os campos do modelo');name=str(d.get('modelo') or '').strip();require(1<=len(name)<=120 and name.isprintable(),422,'Informe o modelo como o provedor escreve')
     cat=catalogs(x.c,r['id']).get(r['id']);seen=next((m for m in cat['modelos'] if m['id']==name),None) if cat else None;require(not cat or seen,422,'Este modelo não está na lista do provedor. Confira o nome ou use Conferir chave para atualizar a lista')
     end=(seen or {}).get('desliga') or '';require(not end or end>date.today().isoformat(),409,'O provedor já desligou este modelo');jobs=d.get('trabalhos') or [];jobs=[jobs] if isinstance(jobs,str) else jobs;require(jobs and set(jobs)<=set(TRABALHOS),422,'Escolha ao menos um tipo de trabalho');require('Embeddings' not in jobs or len(jobs)==1,422,'Modelo de busca por significado não faz outro trabalho')
     def num(k,top,kind=int):
@@ -190,6 +198,11 @@ def release(x,r,d):
         except (TypeError,ValueError):require(False,422,f'Campo {k}: use um número')
         require(0<=v<=top,422,f'Campo {k}: de 0 a {top}');return v
     ctx=num('contexto',10**7) or (seen or {}).get('contexto') or 8000;out=num('saida',10**6) or min((seen or {}).get('saida') or limite(r,'saida'),ctx);require(0<out<=ctx,422,'A saída não pode ser maior que o contexto')
+    C={k:dict(tem=v,como='informado pelo servidor') for k,v in ((seen or {}).get('capacidades') or {}).items()};proof={}
+    if local(r):
+        import local_ai
+        proof={k:str(d.get(k) or '').strip()[:200] for k in ('origem','licenca')};require(all(len(v)>=2 for v in proof.values()) and d.get('lido') is True,409,'Confira a origem e a licença do modelo antes de liberar');fit=local_ai.cabe((seen or {}).get('tamanho'));require(fit['situacao']!='não cabe' or d.get('risco') is True,409,fit['texto']+' Marque que aceita o risco ou escolha um modelo menor')
+        proof.update(conferido_por=x.actor,tamanho=(seen or {}).get('tamanho'),cabe=fit);require(not C.get('embedding',{}).get('tem') or jobs==['Embeddings'],422,'Este modelo só faz busca por significado')
     pin,pout,pc=num('preco_entrada',10**5,float),num('preco_saida',10**5,float),num('preco_cache',10**5,float);offer=(seen or {}).get('preco');src=str(d.get('fonte') or '').strip()
     if free(r):pin=pout=pc=0.;src='Roda no seu Mac, sem cobrança'
     elif r['provider']==SIMULADOR and pin is None:pin,pout,pc,src=1.,2.,0.,'Tarifa de ensaio'
@@ -198,7 +211,7 @@ def release(x,r,d):
     if pin is not None:x.of(obs103.AREA).save('tarifa',dict(provider=vendor(r),model=name,input=pin,output=pout,cached=pin if pc is None else pc,currency=r['moeda'],since=time.time(),source=src[:200]),'cadastrar tarifa')
     for j in jobs:
         i=str(uuid5(UUID(r['id']),j+'|'+name));old=model_profiles.records(x.c,True).get(i,{})
-        x.log(x.c,x.org,x.actor,model_profiles.AREA,'liberar',dict(item=dict(old,id=i,name=f'{j} · {name}',profile=j,connection=r['id'],model=name,revision=(seen or {}).get('nome') or name,parameters='',context=ctx,output=out,tools=ficha(r)['capacidades']['ferramentas'],structured=bool(ficha(r)['capacidades']['esquema']),imagem=d.get('imagem') is True,embeddings=j=='Embeddings',
+        x.log(x.c,x.org,x.actor,model_profiles.AREA,'liberar',dict(item=dict(old,id=i,name=f'{j} · {name}',profile=j,connection=r['id'],model=name,revision=(seen or {}).get('nome') or name,parameters='',context=ctx,output=out,tools=C.get('ferramentas',{}).get('tem',ficha(r)['capacidades']['ferramentas']),capacidades=C,**proof,structured=bool(ficha(r)['capacidades']['esquema']),imagem=C.get('imagem',{}).get('tem',d.get('imagem') is True),embeddings=j=='Embeddings',
             unit=r['moeda']+' por milhão de tokens',price=pin,price_out=pout,pricing=date.today().isoformat(),fonte=src,policy='Somente local' if free(r) else 'Conforme o fornecedor',variant='A',desliga=end,verified=[],status='Liberado',by=x.actor)))
     return dict(ok=True,texto=f"{name} liberado para {', '.join(jobs)}."+('' if pin is not None else ' Sem tarifa, o custo é desconhecido e o teto não deixa agentes usarem. Informe o preço.'))
 def withdraw(x,r,d):
@@ -230,18 +243,21 @@ def shown(x,r,keys,cats,rows,vendors):
     s=situation(r);name=vendor(r);v=vendors.get(name.casefold());cat=cats.get(r['id']);M=models_view(r,x.models.get(r['id'],[]));limit=dict(scope_='Conexão',key=r['id'],period='mês',currency=r['moeda']);u=fin112.used(limit,rows,{'Conexão':r['id']}) if rows is not None else dict(money=0,calls=0)
     why=blocked(x,r);outside=r['provider']!=SIMULADOR and not local(r);ready=s=='Verificada'
     steps=[dict(nome='Destino e chave',feito=r['provider']==SIMULADOR or bool(r.get('destino')) and (not r['destino']['cabecalho'] or (keys.get(r['id']) or {}).get('situacao')=='Credencial guardada')),*([dict(nome='Termos do fornecedor aprovados',feito=not sec97.standing(x.of(sec97.AREA),name,'modelo','Pública'))] if outside else []),dict(nome='Chave conferida' if outside else 'Conexão conferida',feito=ready or bool(r['conferida'])),dict(nome='Modelo liberado',feito=bool(M)),*([dict(nome='Teto por mês',feito=bool(r['teto']))] if not free(r) else [])]
-    return dict(id=r['id'],titulo=f"{r['provider']} · {r['account']}",provider=r['provider'],account=r['account'],status=r['status'],situacao=s,conferida=r['conferida'] and evo.hora(r['conferida']),fazer=SITUACOES[s],last=r['last'],expires=r['expires'],simulado=r['provider']==SIMULADOR,ensaio=r['ensaio'],local=local(r),destino=r.get('destino'),onde=destinos.address(r['destino']) if r.get('destino') else None,credencial=keys.get(r['id']),
+    return dict(id=r['id'],titulo=f"{r['provider']} · {r['account']}",provider=r['provider'],account=r['account'],status=r['status'],tempo=limite(r,'tempo'),versao=(cat or {}).get('versao',''),situacao=s,conferida=r['conferida'] and evo.hora(r['conferida']),fazer=SITUACOES[s],last=r['last'],expires=r['expires'],simulado=r['provider']==SIMULADOR,ensaio=r['ensaio'],local=local(r),destino=r.get('destino'),onde=destinos.address(r['destino']) if r.get('destino') else None,credencial=keys.get(r['id']),
         teto=r['teto'],moeda=r['moeda'],gasto=round(u['money'],4),chamadas=u['calls'],alcance=r['alcance'],alcance_texto=', '.join(a['nome'] for a in r['alcance']) or 'toda a fábrica',ajustes={k:limite(r,k) for k in fichas.AJUSTES},impede=why,passos=steps,modelos=M,
         catalogo=dict(total=len(cat['modelos']),em=evo.hora(cat['em'])) if cat else None,fila=r.get('fila') and {k:r['fila'][k] for k in ('budget','quota','enabled')},fornecedor=dict(id=v['id'],nome=name,estado=v['state'],classe=v['max_class'],treina=v['training'],guarda=v['retention'],termos=v['terms'],validade=v['valid_until'],evidencia=v['evidence'],decide=v['state']=='Em revisão' and sec97.judge(x,v)[0],excecao=sec97.judge(x,v)[1]) if v and outside else None,criada=r['criada'])
 def models_view(r,rows):
     soon=(date.today()+timedelta(90)).isoformat()
-    return [dict(id=m['id'],modelo=m['model'],trabalho=m['profile'],contexto=m['context'],saida=m['output'],preco=f"{r['moeda']} {m['price']:g} de entrada e {m['price_out']:g} de saída por milhão de tokens" if m.get('price') is not None and m.get('price_out') is not None else 'Custo desconhecido: informe o preço',tarifa=[m['price'],m['price_out']] if m.get('price') is not None and m.get('price_out') is not None else None,fonte=m.get('fonte',''),desde=m['pricing'],aviso=f"O provedor desliga este modelo em {'/'.join(reversed(m['desliga'].split('-')))}. Escolha o substituto: a plataforma não troca sozinha." if m.get('desliga') and m['desliga']<=soon else '',situacao=m['status']) for m in rows]
+    return [dict(id=m['id'],modelo=m['model'],trabalho=m['profile'],contexto=m['context'],saida=m['output'],preco=f"{r['moeda']} {m['price']:g} de entrada e {m['price_out']:g} de saída por milhão de tokens" if m.get('price') is not None and m.get('price_out') is not None else 'Custo desconhecido: informe o preço',tarifa=[m['price'],m['price_out']] if m.get('price') is not None and m.get('price_out') is not None else None,fonte=m.get('fonte',''),desde=m['pricing'],aviso=f"O provedor desliga este modelo em {'/'.join(reversed(m['desliga'].split('-')))}. Escolha o substituto: a plataforma não troca sozinha." if m.get('desliga') and m['desliga']<=soon else '',situacao=m['status'],capacidades=capacities(m),origem=m.get('origem',''),licenca=m.get('licenca',''),cabe=(m.get('cabe') or {}).get('texto','')) for m in rows]
+def capacities(m):
+    import local_ai
+    return [f"{n}: {'sim' if c['tem'] else 'não'}, {c['como']}" if (c:=(m.get('capacidades') or {}).get(k)) else f'{n}: não informado' for k,n in local_ai.CAPAZ.items()] if m.get('licenca') else []
 def listing(x,version):
     import fin112,model_profiles,sec97
     rows=records(x.c);keys=cofre.show(x.c,rows);cats={k:v for k,v in catalogs(x.c).items()};V={v['name'].casefold():v for v in x.of(sec97.AREA).items('fornecedor').values()};x.models={};spent=fin112.whole(x) if any(r['teto'] for r in rows.values()) else None
     for m in model_profiles.records(x.c).values():x.models.setdefault(m['connection'],[]).append(m)
-    return dict(version=version,trial=ambiente.trial(),scope=x.project,saida='' if ambiente.trial() else cofre.absent(),engine=providers.engine(),fichas=[SIM_CARD] if ambiente.trial() else [fichas.card(f) for f in fichas.FICHAS.values()],pessoais=[] if ambiente.trial() else [dict(nome=k,texto=t) for k,t in PESSOAIS.items()],mac=[dict(id=str(p),name=f'{n}, porta {p}') for p,n in destinos.MAC_PORTS.items()],
-        trabalhos=TRABALHOS,classes=sec97.CLASSES,moedas=['BRL','USD'],casos=[dict(id=k or 'ok',name=n) for k,n in ensaio.CASOS.items()] if ambiente.trial() else [],alcances=places(x.c,x.org,x.project),records=[shown(x,r,keys,cats,spent,V) for r in rows.values()],
+    return dict(version=version,trial=ambiente.trial(),scope=x.project,saida='' if ambiente.trial() else cofre.absent(),engine=providers.engine(),fichas=[SIM_CARD] if ambiente.trial() else [fichas.card(f) for f in fichas.FICHAS.values()],pessoais=[] if ambiente.trial() else [dict(nome=k,texto=t) for k,t in PESSOAIS.items()],mac=[dict(id=str(p),name=f'{n}, porta {p}') for p,n in destinos.MAC_PORTS.items() if p not in {f['destino']['porta'] for f in fichas.FICHAS.values() if f.get('local')}],
+        trabalhos=TRABALHOS,classes=sec97.CLASSES[:-1],moedas=['BRL','USD'],casos=[dict(id=k or 'ok',name=n) for k,n in ensaio.CASOS.items()] if ambiente.trial() else [],alcances=places(x.c,x.org,x.project),records=[shown(x,r,keys,cats,spent,V) for r in rows.values()],
         audit=x.c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
 SIM_CARD=dict(id=SIMULADOR,nome=SIMULADOR,destino='nenhum: responde aqui mesmo',informado=False,simulado=True,dados=dict(treino='Nada sai deste computador',guarda='Só o registro da plataforma'),termos='',regras=[],conferido=None,nao_confirmado=[],capacidades={},lista=True,ajustes=[],versao=1)
 
@@ -265,7 +281,7 @@ def manage(c,org,project,actor,cmd,version,log):
     if op=='list':return listing(x,version)
     if op=='modelos':
         # Lista do provedor, por busca: pode passar de mil.
-        r=get(c,d.get('id'));q=str(d.get('busca') or '').casefold()[:80];cat=catalogs(c,r['id']).get(r['id']) or dict(modelos=[],em='');today=date.today().isoformat();L=[m for m in cat['modelos'] if q in (m['id']+' '+m['nome']).casefold() and not (m['desliga'] and m['desliga']<=today)];return dict(total=len(L),itens=L[:50],lista=not ficha(r)['modelos'].get('manual'))
+        r=get(c,d.get('id'));q=str(d.get('busca') or '').casefold()[:80];cat=catalogs(c,r['id']).get(r['id']) or dict(modelos=[],em='');today=date.today().isoformat();L=[m for m in cat['modelos'] if q in (m['id']+' '+m['nome']).casefold() and not (m['desliga'] and m['desliga']<=today)];import local_ai;return dict(total=len(L),itens=[dict(m,cabe=local_ai.cabe(m.get('tamanho'))) if local(r) else m for m in L[:50]],lista=not ficha(r)['modelos'].get('manual'))
     require(cmd.expected==version,409,'Atualize conexões')
     access.check(c,project,actor,'Usar conexão' if op in ('conferir','provar') else 'Gerenciar modelo')
     if op=='create':
@@ -273,8 +289,8 @@ def manage(c,org,project,actor,cmd,version,log):
         if isinstance(d.get('alcance'),str):d['alcance']=[d['alcance']]
         cfg=Config.model_validate(d);require(cfg.provider in known(),422,'Na simulação só existe o Simulador' if ambiente.trial() else 'Escolha um provedor da lista')
         r=now(dict(id=str(uuid4()),provider=cfg.provider,account=cfg.account,expires=cfg.expires.isoformat(),scope=project,owner=actor,teto=cfg.teto,moeda=cfg.moeda,alcance=reach(c,org,project,cfg.alcance),status='Configurado',criada=evo.now()));r['ajustes']=adjust(r,d)
-        require(cfg.expires>date.today(),422,'A validade precisa ser futura');require(cfg.teto or ficha(r).get('informado') and where.get('onde')=='mac',422,'Defina o teto por mês')
-        if value or where.get('onde')=='mac':put_key(x,r,dict(where,valor=value))
+        require(cfg.expires>date.today(),422,'A validade precisa ser futura');require(cfg.teto or ficha(r).get('local') or ficha(r).get('informado') and where.get('onde')=='mac',422,'Defina o teto por mês')
+        if value or where.get('onde')=='mac' or ficha(r).get('local'):put_key(x,r,dict(where,valor=value))
         elif ficha(r).get('informado') and where.get('nome'):r['destino'],r['caminhos']=target(r,dict(where,valor='x'))
         elif cfg.provider!=SIMULADOR and not ficha(r).get('informado'):r['destino'],r['caminhos']=target(r,{})
         if r.get('destino') or not ficha(r).get('informado'):supplier(x,r,cfg.classe)

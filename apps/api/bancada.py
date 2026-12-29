@@ -49,7 +49,7 @@ async def bancada(project:str,q:Pergunta,request:Request):
             a=chamada.chamar(project,person,q.id,p,{},q.classe,'bancada',mostra=lambda t:poe(dict(parte=t)),parada=parada);u=a['consumo']
             poe(dict(fim=True,texto=a['texto'],estruturado=a['estruturado'],parada=a['parada'],segundos=a['segundos'],tentativas=a['tentativas'],correcoes=a['correcoes'],consumo=u,custo=a['custo'],economia=a['economia'],avisos=a['avisos'],simulado=a['simulado']))
         except chamada.Cancelado:poe(dict(falha='Parado. O que já tinha sido usado foi lançado como estimado.'))
-        except chamada.Recusa as e:poe(dict(falha=str(e)))
+        except (chamada.Recusa,chamada.Ocupado) as e:poe(dict(falha=str(e)))
         except conversa.Falha as e:poe(dict(falha=e.texto,fazer=e.fazer,tentativas=e.tentativas,parcial=bool(e.parcial)))
         except Exception:
             poe(dict(falha='A plataforma não conseguiu concluir este teste. Tente de novo.'));raise

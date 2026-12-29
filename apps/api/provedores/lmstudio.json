@@ -1,0 +1,94 @@
+{
+ "id": "lmstudio",
+ "nome": "LM Studio",
+ "versao": 1,
+ "local": true,
+ "destino": {
+  "nome": "mac",
+  "porta": 1234,
+  "cabecalho": "",
+  "caminhos": {
+   "modelos": "/api/v1/models",
+   "conversa": "/v1/chat/completions",
+   "vetores": "/v1/embeddings"
+  }
+ },
+ "modelos": {
+  "lista": "models",
+  "id": "key",
+  "nome": "display_name",
+  "contexto": "max_context_length",
+  "tamanho": "size_bytes",
+  "capacidades": {
+   "ferramentas": "capabilities.trained_for_tool_use",
+   "imagem": "capabilities.vision"
+  },
+  "embedding": [
+   "type",
+   "embedding"
+  ]
+ },
+ "capacidades": {
+  "imagem_entrada": true
+ },
+ "limites": {
+  "tempo": 300,
+  "simultaneos": 1
+ },
+ "erros": {
+  "situacoes": {
+   "404": "modelo",
+   "503": "indisponivel"
+  },
+  "codigos": {
+   "model_not_found": "modelo",
+   "exceed_context_size_error": "contexto"
+  }
+ },
+ "parametros": {
+  "escolha_ferramenta": "filtrado"
+ },
+ "dados": {
+  "treino": "Nada sai deste computador",
+  "guarda": "Só o que o próprio programa grava neste Mac",
+  "treina": "não"
+ },
+ "ajustes": [
+  "tempo",
+  "saida",
+  "simultaneos"
+ ],
+ "termos": "https://lmstudio.ai/app-terms",
+ "guia": {
+  "instalar": [
+   "Baixe o LM Studio em lmstudio.ai e instale.",
+   "Abra o programa e baixe um modelo por ele.",
+   "Na aba Developer, ligue o servidor em Start server. Ele usa a porta 1234, só neste Mac."
+  ],
+  "conferir": "lms server status",
+  "baixar": "Pela busca de modelos do próprio programa.",
+  "desligar": "lms server stop",
+  "ocupa": "A documentação não informa o tamanho do programa. Os modelos ocupam o tamanho mostrado na lista.",
+  "exige": "Mac com chip da Apple e macOS 14 ou mais novo. O fabricante recomenda 16 GB.",
+  "atencao": "O contexto informado é o máximo do modelo. O que vale é o contexto com que o modelo foi aberto no programa."
+ },
+ "nao_confirmado": [
+  "Versão do programa: o servidor não informa",
+  "Termos de uso: leia no site antes de instalar",
+  "Resposta quando o modelo não existe",
+  "Consumo na resposta em partes"
+ ],
+ "conferido": {
+  "em": "2026-12-29",
+  "por": "Leitura assistida das páginas oficiais, sem servidor ligado",
+  "paginas": [
+   "https://lmstudio.ai/docs/app/system-requirements",
+   "https://lmstudio.ai/docs/developer/core/server",
+   "https://lmstudio.ai/docs/developer/core/authentication",
+   "https://lmstudio.ai/docs/developer/rest/list",
+   "https://lmstudio.ai/docs/developer/openai-compat/tools",
+   "https://lmstudio.ai/docs/developer/openai-compat/structured-output",
+   "https://lmstudio.ai/docs/developer/openai-compat/embeddings"
+  ]
+ }
+}

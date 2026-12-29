@@ -46,8 +46,10 @@ def engine(specialty=""):
 def admit(c,job):
     """Sem provedor apto o trabalho aguarda com o motivo, sem gastar tentativa e sem resposta de exemplo."""
     from psycopg.types.json import Jsonb
+    import ambiente
+    # Fora da simulação quem decide é o motor, já fora desta transação: a escolha lê conexões e fontes.
     e=engine(job["specialty"])
-    if e["apt"]:return True
+    if e["apt"] or not ambiente.trial():return True
     c.execute("""UPDATE jobs SET state='aguardando',slot=NULL,token=NULL,lease=NULL,attempts=greatest(attempts-1,0),
         audit=audit||%s WHERE id=%s AND token=%s""",(Jsonb([dict(provedor=e["name"],motivo=e["reason"])]),job["id"],job["token"]))
     return False

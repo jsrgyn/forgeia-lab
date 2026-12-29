@@ -1333,18 +1333,18 @@
   }
  },
  "IA · Local": {
-  "o_que": "Os modelos que rodam nesta máquina.",
-  "para_que": "Usar IA sem enviar dados para fora.",
-  "quando": "Quando os dados não puderem sair daqui.",
+  "o_que": "Os modelos que rodam neste Mac.",
+  "para_que": "Usar IA sem cobrança e sem enviar dado para fora.",
+  "quando": "Quando o dado não puder sair daqui, ou para trabalho simples e repetido.",
   "como": [
-   "Escolha o servidor autorizado.",
-   "Cadastre modelo, origem e licença.",
-   "Teste a resposta e o tempo."
+   "Instale um servidor de modelos e baixe um modelo por ele.",
+   "Na aba Conexões, cadastre o servidor e use Conferir conexão.",
+   "Libere o modelo, com origem e licença, e use Conferir resposta."
   ],
   "exemplo": {
-   "Modelo": "modelo-local",
-   "Licença": "Apache-2.0",
-   "Quantização": "4 bits"
+   "Provedor": "Ollama, neste Mac",
+   "Modelo": "qwen3:8b",
+   "Licença": "Apache-2.0"
   }
  },
  "Gateway de IA": {

@@ -12,6 +12,8 @@ import ausencias
 import atividades
 import arquivos
 import monitor
+import motor
+from chamada import Parada,Cancelado
 
 stopping=False
 
@@ -52,7 +54,8 @@ def process(job):
             providers.fake(data)
             knowledge['receipt']['input']=digest(data['conhecimento'])
     fatos.fase(job,'motor','Pensando','início','Chamou o motor de IA')
-    result=run(job["payload"],mode,knowledge)
+    try:result=motor.executa(job,knowledge,job['parada']) or run(job["payload"],mode,knowledge)
+    except Cancelado:return None
     fatos.fase(job,'motor','Pensando','fim',ms=int((time.monotonic()-start)*1000))
     doing='Revisando' if fatos.correcao(job) else 'Trabalhando'
     fatos.fase(job,'produção',doing,'início','Corrige a entrega devolvida' if doing=='Revisando' else 'Monta o resultado')
@@ -73,7 +76,7 @@ def process(job):
 def main():
     signal.signal(signal.SIGTERM,stop)
     signal.signal(signal.SIGINT,stop)
-    futures={};shift=-60;notes=None;desk=None;turn=-5
+    futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10
     with ThreadPoolExecutor(max_workers=3) as pool,ThreadPoolExecutor(max_workers=1) as side:
         while not stopping:
             try:
@@ -87,7 +90,8 @@ def main():
                     ready=[future for future in futures if future.done()]
                     for future,job in list(futures.items()):
                         if not renew(c,job):
-                            futures.pop(future)
+                            # Pausado, cancelado ou sem posse: encerra também o pedido em curso no provedor.
+                            futures.pop(future);side.submit(job['parada'])
                 # Uma transação por entrega: concluir em uma fábrica não segura a trava de outra. Fábrica ocupada fica para a próxima volta.
                 for future in ready:
                     job=futures.get(future)
@@ -103,6 +107,10 @@ def main():
                                 finish(c,job,future.result())
                             except psycopg.Error:
                                 raise
+                            except motor.Espera as exc:
+                                motor.espera(c,job,exc)
+                            except motor.Falhou as exc:
+                                release_error(c,job,str(exc),fim=True)
                             except Exception as exc:
                                 release_error(c,job,type(exc).__name__)
                     futures.pop(future)
@@ -123,6 +131,7 @@ def main():
                             job=None
                     if not job:
                         break
+                    job['parada']=Parada()
                     futures[pool.submit(process,job)]=job
                 # Férias e afastamentos: começo e fim conferidos uma vez por minuto.
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-shift>=60:
@@ -131,6 +140,9 @@ def main():
                     # Conferir avisos lê a fábrica inteira: corre à parte, para não atrasar a renovação dos trabalhos em curso.
                     if notes is None or notes.done():
                         notes=side.submit(atividades.tick,connect);side.submit(monitor.tick,connect)
+                # Trabalho à espera de modelo: volta sozinho quando ele responde.
+                if not ambiente.trial() and time.monotonic()-look>=10 and (back is None or back.done()):
+                    look=time.monotonic();back=side.submit(motor.retoma)
                 # Ajuste de arquivo pedido a um agente: fila própria, sem ocupar a vez dos trabalhos.
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-turn>=3 and (desk is None or desk.done()) and not stopping:
                     turn=time.monotonic()

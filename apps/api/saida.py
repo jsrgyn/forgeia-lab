@@ -12,7 +12,7 @@ MASTER=Path('/run/secrets/saida_master')
 RECEIPT=Path('/run/secrets/saida_recibo')
 # Endereço do Mac visto de dentro da VM do laboratório. Só vale para a exceção do servidor de modelos.
 MAC_ADDRESS='192.168.5.2'
-LINE=200_000;BODY=8*2**20;ANSWER=32*2**20;CONNECT=10;SILENCE=120;SECONDS=300;LIFE=60
+LINE=200_000;BODY=8*2**20;ANSWER=32*2**20;CONNECT=10;SILENCE=120;SECONDS=600;LIFE=60
 PER_DESTINATION=4;TOTAL=12;CLIENTS=24;HELD=40*2**20   # soma dos conteúdos em memória ao mesmo tempo
 METHODS=('GET','POST');EXTRA={'anthropic-version'};BACK=('content-type','retry-after','x-request-id','request-id')
 BORN=time.time()
@@ -231,7 +231,9 @@ class Handler(socketserver.StreamRequestHandler):
                 key=s.server.vault.open(cred,m.get('chave'),m.get('cifra'));name,prefix=destinos.AUTH[d['cabecalho']];head[name]=prefix+key
             elif d['cabecalho']:raise No('Falta a credencial desta conexão')
             timer=threading.Timer(min(SECONDS,max(1,r['segundos'])),call.cut,('O destino passou do tempo limite',));timer.daemon=True;timer.start()
-            conn=http.client.HTTPConnection(d['nome'],d['porta']);conn.sock=link(d,call);conn.sock.settimeout(SILENCE)
+            conn=http.client.HTTPConnection(d['nome'],d['porta']);conn.sock=link(d,call)
+            # Modelo local pode levar minutos para abrir e só então escrever. Vale o prazo do pedido.
+            conn.sock.settimeout(SECONDS if d['nome']==destinos.MAC else SILENCE)
             conn.putrequest(r['metodo'],r['caminho'],skip_host=True,skip_accept_encoding=True)
             for k,v in head.items():conn.putheader(k,v)
             conn.endheaders(body or None);answer=conn.getresponse();status=answer.status

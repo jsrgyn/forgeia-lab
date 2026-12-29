@@ -11,7 +11,7 @@ from catalog import require
 RECEIPT=Path('/run/secrets/saida_recibo')
 AGAIN='Credencial precisa ser cadastrada de novo'
 TRIAL='A simulação não guarda chave de provedor nem envia pedido para fora. Use a homologação.'
-LIFE=30;WAIT=330
+LIFE=30;WAIT=630
 zone='America/Sao_Paulo'
 
 

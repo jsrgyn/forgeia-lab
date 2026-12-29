@@ -3,7 +3,7 @@ import re
 
 # Servidor de modelos do próprio Mac: única exceção ao HTTPS, só nestas portas.
 MAC='mac'
-MAC_PORTS={11434:'Ollama',1234:'LM Studio',8080:'llama.cpp',8000:'vLLM'}
+MAC_PORTS={11434:'Ollama',1234:'LM Studio',9931:'llama.cpp',8080:'Outro programa',8000:'Outro programa'}
 # Forma do cabeçalho de autenticação. O valor só é montado dentro do serviço de saída.
 AUTH={'bearer':('Authorization','Bearer '),'x-api-key':('x-api-key',''),'x-goog-api-key':('x-goog-api-key',''),'xi-api-key':('xi-api-key','')}
 HOST=re.compile(r'(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}')

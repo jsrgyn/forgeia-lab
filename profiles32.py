@@ -62,6 +62,11 @@ env = dict(FORGEIA_ENV=name, FORGEIA_PORT=str(place.port), FORGEIA_ENSAIO='ciclo
 if place.instance:
     env['FORGEIA_INSTANCIA'] = place.instance
 validate(env)
+# A máquina virtual não enxerga a memória do Mac. Serve para avisar se um modelo local cabe.
+if sys.platform=='darwin':
+    seen = subprocess.run(['sysctl','-n','hw.memsize'],capture_output=True,text=True).stdout.strip()
+    if seen.isdecimal():
+        env['FORGEIA_MAC_MEMORIA'] = seen
 tls_folder=folder
 pointer=folder/'certificate'
 if pointer.exists():

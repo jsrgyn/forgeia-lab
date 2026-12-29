@@ -2,7 +2,7 @@
 Pedido: instrucao, mensagens, ferramentas, escolha, esquema, temperatura, teto, esforco, parada. Resposta: texto, pedidos, estruturado, parada, consumo, id, bruto e avisos.
 Mensagem: papel `pessoa` (texto, imagens), `modelo` (texto, pedidos, bruto) ou `ferramenta` (resultados: id, nome, texto, erro)."""
 import json,re
-from dataclasses import dataclass,field
+from dataclasses import dataclass,field,replace
 
 
 @dataclass
@@ -17,6 +17,7 @@ class Pedido:
     teto:int=1024
     esforco:str=''
     parada:list=field(default_factory=list)
+    vetores:list=field(default_factory=list)       # textos para busca por significado, no lugar da conversa
     chave:str=''                                   # identificador de repetição: o mesmo pedido não sai nem conta duas vezes
 
 
@@ -29,6 +30,7 @@ ERROS={
     'conteudo':('','O provedor recusou este conteúdo pelas regras dele.','Revise o pedido. A plataforma não tenta contornar a recusa.',False),
     'contexto':('','O pedido é maior do que o modelo aceita.','Reduza o material ou escolha um modelo com contexto maior.',False),
     'indisponivel':('Fora do ar','O provedor não atendeu.','Tente de novo mais tarde. Se continuar, confira a página de situação dele e o nome do modelo.',True),
+    'modelo':('','O modelo não está instalado neste servidor.','Confira o nome no programa que serve o modelo e use Conferir conexão para atualizar a lista.',False),
     'tempo':('Fora do ar','O provedor passou do tempo limite.','Tente de novo ou aumente o tempo limite da conexão.',True),
     'formato':('Fora do ar','O provedor respondeu fora do formato esperado ou não aceitou o formato do pedido.','Confira o modelo escolhido. Se continuar, a ficha do provedor precisa ser revista.',False),
 }
@@ -153,7 +155,13 @@ def _interactions(f,p,S,stream):
 IDA=dict(chat=_chat,responses=_responses,anthropic=_anthropic,interactions=_interactions)
 def montar(ficha,p,stream=False):
     """Corpo do pedido e avisos."""
-    S,notes=settings(ficha,p);return IDA[ficha['familia']](ficha,p,S,stream),notes
+    if p.vetores:return dict(model=p.modelo,input=p.vetores),[]
+    extra=[]
+    if ficha['parametros']['escolha_ferramenta']=='filtrado' and p.ferramentas and p.escolha!='auto':
+        # O servidor não recebe a escolha: ela é cumprida pelo que se manda.
+        if p.escolha=='obrigatoria':extra=['Escolha de ferramenta não enviada: este servidor não obriga o modelo a usar uma.']
+        p=replace(p,escolha='auto',ferramentas=p.ferramentas if p.escolha=='obrigatoria' else [t for t in p.ferramentas if t['nome']==p.escolha])
+    S,notes=settings(ficha,p);notes+=extra;return IDA[ficha['familia']](ficha,p,S,stream),notes
 
 
 # ---------- Volta ----------
@@ -196,6 +204,15 @@ def ler(ficha,d):
         if not isinstance(r['texto'],str) or any(not isinstance(p['nome'],str) or not isinstance(p['id'],str) for p in r['pedidos']):raise ValueError
         return r
     except (KeyError,IndexError,TypeError,ValueError,AttributeError):raise Falha('formato') from None
+
+
+def ler_vetores(p,d):
+    """Um vetor por texto, na ordem pedida e do mesmo tamanho."""
+    try:
+        V=[r['embedding'] for r in sorted(d['data'],key=lambda r:r.get('index',0))]
+        if len(V)!=len(p.vetores) or not V[0] or any(len(v)!=len(V[0]) or not all(isinstance(n_,(int,float)) for n_ in v) for v in V):raise ValueError
+    except (KeyError,IndexError,TypeError,ValueError,AttributeError):raise Falha('formato') from None
+    u=d.get('usage') or {};return dict(reply('',[],'fim',usage(u.get('prompt_tokens'),medido=bool(u)),d.get('id'),None),vetores=V)
 
 
 # ---------- Resposta em partes ----------

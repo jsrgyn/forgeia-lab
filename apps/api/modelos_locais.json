@@ -1,0 +1,38 @@
+{
+ "conferido": "2026-12-29",
+ "memoria": 16,
+ "modelos": [
+  {
+   "tarefa": "Análise e texto",
+   "modelo": "qwen3:8b",
+   "tamanho": 5.2,
+   "contexto": 40000,
+   "licenca": "Apache-2.0",
+   "fonte": "https://ollama.com/library/qwen3"
+  },
+  {
+   "tarefa": "Programação",
+   "modelo": "qwen2.5-coder:7b",
+   "tamanho": 4.7,
+   "contexto": 32000,
+   "licenca": "Apache-2.0",
+   "fonte": "https://ollama.com/library/qwen2.5-coder"
+  },
+  {
+   "tarefa": "Ler imagem",
+   "modelo": "qwen3-vl:8b",
+   "tamanho": 6.2,
+   "contexto": 256000,
+   "licenca": "Apache-2.0",
+   "fonte": "https://ollama.com/library/qwen3-vl"
+  },
+  {
+   "tarefa": "Busca por significado",
+   "modelo": "bge-m3:567m",
+   "tamanho": 1.2,
+   "contexto": 8000,
+   "licenca": "MIT",
+   "fonte": "https://ollama.com/library/bge-m3"
+  }
+ ]
+}
