@@ -5,7 +5,7 @@ from fastapi import Request
 from fastapi.responses import StreamingResponse
 from typing import Literal
 from pydantic import BaseModel,Field
-import access,chamada,connections,conversa,evo,matriz
+import access,chamada,connections,conversa,evo,matriz,pessoal
 from catalog import authorize,connect,dict_row,identity,require,router
 
 VAGAS=threading.BoundedSemaphore(6)
@@ -37,6 +37,7 @@ def libera(project,q,request):
     require(access.extras(project),404);person=identity(request,project)
     with connect() as db:
         c=db.cursor(row_factory=dict_row);authorize(c,request,project,person,'Usar conexão',matriz.resource(connections.AREA))
+        if q.id==pessoal.ID:return person,pedido(q)
         r=connections.get(c,q.id);require(any(m['model']==q.modelo for m in connections.models(c,r['id'])),404,'Libere o modelo antes de testar');require(connections.ficha(r)['capacidades']['texto'],409,'Este provedor não conversa por texto')
     return person,pedido(q)
 @router.post('/bancada/{project}')
@@ -46,7 +47,7 @@ async def bancada(project:str,q:Pergunta,request:Request):
     fila=asyncio.Queue();laco=asyncio.get_running_loop();parada=chamada.Parada();poe=lambda v:laco.call_soon_threadsafe(fila.put_nowait,v)
     def trabalha():
         try:
-            a=chamada.chamar(project,person,q.id,p,{},q.classe,'bancada',mostra=lambda t:poe(dict(parte=t)),parada=parada);u=a['consumo']
+            a=chamada.chamar(project,person,q.id,p,dict(origem='tela') if q.id==pessoal.ID else {},q.classe,'bancada',mostra=lambda t:poe(dict(parte=t)),parada=parada);u=a['consumo']
             poe(dict(fim=True,texto=a['texto'],estruturado=a['estruturado'],parada=a['parada'],segundos=a['segundos'],tentativas=a['tentativas'],correcoes=a['correcoes'],consumo=u,custo=a['custo'],economia=a['economia'],avisos=a['avisos'],simulado=a['simulado']))
         except chamada.Cancelado:poe(dict(falha='Parado. O que já tinha sido usado foi lançado como estimado.'))
         except (chamada.Recusa,chamada.Ocupado) as e:poe(dict(falha=str(e)))

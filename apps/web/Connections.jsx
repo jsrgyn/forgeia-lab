@@ -95,16 +95,28 @@ function Bancada({r}){
   return true
  }
  if(!nomes.length)return null
- return <Operacao titulo="Testar modelo" sobre={r.simulado?'Resposta ensaiada, sem custo real.':r.local?'Sem cobrança, roda no seu Mac.':'Cada teste tem custo e entra no teto desta conexão.'}>
+ return <Operacao titulo="Testar modelo" sobre={r.ponte?'Usa a sua assinatura e entra no limite dela.':r.simulado?'Resposta ensaiada, sem custo real.':r.local?'Sem cobrança, roda no seu Mac.':'Cada teste tem custo e entra no teto desta conexão.'}>
   <Form title="Enviar pergunta" nome="Testar modelo" fazer={pergunta} prepara={x=>({...x,teto:Number(x.teto),...(x.temperatura?{temperatura:Number(x.temperatura)}:{})})}>
    <Field name="modelo" label="Modelo" options={nomes} value={nomes[0]} mudar={escolhe}/><Field name="texto" label="Pergunta" type="longo" maxLength={4000}/>
    <Field name="teto" label="Teto de saída, em tokens" type="number" min="16" max="4000" value={500} mudar={limita}/><Field name="instrucao" label="Instrução" type="longo" maxLength={2000} optional ajuda="Como o modelo deve se comportar."/><Field name="esquema" label="Formato da resposta" type="longo" maxLength={1500} optional ajuda="Esquema JSON do tipo object. Se a resposta não seguir, volta ao modelo até duas vezes."/><Field name="temperatura" label="Temperatura" type="number" min="0" max="2" step="0.1" optional ajuda="Variação da resposta. Nem todo provedor aceita."/>
   </Form>
-  {!r.local&&!r.simulado&&<p>{maximo?`Custo máximo por envio: cerca de ${r.moeda} ${numero(maximo)}. Repetição ou correção de formato conta como outro envio.`:'Custo desconhecido: informe o preço do modelo.'}</p>}
+  {!r.local&&!r.simulado&&!r.ponte&&<p>{maximo?`Custo máximo por envio: cerca de ${r.moeda} ${numero(maximo)}. Repetição ou correção de formato conta como outro envio.`:'Custo desconhecido: informe o preço do modelo.'}</p>}
   {v&&<div className="bancada" aria-busy={!!v.correndo}><h4>Resposta</h4><p role="status">{v.correndo?'O modelo está respondendo.':v.falha?[v.falha,v.fazer].filter(Boolean).join(' '):`${v.simulado?'Simulado. ':''}Pronto em ${numero(v.segundos)} s.`}</p>
    {v.texto&&<pre tabIndex={0} aria-label="Texto da resposta">{v.texto}</pre>}{v.correndo&&<Botao type="button" onClick={()=>corta.current?.abort()}>Parar</Botao>}
    {v.fim&&<><p>Entrada: {numero(v.consumo.entrada)} tokens{v.consumo.cache>0&&`, ${numero(v.consumo.cache)} em cache`} · Saída: {numero(v.consumo.saida)} tokens{v.consumo.raciocinio>0&&`, ${numero(v.consumo.raciocinio)} de raciocínio`} · {v.consumo.medido?'medido pelo provedor':'estimado'}</p>{!r.local&&<p>Custo: {v.custo}{v.economia&&` · desconto do cache: ${v.economia}`}</p>}
     {v.tentativas>1&&<p>Respondeu na tentativa {v.tentativas}.</p>}{v.correcoes>0&&<p>Formato corrigido pelo modelo em {v.correcoes} volta(s).</p>}{v.parada==='teto'&&<p>A resposta parou no teto de saída.</p>}{v.parada==='conteudo'&&<p>O provedor recusou este conteúdo pelas regras dele.</p>}{v.avisos.map(a=><p key={a}>{a}</p>)}</>}</div>}
+ </Operacao>
+}
+// O login fica no programa oficial, no Mac da pessoa. A tela só recebe o código de uso único mostrado no terminal.
+function Ponte({p,send}){
+ const T=p.termos
+ return <Operacao titulo="Ponte pessoal com Claude Code" sobre={p.ligada?`Ligada à sua conta · ${p.versao}`:p.de_outra?'Em uso por outra pessoa.':p.aberta?'Aberta. Falta ligar à sua conta.':'Desligada.'}>
+  <p>{T.pode}</p><p>{T.nao}</p><p>Fonte: <a href={T.pagina} target="_blank" rel="noreferrer noopener">{T.pagina}</a>, lida em {dia(T.em)}.</p>
+  <ul><li>Custo: {p.custo}.</li><li>Leva só texto, um pedido por vez.</li><li>Dado Pessoal ou Sensível não passa por ela.</li><li>Fechou o terminal, a ponte acabou.</li></ul>
+  {p.ligada?<><p role="status">{p.trabalhos?'Atende os testes e os trabalhos que você pedir na tela.':'Atende só os testes.'}</p><Ato op="ponte_desligar" args={{}} perigo confirma="A ponte deixa de atender você. O terminal mostra um código novo." depois={x=>avisar(x.texto)}>Desligar a ponte</Ato><Bancada r={{id:'ponte',ponte:true,modelos:[{modelo:'Claude Code',trabalho:'Análise'}]}}/></>
+   :p.aberta&&!p.de_outra?<Form op="ponte_ligar" title="Ligar a ponte" send={send} prepara={x=>({codigo:x.codigo,aceite:'aceite' in x,trabalhos:'trabalhos' in x})} depois={x=>avisar(x.texto)}><Field name="codigo" label="Código mostrado no terminal" maxLength={12} autoComplete="off"/><Marca name="trabalhos" label="Usar também nos trabalhos de agente que eu pedir na tela"/><Marca name="aceite" label="Li os termos, e o uso é só meu"/></Form>
+   :!p.de_outra&&<><p>1. Entre na sua conta pelo próprio Claude Code. 2. No terminal, na pasta do projeto, use <code>sh lab32 ponte-ia</code>. 3. Escolha <strong>Atualizar módulo</strong> e digite aqui o código que aparecer.</p></>}
+  <p><strong>Codex com ChatGPT:</strong> {T.codex} <a href={T.codex_pagina} target="_blank" rel="noreferrer noopener">Termos da OpenAI</a></p>
  </Operacao>
 }
 export default function Connections({data,send,trial}){
@@ -132,6 +144,7 @@ export default function Connections({data,send,trial}){
      {trial&&<Operacao titulo="Provocar falha" op="ensaio"><Form op="ensaio" title="Aplicar" send={send} extra={{id:r.id}}><Field name="caso" label="Resposta ensaiada" options={data.casos} value={r.ensaio||'ok'}/></Form></Operacao>}
      {f.regras.length>0&&<details><summary>Dados e regras do provedor</summary><Ficha f={f}/></details>}</>}
    </Item>}}</Colecao>
+  {data.ponte&&<Ponte p={data.ponte} send={send}/>}
   {data.pessoais.length>0&&<details><summary>Produtos com login pessoal</summary>{data.pessoais.map(p=><p key={p.nome}><strong>{p.nome}:</strong> {p.texto}</p>)}</details>}
  </section>
 }

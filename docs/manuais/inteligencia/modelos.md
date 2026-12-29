@@ -25,7 +25,7 @@ Uma conexão junta tudo de um provedor: chave, teto de gasto, quem pode usar e m
 
 Provedores: OpenAI, Anthropic, Gemini Developer, DeepSeek, Mistral, Groq, xAI, OpenRouter, Cohere e ElevenLabs. Neste Mac: Ollama, LM Studio e llama.cpp. **Outro, compatível com OpenAI** serve para um endereço seu ou um servidor deste Mac.
 
-Codex com ChatGPT e Claude Code usam o login de uma pessoa. Eles não atendem agentes.
+Quem assina o Claude pode usar a própria assinatura pela [ponte pessoal](#ponte-pessoal-com-claude-code). O Codex com ChatGPT não tem ponte: cadastre a OpenAI com chave.
 
 ### Cadastrar
 
@@ -125,6 +125,35 @@ Quando o provedor marca a data em que desliga um modelo, a conexão avisa com 90
 
 Na simulação, **Provocar falha** ensaia chave recusada, falta de saldo, limite atingido e outras.
 
+## Ponte pessoal com Claude Code
+
+Leva perguntas de texto ao Claude Code que você já usa neste Mac, com a sua assinatura. Serve só a quem a abriu e só para o próprio trabalho. A plataforma não vê nem guarda o seu login.
+
+1. Abra o Claude Code e entre na sua conta.
+2. Em outro terminal, na pasta do projeto, use:
+
+   ```sh
+   FORGEIA_ENV=staging sh lab32 ponte-ia
+   ```
+
+3. O terminal mostra a versão do programa e um código de uso único.
+4. Em **Conexões**, abra **Ponte pessoal com Claude Code** e use **Atualizar módulo**.
+5. Digite o código, leia os termos e marque o aceite. Marque também **Usar também nos trabalhos de agente que eu pedir na tela**, se quiser.
+6. Escolha **Ligar a ponte**.
+7. Em **Testar modelo**, envie "Diga bom dia em uma frase". Esperado: a resposta e o custo **assinatura pessoal, sem valor informado**.
+
+Para encerrar, use Control+C no terminal ou **Desligar a ponte**.
+
+| Assunto | Regra |
+|---|---|
+| Quem usa | só a pessoa que ligou. Agenda, integração e outro agente são recusados |
+| O que passa | só texto, um pedido por vez. Dado Pessoal ou Sensível não passa |
+| O que o programa pode fazer | nada além de responder: sem ferramenta e em pasta vazia |
+| Limite da assinatura | o trabalho espera, com o motivo. Não passa sozinho para um modelo pago |
+| Ponte fechada | o trabalho que começou nela espera. **Retomar** segue com o modelo da fábrica |
+| Produção | só o dono da instalação liga |
+| Simulação | não oferece |
+
 ## Aba Modelos locais
 
 Um modelo local roda neste Mac. Não tem cobrança, e o dado não sai do computador. A plataforma não instala programa nem baixa modelo.
@@ -189,6 +218,8 @@ A conexão mostra a situação e, quando nada falta, **Pronta para agentes**. Na
 | Credencial precisa ser cadastrada de novo | a base foi restaurada em outra instalação | cadastre a chave em **Trocar a chave** |
 | Pedido não enviado. Fornecedor sem aprovação vigente | falta aprovar os termos | use **Conferir termos do fornecedor** |
 | O pedido passaria do teto | o gasto do mês chegou perto do teto | aumente o teto ou espere o mês seguinte |
+| A ponte pessoal está fechada | o terminal da ponte foi fechado | abra de novo e ligue com o código novo |
+| O programa pede login | a sessão do Claude Code acabou | abra o Claude Code e entre na sua conta |
 | O provedor recusou a chave | chave errada, vencida ou revogada no provedor | cadastre outra |
 | Abra o programa que serve o modelo neste Mac | o programa está fechado | abra-o e use **Conferir conexão** |
 | O modelo não está instalado neste servidor | o modelo foi apagado ou mudou de nome | baixe-o pelo programa e use **Conferir conexão** |

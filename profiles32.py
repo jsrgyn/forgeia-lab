@@ -10,11 +10,11 @@ import alvo, zerar
 from apps.api.environment32 import PORTS, networks, validate
 from apps.api.sementes import base as exemplos
 
-ACTIONS = ('prepare','validate','up','health','stop','portal','convite','recuperar','rotate-tls')
+ACTIONS = ('prepare','validate','up','health','stop','portal','convite','recuperar','rotate-tls','ponte-ia')
 # Argumento a mais, desconhecido ou na ação errada é recusado: ninguém pode achar que uma opção valeu.
 action, *options = sys.argv[1:] or ['']
 if action not in ACTIONS or os.environ.get('FORGEIA_ENV') not in PORTS:
-    sys.exit('Informe FORGEIA_ENV e prepare, validate, up, health, portal, convite, recuperar, rotate-tls ou stop')
+    sys.exit('Informe FORGEIA_ENV e prepare, validate, up, health, portal, convite, recuperar, rotate-tls, ponte-ia ou stop')
 wipe = action == 'up' and options == ['--zerar']
 if options and not wipe and not (action == 'recuperar' and len(options) == 1 and re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]*', options[0])):
     sys.exit('Opção não reconhecida: '+' '.join(options)+'. Só existe sh lab32 up --zerar')
@@ -48,7 +48,7 @@ if action == 'prepare':
     zerar.mark(place)
     sys.exit(0)
 
-if action in ('up','health','portal','convite','recuperar'):
+if action in ('up','health','portal','convite','recuperar','ponte-ia'):
     zerar.gate(place, wipe)
 if action in ('convite','recuperar'):
     import entrada
@@ -84,6 +84,12 @@ if action=='rotate-tls':
     pending.write_text(dest.name)
     pending.replace(pointer)
     print('Certificado preparado. Execute up e confirme readiness.')
+    sys.exit(0)
+if action == 'ponte-ia':
+    if name == 'simulation':
+        sys.exit('A simulação não oferece a ponte pessoal. Use a homologação.')
+    import ponte_ia
+    ponte_ia.servir(project)
     sys.exit(0)
 if action == 'portal':
     import ponte

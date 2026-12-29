@@ -3,7 +3,7 @@ Sem modelo liberado, segue o motor local por regras no que ele sabe fazer. Falta
 import json
 from datetime import datetime,timezone
 from psycopg.types.json import Jsonb
-import ambiente,chamada,connections,conversa,escolha,evo,providers
+import ambiente,chamada,connections,conversa,escolha,evo,pessoal,providers
 from agents import Contract
 from catalog import connect,dict_row
 
@@ -35,6 +35,9 @@ class Falhou(Exception):
 # ---------- Escolha ----------
 def dono(job):return next((a['agent'] for a in reversed(job['audit']) if isinstance(a,dict) and 'agent' in a),'')
 def fixado(job):return next((a['modelo_escolhido'] for a in reversed(job['audit']) if isinstance(a,dict) and 'modelo_escolhido' in a),'')
+def da_tela(job):
+    """Pedido feito pela pessoa no portal. Agenda, integração e outro agente não deixam esta marca."""
+    return any(isinstance(a,dict) and a.get('origem')=='tela' for a in job['audit'])
 def classe(x,knowledge):
     """A classe mais alta entre as fontes que vão no pedido."""
     import rag81
@@ -43,7 +46,7 @@ def connections_classes():
     import sec97
     return sec97.CLASSES
 def decide(job,knowledge=None):
-    def go(x):k=classe(x,knowledge);job['cadastro']=cadastro(x,job);return dict(escolha.eleger(x,trabalho(job['specialty']),k,dono(job),fixo=fixado(job)),classe=k)
+    def go(x):k=classe(x,knowledge);job['cadastro']=cadastro(x,job);return dict(escolha.pela_ponte(x,k,fixado(job),da_tela(job)) or escolha.eleger(x,trabalho(job['specialty']),k,dono(job),fixo=fixado(job)),classe=k)
     return evo.within(job['project'],job['requested_by'],AREA,go)
 def cadastro(x,job):
     """O que o cadastro do agente diz sobre como ele trabalha, na versão com que o trabalho começou."""
@@ -55,7 +58,7 @@ def atende(c,project,person,especialidade,agente=''):
     """Quem responde por esta especialidade agora, na mesma forma de `providers.engine`."""
     e=providers.engine(especialidade)
     if ambiente.trial():return e
-    x=evo.Ctx(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],project,person,AREA,{},0,lambda *a:None);r=escolha.eleger(x,trabalho(especialidade),'Interna',agente)
+    x=evo.Ctx(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],project,person,AREA,{},0,lambda *a:None);r=escolha.pela_ponte(x,'Interna',tela=True) or escolha.eleger(x,trabalho(especialidade),'Interna',agente)
     if r['modelo']:return dict(name=f"{r['modelo']['model']} · {r['conexao']['provider']}",kind='modelo',model=r['modelo']['model'],apt=True,reason='')
     return dict(e,apt=False,reason=r['motivo']) if r['existe'] else e
 def marca(job,entrada):
@@ -85,22 +88,22 @@ def executa(job,knowledge=None,parada=None):
     if ambiente.trial():return None
     e=providers.engine(job['specialty']);t=job['payload']['entrada']
     if providers.off_scope(job['project'],' '.join(str(t.get(k) or '') for k in ('objetivo','regras'))):return None
-    r=decide(job,knowledge);m=r['modelo']
+    r=decide(job,knowledge);m=r['modelo'];proprio=bool(m) and m['id']==pessoal.ID
     if not m:
         if r['existe']:raise Espera(r['motivo'])
         if e['apt']:return None
         raise Espera(e['reason'],e['name'],False)
-    con=r['conexao'];nome=f"{con['provider']} · {con['account']}"
+    con=r['conexao'];local=not proprio and connections.local(con);nome=f"{con['provider']} · {con['account']}"
     if fixado(job)!=m['id'] and not marca(job,dict(modelo_escolhido=m['id'],modelo=m['model'],provedor_escolhido=nome,porque=r['motivo'])):return None
     forma=FORMAS.get(job['specialty'],GERAL);instrucao,M=montar(job,knowledge)
-    try:a=chamada.chamar(job['project'],job['requested_by'],con['id'],conversa.Pedido(m['model'],instrucao,M,esquema=forma,teto=min(m['output'],4000)),dict(agente=dono(job),demanda=job['code']),r['classe'],'agente',mostra=lambda t:None,parada=parada)
+    try:a=chamada.chamar(job['project'],job['requested_by'],con['id'],conversa.Pedido(m['model'],instrucao,M,esquema=forma,teto=min(m['output'],4000)),dict(agente=dono(job),demanda=job['code'],**(dict(origem='tela') if da_tela(job) else {})),r['classe'],'agente',mostra=lambda t:None,parada=parada)
     except (chamada.Recusa,chamada.Ocupado) as x:raise Espera(str(x),nome) from None
     except conversa.Falha as f:
         if f.tipo in ('conteudo','contexto','formato'):raise Falhou(f.texto+' '+f.fazer) from None
-        raise Espera(f"{nome}: {f.texto.rstrip('.')}. {'Abra o programa que serve o modelo neste Mac. O trabalho volta sozinho.' if connections.local(con) else f.fazer}",nome) from None
+        raise Espera(f"{nome}: {f.texto.rstrip('.')}. {'Abra o programa que serve o modelo neste Mac. O trabalho volta sozinho.' if local else f.fazer}",nome) from None
     out=Contract.model_validate(job['payload']);s=dict(a['estruturado']);ask=s.pop('pergunta','').strip()
     if ask:s['pergunta']=ask;out.incertezas=[ask]
-    out.saida={**s,**FIXO.get(job['specialty'],{}),'metricas':dict(modelo=m['model'],conexao=nome,motivo=r['motivo'],classe=r['classe'],tokens_entrada=a['consumo']['entrada'],tokens_saida=a['consumo']['saida'],medido=a['consumo']['medido'],custo='sem cobrança, roda no seu Mac' if connections.local(con) else a['custo'],segundos=a['segundos'],tentativas=a['tentativas'],correcoes=a['correcoes'],avisos=a['avisos'])}
+    out.saida={**s,**FIXO.get(job['specialty'],{}),'metricas':dict(modelo=m['model'],conexao=nome,motivo=r['motivo'],classe=r['classe'],tokens_entrada=a['consumo']['entrada'],tokens_saida=a['consumo']['saida'],medido=a['consumo']['medido'],custo='sem cobrança, roda no seu Mac' if local else a['custo'],segundos=a['segundos'],tentativas=a['tentativas'],correcoes=a['correcoes'],avisos=a['avisos'])}
     return out
 
 
@@ -119,7 +122,7 @@ def retoma():
     for j in rows:
         try:
             r=decide(j);k=r['conexao'];good=bool(k) or not r['existe']
-            if k and connections.local(k):
+            if k and k['id']!=pessoal.ID and connections.local(k):
                 if k['id'] not in live:live[k['id']]=local_ai.no_ar(j['project'],j['requested_by'],k)
                 good=live[k['id']]
         except Exception as x:print('Retomada:',type(x).__name__,flush=True);good=False

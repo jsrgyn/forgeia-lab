@@ -1,6 +1,6 @@
 """Quem responde: o único lugar que decide qual modelo atende um trabalho de agente.
 Permissão, classe do dado e capacidade eliminam antes de custo. Situação passageira não elimina: o trabalho espera por quem foi escolhido e nunca passa sozinho para outro."""
-import connections,escopos,model_profiles,sec97
+import connections,escopos,model_profiles,pessoal,sec97
 
 PASSAGEIRA=('Fora do ar','Limite atingido')
 
@@ -18,6 +18,13 @@ def recusa(x,m,r,klass='Interna',agente='',precisa=(),provedores=None):
         if C.get(k,{}).get('tem',{'ferramentas':m['tools'],'imagem':m.get('imagem')}.get(k,True)) is False:return 'O modelo não tem: '+k
     if not connections.free(r) and r['provider']!=connections.SIMULADOR and m.get('price') is None:return 'Custo desconhecido: informe o preço do modelo'
     return ''
+def pela_ponte(x,klass,fixo='',tela=False):
+    """A ponte pessoal só entra quando a própria pessoa pediu na tela e ligou a ponte para os trabalhos dela. O que começou nela não passa sozinho para outro modelo."""
+    preso=fixo==pessoal.ID
+    if not preso and (fixo or not tela or klass not in ('Pública','Interna')):return None
+    aberta=pessoal.estado(x.project,x.actor)['trabalhos']
+    if not aberta and not preso:return None
+    return dict(modelo=pessoal.MODELO if aberta else None,conexao=pessoal.CONEXAO if aberta else None,motivo='Sua ponte pessoal está ligada para os seus trabalhos' if aberta else pessoal.FECHADA,excluidos={},existe=True)
 def eleger(x,trabalho,klass='Interna',agente='',precisa=(),fixo=''):
     """dict(modelo, conexao, motivo, excluidos). `fixo`: o modelo com que o trabalho começou; ele continua com o mesmo ou espera."""
     R=connections.records(x.c);M={k:m for k,m in model_profiles.records(x.c).items() if not m['embeddings'] and m['connection'] in R};rota=escopos.routed(x.c,x.org,x.project,agente);out={};ok=[]

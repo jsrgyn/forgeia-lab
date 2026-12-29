@@ -3,7 +3,7 @@ Serve à conferência da conexão, à bancada e aos agentes. A espera pelo prove
 import json,math,time
 from dataclasses import replace
 from fastapi import HTTPException
-import ambiente,cofre,connections,conversa,ensaio,evo,fin112,sec97
+import ambiente,cofre,connections,conversa,ensaio,evo,fin112,pessoal,sec97
 from conversa import Falha,Pedido
 
 
@@ -113,6 +113,7 @@ def uma(o,mostra=None,parada=None):
 def _com(f,m):f.montagem=m;return f
 def uma_vez(project,actor,item,p,refs,klass,feature,provando,dormir,mostra,parada,base):
     """Uma resposta, com repetição limitada. Cada tentativa tem a sua reserva: só a que respondeu é medida."""
+    if item==pessoal.ID:return pessoal.uma(project,actor,p,refs,klass,parada)
     tries=0;fim=None
     while True:
         tries+=1;o=evo.within(project,actor,connections.AREA,lambda x:abrir(x,item,p,refs,klass,feature,provando,bool(mostra),base+tries))
@@ -150,7 +151,7 @@ def chamar(project,actor,item,p,refs=None,klass='Interna',feature='bancada',prov
     """Pedido inteiro. Com formato fixo, a resposta é conferida aqui e volta ao modelo com o erro, até duas vezes."""
     refs=refs or {};total=None;q=p;valor={};poupado={}
     for n in range(CORRIGE+1):
-        r=uma_vez(project,actor,item,q,refs,klass,feature,provando,dormir,mostra,parada,n*10);c=r['consumo'];total={k:(total[k]+v if k!='medido' else total[k] and v) for k,v in c.items()} if total else dict(c);r['consumo']=total;r['correcoes']=n;valor=None if valor is None or r['valor'] is None else {k:round(valor.get(k,0)+r['valor'].get(k,0),8) for k in {*valor,*r['valor']}};poupado={k:round(poupado.get(k,0)+r['poupado'].get(k,0),8) for k in {*poupado,*r['poupado']}};r.update(valor=valor,poupado=poupado,custo=fin112.shown(valor),economia=fin112.shown(poupado) if poupado else '')
+        r=uma_vez(project,actor,item,q,refs,klass,feature,provando,dormir,mostra,parada,n*10);c=r['consumo'];total={k:(total[k]+v if k!='medido' else total[k] and v) for k,v in c.items()} if total else dict(c);r['consumo']=total;r['correcoes']=n;valor=None if valor is None or r['valor'] is None else {k:round(valor.get(k,0)+r['valor'].get(k,0),8) for k in {*valor,*r['valor']}};poupado={k:round(poupado.get(k,0)+r['poupado'].get(k,0),8) for k in {*poupado,*r['poupado']}};r.update(valor=valor,poupado=poupado,custo=pessoal.CUSTO if r.get('pessoal') else fin112.shown(valor),economia=fin112.shown(poupado) if poupado else '')
         if p.vetores or not p.esquema or r['pedidos']:return r
         if r['parada'] in ('conteudo','teto'):raise Falha('conteudo' if r['parada']=='conteudo' else 'formato','' if r['parada']=='conteudo' else 'A resposta parou no teto de saída antes de completar o formato. Aumente o teto.',codigo=200)
         r['estruturado'],why=conversa.conferir(r['texto'],p.esquema)

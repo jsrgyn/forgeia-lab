@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 import backlog as b
-import motor, providers
+import motor, pessoal, providers
 from agents import Contract, SPECIALTIES, TEAMS
 from catalog import router, identity, require, resolve, digest, connect
 
@@ -75,7 +75,7 @@ def waits(c,project,ident):
     return bool(job and reason(job))
 
 
-def manage(c,project,person,order):
+def manage(c,project,person,order,origem=''):
     role=b.context(c,project,person)
     c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",('fila:'+project,))
     if order.action not in ('listar','cancelar','pausar'):
@@ -105,6 +105,7 @@ def manage(c,project,person,order):
         weight+=dict(Alta=3,Média=2,Baixa=1)[event['content']['prioridade']]
         import access,roster,durable
         audit=roster.dispatch(c,project,kind,order.code) if access.extras(project) else []
+        if origem and not motor.ambiente.trial():audit=[dict(origem=origem),*audit]
         c.execute("""INSERT INTO jobs(project,code,version,specialty,emergency,priority,requested_by,payload,audit)
             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
             (*args,kind,order.emergency,weight,person,Jsonb(data.model_dump()),Jsonb(audit)))
@@ -131,6 +132,8 @@ def manage(c,project,person,order):
         if order.action=='retomar' and waits(c,project,order.id):
             held=c.execute('SELECT specialty,audit FROM jobs WHERE project=%s AND id=%s',(project,order.id)).fetchone();e=motor.atende(c,project,person,held['specialty'],motor.dono(held))
             require(e['apt'],409,e['reason'])
+            # Ponte fechada: retomar é a escolha da pessoa por outro modelo.
+            if motor.fixado(held)==pessoal.ID and not pessoal.estado(project,person)['trabalhos']:c.execute('UPDATE jobs SET audit=audit||%s WHERE project=%s AND id=%s',(Jsonb([dict(modelo_escolhido='',motivo_troca='Ponte pessoal fechada: a pessoa escolheu seguir com o modelo da fábrica',ator=person)]),project,order.id))
         states,target={'pausar':(['fila','executando'],'pausado'),'retomar':(['pausado','aguardando'] if waits(c,project,order.id) else ['pausado'],'fila'),
             'cancelar':(['fila','executando','pausado','aguardando','falhas'],'cancelado'),
             'reprocessar':(['falhas'],'fila')}[order.action]
@@ -158,4 +161,4 @@ def route(project:str,order:Order,request:Request):
         from catalog import authorize
         c=db.cursor(row_factory=dict_row)
         authorize(c,request,project,person,'Ler' if order.action=='listar' else 'Executar','demandas')
-        return manage(c,project,person,order)
+        return manage(c,project,person,order,'tela')

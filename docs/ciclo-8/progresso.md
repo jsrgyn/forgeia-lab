@@ -14,5 +14,6 @@ Um registro por etapa. O detalhe está no arquivo da etapa.
 | 150 | VALIDADA | 29/12/2026, 14:58 | [Catálogo de provedores e conexões](etapa-150.md) |
 | 151 | VALIDADA | 29/12/2026, 15:04 | [Adaptadores de texto](etapa-151.md) |
 | 152 | VALIDADA | 29/12/2026, 15:38 | [Modelos locais](etapa-152.md) |
+| 153 | VALIDADA | 29/12/2026, 15:56 | [Ponte pessoal](etapa-153.md) |
 
 Fechamento da [fase 1](fase-1.md) e da [fase 2](fase-2.md).

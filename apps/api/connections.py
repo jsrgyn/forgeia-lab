@@ -253,10 +253,10 @@ def capacities(m):
     import local_ai
     return [f"{n}: {'sim' if c['tem'] else 'não'}, {c['como']}" if (c:=(m.get('capacidades') or {}).get(k)) else f'{n}: não informado' for k,n in local_ai.CAPAZ.items()] if m.get('licenca') else []
 def listing(x,version):
-    import fin112,model_profiles,sec97
+    import fin112,model_profiles,pessoal,sec97
     rows=records(x.c);keys=cofre.show(x.c,rows);cats={k:v for k,v in catalogs(x.c).items()};V={v['name'].casefold():v for v in x.of(sec97.AREA).items('fornecedor').values()};x.models={};spent=fin112.whole(x) if any(r['teto'] for r in rows.values()) else None
     for m in model_profiles.records(x.c).values():x.models.setdefault(m['connection'],[]).append(m)
-    return dict(version=version,trial=ambiente.trial(),scope=x.project,saida='' if ambiente.trial() else cofre.absent(),engine=providers.engine(),fichas=[SIM_CARD] if ambiente.trial() else [fichas.card(f) for f in fichas.FICHAS.values()],pessoais=[] if ambiente.trial() else [dict(nome=k,texto=t) for k,t in PESSOAIS.items()],mac=[dict(id=str(p),name=f'{n}, porta {p}') for p,n in destinos.MAC_PORTS.items() if p not in {f['destino']['porta'] for f in fichas.FICHAS.values() if f.get('local')}],
+    return dict(version=version,trial=ambiente.trial(),scope=x.project,saida='' if ambiente.trial() else cofre.absent(),engine=providers.engine(),fichas=[SIM_CARD] if ambiente.trial() else [fichas.card(f) for f in fichas.FICHAS.values()],pessoais=[] if ambiente.trial() else [dict(nome=k,texto=t) for k,t in PESSOAIS.items()],ponte=pessoal.tela(x.project,x.actor),mac=[dict(id=str(p),name=f'{n}, porta {p}') for p,n in destinos.MAC_PORTS.items() if p not in {f['destino']['porta'] for f in fichas.FICHAS.values() if f.get('local')}],
         trabalhos=TRABALHOS,classes=sec97.CLASSES[:-1],moedas=['BRL','USD'],casos=[dict(id=k or 'ok',name=n) for k,n in ensaio.CASOS.items()] if ambiente.trial() else [],alcances=places(x.c,x.org,x.project),records=[shown(x,r,keys,cats,spent,V) for r in rows.values()],
         audit=x.c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
 SIM_CARD=dict(id=SIMULADOR,nome=SIMULADOR,destino='nenhum: responde aqui mesmo',informado=False,simulado=True,dados=dict(treino='Nada sai deste computador',guarda='Só o registro da plataforma'),termos='',regras=[],conferido=None,nao_confirmado=[],capacidades={},lista=True,ajustes=[],versao=1)
@@ -283,7 +283,9 @@ def manage(c,org,project,actor,cmd,version,log):
         # Lista do provedor, por busca: pode passar de mil.
         r=get(c,d.get('id'));q=str(d.get('busca') or '').casefold()[:80];cat=catalogs(c,r['id']).get(r['id']) or dict(modelos=[],em='');today=date.today().isoformat();L=[m for m in cat['modelos'] if q in (m['id']+' '+m['nome']).casefold() and not (m['desliga'] and m['desliga']<=today)];import local_ai;return dict(total=len(L),itens=[dict(m,cabe=local_ai.cabe(m.get('tamanho'))) if local(r) else m for m in L[:50]],lista=not ficha(r)['modelos'].get('manual'))
     require(cmd.expected==version,409,'Atualize conexões')
-    access.check(c,project,actor,'Usar conexão' if op in ('conferir','provar') else 'Gerenciar modelo')
+    access.check(c,project,actor,'Usar conexão' if op in ('conferir','provar','ponte_ligar','ponte_desligar') else 'Gerenciar modelo')
+    if op in ('ponte_ligar','ponte_desligar'):
+        import pessoal;require(not ambiente.trial(),409,'A simulação não oferece a ponte pessoal');require(set(d)<={'codigo','aceite','trabalhos'},422,'Verifique os campos');return pessoal.ligar(x,d) if op=='ponte_ligar' else pessoal.desligar(x)
     if op=='create':
         value=d.pop('valor',None);where={k:d.pop(k) for k in ('onde','nome','porta','base','servidor') if k in d};d={k:v for k,v in d.items() if v not in ('',None)}
         if isinstance(d.get('alcance'),str):d['alcance']=[d['alcance']]
