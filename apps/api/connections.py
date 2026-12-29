@@ -87,9 +87,11 @@ def reach(c,org,project,values):
         else:pool=pool or roster.roster(c,org,project);require(key in pool and (level=='Agente' or pool[key]['level']=='Orquestrador'),422,'Agente indisponível');out.append(dict(nivel=level,alvo=key,nome=pool[key]['label']+(' e a equipe' if level=='Orquestrador' else '')))
     return out
 def reaches(x,r,agent):
+    import escopos
+    # Conexão que nasceu em outro setor não atende o agente, mesmo que quem pediu a veja.
+    if agent and not escopos.seen(x.c,agent,'conexao',r['id']):return False
     if not r['alcance']:return True
     if not agent:return False
-    import escopos
     steps=access.aberta(x.c,lambda:escopos.chain(x.c,x.org,x.project,'agente',agent));have={(s['nivel'],s['alvo']) for s in steps}|{('Orquestrador',agent)};return any((a['nivel'],a['alvo']) in have for a in r['alcance'])
 def places(c,org,project):
     import escopos,roster
@@ -125,6 +127,11 @@ def verdict(project,actor,ident,before,kind='',ok=False,text='',items=None,**ext
         s='Verificada' if ok else conversa.ERROS[kind][0] or r['situacao'] if kind else r['situacao'];r.update(situacao=s,last=text,conferida=evo.now() if ok else r['conferida']);x.log(x.c,x.org,x.actor,AREA,'conferir',dict(item=r))
         if items is not None:x.log(x.c,x.org,x.actor,AREA,'catalogo',dict(catalogo=dict(id=ident,em=evo.now(),modelos=items,**extra)))
     evo.within(project,actor,AREA,write)
+    if ok:
+        # Uma pessoa conferiu e o provedor respondeu: a pausa por falhas seguidas acaba.
+        import falhas
+        r=evo.within(project,actor,AREA,lambda x:records(x.c).get(ident))
+        if r:falhas.anota(project,actor,r)
 def age(c,ident):r=cofre.row(c,ident) if not ambiente.trial() else None;return (r['version'],r['state']) if r else None
 
 
@@ -259,7 +266,8 @@ def shown(x,r,keys,cats,rows,vendors):
     f=ficha(r) if r['provider'] in fichas.FICHAS or r['provider']==SIMULADOR else None
     if not f:return dict(id=r['id'],titulo=f"{r['provider']} · {r['account']}",provider=r['provider'],account=r['account'],situacao='Fora de uso',fazer='Este produto usa o login de uma pessoa e não atende agentes.',pessoal=True,impede='',modelos=[],passos=[],status=r['status'])
     s=situation(r);name=vendor(r);v=vendors.get(name.casefold());cat=cats.get(r['id']);M=models_view(r,x.models.get(r['id'],[]));limit=dict(scope_='Conexão',key=r['id'],period='mês',currency=r['moeda']);u=fin112.used(limit,rows,{'Conexão':r['id']}) if rows is not None else dict(money=0,calls=0)
-    why=blocked(x,r);outside=r['provider']!=SIMULADOR and not local(r);ready=s=='Verificada'
+    import falhas
+    why=blocked(x,r) or falhas.suspensa(x,r);outside=r['provider']!=SIMULADOR and not local(r);ready=s=='Verificada'
     steps=[dict(nome='Destino e chave',feito=r['provider']==SIMULADOR or bool(r.get('destino')) and (not r['destino']['cabecalho'] or (keys.get(r['id']) or {}).get('situacao')=='Credencial guardada')),*([dict(nome='Termos do fornecedor aprovados',feito=not sec97.standing(x.of(sec97.AREA),name,'modelo','Pública'))] if outside else []),dict(nome='Chave conferida' if outside else 'Conexão conferida',feito=ready or bool(r['conferida'])),dict(nome='Modelo liberado',feito=bool(M)),*([dict(nome='Teto por mês',feito=bool(r['teto']))] if not free(r) else [])]
     return dict(id=r['id'],titulo=f"{r['provider']} · {r['account']}",provider=r['provider'],account=r['account'],status=r['status'],tempo=limite(r,'tempo'),versao=(cat or {}).get('versao',''),situacao=s,conferida=r['conferida'] and evo.hora(r['conferida']),fazer=SITUACOES[s],last=r['last'],expires=r['expires'],simulado=r['provider']==SIMULADOR,ensaio=r['ensaio'],local=local(r),destino=r.get('destino'),onde=destinos.address(r['destino']) if r.get('destino') else None,credencial=keys.get(r['id']),
         teto=r['teto'],moeda=r['moeda'],gasto=round(u['money'],4),chamadas=u['calls'],alcance=r['alcance'],alcance_texto=', '.join(a['nome'] for a in r['alcance']) or 'toda a fábrica',ajustes={k:limite(r,k) for k in fichas.AJUSTES},impede=why,passos=steps,modelos=M,

@@ -1,7 +1,7 @@
 """Etapa 112 · consumo, orçamento e cache. O razão deriva dos registros de origem: cada requisição ou reserva entra uma vez.
 Medido, estimado e desconhecido nunca se misturam. O limite daqui é preventivo; a cobrança final é a do fornecedor."""
 import calendar,time
-import evo,obs103,mem107,motor103 as motor
+import evo,obs103,mem107,motor103 as motor,people
 from catalog import digest,require
 
 AREA='Custos e orçamento';SCOPES=['Organização','Setor','Funcionalidade','Fornecedor','Agente','Tarefa','Sessão'];KINDS=['inferência','embeddings','reranking','ferramenta','sombra','avaliação','agente externo','infraestrutura','mídia'];MODEL=('inferência','embeddings','reranking','sombra','avaliação')
@@ -84,11 +84,12 @@ def gate(x,t,feature,refs,cfg):
 
 
 # ---------- Reserva para chamadas fora da transação ----------
-def hold(x,kind,provider,item,inp=0,out=0,seconds=0,refs=None,key='',value=False,feature='',rework=False):
+def hold(x,kind,provider,item,inp=0,out=0,seconds=0,refs=None,key='',value=False,feature='',rework=False,plataforma=False):
+    """`plataforma`: a chamada é feita e acertada aqui dentro. A pessoa que a pediu não mexe nesse valor."""
     y=x if x.area==AREA else x.of(AREA);k=digest([x.actor,key]) if key else '';old=k and next((r for r in y.items('reserva').values() if r['key']==k),None)
     if old:return old,True
     at=time.time();est=dict(money=price(y,kind,provider,item,inp,out,0,seconds,at) if value is False else value,tokens=inp+out,calls=1,seconds=seconds);scope=chain(x,refs,feature or kind,provider);why,L=room(y,scope,est);require(not why,409,'Orçamento: '+why)
-    return y.save('reserva',dict(kind_=kind,provider=provider,item=item,scope=scope,est=est,used=None,measure='',ts=at,until=at+TTL,state='Reservada',key=k,rework=rework,charged=None),'reservar saldo'),False
+    return y.save('reserva',dict(kind_=kind,provider=provider,item=item,scope=scope,est=est,used=None,measure='',ts=at,until=at+TTL,state='Reservada',key=k,rework=rework,charged=None,plataforma=plataforma),'reservar saldo'),False
 def da_execucao(x,chave):
     """O que um trabalho já reservou ou gastou, inclusive nas tentativas sem resposta: (valor por moeda, tokens)."""
     money={};tokens=0
@@ -111,8 +112,10 @@ def settle(x):
     r=own(x);n=dict(inp=x.num('input',0,10**7,0),out=x.num('output',0,10**6,0),cached=x.num('cached',0,10**7,0),seconds=x.num('seconds',0,10**6,0,float));require(n['cached']<=n['inp'],422,'Cache maior que a entrada');h=digest(n)
     if r['state']=='Conciliada':require(r.get('usage_hash')==h,409,'Já conciliada com outros números');return dict(situacao='Já conciliada',custo=shown(r['used']['money']))
     require(r['state'] in ('Reservada','Sem resposta'),409,'Reserva já encerrada');m=price(x,r['kind_'],r['provider'],r['item'],n['inp'],n['out'],n['cached'],n['seconds'],r['ts']);full=price(x,r['kind_'],r['provider'],r['item'],n['inp'],n['out'],0,n['seconds'],r['ts']) if n['cached'] else None;saved={k:round(v-m[k],8) for k,v in (full or {}).items() if v>m[k]}
+    # Cobrado por peça ou por valor, sem tarifa de token: vale a fatura informada ou, sem ela, a estimativa. Nunca zero.
+    if m is None and (est:=r['est']['money']):c=x.args.get('charged');m=dict(est) if c is None else {next(iter(est)):x.num('charged',0,10**6,None,float)};x.args['measure']='estimado' if c is None else 'medido'
     # Gravar no cache do provedor pode custar mais que a entrada comum: a ficha diz quanto.
-    if m and (g:=x.num('gravado',0,10**7,0)*(x.num('fator',1,10,1,float)-1)):m={k:round(v+price(x,r['kind_'],r['provider'],r['item'],1000000,0,0,0,r['ts'])[k]*g/1e6,8) for k,v in m.items()}
+    if m and r['kind_'] in MODEL and (g:=x.num('gravado',0,10**7,0)*(x.num('fator',1,10,1,float)-1)):m={k:round(v+price(x,r['kind_'],r['provider'],r['item'],1000000,0,0,0,r['ts'])[k]*g/1e6,8) for k,v in m.items()}
     c=x.args.get('charged');c=None if c is None else x.num('charged',0,10**6,None,float)
     x.save('reserva',dict(r,state='Conciliada',measure=x.pick('measure',MEASURE,'medido'),used=dict(money=m,tokens=n['inp']+n['out'],calls=1,seconds=n['seconds'],saved=saved),usage_hash=h,charged=c,detalhe=x.args.get('detalhe')),'conciliar uso');e=r['est']['money'];return dict(situacao='Conciliada',custo=shown(m),economia=shown(saved) if saved else '',estimado=shown(e),diferenca_da_fatura='não informada' if c is None else 'sem tarifa para comparar' if m is None else round(c-sum(m.values()),6))
 def pagar(x,ident,valor,segundos=0,medida='estimado',detalhe=None):
@@ -120,6 +123,14 @@ def pagar(x,ident,valor,segundos=0,medida='estimado',detalhe=None):
     y=x if x.area==AREA else x.of(AREA);r=y.get('reserva',ident)
     if r['state']=='Conciliada':return r['used']['money']
     require(r['state'] in ('Reservada','Sem resposta'),409,'Reserva já encerrada');y.save('reserva',dict(r,state='Conciliada',measure=medida,used=dict(money=valor,tokens=0,calls=1,seconds=round(segundos,3),saved={}),charged=None,detalhe=detalhe),'conciliar uso');return valor
+def impede(x,r):
+    """Chamada feita pela plataforma é acertada por ela. Uma pessoa só entra quando a resposta não veio, e não é quem fez a chamada: baixar o próprio gasto abriria o teto."""
+    if not r.get('plataforma'):return ''
+    if r['state']!='Sem resposta' and r['until']>=time.time():return 'A plataforma ainda acerta esta chamada. Concilie só se ela ficar sem resposta'
+    return '' if x.job=='Operações' and (r['author']!=x.actor or people.alone(x.c)) else 'Quem fez a chamada não concilia o próprio gasto. Peça a outra pessoa de Operações'
+def por_pessoa(fn):
+    def go(x):why=impede(x,own(x));require(not why,409,why);return fn(x)
+    return go
 def lose(x):
     """Tempo esgotado: o fornecedor pode ter cobrado. A estimativa continua ocupando saldo e a nova tentativa faz outra reserva."""
     r=own(x);require(r['state']=='Reservada',409);x.save('reserva',dict(r,state='Sem resposta',measure='estimado'),'registrar tempo esgotado');return dict(situacao='Sem resposta: valor mantido até conciliar')
@@ -139,7 +150,7 @@ def tariff(x):
 def limit(x):
     x.role('Operações','Produto');v=lambda k,h,f=int:None if x.args.get(k) in (None,'') else x.num(k,0,h,None,f);d=dict(scope_=x.pick('scope',SCOPES),key=x.text('key',60,1),period=x.pick('period',['mês','total'],'mês'),currency=x.pick('currency',CUR,'BRL'),money=v('money',10**7,float),tokens=v('tokens',10**12),calls=v('calls',10**9),seconds=v('seconds',10**9,float),alert=x.num('alert',1,100,80),strict=x.args.get('strict',True) is True,active=True);require(any(d[k] is not None for k in ('money','tokens','calls','seconds')),422,'Defina ao menos um teto')
     i=digest([d['scope_'],d['key'],d['period'],d['currency']])[:16];return dict(id=x.save('limite',dict(d,id=i,author=x.actor),'definir limite')['id'])
-def unlimit(x):x.role('Operações','Produto');l=x.get('limite',x.text('id',20));x.save('limite',dict(l,active=False),'encerrar limite')
+def unlimit(x):x.role('Operações','Produto');l=x.get('limite',x.text('id',20));require(l['scope_']!='Conexão',409,'O teto da conexão muda em IA · Conexões');x.save('limite',dict(l,active=False),'encerrar limite')
 
 
 # ---------- Cache ----------
@@ -211,7 +222,7 @@ def view(x):
     return dict(title=AREA,intro='Gasto do mês por origem. Custo sem tarifa aparece como desconhecido, nunca como zero.',sections=[
         evo.section('Consumo do mês',cards=[evo.card('Total','Medido: '+T['medido'],'Estimado: '+T['estimado'],f"Sem tarifa: {T['sem_tarifa']} chamada(s)",f"Tentativas extras: {sum(r['extra'] for r in M)}",badge=f"{T['registros']} registros"),evo.card('Previsão até o fim do mês',fmt(fc) if fc else 'Sem previsão',why),evo.card('Cache',f'{len(hits)} acerto(s) em {len(M)} registros','Economia estimada: '+fmt(saved) if hits else '','Desconto do cache dos provedores: '+fmt(theirs) if theirs else '',badge='Ligado' if pol and pol['on'] else 'Desligado')],table=evo.table(['Setor','Registros','Tokens','Medido','Estimado','Sem tarifa'],[[k,g['n'],g['tokens'],fmt(g['medido']),fmt(g['estimado']),g['unknown']] for k,g in G.items()]),forms=[evo.form('report','Ver por outra dimensão',F('dimension','Dimensão','text',list(DIMS)))]),
         evo.section('Limites',cards=L+[evo.card('Aviso: '+a['title'],f"{dict(money='Valor',tokens='Tokens',calls='Chamadas',seconds='Segundos')[a['measure']]} em {a['pct']}% do teto",badge='Aviso',key=a['id']) for a in list(x.items('alerta').values())[-500:][::-1]],forms=[evo.form('limit','Definir limite',F('scope','Alcance','text',SCOPES),F('key','Nome, ou * para cada um'),F('period','Período','text',['mês','total']),F('money','Valor','number',optional=True,a_vista=True,help='Preencha pelo menos um entre Valor, Tokens, Chamadas e Segundos.'),F('currency','Moeda','text',CUR,'BRL'),F('tokens','Tokens','number',optional=True,a_vista=True),F('calls','Chamadas','number',optional=True,a_vista=True),F('seconds','Segundos','number',optional=True,a_vista=True),F('alert','Avisar em (%)','number',value=80),F('strict','Sem tarifa, não chamar','checkbox',value=True))] if team else []),
-        evo.section('Reservas',f'{len(stale)} reserva(s) fora do prazo aguardam conciliação e seguem ocupando saldo.' if stale else '',open=False,cards=[evo.card(f"{r['kind_']} · {r['item']}",'Estimado: '+shown(r['est']['money']),r['used'] and f"Usado ({r['measure']}): "+shown(r['used']['money']),r['charged'] is not None and f"Fatura: {r['charged']:g}",badge=r['state'],key=r['id'],actions=[evo.action('lose','Marcar sem resposta',True,id=r['id'])] if r['state']=='Reservada' else [],forms=[evo.form('settle','Conciliar',F('input','Tokens de entrada','number',value=0),F('output','Tokens de saída','number',value=0),F('seconds','Segundos','number',value=0),F('charged','Valor da fatura','number',optional=True),extra=dict(id=r['id']))] if r['state'] in ('Reservada','Sem resposta') else []) for r in reversed(V[-500:])],forms=[evo.form('reserve','Reservar saldo',F('kind','Tipo','text',KINDS),F('provider','Fornecedor'),F('item','Modelo ou item'),F('input','Tokens de entrada','number',value=0),F('output','Tokens de saída','number',value=0),F('seconds','Segundos','number',value=0),F('demanda','Demanda',optional=True))]),
+        evo.section('Reservas',f'{len(stale)} reserva(s) fora do prazo aguardam conciliação e seguem ocupando saldo.' if stale else '',open=False,cards=[evo.card(f"{r['kind_']} · {r['item']}",'Estimado: '+shown(r['est']['money']),r['used'] and f"Usado ({r['measure']}): "+shown(r['used']['money']),r['charged'] is not None and f"Fatura: {r['charged']:g}",badge=r['state'],key=r['id'],actions=[evo.action('lose','Marcar sem resposta',True,id=r['id'])] if r['state']=='Reservada' and not impede(x,r) else [],forms=[evo.form('settle','Conciliar',F('input','Tokens de entrada','number',value=0),F('output','Tokens de saída','number',value=0),F('seconds','Segundos','number',value=0),F('charged','Valor da fatura','number',optional=True),extra=dict(id=r['id']))] if r['state'] in ('Reservada','Sem resposta') and not impede(x,r) else []) for r in reversed(V[-500:])],forms=[evo.form('reserve','Reservar saldo',F('kind','Tipo','text',KINDS),F('provider','Fornecedor'),F('item','Modelo ou item'),F('input','Tokens de entrada','number',value=0),F('output','Tokens de saída','number',value=0),F('seconds','Segundos','number',value=0),F('demanda','Demanda',optional=True))]),
         evo.section('Custo por resultado','Inclui o gasto com o que foi reprovado.',table=evo.table(['Resultado','Quantidade','Registros','Custo por unidade','Sem tarifa'],unit_costs(x,R)),forms=[evo.form('compare','Comparar manual e assistida',F('volume','Itens','number',value=10),F('hourly','Custo da hora em BRL','number',value=60),F('manual','Minutos no manual','number',value=30),F('assisted','Minutos com assistência','number',value=10),F('rework','Retrabalho (%)','number',value=10),F('ai_cost','IA por item em BRL','number',value=0))]),
         evo.section('Provedores',table=evo.table(['Modelo','Provedor','Situação','Falhas no mês','Chamadas','Natureza'],P)),
         evo.section('Preços',open=False,table=evo.table(['Fornecedor','Item','Unidade','Preço','Vigente desde','Fonte'],prices[-500:][::-1]),forms=[evo.form('tariff','Cadastrar preço',F('provider','Fornecedor'),F('item','Item'),F('unit','Unidade','text',UNITS,'chamada'),F('value','Valor','number'),F('currency','Moeda','text',CUR,'BRL'),F('since','Vigente desde','date',optional=True),F('source','Fonte'))] if team else []),
@@ -219,4 +230,5 @@ def view(x):
 
 
 OPS={k:globals()[k] for k in ('report','reserve','settle','lose','release','tariff','limit','unlimit','cache_policy','purge','compare')}
+OPS.update({k:por_pessoa(OPS[k]) for k in ('settle','lose','release')})
 READS=('report','compare')

@@ -59,7 +59,9 @@ A produção segue sozinha: roteiro, imagens, narração, vídeo, montagem com l
 | Falhou | o motivo está no cartão |
 | Sem resposta | o pedido saiu e a resposta se perdeu. Pode ter sido cobrado. A plataforma não repete sozinha |
 
-**Pedir de novo** cria outra peça, com outro custo.
+**Pedir de novo** cria outra peça, com outro custo. Vídeo e peça acima do valor de confirmação esperam **Confirmar custo** outra vez.
+
+Se o preço do modelo subir depois do pedido, a peça para sem gastar e mostra o custo novo. Narração com dado pessoal também para antes de sair.
 
 ### Regras
 

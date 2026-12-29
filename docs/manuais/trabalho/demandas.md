@@ -87,6 +87,9 @@ Com um modelo conectado, o agente trabalha em voltas: lê o pedido, pode usar fe
 | **O que já foi produzido** | o trabalho parou em um limite antes de terminar. Isso não é uma entrega | leia o motivo. Mude o limite na [configuração efetiva](../cadastros/estrutura.md) ou o pedido, e peça para reprocessar |
 | **Aguardando provedor** | falta modelo, saldo ou conexão | use **Conectar um modelo**. Se a falha for passageira, o trabalho volta sozinho |
 | **Modelo trocado** | o modelo reserva assumiu | nada, se a troca serve para você |
+| **Esta entrega espera conferência** | uma regra segurou a entrega, por exemplo por um endereço que não está nas fontes | leia os motivos. Quem pode aprovar entrega e não pediu o trabalho escreve o que conferiu e usa **Liberar entrega**. Se não serve, cancele |
+| **Proteções que agiram** | o que foi achado e a origem | leia antes de decidir. Veja [Proteções dos agentes](../governanca/seguranca.md#proteções-dos-agentes) |
+| Marcador, como `[email 1]` | o modelo não recebeu o dado pessoal | nada. Quem pode ver dado pessoal lê o valor na tela |
 | **Notas** no resultado | o agente deixou um aviso para quem revisa | leia antes de decidir |
 | **Ficou fora do pedido** | memória, mensagens ou fontes não couberam no modelo | reduza as fontes ou use um modelo com contexto maior |
 

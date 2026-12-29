@@ -112,7 +112,11 @@ def finish(c,j,output):
     result=Contract.model_validate(output)
     if result.demanda.model_dump()!=j['payload']['demanda'] or result.contexto.model_dump()!=j['payload']['contexto']:
         raise ValueError('Pacote alterado')
-    waiting='pergunta' in result.saida
+    waiting='pergunta' in result.saida;hold=[] if waiting else result.saida.pop('conferencia',[])
+    # Entrega que uma regra segurou: espera alguém ler e liberar.
+    if hold:
+        output=result.model_dump();return c.execute("""UPDATE jobs SET state='aguardando',result=NULL,slot=NULL,token=NULL,lease=NULL,
+            audit=audit||%s WHERE id=%s AND token=%s AND lease>clock_timestamp() RETURNING id""",(Jsonb([dict(conferir=hold,resultado=output)]),j['id'],j['token'])).fetchone()
     return c.execute("""UPDATE jobs SET state=%s,result=%s,slot=NULL,token=NULL,lease=NULL,
         audit=audit||%s WHERE id=%s AND token=%s AND lease>clock_timestamp() RETURNING id""",
         ('aguardando' if waiting else 'concluído',None if waiting else Jsonb(output),

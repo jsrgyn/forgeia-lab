@@ -3,7 +3,7 @@ Serve à conferência da conexão, à bancada e aos agentes. A espera pelo prove
 import json,math,time
 from dataclasses import replace
 from fastapi import HTTPException
-import ambiente,cofre,connections,conversa,ensaio,evo,fin112,pessoal,sec97
+import ambiente,cofre,connections,conversa,ensaio,evo,falhas,fin112,pessoal,sec97
 from conversa import Falha,Pedido
 
 
@@ -12,15 +12,21 @@ def texts(p):
     out=[p.instrucao,*p.vetores]
     for m in p.mensagens:out+=[m.get('texto') or '',*[json.dumps(t['argumentos'],ensure_ascii=False) for t in m.get('pedidos',[])],*[r['texto'] for r in m.get('resultados',[])]]
     return '\n'.join(filter(None,out+[json.dumps(p.ferramentas,ensure_ascii=False) if p.ferramentas else '',json.dumps(p.esquema,ensure_ascii=False) if p.esquema else '']))
+def troca(v,go):
+    """A mesma estrutura, com `go` em cada texto."""
+    return go(v) if isinstance(v,str) and v else {k:troca(i,go) for k,i in v.items()} if isinstance(v,dict) else [troca(i,go) for i in v] if isinstance(v,list) else v
+def fala_do_modelo(x,p):
+    """O que o modelo escreveu volta para ele. Texto e argumento vão com marcador: um dado pessoal que ele inventou não muda a classe do pedido nem sai em claro."""
+    go=lambda t:sec97.minimize(x,t)[0];return replace(p,mensagens=[dict(m,**troca({k:m[k] for k in ('texto','pedidos') if m.get(k)},go)) if m['papel']=='modelo' else m for m in p.mensagens])
 def clean(x,p):
     """Troca identificador pessoal e segredo por marcador em cada texto, antes de montar o corpo."""
     go=lambda t:sec97.minimize(x,t)[0] if t else t;M=[]
-    for m in p.mensagens:
+    for m in fala_do_modelo(x,p).mensagens:
         m=dict(m)
         if m.get('texto') and m['papel']!='modelo':m['texto']=go(m['texto'])
         if m.get('resultados'):m['resultados']=[dict(r,texto=go(r['texto'])) for r in m['resultados']]
         M.append(m)
-    return replace(p,instrucao=go(p.instrucao),mensagens=M,vetores=[go(t) for t in p.vetores])
+    return replace(p,instrucao=go(p.instrucao),mensagens=M,vetores=[go(t) for t in p.vetores],ferramentas=[dict(t,descricao=go(t['descricao'])) for t in p.ferramentas])
 def size(p):return math.ceil(len(texts(p))/3)+1600*sum(len(m.get('imagens') or []) for m in p.mensagens)
 PROVA=25   # a conferência responde na própria tela, que espera até 30 s
 class Recusa(Exception):
@@ -55,14 +61,16 @@ def abrir(x,item,p,refs,klass,feature,provando=False,partes=False,volta=1):
     """Tudo o que pode impedir vem antes de reservar. Devolve o que é preciso para enviar depois."""
     r=connections.get(x.c,item);why=connections.blocked(x,r,refs.get('agente',''),provando)
     if why:raise Recusa(why)
+    if why:=falhas.suspensa(x,r,provando):return dict(suspensa=why)
     if vez(x,r):return dict(ocupado=True,tempo=connections.limite(r,'tempo'))
     f=connections.ficha(r);capaz(x,r,p);teto=min(p.teto,connections.limite(r,'saida'));notes=[] if teto==p.teto else ['Teto de saída reduzido ao da conexão.'];p=replace(p,teto=teto);name=connections.vendor(r);partes=partes and f['capacidades']['partes']
-    text=texts(p);limpo=clean(x,p);body,more=conversa.montar(f,limpo,partes);R={**refs,'conexao':r['id']}
+    text=texts(fala_do_modelo(x,p));limpo=clean(x,p);body,more=conversa.montar(f,limpo,partes);R={**refs,'conexao':r['id']}
     # A recusa por saldo volta como resultado: como erro, desfaria também o aviso de 100%.
-    try:h,again=fin112.hold(x,'embeddings' if p.vetores else 'inferência',name,p.modelo,size(p),teto,0,R,key=p.chave and f'{p.chave}:{volta}',feature=feature)
+    try:h,again=fin112.hold(x,'embeddings' if p.vetores else 'inferência',name,p.modelo,size(p),teto,0,R,key=p.chave and f'{p.chave}:{volta}',feature=feature,plataforma=True)
     except HTTPException as e:return dict(recusa=str(e.detail))
     if again:raise Recusa('Este pedido já foi enviado. Ele não sai nem conta duas vezes.')
     out=dict(reserva=h['id'],org=x.org,ficha=f,item=r['id'],avisos=notes+more,segundos=min(connections.limite(r,'tempo'),PROVA if provando and not connections.local(r) else 600),simulado=r['provider']=='Simulador',ensaio=r.get('ensaio',''),pedido=p,partes=partes,par=None,idade=connections.age(x.c,r['id']))
+    falhas.suspensa(x,r,provando,True);out.update(conexao=r,falhas=(falhas.estado(x,r['id']) or {}).get('n',0))
     if out['simulado']:return out
     d=r['destino'];e=sec97.egress(x.of(sec97.AREA),name,'modelo',klass,text,envio=dict(destino=d,caminho=r['caminhos']['vetores' if p.vetores else 'conversa'],item=r['id'],cabecalhos=f['destino']['fixos'] or None,segundos=out['segundos'],ferramenta=connections.AREA,agente=refs.get('agente') or None,pedido=h['id'],corpo=json.dumps(body,ensure_ascii=False)),interno=connections.local(r))
     if not e['ok']:
@@ -71,12 +79,14 @@ def abrir(x,item,p,refs,klass,feature,provando=False,partes=False,volta=1):
 def acertar(project,actor,o,u,seconds):
     """Lança o uso e devolve o que ficou no razão: valor por moeda e desconto do cache do provedor."""
     def go(x):
+        # Resposta muito atrasada, já conciliada por uma pessoa: vale o que ela lançou.
+        if (r:=x.get('reserva',o['reserva']))['state']=='Conciliada':return r['used']
         y=x.of(fin112.AREA,dict(id=o['reserva'],input=u['entrada'],output=u['saida'],cached=min(u['cache'],u['entrada']),gravado=u['gravado'],fator=o['ficha'].get('cache_gravacao',1),seconds=round(seconds,3),measure='medido' if u['medido'] else 'estimado',detalhe=u))
         fin112.settle(y);return y.get('reserva',o['reserva'])['used']
     return evo.within(project,actor,fin112.AREA,go)
 def soltar(project,actor,o,lost,note='O provedor recusou antes de responder'):
     """Recusa do provedor libera a reserva. Sem resposta, ele pode ter cobrado: a estimativa fica."""
-    evo.within(project,actor,fin112.AREA,lambda x:(fin112.lose if lost else fin112.release)(x.of(fin112.AREA,dict(id=o['reserva'],note=note))))
+    evo.within(project,actor,fin112.AREA,lambda x:(fin112.lose if lost else fin112.release)(x.of(fin112.AREA,dict(id=o['reserva'],note=note))) if x.get('reserva',o['reserva'])['state']=='Reservada' else None)
 
 
 # ---------- Fora da transação ----------
@@ -123,6 +133,7 @@ def uma_vez(project,actor,item,p,refs,klass,feature,provando,dormir,mostra,parad
             if parada and parada.pedida:raise Cancelado()
             if time.monotonic()>=fim:raise Ocupado('O modelo deste Mac está atendendo outro pedido. Tente de novo quando ele terminar.')
             time.sleep(1);continue
+        if o.get('suspensa'):raise Falha('suspenso',o['suspensa'],saiu=False)
         if o.get('recusa'):raise Recusa(o['recusa'])
         t0=time.monotonic()
         try:r=uma(o,mostra,parada)
@@ -134,6 +145,7 @@ def uma_vez(project,actor,item,p,refs,klass,feature,provando,dormir,mostra,parad
                 if m.texto:f.repete=False   # o que já apareceu na tela não pode ser escrito duas vezes
             else:soltar(project,actor,o,not o['simulado'] and (f.codigo==200 or f.codigo==0 and f.saiu),'Cancelado antes de responder' if stop else 'O provedor recusou antes de responder')
             if stop:raise Cancelado() from f
+            falhas.anota(project,actor,o['conexao'],f.tipo)
             if f.tipo in ('credencial','saldo'):connections.verdict(project,actor,item,o['idade'],f.tipo,False,f.texto)
             f.tentativas=tries
             if not f.repete or tries>=(1 if provando else o['ficha']['limites']['tentativas']) or f.espera>30:raise
@@ -144,9 +156,10 @@ def uma_vez(project,actor,item,p,refs,klass,feature,provando,dormir,mostra,parad
             if parada and parada.pedida:raise Cancelado() from f
             continue
         took=time.monotonic()-t0
+        if o['falhas']:falhas.anota(project,actor,o['conexao'])
         if not r['consumo']['medido']:r['consumo'].update(entrada=size(p),saida=math.ceil(len(r['texto'])/3))
         s=acertar(project,actor,o,r['consumo'],took);r.update(segundos=round(took,2),tentativas=tries,reserva=o['reserva'],simulado=o['simulado'],valor=s['money'],poupado=s['saved']);r['avisos']=o['avisos']+r['avisos'];return r
-def correcao(why):return 'A resposta não seguiu o formato pedido: '+why+'. Responda de novo, só com o JSON corrigido.'
+def correcao(why):return 'A resposta precisa de correção: '+why+'. Responda de novo, só com o JSON corrigido.'
 CORRIGE=2   # vezes que a resposta fora do formato volta ao modelo
 def chamar(project,actor,item,p,refs=None,klass='Interna',feature='bancada',provando=False,dormir=time.sleep,mostra=None,parada=None,corrige=CORRIGE):
     """Pedido inteiro. Com formato fixo, a resposta é conferida aqui e volta ao modelo com o erro, até `corrige` vezes. Com zero, quem chama recebe o erro em `fora` e decide."""

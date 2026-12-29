@@ -125,7 +125,7 @@ def restart(x,s):
 # ---------- Autonomia ----------
 def matches(p,q):return all(p[f] in ('*',q[f]) for f in FIELDS)
 def active(x):return [*BASE,*(p for p in x.items('politica',AREA).values() if p['state']=='Ativa')]
-def decide(x,action,klass='Interna',agent='',sector='',extra=(),skip=''):
+def decide(x,action,klass='Interna',agent='',sector='',extra=(),skip='',externo=False):
     """Entre as políticas aplicáveis vale a mais restritiva. Exceção vigente sobe o nível só até o limite humano obrigatório."""
     require(action in ACTIONS and klass in CLASSES,422,'Ação ou classe desconhecida');risk=ACTIONS[action][2];q=dict(action=action,risk=risk,where=evo.ENV,klass=klass,agent=agent,sector=sector or x.job);P=[p for p in [*active(x),*extra] if p['id']!=skip and matches(p,q)];why=[]
     if not P:n=0;why.append('Nenhuma política aplicável: negado por padrão')
@@ -147,6 +147,8 @@ def decide(x,action,klass='Interna',agent='',sector='',extra=(),skip=''):
     if n==3:
         L=[p for p in P if p['daily'] is not None and sum(r['auto'] and r['created'][:10]==evo.now()[:10] and matches(p,r['q']) for r in x.items('pedido',AREA).values())>=p['daily']]
         if L:n=2;why=['Limite diário atingido: '+L[0]['name']]
+    # Conteúdo de fora no contexto pode ter escrito este pedido: nem política nem exceção dispensam a pessoa.
+    if n==3 and externo and ACTIONS[action][0]:n=2;why=['Há conteúdo externo no contexto do agente: uma pessoa precisa aprovar']
     if n==3 and (risk=='Alto' or klass=='Sensível' and action!='responder pergunta'):n=2;why.append('Aprovação humana obrigatória para este risco ou classe')
     return dict(nivel=LEVELS[n],motivos=why,exception=E and E['id'],q=q)
 def clean(x):
@@ -180,7 +182,7 @@ def request(x):
         except ValueError:require(False,422,'Detalhes em JSON')
     require(isinstance(raw,dict) and len(evo.encode(raw))<=8000,422,'Detalhes inválidos');k=digest([x.actor,x.text('key',60,4)]);old=next((p for p in x.items('pedido').values() if p['key']==k),None)
     if old:return dict(id=old['id'],situacao=old['state'],repetido=True)
-    ag=str(x.args.get('agent') or '')[:80];stop(x.c,x.project,x.actor,agent=ag,tool=ACTIONS[a][0]);d=decide(x,a,x.pick('class',CLASSES,'Interna'),ag);n=LEVELS.index(d['nivel']);p=x.save('pedido',dict(key=k,q=d['q'],args=raw,level=d['nivel'],why=d['motivos'],auto=n==3,exception=d['exception'],state=['Registrado','Sugerido','Aguardando aprovação','Executando'][n],result=''),'pedir ação')
+    ag=str(x.args.get('agent') or '')[:80];stop(x.c,x.project,x.actor,agent=ag,tool=ACTIONS[a][0]);d=decide(x,a,x.pick('class',CLASSES,'Interna'),ag,externo=bool(x.args.get('externo')));n=LEVELS.index(d['nivel']);p=x.save('pedido',dict(key=k,q=d['q'],args=raw,level=d['nivel'],why=d['motivos'],auto=n==3,exception=d['exception'],state=['Registrado','Sugerido','Aguardando aprovação','Executando'][n],result=''),'pedir ação')
     if d['exception']:e=x.get('excecao',d['exception']);x.save('excecao',dict(e,uses=e['uses']+1),'usar exceção')
     return dict(id=p['id'],nivel=d['nivel'],motivos=d['motivos'],situacao=p['state'],**(dict(resultado=launch(x,p)) if n==3 else {}))
 def launch(x,p):

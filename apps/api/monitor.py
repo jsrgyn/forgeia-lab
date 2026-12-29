@@ -4,7 +4,7 @@ import csv,io,json
 from datetime import datetime,timedelta,timezone
 from fastapi import Request
 from psycopg.types.json import Jsonb
-import access,atividades,fatos,fin112,listas,obs103,people,profiles83,roster
+import access,atividades,falhas,fatos,fin112,listas,obs103,people,profiles83,roster
 from catalog import authorize,connect,dict_row,digest,identity,require,router
 
 AREA='Monitor de agentes'
@@ -18,7 +18,7 @@ COMECO=('iniciada','retomada')
 PARA=('entregue','pergunta','falhou','esgotada','pausada','bloqueada','cancelada','transferida','laço','respondida')
 CAUSAS=(('Prazo de posse expirado','O executor parou ou reiniciou no meio do trabalho.'),('Permissão retirada','Quem pediu perdeu o acesso antes da entrega.'),('Avaliar acesso','Uma regra aprovada mudou, ou quem pediu perdeu o acesso.'),('Interrompida depois','O trabalho parou depois de gravar o resultado e volta do ponto gravado.'),
     ('fora do kit','O agente tentou usar uma ferramenta que o kit dele não tem.'),('simulada','Falha pedida por um ensaio.'),('Pacote alterado','O resultado não corresponde ao pedido que saiu da fila.'),('parada de emergência','Há uma parada de emergência em vigor.'),('Fonte','A fonte obrigatória não estava disponível.'),('Limite','O limite de passos, prazo ou uso foi atingido.'))
-causa=lambda t:next((why for part,why in CAUSAS if part.casefold() in t.casefold()),'Sem causa provável. Veja os registros técnicos.')
+causa=lambda t:next((why for part,why in (*((f['causa'],f"{f['causa']} {f['saida']}") for f in falhas.CATALOGO.values()),*CAUSAS) if part.casefold() in t.casefold()),'Sem causa provável. Veja os registros técnicos.')
 
 
 def limites(c):

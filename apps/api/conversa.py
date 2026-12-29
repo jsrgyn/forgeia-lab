@@ -32,6 +32,7 @@ ERROS={
     'indisponivel':('Fora do ar','O provedor não atendeu.','Tente de novo mais tarde. Se continuar, confira a página de situação dele e o nome do modelo.',True),
     'modelo':('','O modelo não está instalado neste servidor.','Confira o nome no programa que serve o modelo e use Conferir conexão para atualizar a lista.',False),
     'tempo':('Fora do ar','O provedor passou do tempo limite.','Tente de novo ou aumente o tempo limite da conexão.',True),
+    'suspenso':('','A conexão está em pausa depois de falhas seguidas do provedor.','Espere: um pedido de teste decide quando ela volta. Para seguir antes, escolha um modelo reserva.',False),
     'formato':('Fora do ar','O provedor respondeu fora do formato esperado ou não aceitou o formato do pedido.','Confira o modelo escolhido. Se continuar, a ficha do provedor precisa ser revista.',False),
 }
 class Falha(Exception):

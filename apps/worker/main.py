@@ -13,6 +13,7 @@ import atividades
 import arquivos
 import monitor
 import motor
+import falhas
 import midia
 from chamada import Parada,Cancelado
 
@@ -116,7 +117,7 @@ def main():
                             except motor.Falhou as exc:
                                 release_error(c,job,str(exc),fim=True,saida=exc.parcial)
                             except Exception as exc:
-                                release_error(c,job,type(exc).__name__)
+                                release_error(c,job,falhas.inesperada(exc,job['id']))
                     futures.pop(future)
                 Path('/tmp/heartbeat').touch()
                 while len(futures)<=limit and not stopping:

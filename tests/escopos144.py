@@ -53,7 +53,7 @@ ana,bia=ag('Ana',TEAM),ag('Bia',S2,ORQ2);solto=op('create',AG,name='Solto',funct
 
 # 1 · Tabela de casos. a, b e c são três valores; nos restritivos, a é o mais aberto e c o mais fechado.
 V=dict(modelo=('m-a','m-b','m-c'),temperatura=(.1,.5,.9),idioma=('Português (Brasil)','Inglês','Espanhol'),persona=('p-a','p-b','p-c'),verboso=(True,False,True),
-    teto=(500,100,20.5),voltas=(30,5,2),chamadas=(9,5,2),tokens=(9000,5000,2000),minutos=(9,5,2),gasto=(9,5.5,2),peca=(9,5.5,2),modelo_reserva=('m-a','m-b','m-c'),cache=(True,False,True),ferramentas=(['x','y','z'],['x','y'],['x']),classe=('Pessoal','Interna','Pública'),autonomia=('executar após aprovação','sugerir','observar'),provedores=(['OpenAI','Anthropic','DeepSeek'],['Anthropic','OpenAI'],['OpenAI']))
+    teto=(500,100,20.5),voltas=(30,5,2),chamadas=(9,5,2),tokens=(9000,5000,2000),minutos=(9,5,2),gasto=(9,5.5,2),peca=(9,5.5,2),modelo_reserva=('m-a','m-b','m-c'),cache=(True,False,True),ferramentas=(['x','y','z'],['x','y'],['x']),classe=('Pessoal','Interna','Pública'),protege_ordem=('avisar','pedir pessoa','bloquear'),**{k:('avisar','corrigir uma vez','pedir pessoa') for k in ('protege_pessoal','protege_endereco','protege_citacao','protege_pronto','protege_marca')},autonomia=('executar após aprovação','sugerir','observar'),provedores=(['OpenAI','Anthropic','DeepSeek'],['Anthropic','OpenAI'],['OpenAI']))
 assert set(V)==set(E.PARAMS)
 AT=dict(I=('Instância',''),F=('Fábrica',''),E=('Lugar',unit),S=('Lugar',S1),Q=('Lugar',TEAM),O=('Orquestrador',ORQ),A=('Agente',ana),X=('Lugar',S2),T=('Tarefa','D77'))
 # (o que cada nível guarda; ! fixa) → (valor, nível de onde vem). Lido para a agente Ana, no Turno da manhã, no setor Colheita.
@@ -229,6 +229,10 @@ def sees(agent):
         with E.como_agente(c,agent):raw={k:c.execute(q,(IT[k],)).fetchone()['n']>0 for k,q in RAW.items()};[c.execute(f'SELECT count(*) FROM {t}') for t in ('file_requests','file_events','file_blobs','admin_log')];fn={k:E.seen(c,agent,k,IT[k]) for k in ('memoria','base','conexao')}
         assert all(raw[k]==fn[k] for k in fn),(raw,fn)
         lem=mem107.recall(evo.Ctx(c,o,A,OWNER,mem107.AREA,dict(query='Colheita das uvas',agente=agent),0,admin.log))['memorias'];assert (MS in [m['id'] for m in lem if isinstance(m,dict)])==raw['memoria'],lem
+        # O motor monta o contexto com quem pediu vendo tudo: o agente só recebe a memória e a conexão do setor dele.
+        import motor
+        X=evo.Ctx(c,o,A,OWNER,motor.AREA,{},0,admin.log);do_motor=motor.lembra(X,dict(audit=[dict(agent=agent)],payload=dict(entrada=dict(objetivo='Colheita das uvas'))),'Interna');assert any('uvas' in s_ for s_,*_ in do_motor)==raw['memoria'],do_motor
+        assert connections.reaches(X,connections.get(c,CON),agent)==raw['conexao']
         ativo=agent in rag81.agents(c,o,A);assert ativo or agent==solto,'agente do ensaio fora do grupo ativo'
         got=bindings82.resolve(c,o,A,OWNER,agent,ASK,'t-'+uuid.uuid4().hex) if ativo else None;assert any('quarenta dias' in json.dumps(p,ensure_ascii=False) for p in (got or {}).get('parts',[]))==(raw['base'] and agent in (ana,bia)),got
         with E.como_agente(c,agent):assert (CON in connections.records(c))==raw['conexao']

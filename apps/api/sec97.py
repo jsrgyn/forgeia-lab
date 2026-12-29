@@ -16,13 +16,16 @@ today=lambda:evo.now()[:10]
 
 
 # ---------- Minimização ----------
+def regras(x):
+    """(nome, padrão) de cada identificador pessoal, com os marcadores cadastrados."""
+    return [('marcador',re.escape(m['value'])) for m in x.items('marcador',AREA).values() if m['active']]+PATTERNS
 def minimize(x,text,pseudonym=False):
     """Remove segredos e identificadores. Pseudônimo usa chave do cofre, fora deste registro: continua sendo dado pessoal."""
     text=str(text);found={};key=None
     if pseudonym:
         import library
         key=library.secret(x.org,x.project,'pseudonimo97')
-    rules=[('segredo',evo.SECRET.pattern)]+[('marcador',re.escape(m['value'])) for m in x.items('marcador',AREA).values() if m['active']]+PATTERNS
+    rules=[('segredo',evo.SECRET.pattern)]+regras(x)
     for name,rx in rules:
         def sub(m):
             found[name]=found.get(name,0)+1

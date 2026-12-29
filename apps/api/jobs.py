@@ -4,12 +4,12 @@ from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 import backlog as b
-import motor, pessoal, providers
+import evo, falhas, motor, pessoal, protecao, providers
 from agents import Contract, SPECIALTIES, TEAMS
 from catalog import router, identity, require, resolve, digest, connect
 
 class Order(BaseModel,extra='forbid'):
-    action:Literal['listar','solicitar','pausar','retomar','cancelar','reprocessar','rascunho','conteudo']='listar'
+    action:Literal['listar','solicitar','pausar','retomar','cancelar','reprocessar','rascunho','conteudo','liberar']='listar'
     code:str
     version:int
     specialty:str=''
@@ -64,6 +64,7 @@ def pinned(c,project,event):
     require(not conflict,409,'Conflito obrigatório no DNA')
     return dict(documentos=docs,regras=rules,revisao_humana=event['decisions'].get(b.R))
 
+def aviso(t):return ''.join('. Proteção: '+protecao.nota(a) for a in t['info'].get('protecao') or [])
 def etapas(c,jobs):
     """Os passos de cada trabalho na rodada em curso, em números. O conteúdo tem consulta própria, com permissão."""
     P={}
@@ -71,11 +72,24 @@ def etapas(c,jobs):
     for j in jobs:
         L=[t for t in P.get(j['id'],[]) if t['corrida']==motor.rodada(j) and t['tipo']!='entrega'];i=lambda t:t['info']
         j['passos']=[] if motor.ambiente.trial() else [dict(n=t['n'],hora=t['created'],conteudo=t['conteudo'],texto=
-            f"Contexto montado: {', '.join(p['parte'] for p in i(t)['partes'])}"+('. '+'; '.join(i(t)['cortes']) if i(t)['cortes'] else '') if t['tipo']=='contexto' else
-            f"Ferramenta: {i(t)['nome']}{', recusada' if i(t)['erro'] else ''}" if t['tipo']=='ferramenta' else
-            f"{i(t)['modelo']} · {i(t)['nome']}: {i(t)['tokens']} tokens, {i(t)['custo']}"+(f", pediu {len(i(t)['ferramentas'])} ferramenta(s)" if i(t)['ferramentas'] else ', fora do formato' if i(t).get('fora') else ', entregou') if 'tokens' in i(t) else i(t)['modelo']) for t in L]
+            f"Contexto montado: {', '.join(p['parte'] for p in i(t)['partes'])}"+('. '+'; '.join(i(t)['cortes']) if i(t)['cortes'] else '')+aviso(t) if t['tipo']=='contexto' else
+            f"Ferramenta: {i(t)['nome']}{', recusada' if i(t)['erro'] else ''}"+aviso(t) if t['tipo']=='ferramenta' else
+            f"{i(t)['modelo']} · {i(t)['nome']}: {i(t)['tokens']} tokens, {i(t)['custo']}"+(f", pediu {len(i(t)['ferramentas'])} ferramenta(s)" if i(t)['ferramentas'] else ', bloqueado' if i(t).get('bloqueio') else ', voltou para correção' if i(t).get('corrigida') else ', fora do formato' if i(t).get('fora') else ', entregou')+aviso(t) if 'tokens' in i(t) else i(t)['modelo']) for t in L]
         last=next((a for a in reversed(j['audit']) if isinstance(a,dict) and a.get('erro')),None) if j['state']=='falhas' else None
-        j['erro'],j['parcial']=(last['erro'],(last.get('saida') or {}).get('parcial')) if last else ('',None)
+        j['erro'],j['parcial']=(falhas.frase('posse') if last['erro']=='Prazo de posse expirado' else last['erro'],(last.get('saida') or {}).get('parcial')) if last else ('',None)
+        end=j['audit'][-1] if j['audit'] else None;j['conferir']=dict(motivos=end['conferir'],entrega=providers.corpo(end['resultado']['saida'])) if j['state']=='aguardando' and isinstance(end,dict) and 'conferir' in end else None
+def pessoais(c,project,person,jobs):
+    """Troca marcador por dado pessoal nos resultados, só para quem pode ver e enquanto durar a guarda."""
+    M={};rodada={j['id']:motor.rodada(j) for j in jobs}
+    for r in c.execute("SELECT job,corrida,guarda->'marcas' m FROM agent_turns WHERE job=ANY(%s) AND tipo='entrega' AND guarda ? 'marcas' AND ate>now() ORDER BY n",([j['id'] for j in jobs],)):
+        # O número do marcador recomeça a cada rodada: só vale o da atual.
+        if r['corrida']==rodada[r['job']]:M.setdefault(r['job'],{}).update(r['m'])
+    if not M:return
+    x=evo.Ctx(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],project,person,protecao.AREA,{},0,lambda *a:None);may=protecao.ve(x)
+    for j in jobs:
+        if j['id'] not in M:continue
+        j['pessoal']='Este resultado mostra dado pessoal. O modelo recebeu só marcadores.' if may else 'Dado pessoal aparece como marcador. Sua função não permite ver o valor.'
+        if may:j.update({k:protecao.devolve(j[k],M[j['id']]) for k in ('entrega','conferir','parcial') if j.get(k)})
 def gerencia(c,project,person):
     import access
     return not access.ACTIVE or 'Gerenciar modelo' in access.effective(c,access.row(c,project,person))
@@ -158,6 +172,12 @@ def manage(c,project,person,order,origem=''):
                   'origem':dict(trabalho=order.id,revisao=event['decisions'][b.R],demanda=order.code)})
         c.execute("""INSERT INTO ledger(project,module,actor,kind,data)
             VALUES (%s,%s,%s,'document',%s)""",(project,b.people.module(project),person,Jsonb(draft)))
+    elif order.action=='liberar':
+        # A entrega que uma regra segurou só passa por outra pessoa que pode aprovar entregas.
+        import access
+        access.check(c,project,person,'Aprovar entrega');held=c.execute("SELECT requested_by,audit FROM jobs WHERE project=%s AND code=%s AND version=%s AND id=%s AND state='aguardando'",(*args,order.id)).fetchone();end=held['audit'][-1] if held and held['audit'] else {}
+        require(isinstance(end,dict) and 'conferir' in end,409,'Não há entrega para conferir');require(held['requested_by']!=person or b.people.alone(c),403,'Quem pediu o trabalho não libera a entrega. Peça a outra pessoa');require(order.reason.strip(),422,'Escreva o que você conferiu')
+        c.execute("UPDATE jobs SET state='concluído',result=%s,audit=audit||%s WHERE project=%s AND id=%s",(Jsonb(end['resultado']),Jsonb([{'ator':person,'ação':'liberar','motivo':order.reason.strip(),'utc':evo.now()}]),project,order.id))
     elif order.action!='listar':
         require(role=='Operações' or (role=='Autoria' and order.action!='reprocessar'))
         # Trabalho que aguarda provedor volta à fila por decisão de uma pessoa, depois que houver um apto.
@@ -185,6 +205,7 @@ def manage(c,project,person,order,origem=''):
         j['waits']=reason(j)
     etapas(c,jobs)
     nomes(c,project,jobs)
+    pessoais(c,project,person,jobs)
     from scheduler import vagas;v=vagas(c);return dict(vagas=v,equipe=equipe(jobs,order.version),verboso=not motor.ambiente.trial() and gerencia(c,project,person),jobs=jobs,choices=choices,blocked=blocked,role=role,engines={k:motor.atende(c,project,person,k) for k in choices})
 
 @router.post('/jobs/{project}')

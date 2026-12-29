@@ -83,7 +83,7 @@ A ordem é: instância, fábrica, escritório, setor, equipe, orquestrador, agen
 | Como o valor desce | Parâmetros | Regra |
 |---|---|---|
 | Vale o mais próximo | Modelo, modelo reserva, temperatura, idioma, persona, modo verboso, reaproveitar resposta igual | O nível mais perto do agente vence. Nível vazio é ignorado |
-| Vale o mais restritivo | Teto de gasto por mês, limites por trabalho (voltas, ferramentas usadas, tokens, minutos e gasto), valor da peça de mídia que pede confirmação, ferramentas permitidas, classe de dado, autonomia, provedores | Todos os níveis contam. O de baixo nunca amplia o de cima |
+| Vale o mais restritivo | Teto de gasto por mês, limites por trabalho (voltas, ferramentas usadas, tokens, minutos e gasto), valor da peça de mídia que pede confirmação, ferramentas permitidas, classe de dado, autonomia, provedores, o que fazer com cada achado das [proteções dos agentes](../governanca/seguranca.md#proteções-dos-agentes) | Todos os níveis contam. O de baixo nunca amplia o de cima |
 
 ### Mudar um valor
 

@@ -17,6 +17,7 @@ NIL='00000000-0000-0000-0000-000000000000'
 AUTONOMY=['observar','sugerir','executar após aprovação','executar automaticamente'];CLASSES=['Pública','Interna','Pessoal','Sensível']
 LANGS=['Português (Brasil)','Inglês','Espanhol']
 MOTOR='No trabalho do agente com um modelo conectado. '
+PROTEGE=['bloquear','pedir pessoa','corrigir uma vez','avisar'];CONFERE=MOTOR+'O que fazer quando a conferência achar o problema. A correção vale uma vez; depois, uma pessoa confere.'
 TETO=MOTOR+'Ao chegar ao limite, o trabalho para com o que já produziu e diz o motivo.'
 # tipo: escolha, numero, sim ou lista. usa: onde o valor já é aplicado.
 PARAMS={
@@ -37,9 +38,15 @@ PARAMS={
     'ferramentas':dict(nome='Ferramentas permitidas',modo='restritivo',tipo='lista',padrao=None,usa='Ao ativar o agente e ao entregar trabalho a ele.'),
     'classe':dict(nome='Classe de dado',modo='restritivo',tipo='ordem',opcoes=CLASSES,padrao=CLASSES[-1],usa='Nas decisões de autonomia do agente.'),
     'autonomia':dict(nome='Autonomia',modo='restritivo',tipo='ordem',opcoes=AUTONOMY,padrao=AUTONOMY[-1],usa='Nas decisões de autonomia do agente, junto das políticas da fábrica.'),
+    'protege_ordem':dict(nome='Conteúdo que tenta dar ordem',modo='restritivo',tipo='ordem',opcoes=[a for a in PROTEGE if a!='corrigir uma vez'],padrao='avisar',usa=MOTOR+'Vale para documento, página, e-mail e ferramenta. O conteúdo nunca vira instrução, qualquer que seja a ação. Bloquear pode recusar documento comum que cita comandos.'),
+    'protege_pessoal':dict(nome='Dado pessoal na entrega',modo='restritivo',tipo='ordem',opcoes=PROTEGE,padrao='pedir pessoa',usa=CONFERE),
+    'protege_endereco':dict(nome='Endereço que não está nas fontes',modo='restritivo',tipo='ordem',opcoes=PROTEGE,padrao='corrigir uma vez',usa=CONFERE),
+    'protege_citacao':dict(nome='Fonte citada que não existe',modo='restritivo',tipo='ordem',opcoes=PROTEGE,padrao='corrigir uma vez',usa=CONFERE),
+    'protege_pronto':dict(nome='Entrega com parte vazia',modo='restritivo',tipo='ordem',opcoes=PROTEGE,padrao='corrigir uma vez',usa=CONFERE),
+    'protege_marca':dict(nome='Termo proibido no guia de estilo',modo='restritivo',tipo='ordem',opcoes=PROTEGE,padrao='corrigir uma vez',usa=CONFERE),
     'provedores':dict(nome='Provedores permitidos',modo='restritivo',tipo='lista',padrao=None,usa='Na escolha automática de modelo do agente.'),
 }
-EXECUCAO=('voltas','chamadas','tokens','minutos','gasto','temperatura','idioma','persona','verboso','cache','modelo_reserva')
+EXECUCAO=('voltas','chamadas','tokens','minutos','gasto','temperatura','idioma','persona','verboso','cache','modelo_reserva','protege_ordem','protege_pessoal','protege_endereco','protege_citacao','protege_pronto','protege_marca')
 NAMES={'Unidade':'Escritório'}
 KINDS={'memoria':'Memória','base':'Base de conhecimento','conexao':'Conexão','entrega':'Entrega'}
 MAXDAYS=365

@@ -19,7 +19,7 @@ Menu: **Conhecimento → Memória**. Situação: abas Memórias e Respostas com 
 
 1. Abra **Conhecimento → Memória → Memórias** e escolha **Propor memória**.
 2. Escreva o **Assunto** e **O que se aprendeu**.
-3. Diga de onde veio.
+3. Diga de onde veio. Em **Quem escreveu o texto**, marque se foi uma pessoa, um documento, página ou e-mail, ou um agente. Texto que não é de pessoa chega aos agentes marcado como conteúdo externo.
 4. Escolha o tipo e para quem vale: pessoal, equipe ou fábrica.
 5. Em **Quem confere**, escolha outra pessoa. Ela precisa ter perfil Administrador ou Curador de conhecimento.
 6. Se a memória é de um setor, escolha **Setor de origem**. Agentes de outros setores não a consultam sem um [compartilhamento](../cadastros/estrutura.md#compartilhamento) aprovado.

@@ -139,7 +139,7 @@ def _resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake',
             hits=[dict(source=k,version=docs[k]['version'],text=docs[k]['text']) for k in p['optional'] if k in docs]
         else:
             try:
-                hits=rag81.search(c,org,project,actor,s,dict(agent=agent,question=question,mode=p['strategy'],process=ctx['Processo']))['hits']
+                hits=rag81.search(c,org,project,actor,s,dict(agent=agent,question=rag81.gateway61.consulta(question),mode=p['strategy'],process=ctx['Processo']))['hits']
             except HTTPException:
                 if p['mode']=='Obrigatório':block('Recuperação indisponível')
                 warnings.append('Recuperação indisponível')

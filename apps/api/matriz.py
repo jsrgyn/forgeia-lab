@@ -36,7 +36,7 @@ _by=dict(
     entrega=['QA e evidências','Design e UX','Engenharia e tecnologias','Integração e entrega contínuas','Pipelines','Ambientes temporários','Central de qualidade','Artefatos e versões','Infraestrutura','Publicações','Impacto no ERP'],
     estrutura=['Estrutura','Nova unidade'],
     registros=['Trilha de registros','Observabilidade de IA'],
-    parametros=['Governança e emergência','Segurança e operação','Segurança e privacidade','Portabilidade','Recuperação','Catálogo de recursos'],
+    parametros=['Governança e emergência','Segurança e operação','Segurança e privacidade','Proteções dos agentes','Portabilidade','Recuperação','Catálogo de recursos'],
     acesso=['Pessoas e acesso'],
 )
 AREA={a:r for r,areas in _by.items() for a in areas}

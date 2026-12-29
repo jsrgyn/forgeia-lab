@@ -1,10 +1,11 @@
 """Produção de mídia: imagem, vídeo, fala, transcrição e a cadeia do roteiro ao vídeo montado, com o modelo que a pessoa conectou.
 Cada peça é um registro com estado gravado antes de sair o pedido. O executor nunca repete sozinho um pedido que pode ter sido cobrado.
 A entrega vai para Arquivos produzidos, com a origem de cada parte, e uma pessoa decide."""
-import re,time
+import re,threading,time
 from uuid import uuid4
+import psycopg
 from fastapi import HTTPException
-import access,ambiente,arquivos,chamada,cofre,connections,conversa,escolha,escopos,evo,fin112,geradores as G,gov116,montagem,people,profissoes,roster,sec97
+import access,ambiente,arquivos,chamada,cofre,connections,conversa,escolha,escopos,evo,falhas,fin112,geradores as G,gov116,montagem,people,profissoes,roster,sec97
 from catalog import connect,dict_row,require
 from conversa import Falha
 from geradores import FAZ,TIPO
@@ -59,6 +60,12 @@ def quantia(p):
     """(quantidade, na unidade em que o provedor cobra)."""
     return {'video':p.get('segundos') or 0,'fala':len(p['texto'])/1000,'transcricao':(p.get('segundos') or 0)/60}.get(p['faz'],1)
 def custo(m,r,p):return {r['moeda']:round(m['price']*quantia(p),6)}
+def unidade(p):
+    """Preço por imagem, segundo, mil letras ou minuto, que é o que a pessoa confirma: o tamanho exato pode só aparecer depois."""
+    q=quantia(p) or 1;return {k:v/q for k,v in (p['estimado'] or {}).items()}
+def subiu(antes,p):
+    """O preço passou do confirmado, ou mudou de moeda."""
+    return bool(antes) and any(k not in antes or v>antes[k]*1.01+1e-6 for k,v in unidade(p).items())
 def acima(x,valor,agente=''):
     """A peça passa do valor que a fábrica definiu para pedir confirmação."""
     steps=access.aberta(x.c,lambda:escopos.chain(x.c,x.org,x.project,'agente' if agente else 'fabrica',agente));top=escopos.effective(x.c,x.org,x.project,steps,('peca',))['peca']['valor']
@@ -87,7 +94,7 @@ def agente_de(x,faz):
 def cabe(x,faz,n=1):
     used,need=arquivos.ocupado(x.c),ESPACO.get(faz,0)*n;require(used+need<=arquivos.FABRICA,413,f'A fábrica usa {arquivos.mega(used)} de {arquivos.mega(arquivos.FABRICA)} para arquivos. Falta espaço para esta peça. Fale com quem administra')
 def nova(x,faz,**k):
-    p=dict(id=evo.new(),faz=faz,texto='',titulo='',proporcao='',segundos=0,voz='',entradas=[],agente='',demanda='',cadeia='',passo='',ordem=0,estado=FILA,motivo='',tentativa=1,consultas=0,proxima=0,prazo=0,remoto='',endereco='',reserva='',resultado=None,dono='',estimado=None,modelo='',conexao='',onde='',declarado={},valor=None);p.update(k);return p
+    p=dict(id=evo.new(),faz=faz,texto='',titulo='',proporcao='',segundos=0,voz='',entradas=[],agente='',demanda='',cadeia='',passo='',ordem=0,estado=FILA,motivo='',tentativa=1,consultas=0,proxima=0,prazo=0,remoto='',endereco='',reserva='',resultado=None,dono='',estimado=None,modelo='',conexao='',onde='',declarado={},valor=None,preco={});p.update(k);return p
 def prepara(x,p):
     """Modelo, preço e limites do provedor, antes de entrar na fila. É refeito na hora de enviar."""
     r=elege(x,p['faz'],klass(p['declarado']),p['agente']);m,con=r['modelo'],r['conexao'];require(m,409,falta(x,p['faz'],p['agente'],klass(p['declarado'])) if not m else '');f=connections.ficha(con);F=f['midia']['faz'][p['faz']]
@@ -109,7 +116,7 @@ def pedir(x):
     if faz=='transcricao':
         try:seg=montagem.pede('conferir',[arquivos.conteudo(x.c,arquivos.acha(arquivos.olhar(x.c,x.project,x.actor),refs[0]['arquivo']))],tipo='áudio')[0]['segundos']
         except montagem.Recusa as e:require(False,422,str(e))
-    code=demanda(x);cabe(x,faz,n);base=prepara(x,nova(x,faz,texto=texto,titulo=titulo(x),proporcao=x.pick('proporcao',G.PROPORCOES,'16:9') if faz in ('imagem','edicao','video') else '',segundos=seg,voz=str(x.args.get('voz') or '').strip(),entradas=refs,agente=ag,demanda=code,declarado=dec))
+    code=demanda(x);cabe(x,faz,n);base=prepara(x,nova(x,faz,texto=texto,titulo=titulo(x),proporcao=x.pick('proporcao',G.PROPORCOES,'16:9') if faz in ('imagem','edicao','video') else '',segundos=seg,voz=str(x.args.get('voz') or '').strip(),entradas=refs,agente=ag,demanda=code,declarado=dec));base['preco']=unidade(base)
     total={k:round(v*n,6) for k,v in base['estimado'].items()};passa,top=acima(x,total,ag);pergunta=faz=='video' or passa;ids=[]
     for i in range(n):ids.append(x.save('peca',dict(base,id=evo.new(),ordem=i,titulo=base['titulo']+(f' {i+1}' if n>1 else ''),estado=ESPERA if pergunta else FILA),'pedir peça')['id'])
     return dict(identificadores=ids,texto=f"{'Confirme para gerar' if pergunta else 'Na fila'}. Custo estimado: {fin112.shown(total)}, com {base['modelo']}.")
@@ -140,7 +147,7 @@ def produzir(x):
             for c,v in p['estimado'].items():total[c]=round(total.get(c,0)+v*k,6)
         except HTTPException as e:gone.append(f'{FAZ[faz]}: {e.detail}')
     require(not gone,409,'Ainda não dá para produzir. '+' · '.join(gone));cabe(x,'montagem',2);passa,_=acima(x,total);pergunta=passa or bool(nv)
-    v=x.save('cadeia',dict(titulo=titulo(x),objetivo=obj,marca=str(x.args.get('marca') or '').strip()[:1500],proporcao=prop,anima=anima,segundos=seg,cenas=ready,n=n,voz=fala,equipe=team,declarado=dec,demanda=demanda(x),estimado=total,estado=ESPERA if pergunta else 'Em produção',motivo='',final=None),'pedir produção')
+    v=x.save('cadeia',dict(titulo=titulo(x),objetivo=obj,marca=str(x.args.get('marca') or '').strip()[:1500],proporcao=prop,anima=anima,segundos=seg,cenas=ready,n=n,voz=fala,equipe=team,declarado=dec,demanda=demanda(x),estimado=total,precos={faz:unidade(p) for faz,p in draft},estado=ESPERA if pergunta else 'Em produção',motivo='',final=None),'pedir produção')
     if not pergunta:avanca(x,v)
     return dict(id=v['id'],texto=f"{'Confirme para começar' if pergunta else 'Produção iniciada'}. Custo estimado de imagem, fala e vídeo: {fin112.shown(total)}. O texto do roteiro e da revisão é cobrado à parte, por token.")
 def partes(x,v):
@@ -152,7 +159,7 @@ def partes(x,v):
 def avanca(x,v):
     """Cria as peças do próximo passo quando o anterior terminou. Cada uma recebe o arquivo do passo anterior, com versão e impressão."""
     if v['estado']!='Em produção':return
-    P=partes(x,v);feito=lambda s,n:all((s,i) in P and P[s,i]['estado']==PRONTA for i in range(n));tem=lambda s:any(k[0]==s for k in P);saida=lambda s,i=0:P[s,i]['resultado'];T=v['equipe'];mk=lambda passo,ordem,faz,**k:x.save('peca',nova(x,faz,cadeia=v['id'],passo=passo,ordem=ordem,titulo=f"{v['titulo']} · {NOME[faz].lower()}"+(f' {ordem+1}' if passo in ('imagem','video') else ''),demanda=v['demanda'],agente=T.get(faz,''),declarado=v['declarado'],**k),'pedir passo')
+    P=partes(x,v);feito=lambda s,n:all((s,i) in P and P[s,i]['estado']==PRONTA for i in range(n));tem=lambda s:any(k[0]==s for k in P);saida=lambda s,i=0:P[s,i]['resultado'];T=v['equipe'];mk=lambda passo,ordem,faz,**k:x.save('peca',nova(x,faz,cadeia=v['id'],passo=passo,ordem=ordem,titulo=f"{v['titulo']} · {NOME[faz].lower()}"+(f' {ordem+1}' if passo in ('imagem','video') else ''),demanda=v['demanda'],agente=T.get(faz,''),declarado=v['declarado'],preco=v.get('precos',{}).get(faz,{}),**k),'pedir passo')
     n=v['n'];nv=dict(nenhuma=0,primeira=1,todas=n)[v['anima']]
     if not tem('roteiro'):return mk('roteiro',0,'roteiro',texto=v['objetivo'])
     if not feito('roteiro',1):return
@@ -197,8 +204,8 @@ def repetir(x):
     texto=str(x.args.get('texto') or '').strip() or p['texto']
     if p['faz'] in ('imagem','edicao','video'):require(not MENOR.search(texto),409,'A plataforma não gera nem edita imagem de pessoa com menos de 18 anos')
     q={**p,'id':evo.new(),'texto':texto[:2000],'tentativa':p['tentativa']+1,'estado':FILA,'motivo':'','consultas':0,'proxima':0,'prazo':0,'remoto':'','endereco':'','reserva':'','resultado':None,'dono':'','valor':None};q.pop('created');q['author']=x.actor
-    if q['faz'] in FAZ:cabe(x,q['faz']);q=prepara(x,q)
-    muda(x,p,'refazer peça',refeita=q['id']);x.save('peca',q,'refazer peça');return dict(id=q['id'],texto='Na fila'+(f". Custo estimado: {fin112.shown(q['estimado'])}" if q['estimado'] else ''))
+    if q['faz'] in FAZ:cabe(x,q['faz']);q=prepara(x,q);q['preco']=unidade(q);q['estado']=ESPERA if q['faz']=='video' or acima(x,q['estimado'],q['agente'])[0] else FILA
+    muda(x,p,'refazer peça',refeita=q['id']);x.save('peca',q,'refazer peça');return dict(id=q['id'],texto=('Confirme para gerar' if q['estado']==ESPERA else 'Na fila')+(f". Custo estimado: {fin112.shown(q['estimado'])}" if q['estimado'] else ''))
 
 
 # ---------- Executor ----------
@@ -223,11 +230,16 @@ def abre(x,ident):
         r=elege(x,p['faz'],klass(p['declarado']),p['agente'])
         # Provedor fora do ar ou sem saldo: espera, sem gastar tentativa.
         muda(x,p,'esperar modelo' if r.get('passageiro') else 'parar peça',estado=FILA if r.get('passageiro') else FALHOU,motivo=str(e.detail),proxima=time.time()+60);return None
-    con=connections.get(x.c,q['conexao']);f=connections.ficha(con);name=connections.vendor(con);texto,_=sec97.minimize(x,p['texto']);sim=con['provider']==connections.SIMULADOR
-    try:h,again=fin112.hold(x,'mídia',name,q['modelo'],0,0,q['segundos'] if q['faz']=='video' else 0,dict(refs,conexao=con['id']),key=f"midia:{p['id']}",value=q['estimado'],feature='mídia')
+    if subiu(p.get('preco'),q):muda(x,p,'parar peça',estado=FALHOU,motivo=f"O preço mudou depois do pedido. Agora o custo estimado é {fin112.shown(q['estimado'])}, com {q['modelo']}. Nada saiu nem foi cobrado. Peça de novo para aceitar");return None
+    con=connections.get(x.c,q['conexao'])
+    if why:=falhas.suspensa(x,con):muda(x,p,'esperar modelo',motivo=why,proxima=time.time()+60);return None
+    f=connections.ficha(con);name=connections.vendor(con);texto,_=sec97.minimize(x,p['texto']);sim=con['provider']==connections.SIMULADOR
+    # Fala lida com marcador no lugar do dado sairia errada e seria cobrada.
+    if p['faz']=='fala' and texto!=p['texto']:muda(x,p,'parar peça',estado=FALHOU,motivo='A narração tem dado pessoal ou segredo, que não sai da plataforma. Nada foi cobrado. Retire o dado e peça de novo');return None
+    try:h,again=fin112.hold(x,'mídia',name,q['modelo'],0,0,q['segundos'] if q['faz']=='video' else 0,dict(refs,conexao=con['id']),key=f"midia:{p['id']}",value=q['estimado'],feature='mídia',plataforma=True)
     except HTTPException as e:muda(x,p,'parar peça',estado=FALHOU,motivo=str(e.detail));return None
     if again:muda(x,p,'parar peça',estado=SEM,motivo='Este pedido já tinha saído. Ele não sai duas vezes');return None
-    out=dict(ficha=f,item=con['id'],sim=sim,org=x.org,raws=raws,par=None,pedido=G.Pedido(q['faz'],q['modelo'],texto,q['proporcao'],q['segundos'],q['voz'],[(arquivos.F.mime(a),b) for a,b in raws] if imagem_de(q) else []))
+    falhas.suspensa(x,con,False,True);out=dict(conexao=con,falhas=(falhas.estado(x,con['id']) or {}).get('n',0),ficha=f,item=con['id'],sim=sim,org=x.org,raws=raws,par=None,pedido=G.Pedido(q['faz'],q['modelo'],texto,q['proporcao'],q['segundos'],q['voz'],[(arquivos.F.mime(a),b) for a,b in raws] if imagem_de(q) else []))
     if not sim:
         rota,no,body,tipo=G.montar(f,out['pedido'])
         e=sec97.egress(x.of(sec97.AREA),name,'modelo',klass(p['declarado']),texto or 'áudio para transcrição',envio=dict(destino=con['destino'],caminho=con['caminhos'][rota].replace('{id}',no),item=con['id'],cabecalhos=f['destino']['fixos'] or None,segundos=600,ferramenta=AREA,agente=p['agente'] or None,pedido=h['id'],corpo=body,tipo=tipo))
@@ -309,7 +321,17 @@ def erra(project,p,e):
         if r and r['state']=='Reservada':(fin112.lose if lost else fin112.release)(x.of(fin112.AREA,dict(id=q['reserva'],note='O provedor recusou antes de gerar')))
         if e.tipo in ('credencial','saldo'):x.after.append(lambda:connections.verdict(project,x.actor,q['conexao'],connections_age(project,x.actor,q['conexao']),e.tipo,False,e.texto))
         if q['estado']==CANCELA:return fim(x,q,'cancelar peça',CANCELADA,motivo='Cancelada. O provedor pode ter cobrado' if lost else 'Cancelada')
-        text=e.texto+' '+(e.fazer or '');text=text.strip()+(' O valor estimado continua contado até você conferir a fatura.' if lost else '');return fim(x,q,'parar peça',RECUSADA if e.tipo=='conteudo' else SEM if e.codigo==0 and e.saiu else FALHOU,motivo=text)
+        text=e.texto+' '+(e.fazer or '');text=text.strip()+(' O valor estimado continua contado até outra pessoa de Operações conciliar em Custos.' if lost else '');return fim(x,q,'parar peça',RECUSADA if e.tipo=='conteudo' else SEM if e.codigo==0 and e.saiu else FALHOU,motivo=text)
+    return dentro(project,p['id'],go)
+def quebrou(project,p,e):
+    """Erro que ninguém previu. A peça para com um motivo, e o que já saiu continua contado."""
+    text=falhas.inesperada(e,AREA).replace('Reprocessar','Pedir de novo')
+    def go(x):
+        q=x.get('peca',p['id'])
+        if q['estado'] not in VIVAS:return
+        r=q['reserva'] and x.get('reserva',q['reserva'],fin112.AREA);saiu=bool(r) and r['state']=='Reservada'
+        if saiu:fin112.lose(x.of(fin112.AREA,dict(id=q['reserva'])))
+        return fim(x,q,'parar peça',CANCELADA if q['estado']==CANCELA else FALHOU,motivo=text+(' O valor estimado continua contado até outra pessoa de Operações conciliar em Custos' if saiu else ''))
     return dentro(project,p['id'],go)
 def connections_age(project,actor,item):return evo.within(project,actor,AREA,lambda x:connections.age(x.c,item))
 def simula(o):
@@ -360,7 +382,9 @@ def monta(project,o):
 
 
 def faz_um(project,ident):
-    o=dentro(project,ident,lambda x:abre(x,ident))
+    try:o=dentro(project,ident,lambda x:abre(x,ident))
+    except psycopg.Error:raise   # nada saiu: a próxima volta tenta de novo
+    except Exception as e:return quebrou(project,dict(id=ident),e)
     if not o:return
     p=o['p']
     try:
@@ -368,24 +392,26 @@ def faz_um(project,ident):
         if p['faz'] not in FAZ:return monta(project,o)
         if o['sim']:
             falha_ensaiada(evo.within(project,p['author'],AREA,lambda x:connections.get(x.c,o['item'])['ensaio']));return recebe(project,p,simula(o))
-        raw,tipo=envia(o['par'],o['ficha'])
+        try:raw,tipo=envia(o['par'],o['ficha'])
+        except Falha as e:falhas.anota(project,p['author'],o['conexao'],e.tipo);raise
+        if o['falhas']:falhas.anota(project,p['author'],o['conexao'])
         try:r=G.ler(o['ficha'],o['pedido'],raw,tipo)
         except Falha as e:e.codigo=e.codigo or 200;raise
         recebe(project,p,r)
     except Falha as e:erra(project,p,e)
     except montagem.Recusa as e:erra(project,p,Falha('indisponivel',str(e),codigo=200 if p['faz'] in FAZ and not o['sim'] else 0,saiu=False))
     except chamada.Cancelado:erra(project,p,Falha('indisponivel','Cancelado.',saiu=False))
+    except Exception as e:quebrou(project,p,e)
 def espia(project,ident):
     """Pergunta ao provedor pelo pedido que já existe, baixa o arquivo ou cancela. Nunca cria outro."""
     def abre_(x):
         p=x.get('peca',ident);now=time.time()
         if p['estado'] not in (GERANDO,CANCELA) or p['proxima']>now:return None
-        if not p['remoto'] and p['estado']==CANCELA and p['dono']==DONO:return None   # o envio ainda está em curso neste processo
         con=connections.get(x.c,p['conexao']);f=connections.ficha(con);why=connections.blocked(x,con,p['agente'] or None)
         if p['estado']==GERANDO and now>p['prazo']:
             r=x.get('reserva',p['reserva'],fin112.AREA)
             if r['state']=='Reservada':fin112.lose(x.of(fin112.AREA,dict(id=p['reserva'])))
-            fim(x,p,'parar peça',SEM,motivo=f'O provedor não terminou em {PRAZO//60} minutos. O valor estimado continua contado até você conferir a fatura');return None
+            fim(x,p,'parar peça',SEM,motivo=f'O provedor não terminou em {PRAZO//60} minutos. O valor estimado continua contado até outra pessoa de Operações conciliar em Custos');return None
         rota='cancelar' if p['estado']==CANCELA else 'arquivo' if p['endereco'] else 'consulta';base=con.get('caminhos',{}).get(rota) if p['remoto'] or p['endereco'] else ''
         if p['estado']==CANCELA and (why or not base):return dict(p=p,par=None,rota=rota,ficha=f)
         if why:muda(x,p,'esperar o provedor',motivo=why,proxima=now+60);return None
@@ -404,7 +430,7 @@ def espia(project,ident):
         def go(x):
             q=x.get('peca',ident);r=q['reserva'] and x.get('reserva',q['reserva'],fin112.AREA)
             if r and r['state']=='Reservada':fin112.lose(x.of(fin112.AREA,dict(id=q['reserva'])))
-            fim(x,q,'cancelar peça',CANCELADA,motivo=('Cancelada no provedor.' if ok else 'Cancelada aqui. O provedor não confirmou o cancelamento.')+' O valor estimado continua contado até você conferir a fatura')
+            fim(x,q,'cancelar peça',CANCELADA,motivo=('Cancelada no provedor.' if ok else 'Cancelada aqui. O provedor não confirmou o cancelamento.')+' O valor estimado continua contado até outra pessoa de Operações conciliar em Custos')
         return dentro(project,ident,go)
     try:
         raw,tipo=envia(o['par'],f)
@@ -425,7 +451,7 @@ def orfa(project,ident):
     """O executor caiu com o pedido no ar. Trabalho feito aqui volta à fila; pedido a provedor pode ter sido cobrado, e uma pessoa decide."""
     def go(x):
         p=x.get('peca',ident)
-        if p['estado'] not in (ENVIO,CANCELA) or p['dono']==DONO or p['estado']==CANCELA and p['remoto']:return
+        if p['estado'] not in (ENVIO,CANCELA) or p['estado']==CANCELA and p['remoto']:return
         if p['faz']=='montagem' and p['estado']==ENVIO:return muda(x,p,'retomar passo',estado=FILA)
         r=p['reserva'] and x.get('reserva',p['reserva'],fin112.AREA)
         if r and r['state']=='Reservada':(fin112.release if p.get('simulado') else fin112.lose)(x.of(fin112.AREA,dict(id=p['reserva'],note='O executor caiu com a simulação em curso')))
@@ -448,18 +474,22 @@ def devidas(project,lead):
             return [dict(id=p['id'],estado=p['estado'],dono=p['dono'],proxima=p['proxima'],remoto=p['remoto']) for p in L]
         return access.aberta(x.c,le_)
     return evo.within(project,lead,AREA,go)
-EMCURSO=set()
+EMCURSO=set();_trava=threading.Lock()
+def pega(ident):
+    with _trava:
+        if ident in EMCURSO:return False
+        EMCURSO.add(ident);return True
 def tick():
     """Relógio do executor. Chamado de poucas linhas de execução; cada peça é de uma só por vez."""
     with connect() as db:found=people.system(db.cursor(row_factory=dict_row))
     for project,f in found.items():
         if not f.jobs or not f.active or not access.extras(project):continue
         for p in devidas(project,next(iter(f.jobs))):
-            if p['id'] in EMCURSO or p['proxima']>time.time():continue
-            EMCURSO.add(p['id'])
+            if p['proxima']>time.time() or not pega(p['id']):continue
             try:
                 if p['estado']==FILA:faz_um(project,p['id'])
-                elif p['dono']!=DONO and not p['remoto'] and p['estado'] in (ENVIO,CANCELA):orfa(project,p['id'])
+                # Quem envia segura a peça. Se ela está livre aqui, ninguém mais espera por ela.
+                elif not p['remoto'] and p['estado'] in (ENVIO,CANCELA):orfa(project,p['id'])
                 elif p['estado'] in (GERANDO,CANCELA):espia(project,p['id'])
             except Exception as e:print('Mídia:',type(e).__name__,flush=True)
             finally:EMCURSO.discard(p['id'])

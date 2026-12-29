@@ -56,6 +56,41 @@ Em **Registrar referência de segredo**, escreva só o nome, no formato `cofre:n
 
 A plataforma registra a decisão. Ela não apaga dados sozinha.
 
+## Proteções dos agentes
+
+Mostra o que a plataforma confere antes e depois de cada trabalho de agente.
+
+A defesa principal é a permissão. Um texto malicioso pode enganar o modelo, mas não dá a ele nenhum poder novo.
+
+| Proteção | Como funciona |
+|---|---|
+| Origem do texto | Documento, página, e-mail e resultado de ferramenta entram marcados como dado. O agente não recebe ordem deles |
+| Ação para fora | Com conteúdo externo no contexto, sempre espera a aprovação de uma pessoa, mesmo que a política permita |
+| Dado pessoal | Vira marcador, como `[email 1]`, antes de sair. O valor volta só na tela de quem pode ver, por 30 dias |
+| Entrega | É conferida antes de existir para alguém. A tabela **Regras da plataforma** mostra a ação de cada regra |
+
+Senha na entrega, instrução interna e nome de outra fábrica sempre bloqueiam. As outras regras têm quatro ações possíveis: avisar, corrigir uma vez, pedir pessoa ou bloquear. Mude em [Estrutura](../cadastros/estrutura.md), na configuração da fábrica, de um lugar ou de um agente. Vale a mais restritiva.
+
+**O que foi achado** lista a regra, a origem e o que aconteceu. O conteúdo não é guardado ali.
+
+### Criar uma regra da casa
+
+1. Em **Regras da casa**, use **Propor regra**.
+2. Escolha o tipo:
+   - **Termos**: uma frase por linha. Use `*` no meio para saltar até 60 letras.
+   - **Formato**: um JSON Schema que a entrega precisa cumprir.
+   - **Agente conferente**: um modelo lê a entrega e dá um parecer. Só aconselha. O custo entra no trabalho e respeita os limites dele.
+3. Escolha a ação e envie.
+4. Outra pessoa, com perfil para alterar parâmetros ou aprovar entrega, usa **Decidir**. Encerrar uma regra também pede outra pessoa.
+
+Antes de propor, use **Conferir texto** em **Experimentar um texto**. Nada é gravado.
+
+### Ler o catálogo de falhas
+
+**Catálogo de falhas** diz, para cada falha, a causa, se a plataforma repete, quem é avisado e o que fazer.
+
+**Conexões em pausa** aparece quando um provedor falha cinco vezes seguidas. Veja [Conexões e modelos](../inteligencia/modelos.md#situações).
+
 ## Operação segura
 
 Trata um evento de segurança ou operação com três pessoas diferentes.
@@ -89,6 +124,7 @@ Instale antes o pacote Segurança e operação em **Cadastros da fábrica → Pe
 
 - Os verificadores de código não vêm instalados.
 - A remoção automática reconhece formatos comuns. Um dado pessoal em texto livre pode passar.
+- O aviso de conteúdo que tenta dar ordem trabalha com frases conhecidas. Ele pode avisar à toa ou deixar passar. Por isso só avisa, e a permissão é que protege.
 
 ## Veja também
 

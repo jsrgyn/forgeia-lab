@@ -7,7 +7,7 @@ from catalog import digest,require
 import ambiente
 
 AREA='Memória e provas';KINDS=['curta','sessão','longo prazo','episódio','projeto','equipe','decisão','erro e solução'];SCOPES=['Pessoal','Equipe','Projeto'];CLASSES=obs103.CLASSES;TEAMS=['Produto','Autoria','Engenharia','QA','Operações']
-OPEN=('Proposta','Em revisão','Contestada');SHORT=('curta','sessão');LIMIT={'curta':60,'sessão':1440};INDEX='radicais/1';CACHE={}
+OPEN=('Proposta','Em revisão','Contestada');SHORT=('curta','sessão');FONTES=['Pessoa','Documento, página ou e-mail','Entrega de agente'];LIMIT={'curta':60,'sessão':1440};INDEX='radicais/1';CACHE={}
 
 
 # ---------- Conteúdo que pode ser apagado ----------
@@ -38,7 +38,7 @@ def rivals(x,m):
     """Mesmo assunto e mesmo escopo, com texto diferente. A decisão entre elas é humana."""
     return [o for o in x.items('memoria',AREA).values() if o['id']!=m['id'] and o['state']=='Aprovada' and o['kind_'] not in SHORT and o['subject'].casefold()==m['subject'].casefold() and overlap(o,m) and o['hash']!=m['hash']]
 def propose(x):
-    import responsaveis
+    import protecao,responsaveis
     x.check('Editar');chave=str(x.args.get('chave') or '')[:60]
     for o in x.items('memoria').values():
         if chave and o.get('chave')==chave and o['author']==x.actor:return dict(id=o['id'],situacao=o['state'])
@@ -49,7 +49,7 @@ def propose(x):
     team=x.job if s=='Equipe' else '';rev=str(x.args.get('reviewer') or '')
     if not short:require(rev in evo.access.jobs(x.project) and rev not in (x.actor,'Agente'),422,'Escolha outra pessoa para revisar')
     m=x.num('minutes',-1 if ambiente.trial() else 1,525600,LIMIT.get(k,129600));require(m<=LIMIT.get(k,525600),422,f'Prazo máximo para {k}: {LIMIT.get(k)} minutos')
-    r=x.save('memoria',dict(kind_=k,scope=s,team=team,subject=sec97.minimize(x.of(sec97.AREA),x.text('subject',120,3))[0],holder=x.actor,reviewer=rev,klass=c,basis=basis,origin=x.text('origin',200,3),session=x.text('session',60,1) if short else '',hash=digest(clean),state='Ativa na sessão' if short else 'Proposta',minutes=m,removed=found,**(dict(chave=chave) if chave else {})),'propor memória')
+    r=x.save('memoria',dict(kind_=k,scope=s,team=team,subject=sec97.minimize(x.of(sec97.AREA),x.text('subject',120,3))[0],holder=x.actor,reviewer=rev,klass=c,basis=basis,origin=x.text('origin',200,3),session=x.text('session',60,1) if short else '',hash=digest(clean),externa=x.pick('fonte',FONTES,FONTES[0])!=FONTES[0] or bool(protecao.sinais(t)),state='Ativa na sessão' if short else 'Proposta',minutes=m,removed=found,**(dict(chave=chave) if chave else {})),'propor memória')
     if (setor:=str(x.args.get('setor') or '')) and not short:
         import escopos
         require(s!='Pessoal',422,'Memória pessoal não pertence a um setor');require(escopos.born(x.c,x.org,x.actor,'memoria',r['id'],node=setor),422,'Escolha um setor ativo')
@@ -215,7 +215,7 @@ def ver(x):
         pode=dict(comecar=m['state']=='Proposta' and m['reviewer']==x.actor and bool(t),decidir=m['state'] in OPEN and m['reviewer']==x.actor and bool(t),contestar=s=='Vigente' and sees(x,m),esquecer=m['state']!='Esquecida' and (m['holder']==x.actor or x.job=='Operações')),responde=m['kind_'] not in SHORT and m['scope']!='Pessoal' and m['state']!='Esquecida')
 def opcoes(x):
     import responsaveis
-    able=responsaveis.able(x.c,x.project,'Memórias');return dict(tipos=[dict(id=k,nome=k.capitalize()) for k in KINDS],escopos=[dict(id='Pessoal',nome='Pessoal',sobre='Só você vê'),dict(id='Equipe',nome='Equipe',sobre='Quem tem a sua função'),dict(id='Projeto',nome='Fábrica',sobre='Todos da fábrica')],classes=[k for k in CLASSES if k!='Sensível'],pessoas=able,revisores=[p for p in able if p['id']!=x.actor],limites={k:LIMIT.get(k,525600) for k in KINDS},eu=x.actor,
+    able=responsaveis.able(x.c,x.project,'Memórias');return dict(tipos=[dict(id=k,nome=k.capitalize()) for k in KINDS],escopos=[dict(id='Pessoal',nome='Pessoal',sobre='Só você vê'),dict(id='Equipe',nome='Equipe',sobre='Quem tem a sua função'),dict(id='Projeto',nome='Fábrica',sobre='Todos da fábrica')],fontes=FONTES,classes=[k for k in CLASSES if k!='Sensível'],pessoas=able,revisores=[p for p in able if p['id']!=x.actor],limites={k:LIMIT.get(k,525600) for k in KINDS},eu=x.actor,
         setores=[dict(id=str(r['id']),nome=r['name']) for r in x.c.execute("SELECT id,name FROM nodes WHERE kind='Setor' AND NOT archived ORDER BY name")])
 
 

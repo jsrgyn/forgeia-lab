@@ -58,6 +58,15 @@ O preço vale da data em diante. O que já aconteceu mantém o preço da época.
 2. Depois da chamada, use **Conciliar** com o uso real e, se houver, o valor da fatura.
 3. Se a chamada passou do tempo, use **Marcar sem resposta**. O valor continua ocupando saldo até a conciliação.
 
+### Conciliar uma chamada da plataforma que ficou sem resposta
+
+A plataforma acerta sozinha o custo das chamadas que ela faz. Quando o provedor não responde, a estimativa continua contada no teto.
+
+1. Confira a fatura no painel do provedor.
+2. Em **Reservas**, abra o item **Sem resposta** e use **Conciliar**, com o **Valor da fatura**. Sem esse valor, a estimativa fica.
+
+Quem fez a chamada não concilia o próprio gasto, a menos que seja a única pessoa da instalação.
+
 ### Ligar o cache
 
 1. Na parte **Cache de respostas**, use **Definir cache**.
@@ -83,6 +92,9 @@ O limite aparece com o gasto atual e o teto. Ao passar da porcentagem de aviso, 
 | Defina ao menos um teto | nenhum valor foi informado | preencha um dos tetos |
 | Vigência retroativa mudaria custos já apurados | a data já passou | use a data de hoje ou futura |
 | Já conciliada com outros números | a reserva já foi encerrada | confira o valor registrado |
+| A plataforma ainda acerta esta chamada | a resposta pode chegar | espere. O item muda sozinho |
+| Quem fez a chamada não concilia o próprio gasto | a mesma pessoa pediu e tentou baixar o valor | peça a outra pessoa com função Operações |
+| O teto da conexão muda em IA · Conexões | o limite pertence à conexão | mude o teto na conexão |
 | Previsão ausente | menos de três dias com consumo | espere mais dados |
 
 ## Limites

@@ -54,7 +54,12 @@ def uma(project,actor,p,refs,klass,parada=None):
     """Uma pergunta, na mesma forma de resposta dos outros provedores."""
     import chamada
     if klass not in ('Pública','Interna'):raise chamada.Recusa(f'Dado classificado como {klass} não passa pela ponte pessoal')
-    limpo=evo.within(project,actor,'Segurança e privacidade',lambda x:chamada.clean(x,p));instrucao,texto=achatar(limpo);t0=time.monotonic()
+    def abre(x):
+        # A ponte não passa pela porta de saída: a parada de emergência é conferida aqui.
+        import connections,gov116
+        if why:=gov116.blocked(x.c,project,actor,tool=connections.AREA,vendor='Ponte pessoal',**(dict(agent=refs['agente']) if refs.get('agente') else {})):raise chamada.Recusa(why)
+        return chamada.clean(x,p)
+    limpo=evo.within(project,actor,'Segurança e privacidade',abre);instrucao,texto=achatar(limpo);t0=time.monotonic()
     r=fala(dict(op='perguntar',project=project,person=actor,origem=refs.get('origem',''),trabalho=bool(refs.get('demanda')),texto=texto,instrucao=instrucao),330,parada)
     if parada and parada.pedida:raise chamada.Cancelado()
     if not r:raise conversa.Falha('indisponivel',FECHADA)

@@ -117,6 +117,7 @@ São três envios. Com teto de saída 100, 100 e 64 e um modelo de até 5 dólar
 | Sem saldo | ponha crédito ou aumente o limite no painel do provedor |
 | Limite atingido | espere alguns minutos e confira de novo |
 | Fora do ar | tente mais tarde |
+| Em pausa | o provedor falhou cinco vezes seguidas. A pausa começa em 5 minutos e dobra até 1 hora. Depois, um pedido de teste decide se ela volta. **Conferir** com sucesso termina a pausa na hora |
 | Vencida | cadastre outra conexão com validade nova |
 | Revogada | cadastre outra conexão |
 

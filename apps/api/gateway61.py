@@ -24,6 +24,13 @@ def safe(text):
     return text
 
 
+def consulta(text):
+    """Pergunta de um trabalho para a busca nas bases: sai o que a política recusa e fica o assunto. Recusar a pergunta inteira pararia a demanda."""
+    text=re.sub(r'\S*@\S*',' ',str(text))
+    for rx in (PERSONAL,MODERATION):text=rx.sub(' ',text)
+    return ' '.join(text.split())[:512].strip() or 'pedido'
+
+
 def render(job):
     key=digest([job[k] for k in ('prompt','seed','model','version','mode')])
     mode=job['mode']

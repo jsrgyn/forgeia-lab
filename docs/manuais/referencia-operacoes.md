@@ -213,6 +213,18 @@ Seções: Alertas, Fornecedores e saída de dados, Código, dependências e paco
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `exception_decide`, `marker`, `rotate`, `subject_decide`.
 
+## Proteções dos agentes
+
+Conteúdo externo nunca manda no agente: ele entra marcado como dado, e ação para fora com ele no contexto sempre pede uma pessoa.
+
+Seções: Conexões em pausa, O que foi achado, Regras da plataforma, Regras da casa, Experimentar um texto, Catálogo de falhas.
+
+| Operação | Quem vê | Campos | Efeito |
+|---|---|---|---|
+| Propor regra | Produto | Nome*<br>Tipo* (Termos / Formato / Agente conferente)<br>Onde confere* (Saída / Entrada)<br>Termos, um por linha<br>Formato em JSON Schema<br>O que o agente confere<br>Ação* (bloquear / pedir pessoa / corrigir uma vez / avisar) | grava |
+| Conferir texto | todos | Texto* | consulta |
+| Decidir | Operações | Decisão* (aprovar / recusar)<br>Motivo* | grava |
+
 ## Artefatos e versões
 
 Uma versão publicada não muda. A promoção leva o mesmo arquivo, sem recompilar.
@@ -468,7 +480,7 @@ Seções: Planos, Artefatos.
 
 O que se escreve aqui não aprova nada. Aprovações usam decisão formal ou a fila de demandas.
 
-Seções: Chamaram você, Salas, Histórico de decisões, Salas, Salas, Salas, Salas.
+Seções: Chamaram você, Salas, Histórico de decisões, Salas, Salas, Salas.
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
@@ -571,9 +583,9 @@ Seções: Pedir, Minhas solicitações, Novidades, Minhas solicitações, Para a
 |---|---|---|---|
 | Procurar solução pronta | todos | O que você precisa* | consulta |
 | Nova solicitação | todos | Tipo* (Serviço / Problema / Demanda)<br>Serviço* (lista)<br>Assunto*<br>Detalhes*<br>Resultado esperado, para demanda<br>Impacto* (Baixa / Média / Alta)<br>Urgência* (Baixa / Média / Alta) | grava |
-| Marcar como lido | Autoria | — | grava |
 | Enviar mensagem | Autoria, QA | Mensagem* | grava |
 | Anexar evidência | Autoria, Engenharia, QA, Operações | Arquivo* (arquivo) | grava |
+| Marcar como lido | Autoria | — | grava |
 | Baixar tela.txt | Autoria, Engenharia, Operações | — | consulta |
 | Reabrir | Autoria | O que ainda falta* | grava |
 | Avaliar | Autoria | Nota de 1 a 5* (padrão 5)<br>Comentário<br>Autorizo o uso desta resposta para melhorar o atendimento* (marcar) | grava |
@@ -591,9 +603,9 @@ Seções: Procurar, Recursos, Ativações, Publicar, Pacote.
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Buscar recurso | todos | Texto<br>Tipo (Processo / Modelo de fábrica / Agente / Persona / Skill / Ferramenta / Prompt / Relatório) | consulta |
-| Ativar versão 1 | Produto | Suíte de avaliação* (lista)<br>Pessoa para Produto* (Ana)<br>Escopo* (Projeto / Produto / Autoria / Engenharia / QA / Operações)<br>Pessoa para QA* (Carla)<br>Ferramenta para Solta …* (lista)<br>Pessoa para Operações* (Davi) | grava, pede confirmação |
-| Revogar versão 1 | Produto | Motivo* | grava, pede confirmação |
+| Ativar versão 2 | Produto | Escopo* (Projeto / Produto / Autoria / Engenharia / QA / Operações)<br>Pessoa para QA* (Carla)<br>Ferramenta para Solta …* (lista)<br>Pessoa para Produto* (Ana)<br>Pessoa para Operações* (Davi)<br>Suíte de avaliação* (lista) | grava, pede confirmação |
 | Comparar versões | todos | De* (lista)<br>Para* (lista) | consulta |
+| Revogar versão 2 | Produto | Motivo* | grava, pede confirmação |
 | Publicar no catálogo | todos | Recurso aprovado* (lista)<br>Para que serve*<br>Licença* (Uso interno (não exportar) / Uso interno entre organizações / MIT / Apache-2.0 / BSD-3-Clause / CC-BY-4.0)<br>O que mudou* | grava |
 | Exportar pacote | Produto | Recursos* (lista) | consulta |
 | Prévia do pacote | todos | Arquivo ZIP* (arquivo) | consulta |
