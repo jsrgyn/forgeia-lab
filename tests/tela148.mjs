@@ -25,7 +25,11 @@ async function tarefas(page,modo){
  await vai(page,'/trabalho/demandas');await b('Nova demanda').waitFor()
  const alto=await b('Nova demanda').evaluate(e=>e.getBoundingClientRect().bottom);if(toque)assert.ok(alto>850*.8,'ação principal longe do polegar: '+alto);await foto(page,modo+'-demandas')
  await usa('Nova demanda');await page.getByLabel('Problema',{exact:true}).waitFor()
- for(const [k,v] of CAMPOS){const c=page.getByLabel(k,{exact:true}).first();if(toque)await c.tap();else await ate(page,k);await page.keyboard.insertText(v)}
+ // O formulário vem em passos: quando o próximo campo não está à vista, segue adiante.
+ const responsavel=async()=>{const resp=page.getByLabel('Responsável',{exact:true}).first();if(toque){await resp.evaluate(e=>e.scrollIntoView({block:'center'}));await resp.tap()}else await ate(page,'Responsável');await page.keyboard.insertText('Lia');const op=ficha.locator('[role=option]').filter({hasText:'Lia'}).first();await op.waitFor()
+  if(toque)await op.tap();else{if(!await resp.getAttribute('aria-activedescendant'))await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter')}}
+ for(const [k,v] of CAMPOS){const c=page.getByLabel(k,{exact:true}).first();if(!await c.isVisible()){await usa('Continuar');await c.waitFor()}if(toque){await c.evaluate(e=>e.scrollIntoView({block:'center'}));await c.tap()}else await ate(page,k);await page.keyboard.insertText(v);if(k==='Quem usa')await responsavel()}
+ await usa('Continuar');await page.getByText('Confira antes de enviar').waitFor()
  await foto(page,modo+'-criar');const envia=await page.locator('.registro form button.principal').last().textContent();await usa(envia.trim());await ficha.getByRole('heading',{level:2}).filter({hasText:/D\d+/}).waitFor();console.log(`  ${modo}: demanda criada · ${(await ficha.locator('h2').first().textContent()).slice(0,60)}`)
  // 2 · Decidir uma pendência.
  const p=await pendencia(page);await page.setViewportSize({width:390,height:850});await vai(page,'/trabalho/atividades');await page.locator('.lista-padrao [data-id]').first().waitFor()
@@ -37,13 +41,13 @@ async function tarefas(page,modo){
  await vai(page,'/trabalho/arquivos');const a=page.locator('.lista-padrao [data-id] a').first();await a.waitFor();const nome=(await a.textContent()).trim();if(toque)await a.tap();else{await ate(page,nome,200);await page.keyboard.press('Enter')}await ficha.locator('h2').first().waitFor();assert.ok(await sobra(page)<=0);await foto(page,modo+'-arquivo');await usa('Fechar registro');await a.waitFor()
 }
 const partes={
- async toque(){const p=await aparelho({w:390,h:850,toque:true});await tarefas(p,'toque')
+ async toque(){const p=await aparelho({w:390,h:850,toque:true},'Lia');await tarefas(p,'toque')
   // Tudo o que se toca tem 44 px de altura, fora ligação no meio de texto.
   for(const u of ['/','/trabalho/demandas','/trabalho/arquivos','/trabalho/atividades','/cadastros/agentes','/sistema/pecas']){await vai(p,u);await p.waitForTimeout(900);assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('button:not(.ligacao),.botao,select,summary,input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range]),.menu a,.partes a')].filter(e=>e.getClientRects().length&&!e.closest('[data-amostra]')&&e.getBoundingClientRect().height>1&&e.getBoundingClientRect().height<43.5).map(e=>e.outerHTML.slice(0,90)).slice(0,5)),[],u)}
   await p.getByRole('button',{name:'Abrir menu'}).tap();await p.getByRole('dialog',{name:'Menu'}).waitFor();await foto(p,'gaveta')},
- async teclado(){await tarefas(await aparelho({w:390,h:850}),'teclado')},
+ async teclado(){await tarefas(await aparelho({w:390,h:850},'Lia'),'teclado')},
  async relogio(){
-  const p=await aparelho({w:1280,h:850}),x=await pendencia(p);await p.setViewportSize({width:200,height:240});const r=p.locator('.relogio');await r.waitFor();assert.equal(await p.locator('.casca,form,.menu').count(),0,'nada de menu nem cadastro')
+  const p=await aparelho({w:1280,h:850}),x=await pendencia(p);await p.setViewportSize({width:200,height:240});await p.reload();const r=p.locator('.relogio');await r.waitFor();assert.equal(await p.locator('.casca,form,.menu').count(),0,'nada de menu nem cadastro')
   await vai(p,'/cadastros/usuarios');await r.getByRole('heading',{level:1,name:/^Pendência 1 de \d+$/}).waitFor();await r.getByRole('link',{name:'Abrir',exact:true}).waitFor();assert.equal(await r.locator('article').count(),1);assert.ok(await r.locator('.selo').innerText());assert.deepEqual(await acessivel(p),[]);assert.deepEqual(await mede(p),[]);await foto(p,'relogio')
   if(await r.getByRole('button',{name:'Próxima'}).count()){await r.getByRole('button',{name:'Próxima'}).click();await r.getByRole('heading',{name:/^Pendência 2 /}).waitFor()}
   await r.getByRole('link',{name:'Abrir',exact:true}).click();await p.locator('.registro h2').first().waitFor();assert.deepEqual(await mede(p),[]);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await foto(p,'relogio-aberta');await r.getByRole('link',{name:'Voltar às pendências'}).click();await r.getByRole('button',{name:'Abrir a tela completa'}).click();await p.locator('.casca').waitFor();console.log(`  relógio: pendências de ${x.quem}, uma por vez`)
@@ -68,4 +72,4 @@ const partes={
  }
 }
 try{for(const [n,f] of Object.entries(partes))if(!so||so===n){await f();console.log('·',n)}assert.deepEqual(erros,[]);console.log('tela148 OK')}
-catch(e){for(const c of browser.contexts())for(const p of c.pages())await foto(p,'erro').catch(()=>{});throw e}finally{await browser.close()}
+catch(e){for(const c of browser.contexts())for(const p of c.pages())await foto(p,'erro-'+(so||'tudo')).catch(()=>{});throw e}finally{await browser.close()}

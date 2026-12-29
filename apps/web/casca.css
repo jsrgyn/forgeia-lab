@@ -4,9 +4,10 @@
 .pular{position:fixed;left:var(--e3);top:-10rem;z-index:20;background:var(--superficie);color:var(--ligacao);padding:var(--e3) var(--e4);border-radius:var(--raio)}
 .pular:focus{top:var(--e2)}
 .barra{display:flex;align-items:center;gap:var(--e2) var(--e3);padding:6px max(var(--e3),env(safe-area-inset-right)) 6px max(var(--e3),env(safe-area-inset-left));background:var(--superficie);border-bottom:1px solid var(--borda);min-width:0}
-.barra .trilha{flex:0 1 auto;overflow:hidden}.barra .trilha ol{flex-wrap:nowrap;white-space:nowrap}.barra .trilha li{flex:0 0 auto}.barra .trilha li:last-child{flex:0 1 auto;overflow:hidden}.barra .trilha li:last-child span{overflow:hidden;text-overflow:ellipsis}
+.barra .trilha{flex:0 1 auto;overflow:hidden}.barra .trilha ol{flex-wrap:nowrap;white-space:nowrap}.barra .trilha li{flex:0 0 auto}.barra .trilha li:last-child{flex:0 1 auto;overflow:hidden}.barra .trilha li:last-child :is(span,a){display:block;overflow:hidden;text-overflow:ellipsis}
 .lugar{display:grid;gap:var(--e2);padding:6px var(--e3) var(--e3);border-bottom:1px solid var(--borda)}
 .lugar .marca{display:flex;align-items:center;gap:var(--e2);min-height:var(--alvo);color:var(--texto);font-weight:650;text-decoration:none;white-space:nowrap}
+.lugar .marca span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lugar .marca b{color:var(--destaque);font-size:22px;line-height:1}
 .lugar .fabrica{display:flex;align-items:center;gap:var(--e2);min-width:0;color:var(--suave)}.lugar .fabrica svg{flex:none}.lugar .fabrica>span{color:var(--texto);font-weight:600}
 [data-menu=estreito] .lugar{justify-items:center;padding-inline:0}
@@ -46,7 +47,8 @@
 .exemplo select{width:auto;min-height:36px;max-width:min(300px,100%);padding-block:0}
 .exemplo p{margin:0}
 .lateral{flex:0 0 264px;min-height:0;border-right:1px solid var(--borda);background:var(--superficie);display:flex;flex-direction:column}
-[data-menu=estreito] .lateral{flex-basis:64px}
+[data-menu=estreito] .lateral{flex-basis:64px;min-width:0}/* O nome escondido de cada item é absoluto: sem esta âncora, ele estica a página inteira. */
+[data-menu=estreito] .rola-menu{position:relative;scrollbar-width:thin}
 .menu{min-width:0;padding:var(--e2)}
 .menu .item{display:flex;align-items:center;gap:var(--e3);width:100%;min-height:42px;padding:0 var(--e3);border:0;border-radius:var(--raio);background:none;color:var(--texto);font-weight:600;font-size:.9375rem;text-align:left;text-decoration:none;cursor:pointer}
 .menu .item[aria-expanded]::after{content:"";margin-left:auto;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}
@@ -56,7 +58,7 @@
 .menu ul{list-style:none;margin:0 0 var(--e2);padding:0 0 0 22px}
 .menu li a{display:block;padding:9px var(--e3);border-left:2px solid var(--borda);color:var(--suave);font-size:.9375rem;line-height:1.35;text-decoration:none;border-radius:0 var(--raio) var(--raio) 0}
 .menu [aria-current=page]{background:var(--superficie-2);color:var(--sobre-superficie-2);border-left-color:var(--destaque);font-weight:650;box-shadow:inset 3px 0 var(--destaque)}
-.menu li small{font-size:13px}
+.menu li small{font-size:0.8125rem}
 [data-menu=estreito] .menu .item{justify-content:center;padding:0}
 [data-menu=estreito] .menu .item span,[data-menu=estreito] .menu .item::after{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .gaveta{margin:0;width:min(320px,88vw);max-width:none;height:100dvh;max-height:none;padding:var(--e2);border:0;border-right:1px solid var(--borda-forte);background:var(--superficie);color:var(--texto)}
@@ -73,19 +75,20 @@
 .partes{flex:1 1 100%;min-width:0;max-width:100%;display:flex;gap:var(--e1);overflow-x:auto;scrollbar-width:thin}@media(min-width:900px){.partes{flex-wrap:wrap}}
 .partes a{flex:none;padding:9px var(--e3);color:var(--suave);text-decoration:none;border-bottom:3px solid transparent;font-weight:600}
 .partes a:hover{color:var(--texto)}.partes [aria-current]{color:var(--ligacao);border-color:var(--destaque)}
-.rolagem-tela{flex:1;min-height:0;overflow:auto;padding:var(--e4) var(--e5) max(var(--e6),env(safe-area-inset-bottom));scroll-padding-block:var(--e5)}
+/* Âncora do que é escondido só para o leitor de tela: legenda de tabela, rótulos. */
+.rolagem-tela{position:relative;flex:1;min-height:0;overflow:auto;padding:var(--e4) var(--e5) max(var(--e6),env(safe-area-inset-bottom));scroll-padding-block:var(--e5)}
 .rolagem-tela:focus{outline:none}
 .sobre{margin:0 0 var(--e4);color:var(--suave);max-width:75ch}
 .botao{display:inline-flex;align-items:center;justify-content:center;min-height:var(--alvo);padding:0 var(--e4);border:1px solid var(--borda-forte);border-radius:var(--raio);background:var(--superficie-2);color:var(--sobre-superficie-2);font-weight:600;text-decoration:none;cursor:pointer}
 .recado{margin:0;padding:var(--e2) var(--e4);color:var(--erro)}
 .recado-tela{max-width:70ch}
 .inicio{display:grid;gap:var(--e5);max-width:1280px}.inicio h2{margin:0 0 var(--e2);font:650 var(--g)/1.3 var(--fonte-titulo)}
-.ola{margin:0}.blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:var(--e4)}
+.ola{margin:0}.blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22.5rem),1fr));gap:var(--e4)}
 .blocos section{padding:var(--e4);background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio-g);min-width:0}
 .fila,.atalhos{list-style:none;margin:0;padding:0;display:grid;gap:var(--e2)}
 .fila a{display:grid;gap:2px;padding:10px var(--e3);border:1px solid var(--borda);border-radius:var(--raio);color:var(--texto);text-decoration:none}.fila small{color:var(--suave);font-size:var(--p)}
 .fila a:hover,.atalhos a:hover{border-color:var(--destaque)}
-.atalhos{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.atalhos{grid-template-columns:repeat(auto-fill,minmax(min(100%,13.75rem),1fr))}
 .atalhos a{display:flex;align-items:center;min-height:56px;padding:0 var(--e4);border:1px solid var(--borda-forte);border-radius:var(--raio-g);background:var(--superficie);color:var(--texto);font-weight:600;text-decoration:none}
 .inicio a:not([class]){color:var(--ligacao)}.fila a:not([class]),.atalhos a:not([class]){color:var(--texto)}
 .inicio details{border-top:1px solid var(--borda)}.inicio summary{padding:10px 0;cursor:pointer;font-weight:600}
@@ -106,7 +109,7 @@
 @media(max-width:899px){.cabeca,.rolagem-tela{padding-inline:var(--e4)}.sinal span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sinal{min-width:32px;justify-content:center}}
 @media(max-width:640px){.barra{flex-wrap:wrap}.barra .ambiente{flex:1}.busca{order:9;flex-basis:100%;max-width:none}.cabeca h1{font-size:1.25rem}}
 @media(max-height:480px){.exemplo{padding-block:2px}.cabeca{padding-top:var(--e1)}.trilha{display:none}.cabeca .nome,.acoes-tela{padding-bottom:var(--e1)}}
-.numeros{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:var(--e4)}
+.numeros{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14.375rem),1fr));gap:var(--e4)}
 .numeros li{display:grid;align-content:start;gap:var(--e1);min-width:0;padding:var(--e4);background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio-g)}
 .numeros h3{margin:0;font-size:var(--p);font-weight:600}.numeros strong{font:650 1.75rem/1.2 var(--fonte-titulo)}.numeros p{margin:0}.numeros small{color:var(--suave);font-size:var(--p)}
 .teclas{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--e2) var(--e4);margin:var(--e3) 0}.teclas dd{margin:0}

@@ -4,7 +4,7 @@ import {Passos} from './componentes/paginacao.jsx'
 import {Etiqueta} from './componentes/selo.jsx'
 import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {Permission,allowed} from './permissao.js'
-import {Detalhes,Estado,Procura,Valor} from './Pecas.jsx'
+import {Detalhes,Estado,Procura,Valor,trechos} from './Pecas.jsx'
 import {Campo} from './Pecas.jsx'
 import {Field,Marcas} from './campos.jsx'
 import {confirmar} from './Dialogo.jsx'
@@ -78,7 +78,7 @@ export function Item({nome,titulo:cru,selo,linhas=[],acoes,detalhe,rotulo='Ver r
   const t=useContext(Tela)||SEM,porRota=id!==undefined,[livre,abrir]=useState(false),on=porRota?String(t.registro)===String(id):livre,alvo=useId(),titulo=nomeado(cru)
   const vira=()=>porRota?ir(comRegistro(on?'':id)):abrir(!on)
   return <article className="item" aria-label={nome||titulo} data-aberto={on||undefined}><header><h4>{titulo}</h4>{selo&&<Etiqueta situacao={selo}>{selo}</Etiqueta>}</header>
-    {linhas.filter(Boolean).map((l,i)=><p key={i}>{nomeado(l)}</p>)}{children}
+    {linhas.filter(Boolean).map((l,i)=><p key={i}>{trechos(nomeado(l))}</p>)}{children}
     {(acoes||detalhe)&&<div className="acoes">{detalhe&&<Botao type="button" aria-expanded={on} aria-controls={alvo} onClick={vira}>{on?'Fechar registro':rotulo}</Botao>}{acoes}</div>}
     {detalhe&&<div id={alvo} hidden={!on} className="dentro">{on&&detalhe()}</div>}{tecnico&&<Detalhes itens={tecnico}/>}</article>
 }

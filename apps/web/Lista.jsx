@@ -9,6 +9,18 @@ import {useRota,ir,comConsulta,comRegistro} from './rotas.js'
 import {useMeu} from './pessoal.js'
 import {avisar} from './Dialogo.jsx'
 
+// Mede com a tabela inteira e só então escolhe a forma: tabela, menos colunas (só na lista, que avisa) ou cartões.
+function useForma(menos,de){
+  const caixa=useRef(null)
+  useLayoutEffect(()=>{
+    const e=caixa.current,mede=()=>{const t=e.querySelector('.tabela');if(!t)return;const cabe=()=>t.offsetWidth<=e.clientWidth+1;e.dataset.forma='tabela';if(e.clientWidth>=520&&cabe())return;if(menos)e.dataset.forma='menos';if(!menos||e.clientWidth<520||!cabe())e.dataset.forma='cartoes'}
+    mede();const o=new ResizeObserver(mede);o.observe(e);const t=e.querySelector('.tabela tbody');if(t)o.observe(t);return ()=>o.disconnect()
+  },de)
+  return caixa
+}
+// Tabela dentro de um registro: sem largura, vira cartões e não perde coluna.
+export function Cabe({children}){return <div ref={useForma(false,[children])} className="cabe">{children}</div>}
+
 export const TAMANHOS=[10,25,50,100]
 const lista=o=>(o||[]).map(x=>typeof x==='string'?{id:x,nome:x}:{id:x.id,nome:x.nome??x.name})
 /* nome: [singular, plural]; ler(pedido) → {itens,total,pagina,paginas,de,ate,opcoes}; colunas: [{chave,nome,ordem,mostra(linha)}], a primeira abre o registro.
@@ -34,12 +46,7 @@ export default function Lista({nome,ler,colunas,filtros=[],padrao={},aberto,rota
   const ordenaveis=colunas.filter(c=>c.ordem).map(c=>[c.ordem===true?c.chave:c.ordem,c.nome]),quantas=Object.keys(escolhidas).length
   const marcador=l=>escolhendo&&<label className="escolhe"><Caixa type="checkbox" checked={l.id in escolhidas} onChange={e=>marca(m=>{const n={...m};if(e.target.checked)n[l.id]=l;else delete n[l.id];return n})}/><span className="so-leitor">Escolher {l[colunas[0].chave]}</span></label>
   const copia=async l=>{try{await navigator.clipboard.writeText(l.map(x=>location.origin+rota(x.id).split('?')[0]).join('\n'));avisar(l.length===1?'Endereço copiado.':l.length+' endereços copiados.')}catch{avisar('O navegador não deixou copiar. Abra o registro e copie o endereço da barra.')}}
-  // Mede com a tabela inteira e só então escolhe a forma: tabela, menos colunas ou cartões.
-  const caixa=useRef(null)
-  useLayoutEffect(()=>{
-    const e=caixa.current,mede=()=>{const t=e.querySelector('.tabela');if(!t)return;const cabe=()=>t.offsetWidth<=e.clientWidth+1;e.dataset.forma='tabela';if(e.clientWidth<520||!cabe()){e.dataset.forma='menos';if(e.clientWidth<520||!cabe())e.dataset.forma='cartoes'}}
-    mede();const o=new ResizeObserver(mede);o.observe(e);const t=e.querySelector('.tabela tbody');if(t)o.observe(t);return ()=>o.disconnect()
-  },[d,emGrade,escolhendo,aberto])
+  const caixa=useForma(true,[d,emGrade,escolhendo,aberto])
   return <section ref={caixa} className="lista-padrao" aria-label={nome[1]} aria-busy={lendo}>
     <div className="consulta" role="search"><div className="campo procurar"><label htmlFor="lista-busca">{busca}</label><Caixa id="lista-busca" type="search" maxLength={80} value={texto} onChange={e=>setTexto(e.target.value)}/></div>
       {filtros.length>0&&<Botao type="button" aria-expanded={mais} aria-controls="lista-filtros" onClick={()=>abrir(!mais)}>Filtros{Object.keys(ativos).length?` · ${Object.keys(ativos).length}`:''}</Botao>}{filtrada&&<Botao type="button" onClick={limpa}>Limpar</Botao>}
@@ -56,7 +63,7 @@ export default function Lista({nome,ler,colunas,filtros=[],padrao={},aberto,rota
           <dl>{outras.map(c=>[c,c.mostra?c.mostra(l):l[c.chave]]).filter(([,v])=>v!==''&&v!==null&&v!==undefined).map(([c,v])=><div key={c.chave}><dt>{c.nome}</dt><dd>{v}</dd></div>)}</dl>{acoes&&<div className="acoes">{acoes(l)}</div>}</li>})}</ul>:<>
       <table className="tabela"><caption>{nome[1]}</caption><thead><tr>{escolhendo&&<th scope="col" className="celula-marca"><span className="so-leitor">Escolher</span></th>}{colunas.map(c=><th key={c.chave} scope="col" aria-sort={c.ordem&&por===(c.ordem===true?c.chave:c.ordem)?desce?'descending':'ascending':undefined}>{c.ordem?<Botao type="button" onClick={()=>{const k=c.ordem===true?c.chave:c.ordem;muda({ordem:por===k&&!desce?'-'+k:k})}}>{c.nome}</Botao>:c.nome}</th>)}{acoes&&<th scope="col">Ações</th>}</tr></thead>
         <tbody>{d.itens.map(l=><tr key={l.id} data-id={l.id} data-aberto={String(l.id)===String(aberto)||undefined}>{escolhendo&&<td className="celula-marca">{marcador(l)}</td>}{colunas.map((c,i)=>{const v=c.mostra?c.mostra(l):l[c.chave];return i?<td key={c.chave} data-nome={c.nome}>{v===''||v===null||v===undefined?'—':v}</td>:<th key={c.chave} scope="row"><Elo para={rota(l.id)} aria-current={String(l.id)===String(aberto)?'true':undefined}>{l[c.chave]}</Elo>{c.abaixo&&<small>{c.abaixo(l)}</small>}</th>})}
-          {acoes&&<td data-nome="Ações" className="celula-acoes">{acoes(l)}</td>}</tr>)}</tbody></table></>}
+          {acoes&&<td data-nome="Ações" className="celula-acoes">{acoes(l)}</td>}</tr>)}</tbody></table>{colunas.length+!!acoes+escolhendo>6&&<p className="ajuda colunas-fora">Faltou espaço para todas as colunas. Para ver tudo, use a grade ou recolha o menu.</p>}</>}
     {escolhendo&&<div className="barra-fixa" role="region" aria-label="Ações com os escolhidos"><span role="status">{quantas===1?'1 escolhido':quantas+' escolhidos'}</span><Botao type="button" onClick={()=>marca(m=>({...m,...Object.fromEntries(d.itens.map(l=>[l.id,l]))}))}>Escolher a página</Botao>
       {quantas>0&&<>{[...lote,{nome:'Copiar endereços',fazer:copia}].map(x=><Botao type="button" key={x.nome} onClick={()=>x.fazer(Object.values(escolhidas))}>{x.nome}</Botao>)}<Botao type="button" onClick={()=>marca({})}>Desmarcar</Botao></>}</div>}
     {d&&d.total>0&&<nav className="paginas" aria-label={'Páginas de '+nome[1]}><p role="status">{d.de}–{d.ate} de {d.total} {d.total===1?nome[0]:nome[1]}</p>

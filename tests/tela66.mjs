@@ -16,10 +16,10 @@ try {
   await page.getByLabel('Texto anterior para revisão DOCX').fill('Rascunho inicial')
   await page.getByLabel('Texto proposto').fill('Resumo da entrega fictícia')
   await click('Gerar documento')
-  await page.locator('article[data-aberto] .dados > div').filter({hasText:/^Cached\s*42$/}).waitFor({timeout:30000})
+  await page.locator('article[data-aberto] .dados > div').filter({hasText:/^Valor guardado no arquivo\s*42$/}).waitFor({timeout:30000})
   for(const width of [390,1280]){
     await page.setViewportSize({width,height:844})
-    await page.locator('article[data-aberto] .dados > div').filter({hasText:/^Cached\s*42$/}).scrollIntoViewIfNeeded()
+    await page.locator('article[data-aberto] .dados > div').filter({hasText:/^Valor guardado no arquivo\s*42$/}).scrollIntoViewIfNeeded()
     assert(await sobra(page)<=0)
     await page.screenshot({path:'.local/tmp/tela66-'+width+'.png'})
   }

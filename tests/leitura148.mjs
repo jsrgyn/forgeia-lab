@@ -1,5 +1,6 @@
 // Mede a leitura de todas as telas em sete larguras, nos dois temas, com o texto da base e com texto longo.
 // Falha com palavra partida, coluna com menos de 12 letras por linha havendo espaço, rolagem lateral, texto sobreposto e botão cortado.
+// CAPTURAS=pasta guarda uma imagem de cada tela em cada largura.
 // Uso: . ./engine.sh; node tests/leitura148.mjs [--defeito] [parte/total] [filtro]     (--defeito planta o CSS original e exige que o teste o acuse)
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -11,7 +12,7 @@ export const alonga=page=>page.evaluate(()=>{
  // Nome de coluna é texto fixo do código, já escrito para caber; o que cresce é o conteúdo.
  const S='.tabela thead,SCRIPT,STYLE,OPTION,TEXTAREA,INPUT,SVG,PRE,CODE,KBD,[contenteditable],.codigo,[aria-hidden=true],.escritorio',curto='BUTTON,LABEL,SUMMARY,TH,DT,.selo,[role=tab],.menu,.barra,.partes,.natureza',w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),l=globalThis.alongados=[]
  while(w.nextNode()){const n=w.currentNode,p=n.parentElement;if(!p||p.closest(S)||n.data.trim().length<3||!/[a-zà-ú]{3}/i.test(n.data))continue;l.push([n,n.data])}
- for(const [n,t] of l)n.data=t.trimEnd()+(n.parentElement.closest(curto)?' com complemento':' com responsabilidades compartilhadas entre desenvolvimento, atendimento e acompanhamento internacional')
+ for(const [n,t] of l)n.data=t.trimEnd()+(n.parentElement.closest(curto)?' com complemento':' com responsabilidades compartilhadas entre desenvolvimento, atendimento e acompanhamento internacional')+/\s*$/.exec(t)[0] // O espaço final fica: sem ele, dois pedaços da mesma frase virariam uma palavra só.
 })
 export const volta=page=>page.evaluate(()=>{for(const [n,t] of globalThis.alongados||[])n.data=t;globalThis.alongados=[]})
 export const mede=page=>page.evaluate(async()=>{
@@ -37,25 +38,29 @@ export const mede=page=>page.evaluate(async()=>{
   if(!blocos.has(b))blocos.set(b,[]);blocos.get(b).push(...q)
  }
  const area=document.getElementById('rolagem')||document.body,L=area.clientWidth
+ // No celular em pé, o cabeçalho não pode tomar o lugar do conteúdo. A faixa de escolher perfil só existe na simulação e fica fora da conta.
+ const alto=innerHeight-(document.querySelector('.exemplo')?.offsetHeight||0)
+ if(area.id&&!document.querySelector('dialog[open]')&&innerWidth>=300&&innerWidth<=640&&innerHeight>=600&&area.clientHeight<alto*.4)ruins.push(`só ${Math.round(area.clientHeight/alto*100)}% da altura para o conteúdo`)
  if(L>=300)for(const [b,q] of blocos){const t=b.innerText.trim(),n=linhas(q);if(n<3||t.length<30||b.closest(LIVRE)||!area.contains(b))continue;const por=t.length/n;if(por<12)ruins.push(`só ${por.toFixed(0)} letras por linha em ${onde(b)}`)}
  for(const b of raiz.querySelectorAll('button,a.botao,[role=tab],summary')){if(!ve(b)||rola(b))continue;const c=b.getBoundingClientRect();if(c.width<1||c.height<1)continue
   const t=folhas.filter(([p])=>b.contains(p)&&!p.closest('.so-leitor')).flatMap(([,,x])=>x);if(t.some(x=>x.right>c.right+2||x.left<c.left-2||x.bottom>c.bottom+3||x.top<c.top-3))ruins.push('botão cortado: '+onde(b));else if(area.contains(b)&&c.right>area.getBoundingClientRect().left+L+1)ruins.push('botão fora da tela: '+onde(b))}
+ if(document.querySelector('.casca')&&document.documentElement.scrollHeight>innerHeight+1)ruins.push('página rola para o vazio')
  // Sobreposição: cruza os retângulos de texto por faixa de altura.
  const tudo=folhas.flatMap(([p,q])=>rola(p)||p.closest('.barra-fixa,.registro-topo,.escritorio,.gaveta')||p.closest('[data-solto]')?[]:q.map(x=>[p,x])).sort((a,b)=>a[1].top-b[1].top)
  fora:for(let i=0;i<tudo.length;i++)for(let j=i+1;j<tudo.length&&tudo[j][1].top<tudo[i][1].bottom;j++){const [p,a]=tudo[i],[q,b]=tudo[j];if(p===q||p.contains(q)||q.contains(p)||area.contains(p)!==area.contains(q))continue
   const x=Math.min(a.right,b.right)-Math.max(a.left,b.left),y=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(x>3&&y>Math.min(a.height,b.height)*.4){ruins.push(`texto sobreposto: ${onde(p)} e ${onde(q)}`);break fora}}
  return [...new Set(ruins)].slice(0,6)
 })
-export async function confere(page,{larguras=LARGURAS,nota,longo=true}){
+export async function confere(page,{larguras=LARGURAS,nota,longo=true,foto}){
  for(const [width,height] of larguras){await page.setViewportSize({width,height})
   for(const [texto,modo] of longo?[['curto','claro'],['curto','escuro'],['longo','claro'],['longo','escuro']]:[['curto','claro']]){
    await page.evaluate(m=>{document.documentElement.dataset.modo=m},modo);if(texto==='longo')await alonga(page)
-   try{const s=await sobra(page);if(s>0)nota(width,`${texto}: rolagem de ${s}px`);for(const r of await mede(page))nota(width,`${texto}: ${r}`)}finally{if(texto==='longo')await volta(page)}}}
+   try{const s=await sobra(page);if(s>0)nota(width,`${texto}: rolagem de ${s}px`);for(const r of await mede(page))if(texto==='curto'||!r.includes('da altura'))nota(width,`${texto}: ${r}`);if(foto&&texto==='curto'&&modo==='claro')await foto(width,height)}finally{if(texto==='longo')await volta(page)}}}
 }
 if(import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=process.argv.slice(2),defeito=args[0]==='--defeito'&&!!args.shift(),[k,de]=/^\d+\/\d+$/.test(args[0]||'')?args.shift().split('/').map(Number):[1,1],filtro=new RegExp(args[0]||'')
  const registro=JSON.parse(readFileSync('apps/web/telas.json','utf8')),todas=registro.telas.flatMap(t=>t.partes.map((p,i)=>({t,n:p.modulo||p.pagina,url:`/${t.categoria}/${t.chave}`+(i?'?aba='+p.chave:'')}))),lista=todas.filter((x,i)=>i%de===k-1&&filtro.test(x.n))
- const {browser,page,open}=await start(),ruins=new Map(),negadas=[];let feitas=0
+ const {browser,page,open}=await start(),ruins=new Map(),negadas=[];let feitas=0,fichas=0
  try{
   // A 200 px o portal mostra só as pendências; aqui interessa a tela completa, que quem usa zoom alto também abre.
   await page.addInitScript(()=>sessionStorage.setItem('forgeia.inteira','sim'));await open('Ana','Bancos de dados')
@@ -65,12 +70,16 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
    try{await page.setViewportSize({width:1280,height:850});await vai(page,url);await page.getByRole('heading',{level:1,name:t.nome,exact:true}).waitFor()
     await page.waitForFunction(()=>{const r=document.querySelector('#rolagem'),m=r.querySelector(':scope > .modulo');return !r.querySelector('[role=status]:not(:empty)')?.textContent.includes('Carregando')&&(!m||m.dataset.pronto==='true')&&!r.querySelector('[aria-busy=true]')})
     if(await page.getByRole('heading',{name:'Você não tem acesso a esta tela'}).count()){negadas.push(n);continue}
-    await confere(page,{nota});feitas++}catch(e){await volta(page).catch(()=>{});nota(0,'FALHA '+e.message.split('\n')[0].slice(0,200))}}}
+    await confere(page,{nota,foto:process.env.CAPTURAS&&((w,h)=>page.screenshot({path:`${process.env.CAPTURAS}/${n.replace(/[^\p{L}\p{N}]+/gu,'-')}-${w}x${h}.jpg`,type:'jpeg',quality:55}))});feitas++
+    // O registro aberto e cada aba dele, nas mesmas larguras.
+    await page.setViewportSize({width:1280,height:850});const um=page.locator('.lista-padrao [data-id] a').first()
+    if(await um.count()&&(await um.getAttribute('href')).startsWith(url.split('?')[0]+'/')){await um.click();await page.locator('.registro h2').first().waitFor();const abas=page.locator('.registro [role=tab]')
+     for(let i=0,k=Math.max(1,await abas.count());i<k;i++){await page.setViewportSize({width:1280,height:850});if(await abas.count())await abas.nth(i).click();await page.waitForTimeout(250);await confere(page,{nota:(w,m)=>nota(w,`registro aberto, aba ${i+1} · ${m}`),longo:false});fichas++}}}catch(e){await volta(page).catch(()=>{});nota(0,'FALHA '+e.message.split('\n')[0].slice(0,200))}}}
   await passa(lista)
   for(const quem of ['Davi','Rui','Lia']){const l=negadas.splice(0);if(!l.length)break;await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(quem);await page.waitForTimeout(800);await passa(lista.filter(x=>l.includes(x.n)))}
   assert.deepEqual(negadas,[])
  }finally{await browser.close()}
  for(const [m,w] of ruins)console.log(`  ${[...w].join(',')} · ${m}`)
  if(defeito){assert.ok([...ruins.keys()].some(x=>x.includes('palavra partida')),'o defeito original não foi acusado');console.log(`leitura148 OK · o defeito plantado foi acusado ${ruins.size} vezes`)}
- else{assert.equal(ruins.size,0,ruins.size+' defeitos');console.log(`leitura148 OK · ${feitas} telas, ${LARGURAS.length} larguras, dois temas, texto curto e longo`)}
+ else{assert.equal(ruins.size,0,ruins.size+' defeitos');console.log(`leitura148 OK · ${feitas} telas e ${fichas} abas de registro, ${LARGURAS.length} larguras, dois temas, texto curto e longo`)}
 }

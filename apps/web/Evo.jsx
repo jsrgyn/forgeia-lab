@@ -4,7 +4,7 @@ import {AreaTexto,Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {Permission} from './permissao.js'
 import {Controle,Entregue,Field,conferir} from './campos.jsx'
 import {confirmar} from './Dialogo.jsx'
-import {Detalhes,Procura,Tabela,Valor} from './Pecas.jsx'
+import {Detalhes,Procura,Tabela,Valor,trechos} from './Pecas.jsx'
 import {Colecao,Resultado,Tela,baixar,usePagina,Paginas} from './Colecao.jsx'
 import {Acoes} from './Acoes.jsx'
 import {nomeado} from './nomes.js'
@@ -86,7 +86,7 @@ function separa(linhas){
 function Card({c,run,caminho}){
  const [linhas,tecnico]=separa(c.lines.map(nomeado)),titulo=nomeado(c.title)
  return <article className="evo-card item" aria-label={titulo}><header><h4>{titulo}{c.badge&&<small> {nomeado(c.badge)}</small>}</h4></header>
-  {linhas.map((l,i)=><p key={i}>{l}</p>)}{c.table&&<Linhas t={c.table} caminho={caminho}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
+  {linhas.map((l,i)=><p key={i}>{trechos(l)}</p>)}{c.table&&<Linhas t={c.table} caminho={caminho}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
   {c.markdown&&<Preview value={c.markdown} label={'Texto · '+titulo} indice={false}/>}
   {c.code&&<pre tabIndex={0} aria-label={'Conteúdo · '+titulo}>{c.code}</pre>}
   {c.actions.length>0&&<nav aria-label={'Ações de '+titulo}>{c.actions.map((a,i)=><Botao type="button" key={i} aria-label={a.title+' · '+titulo} onClick={async()=>{if(!a.confirm||await pergunta(a))run(a.op,a.extra)}}>{a.title}</Botao>)}</nav>}

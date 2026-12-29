@@ -149,7 +149,7 @@ function Gaveta({fechar,children}){
   return <dialog ref={caixa} className="gaveta" aria-label="Menu" onClose={fechar} onClick={e=>{if(e.target===caixa.current||e.target.closest('a'))fechar()}}><button type="button" className="botao-topo" aria-label="Fechar menu" onClick={fechar}><Icone nome="fechar"/></button>{children}</dialog>
 }
 export default function Casca({session,rights,rota,fechados,trocar,sair,erro,exemplo,titulo,categoria,selo,abas,children}){
-  const largo=useMedia('(min-width:1101px)'),tablet=useMedia('(min-width:641px) and (max-width:1100px)'),mini=useMedia('(max-width:280px)'),[inteira,mostraTudo]=useState(()=>{try{return sessionStorage.getItem('forgeia.inteira')==='sim'}catch{return false}}),folgado=useMedia('(min-width:1180px)'),[estreito,encolher]=useState(()=>!!guarda('menu.estreito')),[gaveta,abrir]=useState(false),[atalhos,listar]=useState(false),h1=useRef(null),primeira=useRef(true),conteudo=useRef(null)
+  const largo=useMedia('(min-width:1101px)'),tablet=useMedia('(min-width:641px) and (max-width:1100px)'),comecouMini=useState(()=>matchMedia('(max-width:280px)').matches)[0],mini=useMedia('(max-width:280px)')&&comecouMini,[inteira,mostraTudo]=useState(()=>{try{return sessionStorage.getItem('forgeia.inteira')==='sim'}catch{return false}}),folgado=useMedia('(min-width:1180px)'),[estreito,encolher]=useState(()=>!!guarda('menu.estreito')),[gaveta,abrir]=useState(false),[atalhos,listar]=useState(false),h1=useRef(null),primeira=useRef(true),conteudo=useRef(null)
   const lugar=rota.caminho,aqui=rota.aqui
   useAtalhos({mostrar:()=>listar(true)})
   // Trocou de tela: o leitor de tela e o teclado começam pelo título novo.
@@ -159,7 +159,7 @@ export default function Casca({session,rights,rota,fechados,trocar,sair,erro,exe
   const espera=useEspera(session,rights),vira=v=>{encolher(v);guarda('menu.estreito',v)},fino=!gaveta&&(tablet||largo&&estreito),amplia=()=>largo?vira(false):abrir(true)
   const trilha=lugar!=='/'&&<Caminho className="trilha" itens={[{nome:'Início',para:'/'},...(categoria&&categoria!=='Início'?[{nome:categoria}]:[]),...(folgado?[{nome:titulo,para:rota.registro?aqui:undefined}]:[])]}/>
   const menu=<><Lugar {...{session,exemplo,trocar}} estreito={fino} expandir={amplia}/><div className="rola-menu"><Minhas {...{rights,session,rota}} estreito={fino}/><Menu {...{rights,session,rota,fechados,espera}} estreito={fino} expandir={amplia}/></div></>
-  // A tela pequena demais mostra só as pendências. Quem usa zoom alto cai aqui também e pode pedir a tela completa.
+  // A tela pequena demais mostra só as pendências. Só vale para quem abriu já pequena: o zoom alto no meio de um cadastro não pode apagar o que foi digitado.
   if(mini&&!inteira&&lugar!=='/minha-conta')return <Suspense fallback={null}><Relogio {...{session,rota}} completa={()=>{try{sessionStorage.setItem('forgeia.inteira','sim')}catch{}mostraTudo(true)}}>{children}</Relogio></Suspense>
   return <div className="casca" data-menu={tablet||largo&&estreito?'estreito':largo?'aberto':'gaveta'}>
     <a className="pular" href="#conteudo" onClick={e=>{e.preventDefault();h1.current?.focus()}}>Ir para o conteúdo</a>
