@@ -4,7 +4,7 @@ import calendar,time
 import evo,obs103,mem107,motor103 as motor
 from catalog import digest,require
 
-AREA='Custos e orçamento';SCOPES=['Organização','Setor','Funcionalidade','Fornecedor','Agente','Tarefa','Sessão'];KINDS=['inferência','embeddings','reranking','ferramenta','sombra','avaliação','agente externo','infraestrutura'];MODEL=('inferência','embeddings','reranking','sombra','avaliação')
+AREA='Custos e orçamento';SCOPES=['Organização','Setor','Funcionalidade','Fornecedor','Agente','Tarefa','Sessão'];KINDS=['inferência','embeddings','reranking','ferramenta','sombra','avaliação','agente externo','infraestrutura','mídia'];MODEL=('inferência','embeddings','reranking','sombra','avaliação')
 UNITS=['chamada','hora'];CUR=['BRL','USD'];MEASURE=['medido','estimado'];OUTPUT=500;TTL=900
 class Refused(Exception):pass
 
@@ -115,6 +115,11 @@ def settle(x):
     if m and (g:=x.num('gravado',0,10**7,0)*(x.num('fator',1,10,1,float)-1)):m={k:round(v+price(x,r['kind_'],r['provider'],r['item'],1000000,0,0,0,r['ts'])[k]*g/1e6,8) for k,v in m.items()}
     c=x.args.get('charged');c=None if c is None else x.num('charged',0,10**6,None,float)
     x.save('reserva',dict(r,state='Conciliada',measure=x.pick('measure',MEASURE,'medido'),used=dict(money=m,tokens=n['inp']+n['out'],calls=1,seconds=n['seconds'],saved=saved),usage_hash=h,charged=c,detalhe=x.args.get('detalhe')),'conciliar uso');e=r['est']['money'];return dict(situacao='Conciliada',custo=shown(m),economia=shown(saved) if saved else '',estimado=shown(e),diferenca_da_fatura='não informada' if c is None else 'sem tarifa para comparar' if m is None else round(c-sum(m.values()),6))
+def pagar(x,ident,valor,segundos=0,medida='estimado',detalhe=None):
+    """Acerto por valor, para o que é cobrado por peça, segundo, letra ou minuto. Interna: quem chama já conferiu o trabalho."""
+    y=x if x.area==AREA else x.of(AREA);r=y.get('reserva',ident)
+    if r['state']=='Conciliada':return r['used']['money']
+    require(r['state'] in ('Reservada','Sem resposta'),409,'Reserva já encerrada');y.save('reserva',dict(r,state='Conciliada',measure=medida,used=dict(money=valor,tokens=0,calls=1,seconds=round(segundos,3),saved={}),charged=None,detalhe=detalhe),'conciliar uso');return valor
 def lose(x):
     """Tempo esgotado: o fornecedor pode ter cobrado. A estimativa continua ocupando saldo e a nova tentativa faz outra reserva."""
     r=own(x);require(r['state']=='Reservada',409);x.save('reserva',dict(r,state='Sem resposta',measure='estimado'),'registrar tempo esgotado');return dict(situacao='Sem resposta: valor mantido até conciliar')

@@ -13,6 +13,7 @@ import atividades
 import arquivos
 import monitor
 import motor
+import midia
 from chamada import Parada,Cancelado
 
 stopping=False
@@ -76,8 +77,8 @@ def process(job):
 def main():
     signal.signal(signal.SIGTERM,stop)
     signal.signal(signal.SIGINT,stop)
-    futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10;wipe=-60;limit=2
-    with ThreadPoolExecutor(max_workers=VAGAS['comuns'][1]+1) as pool,ThreadPoolExecutor(max_workers=1) as side:
+    futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10;wipe=-60;limit=2;studio=[];cena=-10
+    with ThreadPoolExecutor(max_workers=VAGAS['comuns'][1]+1) as pool,ThreadPoolExecutor(max_workers=1) as side,ThreadPoolExecutor(max_workers=2,thread_name_prefix='midia') as estudio:
         while not stopping:
             try:
                 with connect() as db:
@@ -146,6 +147,10 @@ def main():
                 # Trabalho à espera de modelo: volta sozinho quando ele responde.
                 if not ambiente.trial() and time.monotonic()-look>=10 and (back is None or back.done()):
                     look=time.monotonic();back=side.submit(motor.retoma)
+                # Peças de mídia: fila própria, duas por vez. Um vídeo demorado não ocupa a vez dos trabalhos.
+                if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-cena>=3:
+                    cena=time.monotonic();studio=[f for f in studio if not f.done()]
+                    if len(studio)<2:studio.append(estudio.submit(midia.tick))
                 # Conteúdo dos passos cujo prazo de guarda venceu.
                 if time.monotonic()-wipe>=60:
                     wipe=time.monotonic();side.submit(motor.limpa)

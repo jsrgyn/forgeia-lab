@@ -61,6 +61,8 @@ O arquivo entra como **Aguardando decisão**.
 3. Escolha **Aprovar**, **Reprovar** ou **Pedir ajustes**.
 4. Escreva o motivo e confirme.
 
+Arquivo feito por IA leva o selo **Gerado por IA**, ou **Peça simulada** na simulação. A ficha mostra o modelo e de que arquivos a peça saiu.
+
 A aba **Decisões** guarda cada decisão com a versão a que ela se refere.
 
 ### Enviar uma correção

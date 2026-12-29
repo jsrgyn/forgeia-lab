@@ -1090,6 +1090,20 @@
    "Prazo em minutos": "60"
   }
  },
+ "Produção de mídia": {
+  "o_que": "Imagem, vídeo, fala e transcrição feitas por agentes, com o modelo que você conectou.",
+  "para_que": "Ter a peça pronta, com a origem de cada parte.",
+  "quando": "Depois de liberar um modelo de mídia em IA · Conexões.",
+  "como": [
+   "Escreva o que quer.",
+   "Confira o custo estimado e confirme, quando a tela pedir.",
+   "Decida sobre a peça em Arquivos produzidos."
+  ],
+  "exemplo": {
+   "Título": "Convite da feira de orgânicos",
+   "O que gerar": "Barraca de frutas numa praça, manhã de sol, estilo aquarela"
+  }
+ },
  "Artefatos e versões": {
   "o_que": "Os pacotes gerados, que não mudam depois de prontos.",
   "para_que": "Saber exatamente o que foi testado e entregue.",

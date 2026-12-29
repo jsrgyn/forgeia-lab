@@ -53,7 +53,7 @@ ana,bia=ag('Ana',TEAM),ag('Bia',S2,ORQ2);solto=op('create',AG,name='Solto',funct
 
 # 1 · Tabela de casos. a, b e c são três valores; nos restritivos, a é o mais aberto e c o mais fechado.
 V=dict(modelo=('m-a','m-b','m-c'),temperatura=(.1,.5,.9),idioma=('Português (Brasil)','Inglês','Espanhol'),persona=('p-a','p-b','p-c'),verboso=(True,False,True),
-    teto=(500,100,20.5),voltas=(30,5,2),chamadas=(9,5,2),tokens=(9000,5000,2000),minutos=(9,5,2),gasto=(9,5.5,2),modelo_reserva=('m-a','m-b','m-c'),cache=(True,False,True),ferramentas=(['x','y','z'],['x','y'],['x']),classe=('Pessoal','Interna','Pública'),autonomia=('executar após aprovação','sugerir','observar'),provedores=(['OpenAI','Anthropic','DeepSeek'],['Anthropic','OpenAI'],['OpenAI']))
+    teto=(500,100,20.5),voltas=(30,5,2),chamadas=(9,5,2),tokens=(9000,5000,2000),minutos=(9,5,2),gasto=(9,5.5,2),peca=(9,5.5,2),modelo_reserva=('m-a','m-b','m-c'),cache=(True,False,True),ferramentas=(['x','y','z'],['x','y'],['x']),classe=('Pessoal','Interna','Pública'),autonomia=('executar após aprovação','sugerir','observar'),provedores=(['OpenAI','Anthropic','DeepSeek'],['Anthropic','OpenAI'],['OpenAI']))
 assert set(V)==set(E.PARAMS)
 AT=dict(I=('Instância',''),F=('Fábrica',''),E=('Lugar',unit),S=('Lugar',S1),Q=('Lugar',TEAM),O=('Orquestrador',ORQ),A=('Agente',ana),X=('Lugar',S2),T=('Tarefa','D77'))
 # (o que cada nível guarda; ! fixa) → (valor, nível de onde vem). Lido para a agente Ana, no Turno da manhã, no setor Colheita.

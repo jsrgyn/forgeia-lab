@@ -33,6 +33,7 @@ PARAMS={
     'tokens':dict(nome='Limite de tokens por trabalho',modo='restritivo',tipo='numero',de=1000,ate=10**7,padrao=200000,usa=TETO+' Soma entrada e saída.'),
     'minutos':dict(nome='Limite de minutos por trabalho',modo='restritivo',tipo='numero',de=1,ate=600,padrao=30,usa=TETO+' Conta o tempo trabalhando, não a espera.'),
     'gasto':dict(nome='Teto de gasto por trabalho',modo='restritivo',tipo='numero',de=0,ate=10**5,decimal=True,padrao=5,usa=TETO+' O valor é na moeda da conexão.'),
+    'peca':dict(nome='Peça de mídia que pede confirmação',modo='restritivo',tipo='numero',de=0,ate=10**5,decimal=True,padrao=1,usa='Em Produção de mídia. Acima deste valor estimado, alguém confirma antes de gerar. Vídeo de provedor sempre pede. O valor é na moeda da conexão.'),
     'ferramentas':dict(nome='Ferramentas permitidas',modo='restritivo',tipo='lista',padrao=None,usa='Ao ativar o agente e ao entregar trabalho a ele.'),
     'classe':dict(nome='Classe de dado',modo='restritivo',tipo='ordem',opcoes=CLASSES,padrao=CLASSES[-1],usa='Nas decisões de autonomia do agente.'),
     'autonomia':dict(nome='Autonomia',modo='restritivo',tipo='ordem',opcoes=AUTONOMY,padrao=AUTONOMY[-1],usa='Nas decisões de autonomia do agente, junto das políticas da fábrica.'),

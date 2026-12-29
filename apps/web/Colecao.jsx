@@ -102,8 +102,8 @@ const TECNICO=/hash|sha|digest|^id$|_id$|ident|impress|assinatura|signature|tick
 const ehHash=v=>typeof v==='string'&&/^(sha256:)?[0-9a-f-]{16,}$/i.test(v)
 // Dado de programa em linguagem de tela. Hash e identificador vão para os detalhes.
 export function Leitura({r}){
-  const o=r&&typeof r==='object'&&!Array.isArray(r),tecnico=([k,v])=>TECNICO.test(k)||ehHash(v),limpo=o?Object.fromEntries(Object.entries(r).filter(x=>!tecnico(x))):r,tec=o?Object.fromEntries(Object.entries(r).filter(tecnico)):{}
-  return <>{o&&!Object.keys(limpo).length?null:<Valor v={limpo}/>}{Object.keys(tec).length>0&&<Detalhes itens={tec}/>}</>
+  const o=r&&typeof r==='object'&&!Array.isArray(r),tecnico=([k,v])=>TECNICO.test(k)||ehHash(v),{texto,...resto}=o?r:{},frase=typeof texto==='string'?texto:'',limpo=o?Object.fromEntries(Object.entries(frase?resto:r).filter(x=>!tecnico(x))):r,tec=o?Object.fromEntries(Object.entries(r).filter(tecnico)):{}
+  return <>{frase&&<p>{frase}</p>}{o&&!Object.keys(limpo).length?null:<Valor v={limpo}/>}{Object.keys(tec).length>0&&<Detalhes itens={tec}/>}</>
 }
 export function Resultado({r,titulo='Resultado',fechar,children}){
   if(r===null||r===undefined)return null

@@ -62,6 +62,24 @@ A conexão mostra os passos que faltam.
 
 Cohere não oferece a lista de modelos por este caminho. Escreva o nome do modelo como está na documentação dela e use **Conferir resposta**.
 
+### Liberar modelo de imagem, vídeo ou áudio
+
+1. Em **Liberar modelo**, busque o modelo.
+2. Em **Para que serve**, escolha **Imagem, vídeo ou áudio**, se a pergunta aparecer.
+3. Marque os tipos: Imagem, Edição de imagem, Vídeo, Fala ou Transcrição. Só aparece o que o provedor oferece.
+4. Escreva o **Preço** por unidade de cobrança: imagem, segundo de vídeo, mil letras ou minuto de áudio. A unidade está ao lado do campo.
+5. Escreva de onde veio o preço e escolha **Liberar**.
+
+| Provedor | Imagem | Vídeo | Fala | Transcrição |
+|---|---|---|---|---|
+| OpenAI | sim | não. A API de vídeo foi desligada em 24/09/2026 | não. A API termina em 06/01/2027 | sim |
+| Gemini Developer | sim | sim | sim | não |
+| ElevenLabs | não | não | sim | sim |
+
+Modelo com data de desligamento mostra a data. Modelo já desligado não aparece na busca. Conexão com chave cadastrada antes de esta opção existir precisa da chave de novo.
+
+As peças são pedidas em [Produção com IA](../producao/midia.md#aba-produção-com-ia).
+
 ### Testar modelo
 
 1. Abra a conexão e use **Testar modelo**.

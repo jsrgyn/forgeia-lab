@@ -66,7 +66,20 @@ def _has(d,path):
 def card(d):
     """Ficha para a tela, sem o que é interno."""
     return dict(id=d['nome'],nome=d['nome'],local=bool(d.get('local')),guia=d.get('guia'),porta=d['destino']['porta'],destino=destinos.address(destino(d)) if d.get('local') else d['destino']['nome'],informado=bool(d.get('informado')),dados=d['dados'],termos=d['termos'],regras=rules(d),conferido=d.get('conferido'),nao_confirmado=d.get('nao_confirmado',[]),
-        capacidades=d['capacidades'],lista=not d['modelos'].get('manual'),ajustes=[dict(id=k,nome=AJUSTES[k][0],de=AJUSTES[k][1],ate=AJUSTES[k][2],valor=d['limites'][k]) for k in d['ajustes']],versao=d['versao'])
+        capacidades=d['capacidades'],midia=_midia(d),lista=not d['modelos'].get('manual'),ajustes=[dict(id=k,nome=AJUSTES[k][0],de=AJUSTES[k][1],ate=AJUSTES[k][2],valor=d['limites'][k]) for k in d['ajustes']],versao=d['versao'])
+
+
+def _midia(d):
+    """O que o provedor faz de mídia, o que não faz e por quê, em frases."""
+    M=d.get('midia') or {}
+    if not M:return []
+    from geradores import COBRA,FAZ
+    out=[]
+    for k,n in FAZ.items():
+        F=M['faz'].get(k)
+        if F:out.append(f"{n}: sim, cobrado {COBRA[F['cobra']]}"+(f", de {F['segundos'][0]} a {F['segundos'][1]} segundos" if F.get('segundos') else '')+(f", proporções {', '.join(F['proporcoes'])}" if F.get('proporcoes') else '')+(f", até {F['referencias']} referência(s)" if F['referencias'] else '')+(', demora e continua sozinho' if F['demora'] else '')+'.'+(' '+F['nota'] if F.get('nota') else ''))
+        else:out.append(f"{n}: não. {M['sem'].get(k) or 'O provedor não oferece.'}")
+    return out
 
 
 # ---------- Lista de modelos ----------

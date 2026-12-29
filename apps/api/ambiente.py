@@ -11,6 +11,7 @@ ALL=(SIM,HOM,PROD)
 SERVICES={
     'documentos':('/office/service.sock','O serviço de documentos não está no ar neste ambiente.','Prepare a imagem com sh prepare66 e suba o ambiente de novo com sh lab32 up.'),
     'ferramentas':('/tools/service.sock','O serviço de ferramentas técnicas não está no ar neste ambiente.','Prepare a imagem com sh prepare67 e suba o ambiente de novo com sh lab32 up.'),
+    'montagem':('/montagem/service.sock','O serviço de montagem de mídia não está no ar.','Suba o ambiente de novo com sh lab32 up.'),
     'saida':('/saida/service.sock','O serviço de saída não está no ar. Nenhum pedido sai para provedores.','Suba o ambiente de novo com sh lab32 up. O restante da plataforma continua funcionando.'),
 }
 
@@ -44,7 +45,7 @@ MODULES={
         'Ambientes temporários','Central de qualidade','Segurança e privacidade','Artefatos e versões','Infraestrutura','Publicações','Incidentes e problemas',
         'Prazos, serviços e mudanças','Observabilidade de IA','Avaliações de IA','Engenharia de prompts','Comparação e roteamento','Memória e provas','Grafo de conhecimento',
         'Impacto no ERP','Conversas','Agentes externos (A2A)','Custos e orçamento','Métricas e capacidade','Relatórios e painéis','Portal do solicitante','Catálogo de recursos',
-        'Governança e emergência','Trilha de registros')},
+        'Governança e emergência','Trilha de registros','Produção de mídia')},
     # Cadastro e revisão funcionam; a chamada externa continua barrada pela rede sem saída.
     'Central de APIs':FREE,'Integrações · Google Workspace':FREE,
     # Dependem de um serviço à parte.

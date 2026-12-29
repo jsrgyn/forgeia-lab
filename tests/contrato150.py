@@ -121,6 +121,75 @@ def s_interactions(d,b):
 S=dict(chat=s_chat,responses=s_responses,anthropic=s_anthropic,interactions=s_interactions)
 
 
+# ---------- Mídia ----------
+# O pedido diz o caso no próprio texto, com CASO-nome. As listas com modelos de mídia só aparecem para a chave `midia`.
+from email import message_from_bytes
+import base64
+from pathlib import Path
+LISTA_MIDIA={'api.openai.com':dict(object='list',data=[dict(id=i,created=1,owned_by='x',shutdown_date=None) for i in ('contrato-1','gpt-image-2.6-flare','gpt-image-2','gpt-transcribe','sora-2','tts-1')]),
+    'generativelanguage.googleapis.com':dict(models=[dict(name='models/'+i,displayName=i,inputTokenLimit=1000000,outputTokenLimit=65000) for i in ('contrato-1','gemini-3.1-flash-image','gemini-omni-1.2-flash','gemini-3.8-flash-tts','veo-3.1-generate-preview')]),
+    'api.elevenlabs.io':[dict(model_id=i,name=i) for i in ('eleven_v4','scribe_v3')]}
+peca=lambda n:Path('/contrato/'+n).read_bytes();VIDEOS={};b64=lambda r:base64.b64encode(r).decode()
+def partes(body,tipo):
+    """Formulário com arquivo: (campos, arquivos)."""
+    need(tipo.startswith('multipart/form-data; boundary='),'tipo do corpo');m=message_from_bytes(b'Content-Type: '+tipo.encode()+b'\r\n\r\n'+body);F,A={},[]
+    for p in m.get_payload():
+        n=p.get_param('name',header='content-disposition');raw=p.get_payload(decode=True)
+        if p.get_filename():A.append((n,p.get_content_type(),raw))
+        else:F[n]=raw.decode()
+    return F,A
+def abre(raw,tipo):need({'image/png':raw[:4]==b'\x89PNG','audio/mpeg':raw[:3]==b'ID3' or raw[:1]==b'\xff','audio/wav':raw[:4]==b'RIFF'}.get(tipo),'arquivo de referência')
+def caso(t):m=re.search(r'CASO-([a-z]+)',t or '');return m[1] if m else ''
+def gasta(raw,c,troca):return raw[:len(raw)//2] if c=='corrompido' else peca(troca) if c=='trocado' else raw
+def midia(s,host,body,mine):
+    """Devolve True quando a rota é de mídia e já respondeu."""
+    path,m=s.path,s.command;bruto=lambda raw,t:(s.send_response(200),s.send_header('Content-Type',t),s.send_header('Content-Length',str(len(raw))),s.end_headers(),s.wfile.write(raw))
+    if host=='api.openai.com' and path in ('/v1/images/generations','/v1/images/edits','/v1/audio/transcriptions'):
+        if path.endswith('transcriptions'):
+            F,A=partes(body,s.headers['Content-Type']);need(set(F)=={'model'} and len(A)==1 and A[0][0]=='file','campos');abre(A[0][2],A[0][1]);s.out(200,dict(text='Texto ouvido pelo contrato'));return True
+        if path.endswith('edits'):b,A=partes(body,s.headers['Content-Type']);b['n']=int(b['n']);need(A and all(a[0]=='image[]' for a in A),'imagem');[abre(a[2],a[1]) for a in A]
+        else:b=json.loads(body)
+        need(set(b)=={'model','prompt','size','n'} and b['size'] in ('1024x1024','1536x1024','1024x1536') and b['n']==1,'campos');c=mine['pedido']=caso(b['prompt'])
+        if c=='recusa':s.out(400,dict(error=dict(message='texto do provedor que não pode aparecer',type='image_generation_user_error',code='moderation_blocked')));return True
+        if c=='lento':time.sleep(10)
+        if c=='queda':s.send_response(200);s.send_header('Content-Length','90000');s.end_headers();s.wfile.write(b'{"data":[');s.wfile.flush();s.connection.close();return True
+        s.out(200,dict(created=1,data=[dict(b64_json=b64(gasta(peca('img.png'),c,'voz.mp3')))]));return True
+    if host=='api.elevenlabs.io' and m=='POST':
+        if path.startswith('/v1/text-to-speech/'):
+            b=json.loads(body);need(set(b)=={'text','model_id'} and re.fullmatch('/v1/text-to-speech/[A-Za-z0-9]{8,64}',path),'campos');c=mine['pedido']=caso(b['text']);bruto(gasta(peca('voz.mp3'),c,'img.png'),'audio/mpeg');return True
+        if path=='/v1/speech-to-text':F,A=partes(body,s.headers['Content-Type']);need(set(F)=={'model_id'} and len(A)==1,'campos');abre(A[0][2],A[0][1]);s.out(200,dict(text='Texto ouvido pelo contrato',language_code='pt'));return True
+    if host!='generativelanguage.googleapis.com':return False
+    out=lambda kind,mime,raw=None,uri='',state='completed',ident='r1',text='':s.out(200,dict(id=ident,status=state,steps=[dict(type='model_output',content=[*([dict(type='text',text=text)] if text else []),*([dict(type=kind,mime_type=mime,**(dict(uri=uri) if uri else dict(data=b64(raw))))] if raw or uri else [])])] if state=='completed' else []))
+    if g:=re.fullmatch('/v1beta/interactions/(vid-[0-9]+)(/cancel)?',path):
+        v=VIDEOS[g[1]]
+        if g[2]:need(m=='POST','método');v['cancelado']=True;s.out(200,dict(id=g[1],status='cancelled'));return True
+        v['n']+=1;c=v['caso'];mine['pedido']=c
+        if c=='falhou':s.out(200,dict(id=g[1],status='failed',error=dict(code='generation_error',message='x')));return True
+        if v['n']<{'demora':10**6,'reinicio':5}.get(c,3):s.out(200,dict(id=g[1],status='in_progress'));return True
+        v['link']+=1;out('video','video/mp4',uri=f"https://generativelanguage.googleapis.com/v1beta/files/{g[1]}-{v['link']}:download?alt=media",ident=g[1]);return True
+    if g:=re.fullmatch(r'/v1beta/files/(vid-[0-9]+)-([0-9]+):download\?alt=media',path):
+        v=VIDEOS[g[1]];c=v['caso'];mine['pedido']=c
+        if c=='vencesempre' or c=='vencido' and g[2]=='1':s.out(403,dict(error=dict(code=403,status='PERMISSION_DENIED')));return True
+        bruto(gasta(peca('vid.mp4'),c,'img.png'),'video/mp4');return True
+    if m!='POST' or path!='/v1beta/interactions':return False
+    b=json.loads(body);fmt=(b.get('response_format') or {}).get('type');parts=b['input'][0].get('content') or [];som=[p for p in parts if p['type']=='audio']
+    if fmt not in ('image','video','audio') and not som:return False
+    for p in parts:
+        if p['type']!='text':abre(base64.b64decode(p['data']),p['mime_type'])
+    text=next(p['text'] for p in parts if p['type']=='text');c=mine['pedido']=caso(text)
+    if som:out('text','',text='Texto ouvido pelo contrato');return True
+    if c=='recusa':out('image','',text='Não posso criar isso.');return True
+    R=b['response_format']
+    if fmt=='image':need(set(b)=={'model','input','store','response_format'} and b['store'] is False and R['aspect_ratio'] in ('1:1','16:9','9:16'),'campos');out('image','image/png',gasta(peca('img.png'),c,'voz.mp3'))
+    if fmt=='audio':need(b['generation_config']['speech_config']==[dict(voice='Kore')],'voz');out('audio','audio/wav',peca('voz.wav'))
+    if fmt=='video':
+        need(b['store'] is True and b['background'] is True and R['delivery']=='uri' and R['resolution']=='720p' and 3<=int(R['duration'][:-1])<=15 and R['aspect_ratio'] in ('16:9','9:16'),'campos')
+        if c=='lento':time.sleep(10)
+        if c=='imediato':out('video','video/mp4',peca('vid.mp4'));return True
+        i=f'vid-{len(VIDEOS)+1}';VIDEOS[i]=dict(caso=c,n=0,link=0);s.out(200,dict(id=i,status='in_progress'))
+    return True
+
+
 class H(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(s,*a):pass
@@ -146,6 +215,12 @@ class H(BaseHTTPRequestHandler):
             except OSError:return
         if case=='formato':return s.out(200,['nada disso'])
         if s.command=='GET' and host=='openrouter.ai' and s.path=='/api/v1/key':return s.out(200,dict(data=dict(label='x')))
+        if case=='midia':
+            if s.command=='GET' and s.path==lista:return s.out(200,LISTA_MIDIA[host])
+            try:
+                if midia(s,host,body,mine):return
+            except (ValueError,KeyError,TypeError,IndexError,StopIteration) as e:mine['recusa']=repr(e);return s.out(400,dict(error=dict(message='x',type='invalid_request_error')))
+            except OSError:mine['cortado']=True;s.close_connection=True;return
         if s.command=='GET' and s.path==lista:return s.out(200,LISTA[host])
         if s.command!='POST' or s.path!=conversa:return s.out(404,dict(error=dict(message='rota')))
         try:b=json.loads(body);I,M,T,C,X=D[family](b,host)

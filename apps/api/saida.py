@@ -1,7 +1,7 @@
 """Serviço de saída: o único contêiner com rede externa e o único que tem a chave mestra do cofre.
 Cifra a credencial que a API recebe da tela, e só ele decifra, na hora de montar o cabeçalho de um pedido com recibo válido.
 Não tem banco nem porta: atende por arquivo de canal. Escreve no registro só destino, tamanho, tempo, situação e hash."""
-import base64,hashlib,hmac,http.client,ipaddress,json,os,secrets,socket,socketserver,ssl,struct,sys,threading,time
+import base64,hashlib,hmac,http.client,ipaddress,json,os,re,secrets,socket,socketserver,ssl,struct,sys,threading,time
 from pathlib import Path
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -15,6 +15,8 @@ MAC_ADDRESS='192.168.5.2'
 LINE=200_000;BODY=8*2**20;ANSWER=32*2**20;CONNECT=10;SILENCE=120;SECONDS=600;LIFE=60
 PER_DESTINATION=4;TOTAL=12;CLIENTS=24;HELD=40*2**20   # soma dos conteúdos em memória ao mesmo tempo
 METHODS=('GET','POST');EXTRA={'anthropic-version'};BACK=('content-type','retry-after','x-request-id','request-id')
+# Corpo que não é JSON: só formulário com arquivo, com a divisória que a própria plataforma sorteia.
+TYPE=re.compile('multipart/form-data; boundary=forgeia[0-9a-f]{32}')
 BORN=time.time()
 
 
@@ -217,6 +219,7 @@ class Handler(socketserver.StreamRequestHandler):
             if bad:=destinos.wrong(d):raise No(bad)
             if not destinos.fits(d,r['caminho']) or r['metodo'] not in METHODS:raise No('Caminho fora da lista deste destino')
             if set(r['cabecalhos'])-EXTRA:raise No('Cabeçalho não permitido')
+            if r.get('tipo_corpo') and not TYPE.fullmatch(r['tipo_corpo']):raise No('Tipo de conteúdo não permitido')
             sent=r['tamanho']
             if type(sent) is not int or not 0<=sent<=BODY:raise No('Conteúdo maior que o limite de 8 MB')
             # A vaga vem antes do conteúdo: o que passa do teto nem chega a ocupar memória.
@@ -224,7 +227,7 @@ class Handler(socketserver.StreamRequestHandler):
             if len(body)!=sent or hashlib.sha256(body).hexdigest()!=r['hash']:raise No('O conteúdo não é o que a porta de saída autorizou')
             key='';head={'Host':d['nome'] if d['porta']==443 else f"{d['nome']}:{d['porta']}",'Accept-Encoding':'identity','Connection':'close',**r['cabecalhos']}
             if d['nome']==destinos.MAC:head['Host']=f"localhost:{d['porta']}"
-            if sent:head.update({'Content-Type':'application/json','Content-Length':str(sent)})
+            if sent:head.update({'Content-Type':r.get('tipo_corpo') or 'application/json','Content-Length':str(sent)})
             if cred:
                 if cred['org']!=r['org']:raise No('Recibo de outra fábrica')
                 if cred['destino']!=d or not d['cabecalho']:raise No('Credencial cadastrada para outro destino')

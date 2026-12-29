@@ -44,6 +44,15 @@ def configure(config,name,project,root,action):
         if not optional:services['api']['depends_on'][key]={'condition':'service_healthy'}
 
 
+def studio(config):
+    """Montagem de mídia, com a mesma imagem da API: sem rede, sem banco e sem segredo. Existe nos três ambientes."""
+    services=config['services'];config['volumes']['montagem']={}
+    for key in ('api','worker'):services[key]['volumes']=[*services[key].get('volumes',[]),'montagem:/montagem:ro']
+    services['montagem']=dict(image=services['api']['image'],command=['python','-B','montagem.py'],user='10001:10001',init=True,network_mode='none',read_only=True,volumes=['montagem:/montagem'],
+        tmpfs=['/tmp:rw,nosuid,noexec,size=160m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],pids_limit=64,mem_limit='640m',cpus=1.5,pull_policy='never',stop_grace_period='3s',
+        healthcheck=dict(test=['CMD','python','-c','import socket; s=socket.socket(socket.AF_UNIX); s.settimeout(2); s.connect("/montagem/service.sock"); s.sendall(b\'{"op":"estado"}\\n\'); assert b"true" in s.recv(400)'],interval='5s'))
+
+
 def outbound(config,name,folder,place,action):
     """Único serviço com rede externa. A chave mestra do cofre é montada só nele; a de recibos, também em quem decide a saída."""
     if name=='simulation':return

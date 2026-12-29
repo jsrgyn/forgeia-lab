@@ -2,7 +2,7 @@
  "id": "elevenlabs",
  "nome": "ElevenLabs",
  "familia": "midia",
- "versao": 1,
+ "versao": 2,
  "destino": {
   "nome": "api.elevenlabs.io",
   "cabecalho": "xi-api-key",
@@ -42,7 +42,8 @@
  "nao_confirmado": [
   "Se os dados da API são usados em treino",
   "Endereço dos termos",
-  "Espera informada no limite de uso"
+  "Espera informada no limite de uso",
+  "Como saber pela API se uma voz é clonada: a pessoa declara"
  ],
  "conferido": {
   "em": "2026-12-29",
@@ -51,5 +52,60 @@
    "https://elevenlabs.io/docs/api-reference/models/list.md",
    "https://elevenlabs.io/docs/eleven-api/resources/errors.md"
   ]
+ },
+ "midia": {
+  "formato": "elevenlabs",
+  "faz": {
+   "fala": {
+    "vozes": [],
+    "voz_livre": "Código da voz, copiado do painel da ElevenLabs. Voz clonada não é aceita.",
+    "referencias": 0,
+    "demora": false,
+    "cobra": "mil letras"
+   },
+   "transcricao": {
+    "referencias": 1,
+    "demora": false,
+    "cobra": "minuto"
+   }
+  },
+  "sem": {},
+  "modelos": {
+   "eleven_v4": {
+    "faz": [
+     "fala"
+    ]
+   },
+   "eleven_v4_turbo": {
+    "faz": [
+     "fala"
+    ]
+   },
+   "eleven_v3": {
+    "faz": [
+     "fala"
+    ]
+   },
+   "eleven_flash_v2_5": {
+    "faz": [
+     "fala"
+    ]
+   },
+   "eleven_multilingual_v2": {
+    "faz": [
+     "fala"
+    ]
+   },
+   "scribe_v2": {
+    "faz": [
+     "transcricao"
+    ]
+   },
+   "scribe_v3": {
+    "faz": [
+     "transcricao"
+    ]
+   }
+  }
  }
 }

@@ -161,6 +161,7 @@ if name == 'simulation':
     services['api']['mem_limit']='768m'
 import servicos122
 servicos122.configure(config,name,project,root,action)
+servicos122.studio(config)
 servicos122.outbound(config,name,folder,place,action)
 if name == 'simulation':
     config['volumes']['mcp60'] = {}

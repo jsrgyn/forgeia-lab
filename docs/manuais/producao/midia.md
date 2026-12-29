@@ -6,6 +6,7 @@ Menu: **Produção por área → Texto, imagem, áudio, vídeo e documentos**.
 
 | Aba | Situação |
 |---|---|
+| Produção com IA | real em homologação e produção, com um modelo de mídia liberado. Na simulação, as peças são ensaiadas |
 | Texto, Imagem, Áudio, Vídeo | só na simulação. Nos outros ambientes a aba mostra **Indisponível neste ambiente.** |
 | Documentos | real. Opcional: depende do serviço de documentos |
 | Protótipos | real nos três ambientes |
@@ -14,12 +15,59 @@ Menu: **Produção por área → Texto, imagem, áudio, vídeo e documentos**.
 
 | Aba | Produzir | Aprovar | Baixar |
 |---|---|---|---|
+| Produção com IA | quem pode editar demandas | quem decide entregas em [Arquivos produzidos](../trabalho/arquivos.md) e não pediu a peça | os mesmos |
 | Texto | Administrador, Operador | a própria autoria decide | não se aplica |
 | Imagem, Áudio, Vídeo | Administrador, Operador | Administrador | Administrador |
 | Documentos | Administrador, Curador de conhecimento | Administrador, Curador de conhecimento | os mesmos |
 | Protótipos | Administrador, Operador | segue a função. Veja a seção da aba | não se aplica |
 
 Quem aprova imagem, áudio, vídeo ou documento precisa da função Operações e não pode ser a autoria. O guia de estilo é mudado pelo Administrador. O modelo de documento é mudado pelo Administrador ou pelo Curador de conhecimento. Suporte e Auditor só consultam.
+
+## Aba Produção com IA
+
+Gera imagem, vídeo, fala e transcrição com o modelo que você conectou. Também produz um vídeo completo, do roteiro à montagem.
+
+Antes, libere um modelo de mídia em [Conexões e modelos](../inteligencia/modelos.md#liberar-modelo-de-imagem-vídeo-ou-áudio). O trabalho sem modelo não aparece no formulário. O quadro **O que falta** diz o motivo.
+
+### Pedir uma peça
+
+1. Escolha **Gerar imagem**, **Editar imagem**, **Gerar vídeo**, **Gerar fala** ou **Transcrever áudio**.
+2. Dê um **Título** e descreva o que quer. O preço aparece no formulário.
+3. Diga se aparece pessoa real. Se aparecer, escreva quem autorizou, quando e para quê.
+4. Envie. Vídeo, e qualquer peça acima do valor **Peça de mídia que pede confirmação**, espera: confira o valor e use **Confirmar custo**.
+5. Quando ficar **Pronta**, abra o arquivo. Outra pessoa aprova ou reprova.
+
+### Produzir um vídeo completo
+
+1. Use **Produzir vídeo completo** e escreva o **Objetivo**.
+2. Escolha a proporção e o número de cenas, de 2 a 6.
+3. Se já tem o texto, cole em **Roteiro pronto**, uma cena por linha: `o que mostrar | o que narrar`. Vazio, um agente escreve.
+4. Em **Cenas em movimento**, decida se usa o modelo de vídeo. É a parte mais cara.
+5. Confira o custo estimado de imagem, fala e vídeo. Com cena em movimento, ou acima do valor **Peça de mídia que pede confirmação** da [estrutura](../cadastros/estrutura.md), a produção só começa com **Confirmar custo**.
+
+A produção segue sozinha: roteiro, imagens, narração, vídeo, montagem com legenda e revisão de marca. O cartão mostra cada passo e o que ele custou. A revisão de marca lê o roteiro e a narração. Ela não assiste ao vídeo.
+
+### Situações
+
+| Situação | O que significa |
+|---|---|
+| Aguardando confirmação | nada foi gerado nem cobrado |
+| Na fila, Enviando, Gerando | em andamento. Pode fechar a tela |
+| Cancelando | o pedido já saiu. O provedor pode cobrar o que fez |
+| Pronta | o arquivo está em Arquivos produzidos |
+| Recusada | o provedor recusou o conteúdo. Mude o texto antes de pedir de novo |
+| Falhou | o motivo está no cartão |
+| Sem resposta | o pedido saiu e a resposta se perdeu. Pode ter sido cobrado. A plataforma não repete sozinha |
+
+**Pedir de novo** cria outra peça, com outro custo.
+
+### Regras
+
+- Conteúdo com menor de 18 anos é recusado.
+- Voz clonada ou que imita alguém é recusada.
+- Imagem, áudio ou vídeo enviado como base exige que você declare ter direito de uso.
+- Toda peça leva a marca de que foi feita por IA. O vídeo montado mostra o selo na imagem.
+- O arquivo vindo do provedor é guardado como chegou.
 
 ## Aba Texto
 
@@ -111,13 +159,15 @@ A peça aparece como aprovada, e as ações de baixar ficam disponíveis. Ela gu
 | Política de dados pessoais | há e-mail, telefone, documento ou senha no texto | retire o dado |
 | Duração máxima de 30 segundos | cenas ou segundos demais | reduza |
 | Link externo recusado | o documento tem endereço da internet | retire o link |
+| Nenhum modelo de mídia liberado ainda. | falta liberar um modelo | veja **O que falta** e libere em Conexões e modelos |
 | Protótipo pendente | falta gerar o protótipo | siga a ordem das etapas |
 | O serviço de documentos não está no ar neste ambiente. | serviço parado | veja [Operação da instalação](../../instalacao/operacao.md) |
 
 ## Limites
 
-- Serviços externos de imagem, áudio, vídeo e design estão desativados. A tela mostra só o contrato previsto.
-- Os créditos são fictícios.
+- Na aba Produção com IA: vídeo de até 20 MB, vídeo montado em 720p e até 4 imagens por pedido.
+- Os arquivos contam no espaço da fábrica.
+- Nas abas Texto, Imagem, Áudio e Vídeo, os créditos são fictícios e nada sai para um provedor.
 
 ## Veja também
 

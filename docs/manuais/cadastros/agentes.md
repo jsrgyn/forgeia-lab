@@ -90,6 +90,8 @@ A aba mostra quem responde a quem. Abra um ramo pelo sinal de mais. Clique no no
 
 A profissão diz quem o agente é. O tipo de execução diz que trabalho a fila entrega a ele. As profissões da plataforma não mudam.
 
+Para mídia há Ilustrador, Diretor de vídeo, Locutor, Editor de vídeo e Revisor de marca. Ilustrador, Diretor de vídeo e Locutor só ativam com um modelo liberado para o trabalho deles. A ficha diz o que falta.
+
 ### Criar uma profissão da casa
 
 1. Escolha **Nova profissão**.

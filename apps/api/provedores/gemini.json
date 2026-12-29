@@ -2,13 +2,16 @@
  "id": "gemini",
  "nome": "Gemini Developer",
  "familia": "interactions",
- "versao": 1,
+ "versao": 2,
  "destino": {
   "nome": "generativelanguage.googleapis.com",
   "cabecalho": "x-goog-api-key",
   "caminhos": {
    "modelos": "/v1beta/models",
-   "conversa": "/v1beta/interactions"
+   "conversa": "/v1beta/interactions",
+   "consulta": "/v1beta/interactions/{id}",
+   "cancelar": "/v1beta/interactions/{id}/cancel",
+   "arquivo": "/v1beta/files/{id}:download?alt=media"
   }
  },
  "modelos": {
@@ -51,7 +54,10 @@
   "Exemplo oficial de duas ferramentas juntas sem guardar a conversa",
   "Como o bloqueio de segurança aparece na resposta",
   "Se listar modelos é cobrado",
-  "Nome do campo que traz a lista de modelos"
+  "Nome do campo que traz a lista de modelos",
+  "Se o vídeo aceita pedido em segundo plano. A plataforma pede assim e aceita também a resposta imediata",
+  "Por quanto tempo vale o endereço do vídeo pronto",
+  "Como a recusa de imagem e de vídeo aparece na resposta"
  ],
  "conferido": {
   "em": "2026-12-29",
@@ -63,7 +69,126 @@
    "https://aistudio.google.com/docs/streaming",
    "https://aistudio.google.com/docs/api-errors",
    "https://aistudio.google.com/docs/terms",
-   "https://aistudio.google.com/api-reference/models"
+   "https://aistudio.google.com/api-reference/models",
+   "https://aistudio.google.com/docs/omni",
+   "https://aistudio.google.com/docs/image-generation",
+   "https://aistudio.google.com/docs/speech-generation",
+   "https://aistudio.google.com/docs/background-execution"
   ]
+ },
+ "midia": {
+  "formato": "gemini",
+  "faz": {
+   "imagem": {
+    "proporcoes": {
+     "1:1": "1:1",
+     "16:9": "16:9",
+     "9:16": "9:16"
+    },
+    "referencias": 0,
+    "demora": false,
+    "cobra": "imagem"
+   },
+   "edicao": {
+    "proporcoes": {
+     "1:1": "1:1",
+     "16:9": "16:9",
+     "9:16": "9:16"
+    },
+    "referencias": 4,
+    "demora": false,
+    "cobra": "imagem"
+   },
+   "video": {
+    "proporcoes": {
+     "16:9": "16:9",
+     "9:16": "9:16"
+    },
+    "segundos": [
+     3,
+     15
+    ],
+    "referencias": 1,
+    "demora": true,
+    "cobra": "segundo",
+    "medida": "720p"
+   },
+   "fala": {
+    "vozes": [
+     "Kore",
+     "Puck",
+     "Zephyr",
+     "Charon",
+     "Fenrir",
+     "Leda",
+     "Orus",
+     "Aoede"
+    ],
+    "referencias": 0,
+    "demora": false,
+    "cobra": "mil letras"
+   },
+   "transcricao": {
+    "referencias": 1,
+    "demora": false,
+    "cobra": "minuto"
+   }
+  },
+  "sem": {},
+  "modelos": {
+   "gemini-nano-banana-3": {
+    "faz": [
+     "imagem",
+     "edicao"
+    ]
+   },
+   "gemini-nano-banana-2.1": {
+    "faz": [
+     "imagem",
+     "edicao"
+    ]
+   },
+   "gemini-3.1-flash-image": {
+    "faz": [
+     "imagem",
+     "edicao"
+    ]
+   },
+   "gemini-3.1-flash-lite-image": {
+    "faz": [
+     "imagem",
+     "edicao"
+    ]
+   },
+   "gemini-3-pro-image": {
+    "faz": [
+     "imagem",
+     "edicao"
+    ]
+   },
+   "gemini-omni-1.2-flash": {
+    "faz": [
+     "video"
+    ]
+   },
+   "gemini-3.8-flash-tts": {
+    "faz": [
+     "fala"
+    ]
+   },
+   "gemini-3.8-flash-lite-tts": {
+    "faz": [
+     "fala"
+    ]
+   },
+   "veo-3.1-generate-preview": {
+    "faz": [],
+    "desliga": "2026-10-22"
+   },
+   "veo-3.1-fast-generate-preview": {
+    "faz": [],
+    "desliga": "2026-10-22"
+   }
+  }
  }
 }

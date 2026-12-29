@@ -42,6 +42,8 @@ def eleger(x,trabalho,klass='Interna',agente='',precisa=(),fixo=''):
     """dict(modelo, conexao, motivo, excluidos, existe). `fixo`: o modelo com que o trabalho começou; ele continua com o mesmo ou espera.
     Ordem: o que o trabalho já usa, o fixado ou escolhido para o agente, a política da fábrica e, por fim, o perfil do trabalho."""
     R=connections.records(x.c);M={k:m for k,m in model_profiles.records(x.c).items() if not m['embeddings'] and m['connection'] in R};rota=escopos.routed(x.c,x.org,x.project,agente);out={};ok=[]
+    # O modelo fixado para o agente é de texto: não vale para imagem, vídeo e fala.
+    if trabalho in connections.MIDIA:rota=dict(rota,**{k:v for k,v in (('locked',''),('place',{})) if (f_:=rota.get('locked') or next(iter(rota.get('place',{}).values()),'')) and M.get(f_,{}).get('profile')!=trabalho})
     preso=fixo or rota.get('locked') or next(iter(rota.get('place',{}).values()),'');P=None if preso else politica(x,M);fora={}
     if preso:pool={k:m for k,m in M.items() if k==preso}
     elif P:

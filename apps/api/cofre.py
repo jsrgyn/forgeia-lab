@@ -127,12 +127,12 @@ def signed(kind,**k):
 def ticket(c,org,envio,content,labels):
     """Só `sec97.egress` chama, depois de permitir a saída. Junta destino, credencial e conteúdo em um recibo de uso único."""
     ready();d=envio['destino'];why=destinos.wrong(d);require(not why,422,why);require(destinos.fits(d,envio['caminho']),422,'Caminho fora da lista deste destino')
-    body=content.encode() if envio.get('metodo')!='GET' else b'';cred=key=cipher=None
+    body=b'' if envio.get('metodo')=='GET' else content if isinstance(content,bytes) else content.encode();cred=key=cipher=None
     if d['cabecalho']:
         r=row(c,envio['item']);now=master();state=situation(r,now);require(state=='Credencial guardada',409,state);require(r['destination']==d,409,AGAIN)
         cred=dict(org=str(r['org']),escopo=r['scope'],item=r['item'],versao=r['version'],destino=d);key=dict(id=r['key'],cifra=r['wrapped'],mestra=r['master']);cipher=r['cipher']
         c.execute('UPDATE vault_secrets SET last_used=now() WHERE org=%s AND id=%s',(r['org'],r['id']))
-    return dict(op='enviar',chave=key,cifra=cipher,**signed('enviar',org=str(org),destino=d,caminho=envio['caminho'],metodo=envio.get('metodo','POST'),cabecalhos=envio.get('cabecalhos') or {},
+    return dict(op='enviar',chave=key,cifra=cipher,**signed('enviar',org=str(org),destino=d,caminho=envio['caminho'],metodo=envio.get('metodo','POST'),cabecalhos=envio.get('cabecalhos') or {},tipo_corpo=envio.get('tipo') or '',
         credencial=cred,hash=hashlib.sha256(body).hexdigest(),tamanho=len(body),segundos=envio.get('segundos',60),etiquetas={k:str(v) for k,v in labels.items() if v})),body
 
 

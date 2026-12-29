@@ -236,6 +236,9 @@ def lacks(c,project,r,node,records,bosses):
     if not r['human']:add('responde','responsavel','Falta escolher a pessoa responsável.')
     elif not standing(project,r['human']):add('responde','responsavel',f"{named(project,r['human'])} está sem acesso agora e não pode responder pelo agente. Escolha outra pessoa.")
     if not r['duties'] and r['profession'] not in profissoes.all_(c):add('age','responsabilidades','Falta dizer o que ele faz.')
+    if need:=profissoes.MIDIA.get(r['profession']):
+        import midia
+        if why:=midia.lacuna(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],project,r['id'],need):add('quem','profissao',f"{profissoes.BASE[r['profession']]['nome']} precisa de um modelo de {midia.FAZ[need].lower()}. {why}")
     return out
 def standing(project,person):return any(p['person']==person and p['active'] and not p['blocked'] for p in access.people.factory(project).rows)
 

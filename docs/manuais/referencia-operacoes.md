@@ -181,7 +181,7 @@ Seções: Resumo, Requisitos, Defeitos, Execuções, Ferramentas e formatos.
 | Usar execução da integração contínua | Engenharia, QA | Execução* (lista) | grava |
 | Carga limitada | Engenharia, QA | Revisão* (lista)<br>Chamada* (padrão frete.frete(2, 10))<br>Pedidos (até 200)* (padrão 100)<br>Simultâneos (até 4)* (padrão 2)<br>Limite p95 (ms)* (padrão 200) | grava |
 | Importar relatório | Engenharia, QA | Formato* (lista)<br>SHA*<br>Digest*<br>Ambiente*<br>Relatório* (arquivo) | grava |
-| Incluir caso | QA | Critério* (CA1)<br>Nome igual ao do relatório*<br>Cenário* (positivo / negativo / exceção)<br>Passos*<br>Resultado esperado*<br>Obrigatório* (marcar) | grava |
+| Incluir caso | QA | Critério* (CA1 / CA2 / CA3)<br>Nome igual ao do relatório*<br>Cenário* (positivo / negativo / exceção)<br>Passos*<br>Resultado esperado*<br>Obrigatório* (marcar) | grava |
 | Decidir qualidade | QA | Decisão* (aprovar / recusar)<br>Motivo* | grava |
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `check`, `fix`, `retest`, `web`.
@@ -194,7 +194,7 @@ Seções: Alertas, Fornecedores e saída de dados, Código, dependências e paco
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
-| Decidir | Produto | Decisão* (aprovar / recusar)<br>Motivo* | grava |
+| Decidir | Produto | Decisão* (revogar)<br>Motivo* | grava |
 | Revisar termos por finalidade | Produto | Finalidade* (integração)<br>Decisão* (aceitar / recusar)<br>Validade* (padrão 2027-12-31)<br>O que foi lido e concluído* | grava |
 | Testar uma saída | todos | Destino*<br>Finalidade* (modelo / avaliação / observabilidade / integração / armazenamento)<br>Classe declarada* (Pública / Interna / Pessoal / Sensível)<br>Conteúdo de teste fictício* | grava |
 | Propor fornecedor | todos | Nome do destino*<br>Finalidades* (modelo / avaliação / observabilidade / integração / armazenamento)<br>Classe máxima* (Pública / Interna / Pessoal / Sensível)<br>Termos e versão*<br>Uso para treinamento* (não usa / usa)<br>Retenção*<br>Suboperadores*<br>Região*<br>Salvaguardas*<br>Validade* (data)<br>Responsável*<br>Evidência da revisão* | grava |
@@ -468,7 +468,7 @@ Seções: Planos, Artefatos.
 
 O que se escreve aqui não aprova nada. Aprovações usam decisão formal ou a fila de demandas.
 
-Seções: Chamaram você, Salas, Histórico de decisões, Salas, Salas, Salas.
+Seções: Chamaram você, Salas, Histórico de decisões, Salas, Salas, Salas, Salas.
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
@@ -516,7 +516,7 @@ Seções: Consumo do mês, Limites, Reservas, Custo por resultado, Provedores, P
 | Ver por outra dimensão | todos | Dimensão* (organização / setor / agente / demanda / fornecedor / modelo ou item / tipo / local ou externo / retrabalho) | consulta |
 | Encerrar limite | Produto, Operações | — | grava, pede confirmação |
 | Definir limite | Produto, Operações | Alcance* (Organização / Setor / Funcionalidade / Fornecedor / Agente / Tarefa / Sessão)<br>Nome, ou * para cada um*<br>Período* (mês / total)<br>Valor<br>Moeda* (BRL / USD)<br>Tokens<br>Chamadas<br>Segundos<br>Avisar em (%)* (padrão 80)<br>Sem tarifa, não chamar* (marcar) | grava |
-| Reservar saldo | todos | Tipo* (inferência / embeddings / reranking / ferramenta / sombra / avaliação / agente externo / infraestrutura)<br>Fornecedor*<br>Modelo ou item*<br>Tokens de entrada* (padrão 0)<br>Tokens de saída* (padrão 0)<br>Segundos* (padrão 0)<br>Demanda | grava |
+| Reservar saldo | todos | Tipo* (inferência / embeddings / reranking / ferramenta / sombra / avaliação / agente externo / infraestrutura / mídia)<br>Fornecedor*<br>Modelo ou item*<br>Tokens de entrada* (padrão 0)<br>Tokens de saída* (padrão 0)<br>Segundos* (padrão 0)<br>Demanda | grava |
 | Comparar manual e assistida | todos | Itens* (padrão 10)<br>Custo da hora em BRL* (padrão 60)<br>Minutos no manual* (padrão 30)<br>Minutos com assistência* (padrão 10)<br>Retrabalho (%)* (padrão 10)<br>IA por item em BRL* (padrão 0) | consulta |
 | Cadastrar preço | Produto, Operações | Fornecedor*<br>Item*<br>Unidade* (chamada / hora)<br>Valor*<br>Moeda* (BRL / USD)<br>Vigente desde (data)<br>Fonte* | grava |
 | Marcar sem resposta | Autoria, Engenharia, Operações | — | grava, pede confirmação |
@@ -591,7 +591,7 @@ Seções: Procurar, Recursos, Ativações, Publicar, Pacote.
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Buscar recurso | todos | Texto<br>Tipo (Processo / Modelo de fábrica / Agente / Persona / Skill / Ferramenta / Prompt / Relatório) | consulta |
-| Ativar versão 1 | Produto | Escopo* (Projeto / Produto / Autoria / Engenharia / QA / Operações)<br>Pessoa para QA* (Carla)<br>Suíte de avaliação* (lista)<br>Ferramenta para Solta …* (lista)<br>Pessoa para Produto* (Ana)<br>Pessoa para Operações* (Davi) | grava, pede confirmação |
+| Ativar versão 1 | Produto | Suíte de avaliação* (lista)<br>Pessoa para Produto* (Ana)<br>Escopo* (Projeto / Produto / Autoria / Engenharia / QA / Operações)<br>Pessoa para QA* (Carla)<br>Ferramenta para Solta …* (lista)<br>Pessoa para Operações* (Davi) | grava, pede confirmação |
 | Revogar versão 1 | Produto | Motivo* | grava, pede confirmação |
 | Comparar versões | todos | De* (lista)<br>Para* (lista) | consulta |
 | Publicar no catálogo | todos | Recurso aprovado* (lista)<br>Para que serve*<br>Licença* (Uso interno (não exportar) / Uso interno entre organizações / MIT / Apache-2.0 / BSD-3-Clause / CC-BY-4.0)<br>O que mudou* | grava |
@@ -628,3 +628,17 @@ Seções: Consultar, Registros, Exportar.
 |---|---|---|---|
 | Filtrar | todos | De* (padrão 2026-11-29)<br>Até* (padrão 2026-12-29)<br>Pessoa (lista)<br>Módulo (lista) | grava |
 | Exportar CSV | todos | De* (padrão 2026-11-29)<br>Até* (padrão 2026-12-29)<br>Pessoa (lista)<br>Módulo (lista) | consulta |
+
+## Produção de mídia
+
+Toda peça sai com origem registrada e espera a decisão de uma pessoa em Arquivos produzidos. Aqui as peças são simuladas.
+
+Seções: Precisam de você, Pedir uma peça, Vídeo completo, Em andamento, Produções, Peças encerradas, O que cada modelo faz.
+
+| Operação | Quem vê | Campos | Efeito |
+|---|---|---|---|
+| Confirmar custo | todos | — | grava |
+| Cancelar | todos | — | grava, pede confirmação |
+| Gerar imagem | todos | Título*<br>O que gerar*<br>Proporção* (16:9 / 9:16 / 1:1)<br>Quantidade* (padrão 1)<br>Pessoa real na imagem* (lista)<br>Autorização da pessoa<br>Demanda<br>Imagem* (lista)<br>Tenho direito de usar este arquivo* (marcar)<br>Segundos* (padrão 3)<br>Voz* (Voz de ensaio)<br>A voz não é clonada nem imita alguém* (marcar) | grava |
+| Produzir vídeo completo | todos | Título*<br>Objetivo*<br>Proporção* (16:9 / 9:16 / 1:1)<br>Número de cenas* (padrão 3)<br>Roteiro pronto<br>Regras da marca<br>Voz* (Voz de ensaio)<br>A voz não é clonada nem imita alguém* (marcar)<br>Cenas em movimento* (lista)<br>Segundos de cada cena em movimento* (padrão 5)<br>Pessoa real na imagem* (lista)<br>Autorização da pessoa<br>Demanda | grava |
+| Pedir de novo | todos | Pedido (padrão Outra cena) | grava, pede confirmação |

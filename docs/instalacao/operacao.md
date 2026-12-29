@@ -37,6 +37,7 @@ Troque `staging` por `simulation` ou `production` conforme o ambiente.
 | `data48` | Banco de leitura para as consultas de exemplo. Só na simulação |
 | `migrate` | Atualiza o esquema e termina |
 | `office66` | Documentos. Opcional fora da simulação |
+| `montagem` | Confere e monta imagem, áudio e vídeo. Sem rede e com até 640 MB de memória |
 | `tools67` | Verificação de código. Opcional fora da simulação |
 | `saida` | Único serviço com internet. Leva pedidos aos destinos cadastrados e guarda as chaves cifradas. Só em homologação e produção |
 | `mcp60` | Servidor MCP local. Só na simulação |

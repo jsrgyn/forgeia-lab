@@ -14,6 +14,7 @@ function Ficha({f}){
  const [todas,ver]=useState(false),regras=todas?f.regras:f.regras.filter(r=>r.regra==='regra própria')
  return <div className="ficha-provedor">
   <h4>O que {f.nome} faz com os dados</h4>
+  {f.midia?.length>0&&<><p><strong>Imagem, vídeo e áudio:</strong></p><ul>{f.midia.map(x=><li key={x}>{x}</li>)}</ul></>}
   <p><strong>Treino:</strong> {f.dados.treino}.</p><p><strong>Guarda:</strong> {f.dados.guarda}.</p>
   {f.termos&&<p>Termos: <a href={f.termos} target="_blank" rel="noreferrer noopener">{f.termos}</a></p>}
   {f.nao_confirmado.length>0&&<><p><strong>Não confirmado na documentação:</strong></p><ul>{f.nao_confirmado.map(x=><li key={x}>{x}</li>)}</ul></>}
@@ -47,18 +48,22 @@ function Destino({r,f,data,send}){
 }
 // A lista do provedor pode passar de mil modelos: a busca é no servidor.
 function Liberar({r,f,data,send}){
- const t=useContext(Tela),[m,escolhe]=useState(null),[nome,nomear]=useState(''),achado=m||{},lista=f.lista&&r.catalogo
+ const t=useContext(Tela),[m,escolhe]=useState(null),[nome,nomear]=useState(''),[uso,usar]=useState('texto'),achado=m||{},oferta=data.midia.filter(x=>x.cobra[r.provider]),faz=achado.faz||[],midia=oferta.length>0&&(faz.length?true:uso==='midia'),opcoes=oferta.filter(x=>!faz.length||faz.includes(x.id)),lista=f.lista&&r.catalogo
  const procurar=q=>chama(t.session,t.area,'modelos',{id:r.id,busca:q}).then(x=>x.itens.map(i=>({...i,nome:i.nome?`${i.id} · ${i.nome}`:i.id})))
  return <Operacao titulo="Liberar modelo" op="liberar" sobre={lista?`${r.catalogo.total} modelo(s) informados pelo provedor em ${r.catalogo.em}.`:'Este provedor não informou a lista. Escreva o nome como está na documentação dele.'}>
-  <Form op="liberar" title="Liberar" nome="Liberar modelo" send={send} extra={{id:r.id}} prepara={(x,dados)=>({...x,trabalhos:dados.getAll('trabalhos'),...Object.fromEntries(['lido','risco','imagem'].filter(k=>k in x).map(k=>[k,true]))})} limpa depois={x=>avisar(x.texto)} key={(achado.id||'')+r.modelos.length}>
+  <Form op="liberar" title="Liberar" nome="Liberar modelo" send={send} extra={{id:r.id}} prepara={({uso:_,...x},dados)=>({...x,trabalhos:dados.getAll('trabalhos'),...Object.fromEntries(['lido','risco','imagem'].filter(k=>k in x).map(k=>[k,true]))})} limpa depois={x=>avisar(x.texto)} key={(achado.id||'')+r.modelos.length}>
    {lista?<Campo rotulo="Modelo" obrigatorio ajuda="Digite parte do nome.">{liga=><><input type="hidden" name="modelo" value={achado.id||''} data-falta={!achado.id||undefined}/><Procura liga={liga} valor={achado.id||''} nome={nome} mudar={(id,o)=>{escolhe(o||null);nomear(o?.nome||'')}} procurar={procurar}/></>}</Campo>:<Field name="modelo" label="Modelo" maxLength={120}/>}
    {achado.desliga&&<p role="status">O provedor desliga este modelo em {dia(achado.desliga)}.</p>}
    {r.local&&achado.cabe&&<p role="status">{achado.cabe.texto}</p>}
    {r.local&&<><Field name="origem" label="Origem do modelo" maxLength={200} ajuda="Página de onde ele veio."/><Field name="licenca" label="Licença" maxLength={200} value={achado.licenca||''}/><Marca name="lido" label="Conferi a origem, e a licença permite este uso"/>{achado.cabe?.situacao==='não cabe'&&<Marca name="risco" label="Aceito o risco de o Mac travar"/>}</>}
+   {oferta.length>0&&!faz.length&&<Field name="uso" label="Para que serve" options={[{id:'texto',name:'Texto'},{id:'midia',name:'Imagem, vídeo ou áudio'}]} value={uso} mudar={v=>v&&usar(v)}/>}
+   {midia?<><Marcas key={'midia'+achado.id} name="trabalhos" label="Tipos de trabalho" options={opcoes.map(x=>x.id)} value={faz.length?opcoes.map(x=>x.id).slice(0,1):[]}/>
+    {!r.simulado&&<><Field name="preco_peca" label={`Preço, em ${r.moeda}`} type="number" step="any" min="0" optional aVista ajuda={opcoes.map(x=>`${x.id}: ${x.cobra[r.provider]}`).join(' · ')+'. Sem preço, a peça não é gerada.'}/><Field name="fonte" label="De onde veio o preço" optional aVista maxLength={200} ajuda="Página e data. Por exemplo: página de preços, 29/12/2026."/></>}</>:<>
    <Marcas name="trabalhos" label="Tipos de trabalho" options={data.trabalhos} value={['Análise']}/>
    <Field name="contexto" label="Contexto, em tokens" type="number" min="1" optional value={achado.contexto||''} ajuda={r.local?'Use o contexto com que o programa abre o modelo. Texto maior pode ser cortado sem aviso.':'Quanto texto ele lê de uma vez. Token é um pedaço de palavra.'}/><Field name="saida" label="Saída, em tokens" type="number" min="1" optional value={achado.saida||''} ajuda="Quanto texto ele escreve de uma vez."/>
    {!r.local&&!r.simulado&&<><Field name="preco_entrada" label={`Preço de entrada, em ${r.moeda} por milhão de tokens`} type="number" step="any" min="0" optional aVista value={achado.preco?.moeda===r.moeda?achado.preco.entrada:''} ajuda="Sem preço, o custo é desconhecido e o teto não deixa agentes usarem."/><Field name="preco_saida" label={`Preço de saída, em ${r.moeda} por milhão de tokens`} type="number" step="any" min="0" optional aVista value={achado.preco?.moeda===r.moeda?achado.preco.saida:''}/><Field name="preco_cache" label="Preço da entrada em cache" type="number" step="any" min="0" optional ajuda="Vazio: conta como entrada comum."/><Field name="fonte" label="De onde veio o preço" optional aVista maxLength={200} ajuda="Página e data. Por exemplo: página de preços, 29/12/2026."/></>}
    {!r.local&&f.capacidades.imagem_entrada!==false&&<Marca name="imagem" label="Este modelo entende imagem"/>}
+   </>}
   </Form></Operacao>
 }
 function Termos({r,send}){

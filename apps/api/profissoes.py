@@ -28,7 +28,14 @@ BASE={k:dict(id=k,nome=n,funcao=f,nivel=l,sobre=s,origem='Plataforma',ativa=True
     ('desenvolvedor-react','Desenvolvedor React','Programador','Executor','Faz páginas em React, com testes e verificação antes de entregar. Não aprova o próprio trabalho nem publica.'),
     ('desenvolvedor-react-native','Desenvolvedor React Native','Programador','Executor','Faz aplicativos em React Native, só com componentes nativos. Não gera instalador nem publica em loja.'),
     ('revisor-interface-web','Revisor de interface web','QA','Executor','Confere código, acesso, testes e evidência de páginas React. A decisão continua com uma pessoa.'),
-    ('revisor-aplicativo-movel','Revisor de aplicativo móvel','QA','Executor','Confere aplicativos React Native e registra o que ainda depende de aparelho, SDK ou conta.'))}
+    ('revisor-aplicativo-movel','Revisor de aplicativo móvel','QA','Executor','Confere aplicativos React Native e registra o que ainda depende de aparelho, SDK ou conta.'),
+    ('ilustrador','Ilustrador','Designer','Executor','Gera e edita imagens com o modelo conectado, dentro das regras de direito e de pessoa real.'),
+    ('diretor-video','Diretor de vídeo','Designer','Executor','Gera cenas em movimento com o modelo conectado. Todo vídeo pede confirmação de custo.'),
+    ('locutor','Locutor','Designer','Executor','Gera a narração com uma voz do catálogo do provedor. Não clona voz.'),
+    ('editor-video','Editor de vídeo','Designer','Executor','Junta cenas, narração e legenda neste computador, com o selo de conteúdo gerado por IA.'),
+    ('revisor-marca','Revisor de marca','QA','Executor','Confere a peça pronta contra as regras da marca. A decisão continua com uma pessoa.'))}
+# Profissão de mídia → o que a conexão dela precisa saber fazer. Sem isso, o agente não ativa.
+MIDIA={'ilustrador':'imagem','diretor-video':'video','locutor':'fala'}
 
 
 def all_(c):

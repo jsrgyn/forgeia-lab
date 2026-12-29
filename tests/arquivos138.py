@@ -115,6 +115,8 @@ for faixa,want in ((f'bytes={a}-',raw[a:]),('bytes=100-199',raw[100:200]),('byte
 s,_,h=pega('Noé',i,'ver',Range=f'bytes={len(raw)}-');assert s==416 and h['content-range']==f'bytes */{len(raw)}';s,body,_=pega('Noé',quer('Noé',busca='video-v138')['itens'][0]['id'],'ver',Range='bytes=1000-1999');assert s==206 and body==raw[1000:2000];ok('Vídeo avança por trechos de até 1 MB, do depósito e do diário')
 
 # 5 · Ajuste feito pelo agente: atividade, dúvida, resposta, versão ligada ao pedido e nova decisão.
+# O arquivo é do setor Mudas. Só o agente de lá pode ajustar, então o de Compras fica parado neste trecho.
+op('pause',AG,id=G['Compras'],reason='Ensaio do ajuste')
 demand('D02');run('D02','Analista',1);j=until('D02','concluído');s,r=arq('Íris','guardar',execucao=str(j['id']));assert s==200,r;f=quer('Noé','ver',id=r['id']);assert f['agente_nome'].startswith('Analista') and f['demanda']=='D02' and f['setor_nome']=='Mudas' and arq('Íris','guardar',execucao=str(j['id']))[1]['repetida'];first=f['id'];text=quer('Noé','texto',id=first)['texto'];word=next(w for w in text.split() if len(w)>6 and w.isalpha())
 s,r=dec('Gil',first,'ajustes','Deixe mais claro',ponto='primeiro parágrafo');assert s==200 and 'recebeu' in r['frase'],r
 def espera_(fn,t=40):
@@ -124,6 +126,7 @@ def espera_(fn,t=40):
     raise AssertionError('não aconteceu')
 q=espera_(lambda:next((p for p in quer('Noé','ver',id=first)['pedidos'] if p['situacao']=='Com dúvida'),None));assert 'formato' in q['pergunta'] and q['ponto']=='primeiro parágrafo'
 act=next(x for x in get('Gil',visao='decidir')['itens'] if x['id']=='arquivo-'+q['id']);assert act['tipo']=='Ajuste de arquivo' and act['situacao']=='Com dúvida' and see('Gil',act['id'])['pergunta'];assert 'arquivo-'+q['id'] not in [x['id'] for x in get('Íris',visao='decidir')['itens']]
+op('activate',AG,id=G['Compras'])
 do('Gil',act['id'],'responder',f'Troque "{word}" por "Trocado138"');new=espera_(lambda:next((p['entrega'] for p in quer('Noé','ver',id=first)['pedidos'] if p['entrega']),None));n2=quer('Noé','ver',id=new);assert n2['versao']==2 and n2['situacao']=='Aguardando decisão' and n2['nasceu']['id']==q['id'] and not n2['feitas'] and n2['agente_nome']==f['agente_nome'];t2=quer('Noé','texto',id=new)['texto'];assert 'Trocado138' in t2 and word not in t2
 assert quer('Noé','ver',id=first)['situacao']=='Substituído' and see('Gil',act['id'])['situacao']=='Finalizada';no(409,'mais nova',dec('Gil',first,'aprovar'));s,r=dec('Gil',new,'aprovar');assert s==200 and [x['situacao'] for x in quer('Noé','ver',id=new)['versoes']]==['Aprovado','Substituído'];assert new in [x['id'] for x in see('Íris','demanda-D02')['arquivos']];ok('Pedido de ajuste vira atividade do agente; a dúvida volta a quem pediu; a versão nova nasce ligada ao pedido e sem aprovação')
 

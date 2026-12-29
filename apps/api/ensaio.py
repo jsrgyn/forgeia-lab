@@ -2,7 +2,7 @@
 import json,math
 
 CASOS={'':'Funciona','credencial':'Chave recusada','permissao':'Sem permissão','saldo':'Sem saldo','limite':'Limite atingido','conteudo':'Conteúdo recusado','contexto':'Pedido grande demais','indisponivel':'Fora do ar','tempo':'Demora demais','formato':'Resposta fora do formato'}
-MODELOS=[dict(id='ensaio-rapido',nome='Ensaio rápido',contexto=8000,saida=1000,desliga=''),dict(id='ensaio-completo',nome='Ensaio completo',contexto=64000,saida=8000,desliga='')]
+MODELOS=[dict(id='ensaio-rapido',nome='Ensaio rápido',contexto=8000,saida=1000,desliga=''),dict(id='ensaio-completo',nome='Ensaio completo',contexto=64000,saida=8000,desliga=''),dict(id='ensaio-imagem',nome='Ensaio de imagem',contexto=None,saida=None,desliga=''),dict(id='ensaio-video',nome='Ensaio de vídeo',contexto=None,saida=None,desliga=''),dict(id='ensaio-voz',nome='Ensaio de voz',contexto=None,saida=None,desliga='')]
 
 
 def fill(s,text):
