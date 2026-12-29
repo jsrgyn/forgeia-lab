@@ -1,6 +1,10 @@
 // Peças pequenas do padrão de cadastro: estados, selo, introdução e campos de formulário.
 import './pecas.css'
 import React,{useEffect,useId,useRef,useState} from 'react'
+import {Cabeca,Celula,Rolavel,TabelaBase} from './componentes/tabela.jsx'
+import {EnvioArquivo} from './componentes/arquivo.jsx'
+import {EsqueletoLista} from './componentes/esqueleto.jsx'
+import {AreaTexto,Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {sem} from './telas.js'
 import {nomeado} from './nomes.js'
 import Escrever from './Escrever.jsx'
@@ -10,7 +14,7 @@ export const Selo=({natureza})=><span className="natureza" data-natureza={nature
 
 // Situações que toda tela precisa mostrar: carregando, vazio, erro e sem permissão.
 export function Estado({tipo='vazio',titulo,texto,children}){
-  if(tipo==='carregando')return <p className="estado" role="status" data-tipo={tipo}>{texto||'Carregando…'}</p>
+  if(tipo==='carregando')return <div className="estado" data-tipo={tipo}><p role="status">{texto||'Carregando…'}</p><EsqueletoLista linhas={3}/></div>
   return <section className="estado" role={tipo==='erro'?'alert':undefined} data-tipo={tipo}><h3>{titulo||{vazio:'Nada por aqui ainda',erro:'Não foi possível carregar','sem-permissao':'Você não tem acesso'}[tipo]}</h3>{texto&&<p>{texto}</p>}{children&&<div className="acoes">{children}</div>}</section>
 }
 const lembra=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}}
@@ -51,9 +55,9 @@ export function Procura({liga,opcoes,procurar,valor,nome,mudar,vazio='Nenhuma op
     if(e.key==='Enter'){e.preventDefault();if(em>=0&&lista?.[em])escolhe(lista[em]);return}
     if((e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();if(!on){abrir(true);return}if(lista?.length)mover((em+(e.key==='ArrowDown'?1:lista.length-(em<0?0:1)))%lista.length)}
   }
-  if(achou)return <div className="com-botao">{name&&<input type="hidden" name={name} value={achou.id}/>}<input {...liga} readOnly value={achou.nome+(achou.sobre?' · '+achou.sobre:'')}/><button type="button" onClick={()=>{mudar('');setLista(null);abrir(false);setTimeout(()=>document.getElementById(liga.id)?.focus())}}>Trocar</button></div>
-  return <div className="procura" ref={caixa} onBlur={e=>{if(!caixa.current.contains(e.relatedTarget))abrir(false)}}>{name&&<input type="hidden" name={name} value=""/>}
-    <input {...liga} role="combobox" aria-expanded={on&&!!lista?.length} aria-controls={liga.id+'-lista'} aria-autocomplete="list" aria-activedescendant={em>=0?liga.id+'-'+em:undefined} autoComplete="off" placeholder="Digite para procurar" value={q} onFocus={()=>abrir(true)} onClick={()=>abrir(true)} onChange={e=>{setQ(e.target.value);if(procurar)setLista(null);mover(-1);abrir(true)}} onKeyDown={tecla}/>
+  if(achou)return <div className="com-botao">{name&&<Caixa type="hidden" name={name} value={achou.id}/>}<Caixa {...liga} readOnly value={achou.nome+(achou.sobre?' · '+achou.sobre:'')}/><Botao type="button" onClick={()=>{mudar('');setLista(null);abrir(false);setTimeout(()=>document.getElementById(liga.id)?.focus())}}>Trocar</Botao></div>
+  return <div className="procura" ref={caixa} onBlur={e=>{if(!caixa.current.contains(e.relatedTarget))abrir(false)}}>{name&&<Caixa type="hidden" name={name} value=""/>}
+    <Caixa {...liga} role="combobox" aria-expanded={on&&!!lista?.length} aria-controls={liga.id+'-lista'} aria-autocomplete="list" aria-activedescendant={em>=0?liga.id+'-'+em:undefined} autoComplete="off" placeholder="Digite para procurar" value={q} onFocus={()=>abrir(true)} onClick={()=>abrir(true)} onChange={e=>{setQ(e.target.value);if(procurar)setLista(null);mover(-1);abrir(true)}} onKeyDown={tecla}/>
     {on&&<div className="achados"><ul id={liga.id+'-lista'} role="listbox" aria-label="Opções">{(lista||[]).map((o,i)=><li key={o.id} id={liga.id+'-'+i} role="option" aria-selected={i===em} onMouseDown={e=>e.preventDefault()} onClick={()=>escolhe(o)}>{o.nome}{o.sobre&&<small>{o.sobre}</small>}</li>)}</ul>
       <p role="status" className="ajuda">{falha||(!lista?'Buscando…':lista.length?'':vazio)}</p></div>}</div>
 }
@@ -63,20 +67,20 @@ export function Entrada({c,valor,mudar,erro,valores,id,base}){
   const o=c.opcoes?.map(deOpcao),comum={rotulo:c.rotulo,ajuda:c.ajuda,erro,obrigatorio:c.obrigatorio,largo:c.largo||['longo','varios'].includes(c.tipo)||!!c.desenha,id,extra:c.extra?.({valores})}
   if(c.desenha)return <div className="campo" data-largo="true">{c.desenha({valor,mudar,erro,valores,id})}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}</div>
   if(c.tipo==='markdown')return <div className="campo" data-largo="true"><div className="rotulo"><span className="nome">{c.rotulo}</span>{c.obrigatorio&&<span aria-hidden="true">obrigatório</span>}</div><Escrever rotulo={c.rotulo} id={id} descrito={[c.ajuda&&id+'-ajuda',erro&&id+'-erro'].filter(Boolean).join(' ')||undefined} invalido={!!erro} valor={valor??''} inicial={base??''} mudar={mudar} max={c.max} compacta={c.compacta} modelo={c.modelo} rascunho={c.rascunho}/>{c.ajuda&&<p id={id+'-ajuda'} className="ajuda">{c.ajuda}</p>}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}</div>
-  if(c.tipo==='sim')return <div className="campo marcar" data-largo={c.largo||undefined}><label><input type="checkbox" id={id} checked={!!valor} disabled={c.fixo} aria-describedby={c.ajuda?id+'-ajuda':undefined} onChange={e=>mudar(e.target.checked)}/> {c.rotulo}</label>{c.ajuda&&<p id={id+'-ajuda'} className="ajuda">{c.ajuda}</p>}{erro&&<p className="erro">{erro}</p>}</div>
+  if(c.tipo==='sim')return <div className="campo marcar" data-largo={c.largo||undefined}><label><Caixa type="checkbox" id={id} checked={!!valor} disabled={c.fixo} aria-describedby={c.ajuda?id+'-ajuda':undefined} onChange={e=>mudar(e.target.checked)}/> {c.rotulo}</label>{c.ajuda&&<p id={id+'-ajuda'} className="ajuda">{c.ajuda}</p>}{erro&&<p className="erro">{erro}</p>}</div>
   if(c.tipo==='varios'){
     const v=valor||[]
     return <fieldset className="campo varios" data-largo="true" aria-describedby={[c.ajuda&&id+'-ajuda',erro&&id+'-erro'].filter(Boolean).join(' ')||undefined}><legend>{c.rotulo}{c.obrigatorio&&<span> · obrigatório</span>}</legend>
-      {o.length?<div className="marcas">{o.map((x,i)=><label key={x.id}><input type="checkbox" id={i?undefined:id} aria-invalid={erro&&!i?true:undefined} checked={v.includes(x.id)} onChange={e=>mudar(e.target.checked?[...v,x.id]:v.filter(k=>k!==x.id))}/> <span>{x.nome}{x.sobre&&<small>{x.sobre}</small>}</span></label>)}</div>:<p className="ajuda">{c.semOpcao||'Não há opções cadastradas.'}</p>}
+      {o.length?<div className="marcas">{o.map((x,i)=><label key={x.id}><Caixa type="checkbox" id={i?undefined:id} aria-invalid={erro&&!i?true:undefined} checked={v.includes(x.id)} onChange={e=>mudar(e.target.checked?[...v,x.id]:v.filter(k=>k!==x.id))}/> <span>{x.nome}{x.sobre&&<small>{x.sobre}</small>}</span></label>)}</div>:<p className="ajuda">{c.semOpcao||'Não há opções cadastradas.'}</p>}
       {c.ajuda&&<p id={id+'-ajuda'} className="ajuda">{c.ajuda}</p>}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}</fieldset>
   }
   return <Campo {...comum}>{liga=>{
     if(c.tipo==='pessoa'||c.procurar||o&&o.length>12)return <Procura liga={liga} opcoes={c.procurar?undefined:c.opcoes||[]} procurar={c.procurar} valor={valor} nome={c.nomeDe?.(valor)} mudar={mudar} vazio={c.semOpcao}/>
-    if(o)return o.length?<select {...liga} value={valor??''} disabled={c.fixo} onChange={e=>mudar(e.target.value)}>{(!c.obrigatorio||!valor)&&<option value="">{c.vazio||(c.obrigatorio?'Selecione':'Nenhum')}</option>}{o.map(x=><option key={x.id} value={x.id}>{x.nome}{x.sobre?' · '+x.sobre:''}</option>)}</select>:<p {...liga} className="sem-opcao">{c.semOpcao||'Não há opções cadastradas.'}</p>
-    if(c.tipo==='longo')return <textarea {...liga} rows={c.linhas||4} maxLength={c.max} value={valor??''} onChange={e=>mudar(e.target.value)}/>
-    if(c.tipo==='numero')return <div className="com-unidade"><input {...liga} type="text" inputMode={c.decimal?'decimal':'numeric'} value={valor??''} onChange={e=>mudar(e.target.value)}/>{c.unidade&&<span>{c.unidade}</span>}</div>
-    if(c.tipo==='arquivo')return <><input {...liga} type="file" accept={c.aceita} onChange={async e=>{const f=e.target.files[0];mudar(!f?null:f.size>(c.max||1200000)?{grande:true}:{nome:f.name,conteudo:await lerArquivo(f,c.texto)})}}/>{valor?.nome&&<p className="ajuda">{valor.nome}</p>}</>
-    return <input {...liga} type={c.tipo||'text'} maxLength={c.max} readOnly={c.fixo} autoComplete="off" value={valor??''} onChange={e=>mudar(e.target.value)} onBlur={c.saiu&&(e=>c.saiu(e.target.value))}/>
+    if(o)return o.length?<Selecao {...liga} value={valor??''} disabled={c.fixo} onChange={e=>mudar(e.target.value)}>{(!c.obrigatorio||!valor)&&<option value="">{c.vazio||(c.obrigatorio?'Selecione':'Nenhum')}</option>}{o.map(x=><option key={x.id} value={x.id}>{x.nome}{x.sobre?' · '+x.sobre:''}</option>)}</Selecao>:<p {...liga} className="sem-opcao">{c.semOpcao||'Não há opções cadastradas.'}</p>
+    if(c.tipo==='longo')return <AreaTexto {...liga} rows={c.linhas||4} maxLength={c.max} value={valor??''} onChange={e=>mudar(e.target.value)}/>
+    if(c.tipo==='numero')return <div className="com-unidade"><Caixa {...liga} type="text" inputMode={c.decimal?'decimal':'numeric'} value={valor??''} onChange={e=>mudar(e.target.value)}/>{c.unidade&&<span>{c.unidade}</span>}</div>
+    if(c.tipo==='arquivo')return <EnvioArquivo {...liga} accept={c.aceita} nome={valor?.nome} escolher={async f=>mudar(!f?null:f.size>(c.max||1200000)?{grande:true}:{nome:f.name,conteudo:await lerArquivo(f,c.texto)})}/>
+    return <Caixa {...liga} type={c.tipo||'text'} maxLength={c.max} readOnly={c.fixo} autoComplete="off" value={valor??''} onChange={e=>mudar(e.target.value)} onBlur={c.saiu&&(e=>c.saiu(e.target.value))}/>
   }}</Campo>
 }
 // Pares de nome e valor para consulta. Valor vazio não some: aparece como traço.
@@ -100,10 +104,10 @@ export function Valor({v}){
 }
 // Tabela que rola dentro da própria área. `linhas` traz listas na ordem das colunas ou objetos com essas chaves.
 const coluna=c=>/^[a-z0-9_]+$/i.test(c)&&!/[A-Z]{2}/.test(c)?legivel(c):c
-export const Tabela=({titulo,colunas,linhas})=><div className="rolavel" tabIndex={0} role="region" aria-label={titulo||'Tabela'}><table className="evo-table">{titulo&&<caption>{titulo}</caption>}<thead><tr>{colunas.map(c=><th key={c} scope="col">{coluna(String(c))}</th>)}</tr></thead>
-  <tbody>{linhas.length?linhas.map((l,i)=><tr key={i}>{colunas.map((c,j)=><td key={c}><Valor v={Array.isArray(l)?l[j]:l[c]}/></td>)}</tr>):<tr><td colSpan={colunas.length}>Sem registros.</td></tr>}</tbody></table></div>
+export const Tabela=({titulo,colunas,linhas})=><Rolavel nome={titulo||'Tabela'}><TabelaBase className="evo-table">{titulo&&<caption>{titulo}</caption>}<thead><tr>{colunas.map(c=><Cabeca key={c}>{coluna(String(c))}</Cabeca>)}</tr></thead>
+  <tbody>{linhas.length?linhas.map((l,i)=><tr key={i}>{colunas.map((c,j)=><Celula key={c}><Valor v={Array.isArray(l)?l[j]:l[c]}/></Celula>)}</tr>):<tr><Celula colSpan={colunas.length}>Sem registros.</Celula></tr>}</tbody></TabelaBase></Rolavel>
 // Identificador, hash e dado técnico ficam recolhidos, com botão de copiar.
 export function Detalhes({itens,titulo='Detalhes técnicos'}){
   const [feito,marca]=useState('')
-  return <details className="tecnico"><summary>{titulo}</summary>{Object.entries(itens).filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([k,v])=>{const t=typeof v==='string'?v:JSON.stringify(v,null,2);return <div key={k}><p><strong>{k}</strong> <button type="button" onClick={()=>navigator.clipboard.writeText(t).then(()=>marca(k)).catch(()=>marca(''))}>{feito===k?'Copiado':'Copiar'}</button></p><pre tabIndex={0} aria-label={k}>{t}</pre></div>})}</details>
+  return <details className="tecnico"><summary>{titulo}</summary>{Object.entries(itens).filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([k,v])=>{const t=typeof v==='string'?v:JSON.stringify(v,null,2);return <div key={k}><p><strong>{k}</strong> <Botao type="button" onClick={()=>navigator.clipboard.writeText(t).then(()=>marca(k)).catch(()=>marca(''))}>{feito===k?'Copiado':'Copiar'}</Botao></p><pre tabIndex={0} aria-label={k}>{t}</pre></div>})}</details>
 }

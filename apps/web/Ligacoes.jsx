@@ -1,5 +1,7 @@
 // Quem usa cada base. O mesmo registro aparece na base e no agente.
 import React,{useEffect,useState} from 'react'
+import {Etiqueta} from './componentes/selo.jsx'
+import {Botao,Caixa} from './componentes/base.jsx'
 import {chama} from './chamada.js'
 import {rotaDe} from './telas.js'
 import Elo from './Elo.jsx'
@@ -36,9 +38,9 @@ export function Decide({session,id,feito}){
   useEffect(()=>{ler()},[id])
   if(!d)return erro?<p role="alert">{erro}</p>:null
   const faz=(op,extra={})=>chama(session,AREA,op,{alias:d.base,id,versao:d.versao,...extra}).then(async()=>{avisar(op==='approve'?'Ligação em vigor a partir da próxima atividade.':'Acesso retirado. Vale na próxima atividade.');await ler();await feito()})
-  return <>{d.situacao==='Espera aprovação'&&!d.aprova&&<p className="ajuda">Quem decide: {d.espera}.</p>}<div className="acoes">{d.aprova&&<button type="button" className="principal" onClick={()=>abre('approve')}>Aprovar ligação</button>}{d.encerra&&<button type="button" onClick={()=>abre('revoke')}>{d.situacao==='Em vigor'?'Tirar acesso':'Recusar ou cancelar'}</button>}</div>
+  return <>{d.situacao==='Espera aprovação'&&!d.aprova&&<p className="ajuda">Quem decide: {d.espera}.</p>}<div className="acoes">{d.aprova&&<Botao type="button" className="principal" onClick={()=>abre('approve')}>Aprovar ligação</Botao>}{d.encerra&&<Botao type="button" onClick={()=>abre('revoke')}>{d.situacao==='Em vigor'?'Tirar acesso':'Recusar ou cancelar'}</Botao>}</div>
     {janela&&<Dialog title={janela==='approve'?`Aprovar o uso de ${d.base_nome}?`:`Tirar o acesso de ${d.nome}?`} confirm={janela==='approve'?'Aprovar ligação':'Tirar acesso'} danger={janela==='revoke'} close={()=>abre('')} run={v=>faz(janela,janela==='revoke'?{motivo:v.motivo}:{})}>
-      <p>{janela==='approve'?`${d.nome} passa a consultar esta base. Pedido por ${d.autor_nome}: ${d.motivo||'sem motivo escrito'}.`:'A próxima atividade já começa sem esta base. O que foi feito antes continua no histórico.'}</p>{janela==='revoke'&&<div className="campo"><label htmlFor="jan-motivo">Motivo</label><input id="jan-motivo" name="motivo" required maxLength={300}/></div>}</Dialog>}</>
+      <p>{janela==='approve'?`${d.nome} passa a consultar esta base. Pedido por ${d.autor_nome}: ${d.motivo||'sem motivo escrito'}.`:'A próxima atividade já começa sem esta base. O que foi feito antes continua no histórico.'}</p>{janela==='revoke'&&<div className="campo"><label htmlFor="jan-motivo">Motivo</label><Caixa id="jan-motivo" name="motivo" required maxLength={300}/></div>}</Dialog>}</>
 }
 // As ligações de uma base ou de um agente, dentro do registro.
 export function Quem({session,base='',agente='',liga=true,feito}){
@@ -48,7 +50,7 @@ export function Quem({session,base='',agente='',liga=true,feito}){
   useEffect(()=>{ler()},[base,agente])
   if(!d)return <Estado tipo={erro?'erro':'carregando'} texto={erro}/>
   if(novo)return <Ligar {...{session,base,agente}} fechar={()=>abre(false)} feito={depois}/>
-  return <>{d.itens.length?<ul className="ligados soltos">{d.itens.map(x=><li key={x.id} data-ligacao={x.id}><strong>{base?alvo(x):<Elo para={rotaDe('Conhecimento · RAG',x.base)}>{x.base_nome}</Elo>}</strong><span className="selo" data-situacao={x.situacao}>{x.situacao}</span>
+  return <>{d.itens.length?<ul className="ligados soltos">{d.itens.map(x=><li key={x.id} data-ligacao={x.id}><strong>{base?alvo(x):<Elo para={rotaDe('Conhecimento · RAG',x.base)}>{x.base_nome}</Elo>}</strong><Etiqueta situacao={x.situacao}>{x.situacao}</Etiqueta>
       <small>{x.uso}{agente&&x.tipo!=='Agente'?` · pelo ${x.tipo.toLowerCase()} ${x.nome}`:''}{x.motivo?' · '+x.motivo:''} · pedida por {x.autor_nome}{x.aprovou?' · aprovada por '+x.aprovou:''}</small>{x.aviso&&<p role="note">{x.aviso}</p>}{x.situacao!=='Encerrada'&&<Decide key={vez+x.situacao} session={session} id={x.id} feito={depois}/>}</li>)}</ul>:<p>{base?'Ninguém usa esta base ainda.':'Nenhuma base ligada. Este agente trabalha só com as regras da fábrica.'}</p>}
-    {liga&&<button type="button" className="principal" onClick={()=>abre(true)}>{base?'Ligar a quem vai usar':'Ligar uma base'}</button>}</>
+    {liga&&<Botao type="button" className="principal" onClick={()=>abre(true)}>{base?'Ligar a quem vai usar':'Ligar uma base'}</Botao>}</>
 }

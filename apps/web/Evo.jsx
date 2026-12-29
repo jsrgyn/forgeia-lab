@@ -1,5 +1,6 @@
 // Tela descrita pelo servidor: seções com lista paginada, registros, tabelas e operações, sem HTML bruto.
 import React,{useContext,useEffect,useId,useRef,useState} from 'react'
+import {AreaTexto,Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {Permission} from './permissao.js'
 import {Controle,Entregue,Field,conferir} from './campos.jsx'
 import {confirmar} from './Dialogo.jsx'
@@ -40,22 +41,22 @@ function Longa({x,liga,caminho,mudar,valor}){
 }
 function Escolha({x,caminho}){
  const [v,muda]=useState(x.value||'')
- return <Controle label={x.label} name={x.name} ajuda={x.help} obrigatorio={!x.optional}>{liga=><><input type="hidden" name={x.name} value={v} data-falta={!x.optional&&!v||undefined}/><Longa {...{x,liga,caminho}} valor={v} mudar={muda}/></>}</Controle>
+ return <Controle label={x.label} name={x.name} ajuda={x.help} obrigatorio={!x.optional}>{liga=><><Caixa type="hidden" name={x.name} value={v} data-falta={!x.optional&&!v||undefined}/><Longa {...{x,liga,caminho}} valor={v} mudar={muda}/></>}</Controle>
 }
 function Varias({x,caminho}){
  const [mais,somar]=useState([]),id=useId(),todas=[...mais,...x.options.map(deOpcao).filter(o=>!mais.some(m=>m.id===o.id))]
  return <fieldset className="varios"><legend>{x.label}</legend>{x.help&&<p className="ajuda">{x.help}</p>}{x.opcoes_total&&<div className="campo"><label htmlFor={id}>Procurar entre {x.opcoes_total} opções</label><Longa {...{x,caminho}} liga={{id}} valor="" mudar={(i,o)=>o&&somar(l=>[{id:i,name:o.nome,marcado:true},...l.filter(y=>y.id!==i)])}/></div>}
-  <div className="marcas">{todas.length?todas.map(o=><label key={o.id}><input type="checkbox" name={x.name} value={o.id} defaultChecked={o.marcado||(x.value||[]).includes(o.id)}/> {nomeado(o.name)}</label>):'Ainda não há opções cadastradas.'}</div></fieldset>
+  <div className="marcas">{todas.length?todas.map(o=><label key={o.id}><Caixa type="checkbox" name={x.name} value={o.id} defaultChecked={o.marcado||(x.value||[]).includes(o.id)}/> {nomeado(o.name)}</label>):'Ainda não há opções cadastradas.'}</div></fieldset>
 }
 function Input({x,caminho}){
- if(x.type==='checkbox')return <div className="campo marcar"><label><input type="checkbox" name={x.name} defaultChecked={!!x.value}/> {x.label}</label>{x.help&&<p className="ajuda">{x.help}</p>}</div>
+ if(x.type==='checkbox')return <div className="campo marcar"><label><Caixa type="checkbox" name={x.name} defaultChecked={!!x.value}/> {x.label}</label>{x.help&&<p className="ajuda">{x.help}</p>}</div>
  if(x.type==='multi')return <Varias {...{x,caminho}}/>
  if(x.opcoes_total)return <Escolha {...{x,caminho}}/>
  if(x.type==='markdown')return <Field name={x.name} label={x.label} type="markdown" ajuda={x.help} optional={x.optional} value={x.value||''} maxLength={x.max} modelo={x.modelo} rascunho={x.rascunho} compacta={x.compacta}/>
- return <Controle label={x.label} name={x.name} ajuda={x.help} obrigatorio={!x.optional}>{liga=>x.options?<select {...liga} name={x.name} defaultValue={x.value} required={!x.optional}><option value="">{x.options.length?'Selecione':'Ainda não há opções'}</option>
-   {x.options.map(o=>typeof o==='string'?<option key={o} value={o}>{nomeado(o)}</option>:<option key={o.id} value={o.id}>{nomeado(o.name)}</option>)}</select>
-  :['textarea','json'].includes(x.type)?<textarea {...liga} name={x.name} rows={x.rows||4} defaultValue={x.value} required={!x.optional}/>
-  :<input {...liga} name={x.name} type={x.type==='textfile'?'file':x.type||'text'} defaultValue={x.value} required={!x.optional} min={x.min} max={x.max} step={x.step||(x.type==='number'?'any':undefined)}/>}</Controle>
+ return <Controle label={x.label} name={x.name} ajuda={x.help} obrigatorio={!x.optional}>{liga=>x.options?<Selecao {...liga} name={x.name} defaultValue={x.value} required={!x.optional}><option value="">{x.options.length?'Selecione':'Ainda não há opções'}</option>
+   {x.options.map(o=>typeof o==='string'?<option key={o} value={o}>{nomeado(o)}</option>:<option key={o.id} value={o.id}>{nomeado(o.name)}</option>)}</Selecao>
+  :['textarea','json'].includes(x.type)?<AreaTexto {...liga} name={x.name} rows={x.rows||4} defaultValue={x.value} required={!x.optional}/>
+  :<Caixa {...liga} name={x.name} type={x.type==='textfile'?'file':x.type||'text'} defaultValue={x.value} required={!x.optional} min={x.min} max={x.max} step={x.step||(x.type==='number'?'any':undefined)}/>}</Controle>
 }
 export function EvoForm({f,run,caminho=[]}){
  const [error,fail]=useState(''),[erros,setErros]=useState({}),trava=useRef(false)
@@ -66,7 +67,7 @@ export function EvoForm({f,run,caminho=[]}){
   let args;try{args=await collect(form,f.fields)}catch(x){return fail(x instanceof SyntaxError?'O texto não está no formato JSON. Confira aspas, vírgulas e chaves.':x.message)}
   trava.current=true
   try{if(f.confirm&&!await pergunta(f))return;if(await run(f.op,{...f.extra,...args}))textoSalvo(form)}finally{trava.current=false}
- }}><Entregue erros={erros}>{f.fields.map(x=><Input key={x.name} x={x} caminho={[...caminho,'forms',f.title,'fields']}/>)}</Entregue>{error&&<p role="alert">{error}</p>}<button>{f.title}</button></form>
+ }}><Entregue erros={erros}>{f.fields.map(x=><Input key={x.name} x={x} caminho={[...caminho,'forms',f.title,'fields']}/>)}</Entregue>{error&&<p role="alert">{error}</p>}<Botao>{f.title}</Botao></form>
 }
 const pergunta=a=>confirmar({titulo:a.title+'?',texto:typeof a.confirm==='string'?a.confirm:'A mudança vale assim que você confirmar e fica registrada no histórico.',botao:a.title})
 function Linhas({t,caminho}){
@@ -88,7 +89,7 @@ function Card({c,run,caminho}){
   {linhas.map((l,i)=><p key={i}>{l}</p>)}{c.table&&<Linhas t={c.table} caminho={caminho}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
   {c.markdown&&<Preview value={c.markdown} label={'Texto · '+titulo} indice={false}/>}
   {c.code&&<pre tabIndex={0} aria-label={'Conteúdo · '+titulo}>{c.code}</pre>}
-  {c.actions.length>0&&<nav aria-label={'Ações de '+titulo}>{c.actions.map((a,i)=><button type="button" key={i} aria-label={a.title+' · '+titulo} onClick={async()=>{if(!a.confirm||await pergunta(a))run(a.op,a.extra)}}>{a.title}</button>)}</nav>}
+  {c.actions.length>0&&<nav aria-label={'Ações de '+titulo}>{c.actions.map((a,i)=><Botao type="button" key={i} aria-label={a.title+' · '+titulo} onClick={async()=>{if(!a.confirm||await pergunta(a))run(a.op,a.extra)}}>{a.title}</Botao>)}</nav>}
   {c.forms.map((f,i)=><details key={i} className="operacao"><summary>{f.title}</summary><EvoForm f={f} run={run} caminho={caminho}/></details>)}{Object.keys(tecnico).length>0&&<Detalhes itens={tecnico}/>}</article>
 }
 function Widget({w,run}){const W=widgets[w.name];return W?<W {...w} run={run}/>:<p>Componente {w.name} indisponível.</p>}
@@ -107,8 +108,8 @@ export default function Evo({data,send}){
  // Ação principal: o primeiro formulário da tela que grava.
  let principal;data.sections.some((s,i)=>s.forms.some((f,j)=>!pode?.leituras?.includes(f.op)&&(principal={i,j,f})))
  return <section className="evo"><h2>{data.title}</h2>{data.intro&&<p>{data.intro}</p>}
-  {principal&&<Acoes><button type="button" className="principal" onClick={()=>vai(principal.i,principal.j)}>{principal.f.title}…</button></Acoes>}
-  {data.sections.length>3&&<nav className="nesta-tela" aria-label="Nesta tela">{data.sections.map((s,i)=><button type="button" className="ligacao" key={s.title} onClick={()=>vai(i)}>Ir para {limpo(s.title)}</button>)}</nav>}
+  {principal&&<Acoes><Botao type="button" className="principal" onClick={()=>vai(principal.i,principal.j)}>{principal.f.title}…</Botao></Acoes>}
+  {data.sections.length>3&&<nav className="nesta-tela" aria-label="Nesta tela">{data.sections.map((s,i)=><Botao type="button" className="ligacao" key={s.title} onClick={()=>vai(i)}>Ir para {limpo(s.title)}</Botao>)}</nav>}
   {result&&<div ref={alvo}><Resultado r={result.r.content?{arquivo:result.r.name,...(result.r.info||{})}:result.r} fechar={()=>show(null)}/></div>}
   {data.sections.map((s,i)=>{const caminho=['sections',s.title];return <details key={s.title} id={raiz+i} className="bloco" open={s.open!==false}><summary><strong>{s.title}</strong></summary>{s.text&&<p>{nomeado(s.text)}</p>}
    {s.widget&&<Widget w={s.widget} run={run}/>}{s.table&&<Linhas t={s.table} caminho={caminho}/>}

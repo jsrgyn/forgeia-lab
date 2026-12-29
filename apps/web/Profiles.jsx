@@ -1,4 +1,5 @@
 import React,{useContext,useState} from 'react'
+import {Botao,Caixa} from './componentes/base.jsx'
 import Autoria from './Autoria.jsx'
 import {Field,Form,Marcas} from './campos.jsx'
 import {Preview} from './Markdown.jsx'
@@ -30,7 +31,7 @@ function Profile({p,data,send,people}){
 }
 function Matriz(){
   const l=usePagina({de:'matrix',tamanho:25,facetas:['category','status']}),{p}=l
-  return <><div className="consulta" role="search"><div className="campo procurar"><label htmlFor="matriz-busca">Filtrar por agente, tecnologia, competência ou categoria</label><input id="matriz-busca" type="search" maxLength={80} value={p.busca} onChange={e=>l.muda({busca:e.target.value})}/></div></div>
+  return <><div className="consulta" role="search"><div className="campo procurar"><label htmlFor="matriz-busca">Filtrar por agente, tecnologia, competência ou categoria</label><Caixa id="matriz-busca" type="search" maxLength={80} value={p.busca} onChange={e=>l.muda({busca:e.target.value})}/></div></div>
    <Tabela titulo="Competências por agente" colunas={['Agente','Categoria','Competência','Tecnologia','Declarado','Avaliado','Amostras','Sucesso','Retrabalho','Estado']} linhas={l.itens.map(m=>[m.name,m.category,m.competence,`${m.vendor} ${m.version}`,m.level||'—',m.evaluated??'—',m.samples,m.success,m.rework,m.status])}/><Paginas {...l} nome={['competência','competências']}/>
    <p>A nota só aparece depois de uma avaliação com gabarito. O nível declarado é o que o cadastro diz, não uma certificação.</p></>
 }
@@ -48,7 +49,7 @@ export default function Profiles({data,send,trial,selectedAgent}){
   return <section>
    <h2>Personalidades e especializações</h2>
    <p>Um perfil diz como o agente trabalha e o que ele sabe. Perfil não dá acesso: quem dá é Personas e kits e Bancos de dados.</p>
-   <div role="group" aria-label="O que você quer ver" className="conteudo-acoes">{TABS.map(t=><button type="button" key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</div>
+   <div role="group" aria-label="O que você quer ver" className="conteudo-acoes">{TABS.map(t=><Botao type="button" key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</Botao>)}</div>
    {!data.profiles.length&&<p>Nenhum perfil cadastrado. <Ato op="seed" principal>Criar dados iniciais</Ato></p>}
    {tab==='Perfis'&&<><Operacao titulo="Novo perfil" op="create" principal><Editor {...{data,send,people}}/></Operacao>
     <Colecao de="profiles" aberto={selectedAgent} nome={['perfil','perfis']} filtros={{state:'Situação',type:'Tipo',area:'Área'}} vazio={['Nenhum perfil','Crie o primeiro ou use os dados iniciais.']}>{p=><Profile key={p.id} {...{p,data,send,people}}/>}</Colecao></>}

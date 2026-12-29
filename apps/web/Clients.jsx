@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Botao,Caixa} from './componentes/base.jsx'
 import {Field,Form,Marcas} from './campos.jsx'
 import {Ato,Colecao,Item,Operacao,dataHora} from './Colecao.jsx'
 const DESTINOS=[{id:'forgeia-v1',name:'API REST e GraphQL'},{id:'forgeia-mcp',name:'MCP · leitura e, se marcar, propostas e registros'}]
@@ -15,8 +16,8 @@ export default function Clients({data,send}){
      <Marcas name="scopes" label="Permissões" options={data.scopes.map(id=>({id,name:ESCOPOS[id]||id}))} value={['read']}/>
     </Form></Operacao>
    {value&&<details><summary>Exibir credencial temporária em local privado</summary>
-    <input aria-label="Credencial temporária" readOnly value={value} onFocus={e=>e.target.select()}/>
-    <button type="button" onClick={()=>show('')}>Ocultar e descartar</button></details>}
+    <Caixa aria-label="Credencial temporária" readOnly value={value} onFocus={e=>e.target.select()}/>
+    <Botao type="button" onClick={()=>show('')}>Ocultar e descartar</Botao></details>}
    <Colecao de="records" chave="client" nome={['cliente','clientes']} titulo="Clientes com acesso" ordem="recentes" vazio={['Nenhum cliente com acesso','Emita um acesso para um programa consultar a fábrica.']}>{x=>
      <Item key={x.client} titulo={x.name} selo="Ativo" linhas={[(DESTINOS.find(d=>d.id===x.aud)?.name||x.aud).split(' · ')[0]+' · '+x.scopes.map(s=>ESCOPOS[s]||s).join(', '),'Vale até '+dataHora(x.exp)]} tecnico={{Cliente:x.client}}
       acoes={<Ato op="revoke" args={{client:x.client}} perigo confirma={`${x.name} perde o acesso agora. Para voltar, emita outra credencial.`}>{'Revogar '+x.name}</Ato>}/>}</Colecao>

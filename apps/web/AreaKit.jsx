@@ -1,10 +1,11 @@
 import React from 'react'
+import {Etiqueta} from './componentes/selo.jsx'
 import {Ato,Bloco} from './Colecao.jsx'
 const pct=x=>Math.round(x*100)+'%'
 // Situação de um kit: versão, agente, persona e habilidades que faltam avaliar.
 export function Status({title,s}){
   return <article className="item" aria-label={title}>
-    <header><h4>{title}</h4><span className="selo">{s.kit?.status||'Não preparado'}</span></header>
+    <header><h4>{title}</h4><Etiqueta>{s.kit?.status||'Não preparado'}</Etiqueta></header>
     <p>Kit: {s.kit?`${s.kit.name} v${s.kit.version} · ${s.kit.status}`:'não preparado'} · Agente: {s.agent?.name||'—'} · Persona efetiva: {s.agent?.effective?.persona_name||'nenhuma'}</p>
     {s.skills.length>0&&<details><summary>{s.skills.length} habilidade(s) · {s.skills.filter(k=>!k.evaluation).length} sem avaliação</summary><ul aria-label={'Skills de '+title}>{s.skills.map(k=><li key={k.id}>
       {k.name} v{k.version} · {k.status} · avaliação {k.evaluation?`${pct(k.evaluation.score)} (${k.evaluation.tests} testes, ${k.evaluation.ms} ms)`:'pendente'}

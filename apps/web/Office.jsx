@@ -1,6 +1,8 @@
 // Fábrica ao vivo: o escritório com quem está em cada mesa. O quadro vem uma vez; depois, só os fatos novos, na ordem em que foram gravados.
 import './escritorio.css'
+import {Progresso} from './componentes/progresso.jsx'
 import React,{useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react'
+import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {post,idle,lost} from './api.js'
 import {rotaDe,sem} from './telas.js'
 import {zone as fuso,duration} from './metrics.mjs'
@@ -65,11 +67,11 @@ export default function Office({session}){
   },[modo,quadro,oculta,rajada])
 
   const parada=modo==='Ao vivo'&&!!queda
-  const exibicao=<Campo rotulo="Exibição">{l=><select {...l} value={modo} onChange={e=>escolhe(e.target.value)}>{MODOS.filter(m=>m!=='Demonstração'||ensaia.current).map(m=><option key={m}>{m}</option>)}</select>}</Campo>
-  const fusos=<Campo rotulo="Fuso horário">{l=><select {...l} value={zona} onChange={e=>troca(e.target.value)}>{[...new Set([fuso,'UTC',...Intl.supportedValuesOf('timeZone')])].map(x=><option key={x}>{x}</option>)}</select>}</Campo>
+  const exibicao=<Campo rotulo="Exibição">{l=><Selecao {...l} value={modo} onChange={e=>escolhe(e.target.value)}>{MODOS.filter(m=>m!=='Demonstração'||ensaia.current).map(m=><option key={m}>{m}</option>)}</Selecao>}</Campo>
+  const fusos=<Campo rotulo="Fuso horário">{l=><Selecao {...l} value={zona} onChange={e=>troca(e.target.value)}>{[...new Set([fuso,'UTC',...Intl.supportedValuesOf('timeZone')])].map(x=><option key={x}>{x}</option>)}</Selecao>}</Campo>
   return <div className="padrao escritorio" data-parada={parada||undefined}>
-    {modo==='Ao vivo'&&<Acoes><button type="button" onClick={()=>liga(!ligada)}>{ligada?'Desconectar':'Reconectar'}</button></Acoes>}
-    {modo==='Demonstração'&&<div className="faixa" role="note"><strong>Demonstração</strong> Agentes e trabalhos inventados. Nada aqui aconteceu na fábrica. <button type="button" disabled={!quadro} onClick={()=>manda(rajada+1)}>Simular rajada</button></div>}
+    {modo==='Ao vivo'&&<Acoes><Botao type="button" onClick={()=>liga(!ligada)}>{ligada?'Desconectar':'Reconectar'}</Botao></Acoes>}
+    {modo==='Demonstração'&&<div className="faixa" role="note"><strong>Demonstração</strong> Agentes e trabalhos inventados. Nada aqui aconteceu na fábrica. <Botao type="button" disabled={!quadro} onClick={()=>manda(rajada+1)}>Simular rajada</Botao></div>}
     {parada?<div className="faixa queda-cena" role="status"><strong>Sem conexão desde {horas(queda,zona)}</strong> {erro||(ligada?'A cena parou nesse momento. Quando a conexão voltar, ela segue de onde estava.':'Você desconectou. A cena parou nesse momento.')} <Relogio {...{cena,zona,visto,parada}}/></div>:modo==='Ao vivo'&&quadro&&<div className="sincronia"><p role="status">Sincronizado com a fábrica.{saiu&&' '+saiu}</p><Relogio {...{cena,zona}}/></div>}
     {modo==='Reprodução histórica'?<Reproducao {...{chama,cena,zona,session,exibicao,fusos}}/>:!quadro?(erro||queda)?!parada&&<Estado tipo="erro" texto={erro}/>:<Estado tipo="carregando"/>:<Palco key={modo} {...{cena,quadro,chama,zona,parada,session,modo,exibicao,fusos}}/>}
   </div>
@@ -101,11 +103,11 @@ function Palco({cena,quadro,chama,zona,parada,session,modo,exibicao,fusos}){
   return <>
     <ul className="totais" aria-label="Agentes por situação">{Object.entries(conta.fases).sort((a,b)=>LEGENDA.findIndex(l=>l[0]===a[0])-LEGENDA.findIndex(l=>l[0]===b[0])).map(([f,n])=><li key={f}><Icone fase={f}/><strong>{n}</strong> {f}</li>)}<li><strong data-queue>{filaTotal}</strong> na fila</li></ul>
     <div className="consulta">{exibicao}
-      <Campo rotulo="Buscar agente">{l=><input {...l} type="search" value={busca} onChange={e=>{procura(e.target.value);recomeca()}}/>}</Campo>
-      <Campo rotulo="Setor">{l=><select {...l} value={setor} onChange={e=>{foca(e.target.value);recomeca()}}><option value="">Todos</option>{setores.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>}</Campo>
-      <Campo rotulo="Situação">{l=><select {...l} value={fase} onChange={e=>{filtra(e.target.value);recomeca()}}><option value="">Todas</option>{[...new Set(quadro.regras.fases)].map(f=><option key={f}>{f}</option>)}</select>}</Campo>
-      <div className="acoes"><button type="button" onClick={()=>troca(!lista)}>{lista?'Ver salas':'Modo lista'}</button>{!lista&&<><button type="button" aria-label="Ampliar" disabled={zoom>=2} onClick={()=>amplia(z=>Math.min(2,+(z+.2).toFixed(1)))}>＋</button><button type="button" aria-label="Reduzir" disabled={zoom<=.6} onClick={()=>amplia(z=>Math.max(.6,+(z-.2).toFixed(1)))}>−</button></>}
-        <button type="button" onClick={()=>{procura('');foca('');filtra('');amplia(1);recomeca();mapa.current?.scrollTo(0,0)}}>Mapa geral</button><button type="button" aria-pressed={quieto} onClick={()=>aquieta(!quieto)}>Reduzir movimento</button></div>
+      <Campo rotulo="Buscar agente">{l=><Caixa {...l} type="search" value={busca} onChange={e=>{procura(e.target.value);recomeca()}}/>}</Campo>
+      <Campo rotulo="Setor">{l=><Selecao {...l} value={setor} onChange={e=>{foca(e.target.value);recomeca()}}><option value="">Todos</option>{setores.map(([k,n])=><option key={k} value={k}>{n}</option>)}</Selecao>}</Campo>
+      <Campo rotulo="Situação">{l=><Selecao {...l} value={fase} onChange={e=>{filtra(e.target.value);recomeca()}}><option value="">Todas</option>{[...new Set(quadro.regras.fases)].map(f=><option key={f}>{f}</option>)}</Selecao>}</Campo>
+      <div className="acoes"><Botao type="button" onClick={()=>troca(!lista)}>{lista?'Ver salas':'Modo lista'}</Botao>{!lista&&<><Botao type="button" aria-label="Ampliar" disabled={zoom>=2} onClick={()=>amplia(z=>Math.min(2,+(z+.2).toFixed(1)))}>＋</Botao><Botao type="button" aria-label="Reduzir" disabled={zoom<=.6} onClick={()=>amplia(z=>Math.max(.6,+(z-.2).toFixed(1)))}>−</Botao></>}
+        <Botao type="button" onClick={()=>{procura('');foca('');filtra('');amplia(1);recomeca();mapa.current?.scrollTo(0,0)}}>Mapa geral</Botao><Botao type="button" aria-pressed={quieto} onClick={()=>aquieta(!quieto)}>Reduzir movimento</Botao></div>
     </div>
     <div className="cena-e-linha" data-quieto={quieto||undefined}>
       <div className="cena-lado">
@@ -123,10 +125,10 @@ function Palco({cena,quadro,chama,zona,parada,session,modo,exibicao,fusos}){
           </div>}
         </div>
         {!quadro.mesas.length&&<Estado titulo="O escritório está vazio" texto="Cadastre o primeiro agente para ele ocupar uma mesa.">{quadro.abre.cadastra&&<Elo para={rotaDe('Pessoas e agentes')} className="botao">Cadastrar agentes</Elo>}</Estado>}
-        <nav className="paginas" aria-label="Páginas de salas"><p>{plural(visiveis.length,'agente','agentes')} · página {p+1} de {paginas}</p><button type="button" disabled={!p} onClick={()=>vai(p-1)}>Anterior</button><button type="button" disabled={p+1>=paginas} onClick={()=>vai(p+1)}>Próxima</button></nav>
+        <nav className="paginas" aria-label="Páginas de salas"><p>{plural(visiveis.length,'agente','agentes')} · página {p+1} de {paginas}</p><Botao type="button" disabled={!p} onClick={()=>vai(p-1)}>Anterior</Botao><Botao type="button" disabled={p+1>=paginas} onClick={()=>vai(p+1)}>Próxima</Botao></nav>
         <details><summary>Legenda e fuso horário</summary>{fusos}<ul className="legenda-cena">{LEGENDA.map(([f,t])=><li key={f}><Icone fase={f}/><strong>{f}</strong> {t}</li>)}</ul></details>
         {!!quadro.planos?.length&&<Planos planos={quadro.planos}/>}
-        {modo!=='Reprodução histórica'&&<div className="acoes"><button type="button" disabled={parada} onClick={exibe}>TV · encerrar sessão e exibir totais</button>{tv&&<p role="alert">{tv}</p>}</div>}
+        {modo!=='Reprodução histórica'&&<div className="acoes"><Botao type="button" disabled={parada} onClick={exibe}>TV · encerrar sessão e exibir totais</Botao>{tv&&<p role="alert">{tv}</p>}</div>}
       </div>
       <aside className="cena-ao-lado">{mesa&&<Painel key={aberto} {...{cena,mesa,chama,zona,grava,centraliza}} fecha={()=>{abre('');requestAnimationFrame(()=>mapa.current?.querySelector(`[data-ponto="mesa:${aberto}"]`)?.focus())}}/>}<Linha {...{cena,zona,abrir,mesa,liga:quadro.abre.atividade}}/></aside>
     </div></>
@@ -209,7 +211,7 @@ function Painel({cena,mesa,chama,zona,grava,fecha,centraliza}){
     {d&&<>{d.persona&&<p>Personalidade {d.persona}{d.especialidades.length>0&&' · Especializações '+d.especialidades.join(', ')}</p>}
       {d.abertas.length>0&&<><h4>Com ele agora</h4><ul className="ligados">{d.abertas.map(x=><li key={x.id}><span>{d.abre.atividade?<Elo para={rotaDe('Minha fila',x.id)}>{x.titulo||x.demanda||x.tipo}</Elo>:x.demanda||x.tipo}<small>{x.fase} · {ha(x.desde)}</small></span></li>)}</ul>{d.total>d.abertas.length&&<p>E mais {d.total-d.abertas.length}.</p>}</>}
       <h4>Últimas passagens</h4>{d.passagens.length?<ol className="historico">{d.passagens.map(x=><li key={x.n}><strong>{x.texto}</strong><small>{quando(x.utc,zona)}{caminhoEm(x)}</small></li>)}</ol>:<p>Nenhum trabalho passou por ele ainda.</p>}</>}
-    <div className="acoes">{d?.abre.monitor&&<Elo para={rotaDe('Agentes',mesa.id)} className="botao">Abrir no monitor</Elo>}<button type="button" onClick={()=>centraliza(mesa.id)}>Centralizar no mapa</button><button type="button" onClick={fecha}>Fechar ficha</button></div>
+    <div className="acoes">{d?.abre.monitor&&<Elo para={rotaDe('Agentes',mesa.id)} className="botao">Abrir no monitor</Elo>}<Botao type="button" onClick={()=>centraliza(mesa.id)}>Centralizar no mapa</Botao><Botao type="button" onClick={fecha}>Fechar ficha</Botao></div>
   </section>
 }
 const caminhoEm=x=>x.de&&x.para?` · de ${x.de.nome} para ${x.para.nome}`:x.para?` · para ${x.para.nome}`:x.de?` · de ${x.de.nome}`:''
@@ -221,13 +223,13 @@ function Linha({cena,zona,abrir,mesa,liga}){
   useEffect(()=>{const t=setInterval(()=>{const n=cena.le('novos')||0,d=n-dito.current;if(!d)return;dito.current=n;const x=cena.linha.at(-1);diz(`${plural(d,'fato novo','fatos novos')}. Último: ${x.nome}, ${x.texto.toLowerCase()}.`)},20000);return ()=>clearInterval(t)},[cena])
   const itens=useMemo(()=>linha.filter(x=>(!tipo||TIPOS[tipo][1](x))&&(!so||!mesa||x.agente===mesa.id)&&(!alvo||sem([x.nome,x.texto,x.demanda,x.de?.nome,x.para?.nome,x.fase].join(' ')).includes(alvo))).reverse(),[linha,tipo,so,mesa,alvo])
   return <section className="linha-cena" aria-label="Linha do tempo"><h3>Linha do tempo</h3><p className="so-leitor" role="status">{recado}</p>
-    <div className="consulta"><Campo rotulo="Buscar na linha do tempo">{l=><input {...l} type="search" value={busca} onChange={e=>procura(e.target.value)}/>}</Campo><Campo rotulo="Mostrar">{l=><select {...l} value={tipo} onChange={e=>filtra(e.target.value)}><option value="">Todos os fatos</option>{Object.entries(TIPOS).map(([k,[n]])=><option key={k} value={k}>{n}</option>)}</select>}</Campo></div>
-    {mesa&&<label className="so-este"><input type="checkbox" checked={so} onChange={e=>limita(e.target.checked)}/> Só {mesa.nome}</label>}
+    <div className="consulta"><Campo rotulo="Buscar na linha do tempo">{l=><Caixa {...l} type="search" value={busca} onChange={e=>procura(e.target.value)}/>}</Campo><Campo rotulo="Mostrar">{l=><Selecao {...l} value={tipo} onChange={e=>filtra(e.target.value)}><option value="">Todos os fatos</option>{Object.entries(TIPOS).map(([k,[n]])=><option key={k} value={k}>{n}</option>)}</Selecao>}</Campo></div>
+    {mesa&&<label className="so-este"><Caixa type="checkbox" checked={so} onChange={e=>limita(e.target.checked)}/> Só {mesa.nome}</label>}
     {itens.length?<ol className="historico" aria-live="off">{itens.slice(0,mais).map(x=><li key={x.n} data-n={x.n} data-nivel={x.nivel}><strong>{x.nome}</strong><span>{x.fase&&<Icone fase={x.fase}/>}{x.texto}{caminhoEm(x)}</span><small>{x.utc&&horas(x.utc,zona)}{x.demanda&&' · '}{x.demanda&&(liga&&!x.atividade.startsWith('conversa-')?<Elo para={rotaDe('Minha fila',x.atividade)}>{x.demanda}</Elo>:x.demanda)}</small></li>)}</ol>:<p>{linha.length?'Nenhum fato com este filtro.':'Quando um agente receber trabalho, os fatos aparecem aqui.'}</p>}
-    {itens.length>mais&&<button type="button" onClick={()=>mostra(mais+30)}>Mostrar mais {Math.min(30,itens.length-mais)}</button>}
+    {itens.length>mais&&<Botao type="button" onClick={()=>mostra(mais+30)}>Mostrar mais {Math.min(30,itens.length-mais)}</Botao>}
   </section>
 }
-const Planos=({planos})=><section aria-label="Planos dos orquestradores"><h3>Planos dos orquestradores</h3>{planos.map((p,i)=><details key={p.id} open={!i}><summary>{p.title} · {p.status} · {p.done}/{p.total} tarefas aprovadas <progress max={p.total} value={p.done} aria-label="Tarefas aprovadas"/></summary>
+const Planos=({planos})=><section aria-label="Planos dos orquestradores"><h3>Planos dos orquestradores</h3>{planos.map((p,i)=><details key={p.id} open={!i}><summary>{p.title} · {p.status} · {p.done}/{p.total} tarefas aprovadas</summary><Progresso rotulo="Tarefas aprovadas" valor={p.done} max={p.total} texto={`${p.done} de ${p.total}`}/>
   <ul>{p.tree.map(n=><li key={n.orchestrator}><strong>{n.orchestrator}</strong><ul>{n.tasks.map((t,i)=><li key={i}>{t.title} · {t.persona} · {t.agent} · {t.status}</li>)}</ul></li>)}</ul></details>)}</section>
 
 // ---------- Reprodução ----------
@@ -244,7 +246,7 @@ function Reproducao({chama,cena,zona,session,exibicao,fusos}){
   if(!trecho.fatos.length)return <>{exibicao}<Estado titulo="Nada para reproduzir" texto="Os fatos dos últimos 30 dias aparecem aqui."/></>
   const x=trecho.fatos[Math.max(0,em-1)]
   return <><div className="faixa" role="note"><strong>Reprodução</strong> Isto já aconteceu. Um fato por vez, na ordem em que foi gravado. Os últimos 30 dias ficam disponíveis.</div>
-    <div className="reproducao"><Campo rotulo="Fato">{l=><input {...l} type="range" min={0} max={trecho.fatos.length} value={em} aria-valuetext={`${em} de ${trecho.fatos.length}, ${quando(x.utc,zona)}`} onChange={e=>salta(+e.target.value)}/>}</Campo><p>{em} de {trecho.fatos.length} · {quando(x.utc,zona)}{em>0&&<> · <strong>{x.nome}</strong>: {x.texto}{caminhoEm(x)}</>}</p>
-      <div className="acoes"><button type="button" className="principal" onClick={()=>{if(em>=trecho.fatos.length)salta(0);liga(!toca)}}>{toca?'Pausar':'Reproduzir'}</button><button type="button" disabled={!em} onClick={()=>salta(em-1)}>Voltar um</button><button type="button" disabled={em>=trecho.fatos.length} onClick={()=>salta(em+1)}>Avançar um</button><button type="button" disabled={!trecho.antes} onClick={()=>le(trecho.antes)}>Trecho anterior</button></div></div>
+    <div className="reproducao"><Campo rotulo="Fato">{l=><Caixa {...l} type="range" min={0} max={trecho.fatos.length} value={em} aria-valuetext={`${em} de ${trecho.fatos.length}, ${quando(x.utc,zona)}`} onChange={e=>salta(+e.target.value)}/>}</Campo><p>{em} de {trecho.fatos.length} · {quando(x.utc,zona)}{em>0&&<> · <strong>{x.nome}</strong>: {x.texto}{caminhoEm(x)}</>}</p>
+      <div className="acoes"><Botao type="button" className="principal" onClick={()=>{if(em>=trecho.fatos.length)salta(0);liga(!toca)}}>{toca?'Pausar':'Reproduzir'}</Botao><Botao type="button" disabled={!em} onClick={()=>salta(em-1)}>Voltar um</Botao><Botao type="button" disabled={em>=trecho.fatos.length} onClick={()=>salta(em+1)}>Avançar um</Botao><Botao type="button" disabled={!trecho.antes} onClick={()=>le(trecho.antes)}>Trecho anterior</Botao></div></div>
     <Palco {...{cena,chama,zona,session,exibicao,fusos}} quadro={base} parada={false} modo="Reprodução histórica"/></>
 }

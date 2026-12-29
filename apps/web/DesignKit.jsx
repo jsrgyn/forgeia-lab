@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {setPortalTheme} from './theme69.js'
 import {Field,Form} from './campos.jsx'
 import {Preparo,Status} from './AreaKit.jsx'
@@ -10,7 +11,7 @@ const Files=({f,fechar})=><article aria-label="Arquivos da entrega" className="r
     {f.screenshot&&<figure><img alt="Captura do app autocontido no navegador isolado" src={'data:image/png;base64,'+f.screenshot}/><figcaption>App em um arquivo só, em 390 px</figcaption></figure>}
     <figure><img alt="Arte generativa em SVG" src={'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(f.svg)))}/><figcaption>Arte</figcaption></figure>
     <figure><img alt="Pôster em PNG" src={'data:image/png;base64,'+f.png}/><figcaption>Pôster A4</figcaption></figure></div>
-  <div className="acoes"><button type="button" onClick={()=>baixar(f.html,'app-autocontido.html',false,'text/html')}>Baixar app</button><button type="button" onClick={()=>baixar(f.pdf,'poster.pdf',true,'application/pdf')}>Baixar pôster PDF</button><button type="button" onClick={()=>baixar(f.svg,'arte.svg',false,'image/svg+xml')}>Baixar arte SVG</button><button type="button" onClick={()=>baixar(f.canvas_html,'arte-canvas.html',false,'text/html')}>Baixar arte animada</button><button type="button" onClick={fechar}>Fechar arquivos</button></div>
+  <div className="acoes"><Botao type="button" onClick={()=>baixar(f.html,'app-autocontido.html',false,'text/html')}>Baixar app</Botao><Botao type="button" onClick={()=>baixar(f.pdf,'poster.pdf',true,'application/pdf')}>Baixar pôster PDF</Botao><Botao type="button" onClick={()=>baixar(f.svg,'arte.svg',false,'image/svg+xml')}>Baixar arte SVG</Botao><Botao type="button" onClick={()=>baixar(f.canvas_html,'arte-canvas.html',false,'text/html')}>Baixar arte animada</Botao><Botao type="button" onClick={fechar}>Fechar arquivos</Botao></div>
 </article>
 function Theme({t,current,refresh}){
   const c=t.cores

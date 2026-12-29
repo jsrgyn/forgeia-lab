@@ -1,4 +1,5 @@
 import React from 'react'
+import {Caixa} from './componentes/base.jsx'
 import {AreaKit} from './AreaKit.jsx'
 import {Field,Form} from './campos.jsx'
 import {Tabela} from './Pecas.jsx'
@@ -15,6 +16,6 @@ export default function LegalKit({data,send}){
         <h5>Riscos do contrato</h5><Tabela titulo="Probabilidade vezes impacto" colunas={['Cláusula','Texto','Por quê','Nota','Sugestão']} linhas={d.lines.map(x=>[x.number,x.text,x.reason,`${x.probability} × ${x.impact} = ${x.score}`,x.score?x.suggestion:'—'])}/>
         <h5>Confidencialidade</h5><p>Exclusividade gera alerta vermelho. Acima de {d.limit} meses, amarelo. Nos demais casos, verde.</p><Tabela titulo="Acordos" colunas={['Acordo','Meses','Exclusividade','Alerta']} linhas={d.ndas.map(n=>[n.id,n.months,n.exclusive?'exclusivo':'sem exclusividade',n.colour])}/>
         <h5>Controles de lançamento · versão {d.version}</h5>
-        {d.approved?<ul>{Object.entries(data.controls).map(([k,v])=><li key={k}>{k} · {v}</li>)}</ul>:<Form op="check" send={send} title="Registrar conferência" extra={{id:d.id}} prepara={(f,x)=>({control:undefined,checked:x.getAll('control')})}><fieldset className="varios"><legend>O que já foi conferido</legend><div className="marcas">{Object.entries(data.controls).map(([k,v])=><label key={k}><input type="checkbox" name="control" value={k} defaultChecked={!d.pending.includes(k)}/> {k} · {v}</label>)}</div></fieldset></Form>}</>}/>}</Colecao>
+        {d.approved?<ul>{Object.entries(data.controls).map(([k,v])=><li key={k}>{k} · {v}</li>)}</ul>:<Form op="check" send={send} title="Registrar conferência" extra={{id:d.id}} prepara={(f,x)=>({control:undefined,checked:x.getAll('control')})}><fieldset className="varios"><legend>O que já foi conferido</legend><div className="marcas">{Object.entries(data.controls).map(([k,v])=><label key={k}><Caixa type="checkbox" name="control" value={k} defaultChecked={!d.pending.includes(k)}/> {k} · {v}</label>)}</div></fieldset></Form>}</>}/>}</Colecao>
   </AreaKit>
 }

@@ -1,4 +1,5 @@
 import React from 'react'
+import {Progresso} from './componentes/progresso.jsx'
 import {Field,Form,Marcas} from './campos.jsx'
 import {Ato,Bloco,Colecao,Consulta,Item,Operacao,dataHora} from './Colecao.jsx'
 const LIMITS={steps:'Passos',depth:'Níveis de delegação',credits:'Créditos',seconds:'Tempo em segundos',parallel:'Tarefas ao mesmo tempo'}
@@ -32,7 +33,7 @@ export default function Orchestration({data,send}){
      return <Item key={p.id} nome={'Plano '+p.title} titulo={`${p.title} · ${p.status}`} selo={`${feitas} de ${p.tasks.length} tarefas`} linhas={[`Pedido de ${p.requester}: ${p.request}`,p.waits&&'Aguardando provedor. '+p.waits,`Uso: ${p.used.steps} de ${p.limits.steps} passos · ${p.used.credits} de ${p.limits.credits} créditos`]} acoes={<>
       {p.status==='Aguardando aprovação'&&<Ato op="approve_plan" args={x} principal>Aprovar plano</Ato>}{running&&<><Ato op="tick" args={x} principal>Executar próximo passo</Ato>{data.simulation&&<Ato op="tick" args={{...x,interrupt:true}}>Simular interrupção</Ato>}<Ato op="pause" args={x}>Pausar</Ato></>}
       {['Pausado','Intervenção humana','Limite atingido'].includes(p.status)&&<Ato op="resume" args={x} principal>Retomar</Ato>}{p.status==='Aguardando aprovação final'&&<Ato op="final" args={x} principal>Aprovar entrega final</Ato>}</>}>
-      <progress max={p.tasks.length} value={feitas} aria-label="Tarefas aprovadas"/>
+      <Progresso rotulo="Tarefas aprovadas" valor={feitas} max={p.tasks.length} texto={`${feitas} de ${p.tasks.length}`}/>
       {!fim&&<Operacao titulo={p.status==='Aguardando aprovação'?'Devolver ou cancelar plano':'Cancelar plano'} op="cancel">{p.status==='Aguardando aprovação'&&<Form op="return_plan" send={send} title="Devolver plano" extra={x}><Field name="reason" label="Motivo para devolver"/></Form>}<Form op="cancel" send={send} title="Cancelar plano" extra={x} confirm="O plano para de vez. O que já foi feito continua no histórico."><Field name="reason" label="Motivo para cancelar"/></Form></Operacao>}
       {p.detections.length>0&&<><h5>Avisos do plano</h5><ul>{p.detections.map((d,i)=><li key={i}>{d.kind} · {d.detail}</li>)}</ul></>}
       <Bloco titulo={`Tarefas (${p.tasks.length})`} aberto={!fim}><ul aria-label="Árvore do plano">{groups.map(n=><li key={n.orchestrator}><strong>{n.orchestrator}</strong><ul>{n.tasks.map(id=><Task key={id} {...{p,t:by[id],by,send,candidates:data.candidates}}/>)}</ul></li>)}</ul></Bloco>

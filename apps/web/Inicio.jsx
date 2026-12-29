@@ -1,4 +1,6 @@
 import React,{useEffect,useState} from 'react'
+import {Progresso} from './componentes/progresso.jsx'
+import {Botao} from './componentes/base.jsx'
 import {post} from './api.js'
 import Elo from './Elo.jsx'
 import {duration} from './metrics.mjs'
@@ -22,9 +24,9 @@ export default function Inicio({session,rights}){
     {x.total>x.itens.length&&<p><Elo para={onde}>Ver as {x.total}</Elo></p>}</>:<p>{vazio}</p>
   return <div className="inicio"><p className="ola">Olá, {session.name.split(' ')[0]}. Você está em <strong>{session.factory}</strong>{session.job?` com a função ${session.job}`:''}.</p>
     {erro&&<p role="alert">{erro}</p>}
-    {avisos.length>0&&<section className="atencao" role="note"><h2>Pediram um cadastro a você</h2><ul>{avisos.map(a=><li key={a.id}>{a.texto} <span className="acoes"><button type="button" className="principal" onClick={()=>ir(rotaDe(a.tela,'novo'+(a.novo?'?'+a.novo:'')))}>{a.botao}</button><button type="button" onClick={()=>li(a)}>Marcar como lido</button></span></li>)}</ul></section>}
-    {guia&&!guia.completo&&<section className="implantar" aria-label="Roteiro de implantação"><h2>Implantar a fábrica</h2><p><strong>{guia.feitos} de {guia.total}</strong> passos obrigatórios feitos.</p><progress max={guia.total} value={guia.feitos} aria-label="Passos obrigatórios feitos"/>
-      {proximo?<p>Próximo passo: <strong>{proximo.titulo}</strong>. {proximo.porque}</p>:<p>Os passos que faltam esperam outra pessoa ou outro cadastro.</p>}<div className="acoes">{proximo&&(!proximo.item||guia.pode[proximo.item])&&<button type="button" className="principal" onClick={()=>abre(session,proximo,'Início')}>{proximo.botao}</button>}<Elo para="/inicio/roteiro" className="botao">Ver o roteiro</Elo></div></section>}
+    {avisos.length>0&&<section className="atencao" role="note"><h2>Pediram um cadastro a você</h2><ul>{avisos.map(a=><li key={a.id}>{a.texto} <span className="acoes"><Botao type="button" className="principal" onClick={()=>ir(rotaDe(a.tela,'novo'+(a.novo?'?'+a.novo:'')))}>{a.botao}</Botao><Botao type="button" onClick={()=>li(a)}>Marcar como lido</Botao></span></li>)}</ul></section>}
+    {guia&&!guia.completo&&<section className="implantar" aria-label="Roteiro de implantação"><h2>Implantar a fábrica</h2><p><strong>{guia.feitos} de {guia.total}</strong> passos obrigatórios feitos.</p><Progresso className="max-w-xl" rotulo="Passos obrigatórios feitos" valor={guia.feitos} max={guia.total} texto={`${guia.feitos} de ${guia.total}`}/>
+      {proximo?<p>Próximo passo: <strong>{proximo.titulo}</strong>. {proximo.porque}</p>:<p>Os passos que faltam esperam outra pessoa ou outro cadastro.</p>}<div className="acoes">{proximo&&(!proximo.item||guia.pode[proximo.item])&&<Botao type="button" className="principal" onClick={()=>abre(session,proximo,'Início')}>{proximo.botao}</Botao>}<Elo para="/inicio/roteiro" className="botao">Ver o roteiro</Elo></div></section>}
     {le&&(!data?!erro&&<p role="status">Carregando…</p>:<div className="blocos">
       <section><h2>Espera por você{data.minhas.total>0&&` · ${data.minhas.total}`}</h2>{lista(data.minhas,data.funcao?'Nada espera uma decisão sua agora.':'Você não tem função no processo, por isso nenhuma etapa espera por você.',pode('Minha fila'))}</section>
       <section><h2>Parado{data.paradas.total>0&&` · ${data.paradas.total}`}</h2>{lista(data.paradas,'Nenhuma demanda parada.',pode('Demandas')+'?corte=com-alertas')}</section></div>)}

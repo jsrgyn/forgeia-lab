@@ -5,5 +5,5 @@
 .tv nav{gap:1rem}
 .tv button{padding:.55em 1em}
 .tv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13em,100%),1fr));gap:var(--e4)}
-.tv nav{display:flex;flex-wrap:wrap}.tv button{min-height:44px;border:1px solid var(--borda-forte);border-radius:var(--raio);background:var(--superficie-2);color:var(--sobre-superficie-2);cursor:pointer}
+.tv nav{display:flex;flex-wrap:wrap}
 .tv article{border:1px solid var(--borda);border-radius:var(--raio-g)}.tv em{font-style:normal;color:var(--aviso)}.tv .ok{color:var(--ok)}

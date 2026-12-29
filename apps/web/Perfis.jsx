@@ -1,4 +1,6 @@
 import React,{useEffect,useState} from 'react'
+import {Etiqueta} from './componentes/selo.jsx'
+import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {post} from './api.js'
 import {Card,Input,Failure,useSend} from './Acesso.jsx'
 import {Dialog} from './Dialogo.jsx'
@@ -18,7 +20,7 @@ function Matrix({data,value,change}){
     <caption>{change?'Marque o que o perfil pode. Marcar uma ação marca também Ler.':'O que este perfil pode em cada recurso.'}</caption>
     <thead><tr><th scope="col">Recurso</th>{data.acoes.map(a=><th key={a} scope="col">{a}{!data.leitura.includes(a)&&<small>{WRITE}</small>}</th>)}</tr></thead>
     <tbody>{kept.map(r=><tr key={r.id}><th scope="row">{r.nome}<small>{r.sobre}</small></th>
-      {data.acoes.map(a=>{const on=(value[r.id]||[]).includes(a);return <td key={a}>{change?<input type="checkbox" checked={on} aria-label={`${r.nome} · ${a}`} onChange={()=>flip(r.id,a)}/>:on?<span className="sim">Sim</span>:<span className="nao" aria-label="Não">–</span>}</td>})}</tr>)}</tbody></table></div>
+      {data.acoes.map(a=>{const on=(value[r.id]||[]).includes(a);return <td key={a}>{change?<Caixa type="checkbox" checked={on} aria-label={`${r.nome} · ${a}`} onChange={()=>flip(r.id,a)}/>:on?<span className="sim">Sim</span>:<span className="nao" aria-label="Não">–</span>}</td>})}</tr>)}</tbody></table></div>
 }
 function Preview({session,id,close}){
   const [data,set]=useState(null),[failed,fail]=useState('')
@@ -29,7 +31,7 @@ function Preview({session,id,close}){
     {!data?!failed&&<p>Carregando…</p>:<>
       <p>Só uma prévia do menu e das ações. Você continua com a sua identidade e nada é aberto.</p>
       {[[true,'Pode usar','Nenhuma tela com gravação'],[false,'Só consulta','Nenhuma']].map(([g,t,n])=>{const l=mostra(g);return <React.Fragment key={t}><h4>{t}</h4>{l.length?<dl>{l.map(([c,x])=><React.Fragment key={c}><dt>{c}</dt><dd>{x.join(', ')}</dd></React.Fragment>)}</dl>:<p>{n}</p>}</React.Fragment>})}</>}
-    <button type="button" onClick={close}>Fechar prévia</button></section>
+    <Botao type="button" onClick={close}>Fechar prévia</Botao></section>
 }
 function Adjust({data,profile,session,done,close}){
   const [grid,setGrid]=useState(profile.matriz)
@@ -37,11 +39,11 @@ function Adjust({data,profile,session,done,close}){
   return <form className="ficha" onSubmit={s.submit} noValidate><Failure text={s.message}/>
     <Input label="Nome do perfil" name="nome" required maxLength={60} defaultValue={profile.nome} error={s.errors.nome}/>
     <Input label="Para que serve" name="resumo" maxLength={300} defaultValue={profile.resumo} error={s.errors.resumo}/>
-    <div className="campo"><label htmlFor="campo-alcance">Alcance</label><select id="campo-alcance" name="alcance" defaultValue={profile.alcance} disabled={profile.pessoas>0}>{data.alcances.map(a=><option key={a.id} value={a.id}>{a.nome}</option>)}</select>
+    <div className="campo"><label htmlFor="campo-alcance">Alcance</label><Selecao id="campo-alcance" name="alcance" defaultValue={profile.alcance} disabled={profile.pessoas>0}>{data.alcances.map(a=><option key={a.id} value={a.id}>{a.nome}</option>)}</Selecao>
       <p className="ajuda">{profile.pessoas>0?'O alcance só muda enquanto ninguém usa o perfil.':'Quando o alcance é por escolha, os escritórios, setores ou agentes são indicados para cada pessoa.'}</p></div>
     {s.errors.matriz&&<p className="erro">{s.errors.matriz}</p>}
     <Matrix data={data} value={grid} change={setGrid}/>
-    <div className="acoes"><button className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar perfil'}</button><button type="button" onClick={close}>Cancelar</button></div></form>
+    <div className="acoes"><Botao className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar perfil'}</Botao><Botao type="button" onClick={close}>Cancelar</Botao></div></form>
 }
 export default function Profiles({session,go}){
   const [data,setData]=useState(null),[failed,fail]=useState(''),[message,notify]=useState(''),[id,pick]=useState('operador'),[mode,setMode]=useState('')
@@ -53,16 +55,16 @@ export default function Profiles({session,go}){
     <p>O perfil abre portas: diz o que a pessoa vê e em que pode mexer. A função no processo decide etapas: quem aprova, revisa ou testa uma entrega. Uma não substitui a outra. Aprovar entrega sempre exige a função Operações e nunca é feito por quem escreveu.</p>
     <p>Uma pessoa pode ter vários perfis, que se somam. Uma negação explícita vence.</p>
     <p role="status">{message}</p><Failure text={failed}/>
-    {failed&&!data&&<button onClick={()=>load()}>Tentar de novo</button>}
+    {failed&&!data&&<Botao onClick={()=>load()}>Tentar de novo</Botao>}
     {!data?!failed&&<p>Carregando…</p>:<div className="duas">
       <nav aria-label="Perfis">{[['Prontos',true],['Da sua instância',false]].map(([title,ready])=>{const list=data.perfis.filter(x=>x.pronto===ready);return <React.Fragment key={title}><h2>{title}</h2>
-        {list.length?list.map(x=><button key={x.id} type="button" aria-pressed={x.id===p.id} onClick={()=>{pick(x.id);close();notify('')}}>{x.nome}<small>{x.pessoas===1?'1 pessoa':x.pessoas+' pessoas'}</small></button>):<p>Nenhum ainda. Copie um perfil pronto e ajuste.</p>}</React.Fragment>})}</nav>
+        {list.length?list.map(x=><Botao key={x.id} type="button" aria-pressed={x.id===p.id} onClick={()=>{pick(x.id);close();notify('')}}>{x.nome}<small>{x.pessoas===1?'1 pessoa':x.pessoas+' pessoas'}</small></Botao>):<p>Nenhum ainda. Copie um perfil pronto e ajuste.</p>}</React.Fragment>})}</nav>
       <article key={p.id}><h2>{p.nome}</h2><p className="selo">{p.pronto?'Pronto · só leitura':'Da sua instância'} · {p.alcance_nome}</p>
         <p>{p.resumo}</p><p><strong>Não pode:</strong> {p.nao}</p>
         {mode==='ajustar'?<Adjust key={p.versao} {...{data,session,close}} profile={p} done={t=>{close();load(t)}}/>:<>
-          <div className="acoes">{p.id!=='administrador'&&<button onClick={()=>setMode('copiar')}>Copiar e ajustar</button>}
-            <button onClick={()=>setMode('ver')}>Ver como este perfil</button>
-            {!p.pronto&&<><button onClick={()=>setMode('ajustar')}>Ajustar</button><button onClick={()=>setMode('arquivar')}>Arquivar</button></>}</div>
+          <div className="acoes">{p.id!=='administrador'&&<Botao onClick={()=>setMode('copiar')}>Copiar e ajustar</Botao>}
+            <Botao onClick={()=>setMode('ver')}>Ver como este perfil</Botao>
+            {!p.pronto&&<><Botao onClick={()=>setMode('ajustar')}>Ajustar</Botao><Botao onClick={()=>setMode('arquivar')}>Arquivar</Botao></>}</div>
           {mode==='ver'&&<Preview {...{session,close}} id={p.id}/>}
           {p.id==='administrador'&&<p>Vale para a instância inteira e soma tudo o que os outros perfis dão, além de usuários e perfis. É concedido no cadastro da pessoa.</p>}
           <Matrix data={data} value={p.matriz}/></>}
@@ -78,7 +80,7 @@ export function ProfilePicker({profiles,places,value,change}){
   const {ids,scopes}=value
   function flip(p){const on=ids.includes(p.id),next={...scopes};if(on)delete next[p.id];change({ids:on?ids.filter(i=>i!==p.id):[...ids,p.id],scopes:next})}
   function place(p,x){const now=scopes[p.id]||[];change({ids,scopes:{...scopes,[p.id]:now.includes(x)?now.filter(i=>i!==x):[...now,x]}})}
-  return <fieldset className="escolha"><legend>Perfis</legend>{profiles.map(p=><div key={p.id}><label><input type="checkbox" checked={ids.includes(p.id)} onChange={()=>flip(p)}/> {p.name}</label><p className="ajuda">{p.summary}</p>
+  return <fieldset className="escolha"><legend>Perfis</legend>{profiles.map(p=><div key={p.id}><label><Caixa type="checkbox" checked={ids.includes(p.id)} onChange={()=>flip(p)}/> {p.name}</label><p className="ajuda">{p.summary}</p>
     {ids.includes(p.id)&&places[p.scope]&&<fieldset className="alcance"><legend>{{escritorios:'Escritórios',setores:'Setores',agentes:'Agentes'}[p.scope]} de {p.name}</legend>
-      {places[p.scope].length?places[p.scope].map(x=><label key={x.id}><input type="checkbox" checked={(scopes[p.id]||[]).includes(x.id)} onChange={()=>place(p,x.id)}/> {x.name}</label>):<p>Nada cadastrado ainda. Cadastre primeiro na Estrutura.</p>}</fieldset>}</div>)}</fieldset>
+      {places[p.scope].length?places[p.scope].map(x=><label key={x.id}><Caixa type="checkbox" checked={(scopes[p.id]||[]).includes(x.id)} onChange={()=>place(p,x.id)}/> {x.name}</label>):<p>Nada cadastrado ainda. Cadastre primeiro na Estrutura.</p>}</fieldset>}</div>)}</fieldset>
 }

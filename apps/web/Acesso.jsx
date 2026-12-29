@@ -1,4 +1,5 @@
 import React,{createContext,useContext,useState,useEffect,useRef} from 'react'
+import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {post} from './api.js'
 import {Faixa} from './Casca.jsx'
 import './acesso.css'
@@ -21,8 +22,8 @@ export function Input({label,name,help,error,type='text',...rest}){
   return <div className="campo">
     <label htmlFor={id}>{label}</label>
     <div className={secret?'com-botao':undefined}>
-      <input id={id} name={name} type={secret&&seen?'text':type} aria-invalid={!!error||undefined} aria-describedby={notes||undefined} {...rest}/>
-      {secret&&<button type="button" aria-pressed={seen} aria-controls={id} aria-label={(seen?'Esconder ':'Mostrar ')+label.toLowerCase()} onClick={()=>show(!seen)}>{seen?'Esconder':'Mostrar'}</button>}
+      <Caixa id={id} name={name} type={secret&&seen?'text':type} aria-invalid={!!error||undefined} aria-describedby={notes||undefined} {...rest}/>
+      {secret&&<Botao type="button" aria-pressed={seen} aria-controls={id} aria-label={(seen?'Esconder ':'Mostrar ')+label.toLowerCase()} onClick={()=>show(!seen)}>{seen?'Esconder':'Mostrar'}</Botao>}
     </div>
     {help&&<p id={id+'-ajuda'} className="ajuda">{help}</p>}
     {error&&<p id={id+'-erro'} className="erro">{error}</p>}
@@ -72,7 +73,7 @@ export function FirstAccess({enter}){
       <Input label="E-mail" name="email" type="email" required autoComplete="email" maxLength={254} help="Também serve para entrar. A plataforma não envia mensagens." error={s.errors.email}/>
       <Input label="Login" name="login" required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={40} help="De 3 a 40 letras sem acento, números, ponto, hífen ou sublinhado." error={s.errors.login}/>
       <NewPassword errors={s.errors}/>
-      <button className="principal" disabled={s.busy}>{s.busy?'Criando…':'Criar conta e entrar'}</button>
+      <Botao className="principal" disabled={s.busy}>{s.busy?'Criando…':'Criar conta e entrar'}</Botao>
     </form>
   </Card>
 }
@@ -82,7 +83,7 @@ export function LoginForm({enter,fabrica='',quem=''}){
     <Failure text={s.message}/>
     <Input label="Login ou e-mail" name="quem" defaultValue={quem} required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} error={s.errors.quem}/>
     <Input label="Senha" name="senha" type="password" required autoComplete="current-password" maxLength={400} error={s.errors.senha}/>
-    <button className="principal" disabled={s.busy}>{s.busy?'Entrando…':'Entrar'}</button>
+    <Botao className="principal" disabled={s.busy}>{s.busy?'Entrando…':'Entrar'}</Botao>
   </form>
 }
 export function Login({enter,go}){
@@ -91,7 +92,7 @@ export function Login({enter,go}){
     <details><summary>Esqueci a senha</summary>
       <p>Peça a um administrador. Ele cria uma senha provisória, e você escolhe outra ao entrar. A plataforma não envia mensagens.</p>
       <p>Você é o dono e não há outro administrador? Peça a quem instalou para rodar <code>sh lab32 recuperar</code> no terminal e use o código recebido.</p>
-      <button type="button" onClick={()=>go('/recuperar')}>Tenho um código de recuperação</button></details>
+      <Botao type="button" onClick={()=>go('/recuperar')}>Tenho um código de recuperação</Botao></details>
   </Card>
 }
 export function Recover({enter,go}){
@@ -102,9 +103,9 @@ export function Recover({enter,go}){
       <Failure text={s.message}/>
       <Input label="Código de recuperação" name="codigo" required autoComplete="off" spellCheck={false} maxLength={200} help="Vale 1 hora e uma única vez." error={s.errors.codigo}/>
       <NewPassword errors={s.errors} label="Nova senha" again="Repita a nova senha"/>
-      <button className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Definir senha e entrar'}</button>
+      <Botao className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Definir senha e entrar'}</Botao>
     </form>
-    <button type="button" onClick={()=>go('/entrar')}>Voltar para a entrada</button>
+    <Botao type="button" onClick={()=>go('/entrar')}>Voltar para a entrada</Botao>
   </Card>
 }
 export function MustChange({session,enter,leave}){
@@ -113,9 +114,9 @@ export function MustChange({session,enter,leave}){
     <p>{session.name}, você entrou com uma senha provisória. Escolha a sua para continuar.</p>
     <form className="ficha" onSubmit={s.submit} noValidate>
       <Failure text={s.message}/><NewPassword errors={s.errors} label="Nova senha" again="Repita a nova senha"/>
-      <button className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar senha e continuar'}</button>
+      <Botao className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar senha e continuar'}</Botao>
     </form>
-    <button type="button" onClick={leave}>Sair</button>
+    <Botao type="button" onClick={leave}>Sair</Botao>
   </Card>
 }
 // Sessão terminada: a entrada abre por cima. O que estava digitado atrás continua lá.
@@ -126,7 +127,7 @@ export function Again({session,simulation,enter}){
   return <dialog ref={box} className="acesso janela" aria-labelledby="sessao-terminou" onCancel={e=>e.preventDefault()}>
     <h1 id="sessao-terminou" tabIndex={-1}>Sua sessão terminou</h1>
     <p>Entre de novo para continuar de onde parou. O que você digitou nesta tela não foi perdido.</p>
-    {simulation?<><Failure text={error}/><button className="principal" onClick={back}>Voltar como {session.name}</button></>:<LoginForm enter={enter} fabrica={session.project||''}/>}
+    {simulation?<><Failure text={error}/><Botao className="principal" onClick={back}>Voltar como {session.name}</Botao></>:<LoginForm enter={enter} fabrica={session.project||''}/>}
   </dialog>
 }
 export function Welcome({session,enter,leave}){
@@ -138,10 +139,10 @@ export function Welcome({session,enter,leave}){
       <Input label="Nome da fábrica" name="nome" required maxLength={80} help="Pode ser alterado depois." error={s.errors.nome}/>
       <Input label="Primeiro módulo" name="modulo" defaultValue="Geral" maxLength={60} help="Um assunto ou produto da fábrica. Se não souber, deixe Geral." error={s.errors.modulo}/>
       <div className="campo"><label htmlFor="campo-funcao">Sua função no processo</label>
-        <select id="campo-funcao" name="funcao" defaultValue="" aria-describedby="campo-funcao-ajuda">{JOBS.map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>
+        <Selecao id="campo-funcao" name="funcao" defaultValue="" aria-describedby="campo-funcao-ajuda">{JOBS.map(([v,t])=><option key={v} value={v}>{t}</option>)}</Selecao>
         <p id="campo-funcao-ajuda" className="ajuda">O perfil abre as telas. A função diz quais etapas de uma demanda você decide. Quem escreve não aprova o próprio trabalho.</p></div>
-      <button className="principal" disabled={s.busy}>{s.busy?'Criando…':'Criar a primeira fábrica'}</button>
+      <Botao className="principal" disabled={s.busy}>{s.busy?'Criando…':'Criar a primeira fábrica'}</Botao>
     </form>
-    <button type="button" onClick={leave}>Sair</button>
+    <Botao type="button" onClick={leave}>Sair</Botao>
   </Card>
 }

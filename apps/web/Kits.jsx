@@ -1,4 +1,5 @@
 import React,{useContext,useEffect,useState} from 'react'
+import {Botao,Selecao} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Campo} from './Pecas.jsx'
 import Autoria from './Autoria.jsx'
@@ -37,7 +38,7 @@ export default function Kits({data,send}){
     <p>Um agente só usa o que o kit ativo da persona dele permite. Quem cria um item não pode aprovar nem ativar o mesmo item.</p>
     {!data.enabled&&<p role="status">O módulo está desativado neste ambiente. Ative em Manutenção, no fim da tela.</p>}
     <Operacao titulo="Novo item" op="create" principal>
-      <Campo rotulo="Tipo" ajuda={SO[type]}>{l=><select {...l} value={type} onChange={e=>setType(e.target.value)}>{Object.entries(TYPES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}</Campo>
+      <Campo rotulo="Tipo" ajuda={SO[type]}>{l=><Selecao {...l} value={type} onChange={e=>setType(e.target.value)}>{Object.entries(TYPES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Selecao>}</Campo>
       <Form key={type} op="create" send={(op,a)=>send(op,monta(a.f,a.fd))} title={'Criar '+TYPES[type].toLowerCase()} prepara={(f,fd)=>({f,fd})}>
       <Field name="name" label="Nome"/>{!['area','tool'].includes(type)&&<EscolhaDe name="area" label="Área" de={["choices","area"]}/>}
       {type==='persona'&&<><Field name="role" label="Papel"/><Field name="tone" label="Tom"/><Field name="responsibilities" label="Responsabilidades"/><Field name="limits" label="Limites"/><Field name="excellence" label="Critério de excelência"/><Field name="reviewer" label="Revisor obrigatório" ajuda="O nome de outra persona."/><Field name="human" label="Responsável humano" options={data.people}/></>}
@@ -47,7 +48,7 @@ export default function Kits({data,send}){
         <Field name="input_schema" label="Formato da entrada (JSON Schema)" type="longo" value={'{"type":"object","properties":{"texto":{"type":"string"}},"required":["texto"]}'} ajuda="Diz quais dados a ferramenta recebe."/><Field name="output_schema" label="Formato da saída (JSON Schema)" type="longo" value={'{"type":"object","properties":{"resultado":{"type":"string"}}}'}/></>}
       {type==='kit'&&<><MarcasDe name="skills" label="Habilidades ativas" de={['choices','skill']}/><MarcasDe name="tools" label="Ferramentas ativas" de={['choices','tool']}/></>}</Form></Operacao>
     <h3>Itens</h3>
-    <div className="conteudo-acoes" role="group" aria-label="Tipo de item">{Object.keys(TYPES).map(k=><button type="button" key={k} aria-pressed={ver===k} onClick={()=>verTipo(k)}>{PLURAL[k]} ({data.cortes?.['items/'+k]||it[k].length})</button>)}</div>
+    <div className="conteudo-acoes" role="group" aria-label="Tipo de item">{Object.keys(TYPES).map(k=><Botao type="button" key={k} aria-pressed={ver===k} onClick={()=>verTipo(k)}>{PLURAL[k]} ({data.cortes?.['items/'+k]||it[k].length})</Botao>)}</div>
     <Colecao key={ver} de={['items',ver]} nome={[TYPES[ver].toLowerCase(),PLURAL[ver].toLowerCase()]} ordem="recentes" filtros={{status:'Situação',...(ver==='area'||ver==='tool'?{}:{area:'Área'})}} vazio={['Nenhum item','Crie o primeiro em Novo item.']}>{x=><Registro key={x.id} type={ver} {...{x,send}}/>}</Colecao>
     <h3>Atribuições</h3>
     <Operacao titulo="Dar uma persona a um agente" op="assign"><Form op="assign" send={send} title="Atribuir persona ao agente" extra={{type:'agent'}}><EscolhaDe name="agent" label="Agente" de={['choices','agente']}/><EscolhaDe name="persona" label="Persona" de={['choices','persona']}/></Form></Operacao>

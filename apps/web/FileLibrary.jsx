@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {AreaTexto,Botao} from './componentes/base.jsx'
 import {Field,Form,Marca,Marcas} from './campos.jsx'
 import {Campo,Tabela} from './Pecas.jsx'
 import {Ato,Bloco,Colecao,Consulta,Item,baixar,dataHora} from './Colecao.jsx'
@@ -17,28 +18,28 @@ function Leitura({r,send,fechar}){
   const [width,setWidth]=useState(390),avisos=(r.warnings||[]).map(w=><p key={w} role="note">{w}</p>)
   return <article className="resultado" aria-label="Resultado">
    {r.op==='inspect'&&<><h3>{r.format} · {r.encoding} · {r.rows??r.lines} linhas</h3>{r.columns&&<p>Separador “{r.delimiter}” · {r.header?'com':'sem'} cabeçalho · colunas {r.columns.join(', ')}</p>}{r.types&&<Tabela titulo="Tipos encontrados" colunas={['Coluna','Tipos']} linhas={Object.entries(r.types).map(([k,v])=>[k,v.join(', ')])}/>}{avisos}
-    {r.export&&<button type="button" onClick={()=>baixar(r.export,'copia-protegida.csv',true,'text/csv')}>Baixar CSV protegido</button>}</>}
-   {r.op==='ocr'&&<><h3>{r.engine} · {r.status}</h3><ul>{r.pages.map(p=><li key={p.page}>Página {p.page} · {p.origin} · certeza {p.confidence??'texto do próprio arquivo'}{p.angle?` · inclinação corrigida em ${String(Math.abs(p.angle)).replace('.',',')}°`:''}{p.review?' · confira':''}</li>)}</ul>{r.searchable?<><button type="button" onClick={()=>baixar(r.searchable,'pesquisavel.pdf')}>Baixar PDF pesquisável</button><p className="ajuda">O texto por baixo da imagem é o da leitura automática, sem as suas correções.</p></>:r.searchable===''&&<p role="note">O PDF pesquisável ficou acima de 2 MB. Envie menos páginas por vez.</p>}<Consulta titulo="Texto lido"><pre tabIndex={0}>{r.markdown}</pre></Consulta><p role="note">Quem processou não aprova. Outra pessoa confere e aprova em Cópias e relatórios recentes, com o botão Conferir leitura.</p></>}
+    {r.export&&<Botao type="button" onClick={()=>baixar(r.export,'copia-protegida.csv',true,'text/csv')}>Baixar CSV protegido</Botao>}</>}
+   {r.op==='ocr'&&<><h3>{r.engine} · {r.status}</h3><ul>{r.pages.map(p=><li key={p.page}>Página {p.page} · {p.origin} · certeza {p.confidence??'texto do próprio arquivo'}{p.angle?` · inclinação corrigida em ${String(Math.abs(p.angle)).replace('.',',')}°`:''}{p.review?' · confira':''}</li>)}</ul>{r.searchable?<><Botao type="button" onClick={()=>baixar(r.searchable,'pesquisavel.pdf')}>Baixar PDF pesquisável</Botao><p className="ajuda">O texto por baixo da imagem é o da leitura automática, sem as suas correções.</p></>:r.searchable===''&&<p role="note">O PDF pesquisável ficou acima de 2 MB. Envie menos páginas por vez.</p>}<Consulta titulo="Texto lido"><pre tabIndex={0}>{r.markdown}</pre></Consulta><p role="note">Quem processou não aprova. Outra pessoa confere e aprova em Cópias e relatórios recentes, com o botão Conferir leitura.</p></>}
    {r.op==='xml'&&<><h3>{r.valid?'Válido':'Inválido'}{r.root?' · raiz '+r.root:''}</h3>{r.errors?.map((e,i)=><p key={i} role="alert">Linha {e.line}, coluna {e.column}: {e.message}</p>)}{r.wsdl&&<><p>Operações: {r.wsdl.operations.map(o=>o.name).join(', ')} · {r.wsdl.calls}</p><Consulta titulo="Documentação"><pre tabIndex={0}>{r.documentation}</pre></Consulta></>}{r.pretty&&<Consulta titulo="XML organizado"><pre tabIndex={0}>{r.pretty}</pre></Consulta>}</>}
    {r.op==='openapi'&&<><h3>{r.title} · {r.valid?'válido':'inválido'} · {r.calls}</h3>{r.errors.map(e=><p key={e} role="alert">{e}</p>)}
     <Form op="tools" send={send} title="Criar ferramentas em rascunho" prepara={(f,d)=>({id:r.id,operations:d.getAll('op'),hosts:[f.host],credential:f.credential})}><Marcas name="op" label="Operações" options={r.operations.map(o=>({id:o.id,name:`${o.method} ${o.path} · ${o.mutation?'grava, exige aprovação':'só consulta'}`}))}/><Field name="host" label="Destino permitido (domínio de teste)" placeholder="servico.invalid"/><Field name="credential" label="Referência da credencial no cofre" placeholder="cofre/servico" ajuda="Só o nome. Nunca escreva a senha."/></Form>
     <Consulta titulo="Documentação gerada"><pre tabIndex={0}>{r.documentation}</pre></Consulta></>}
-   {r.op==='legacy'&&<><h3>Cópia em {r.format}</h3><p>O original não foi alterado.</p>{avisos}<button type="button" onClick={()=>baixar(r.content,'copia.'+r.format.toLowerCase())}>Baixar cópia</button></>}
-   {r.op==='landing'&&<><h3>Versão {r.version} · contraste {r.checks.contrast_text}:1 · {r.checks.scripts} scripts · {r.checks.external} recursos externos</h3><div role="group" aria-label="Largura da prévia" className="acoes">{[390,800,1280].map(w=><button type="button" key={w} aria-pressed={w===width} onClick={()=>setWidth(w)}>{w} px</button>)}</div>
+   {r.op==='legacy'&&<><h3>Cópia em {r.format}</h3><p>O original não foi alterado.</p>{avisos}<Botao type="button" onClick={()=>baixar(r.content,'copia.'+r.format.toLowerCase())}>Baixar cópia</Botao></>}
+   {r.op==='landing'&&<><h3>Versão {r.version} · contraste {r.checks.contrast_text}:1 · {r.checks.scripts} scripts · {r.checks.external} recursos externos</h3><div role="group" aria-label="Largura da prévia" className="acoes">{[390,800,1280].map(w=><Botao type="button" key={w} aria-pressed={w===width} onClick={()=>setWidth(w)}>{w} px</Botao>)}</div>
     <div className="rolavel" tabIndex={0} role="region" aria-label="Prévia da página"><iframe title="Prévia isolada da landing page" sandbox="" srcDoc={r.html} style={{width,height:480}}/></div><Ato op="export-landing" args={{id:r.id}} depois={z=>baixar(z.content,z.name,true,'application/zip')}>Exportar ZIP</Ato></>}
-   <button type="button" onClick={fechar}>Fechar resultado</button></article>
+   <Botao type="button" onClick={fechar}>Fechar resultado</Botao></article>
 }
 // Quem confere não é quem processou: o texto e o botão ficam no registro, à vista de todos.
 function Conferir({x}){
   const [texto,muda]=useState(x.markdown||''),pronto=x.state==='Aprovado'
-  return <><Campo rotulo="Texto para revisão humana" ajuda={pronto?'Leitura aprovada.':'Compare com o original e corrija o que a leitura errou.'}>{l=><textarea {...l} rows="10" readOnly={pronto} value={texto} onChange={e=>muda(e.target.value)}/>}</Campo>{!pronto&&<Ato op="approve-ocr" args={{id:x.id,markdown:texto}} principal>Aprovar como outra pessoa</Ato>}</>
+  return <><Campo rotulo="Texto para revisão humana" ajuda={pronto?'Leitura aprovada.':'Compare com o original e corrija o que a leitura errou.'}>{l=><AreaTexto {...l} rows="10" readOnly={pronto} value={texto} onChange={e=>muda(e.target.value)}/>}</Campo>{!pronto&&<Ato op="approve-ocr" args={{id:x.id,markdown:texto}} principal>Aprovar como outra pessoa</Ato>}</>
 }
 export default function FileLibrary({data,send}){
   const [group,setGroup]=useState('Texto e dados'),[r,show]=useState(),grupos=[...Object.keys(KINDS),'Página de divulgação']
   return <section>
    <h2>Biblioteca de arquivos</h2>
    <p>Lê, confere e converte arquivos de até 200 KB, sem acesso à internet. O original nunca muda: cada resultado é uma cópia.</p>
-   <div role="group" aria-label="O que você quer fazer" className="conteudo-acoes">{grupos.map(g=><button type="button" key={g} aria-pressed={g===group} onClick={()=>{setGroup(g);show(null)}}>{g}</button>)}</div>
+   <div role="group" aria-label="O que você quer fazer" className="conteudo-acoes">{grupos.map(g=><Botao type="button" key={g} aria-pressed={g===group} onClick={()=>{setGroup(g);show(null)}}>{g}</Botao>)}</div>
    <p>{SOBRE[group]}</p>
    {KINDS[group]?<Form key={group} send={send} title="Processar cópia" prepara={pedido} fazer={async({op,kind,...a})=>{show(null);const x=await send(op,kind?{...a,kind}:a);if(x)show({...x,op});return x}}>
     <Field name="kind" label="Tipo" options={KINDS[group]} value={KINDS[group][0]}/><Field name="file" label="Arquivo" type="file"/>

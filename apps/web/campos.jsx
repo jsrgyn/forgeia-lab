@@ -1,5 +1,6 @@
 // Formulários simples dos módulos, com as peças do padrão por dentro: rótulo acima, erro no campo e confirmação própria.
 import React,{createContext,useContext,useId,useRef,useState} from 'react'
+import {AreaTexto,Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {Permission,allowed} from './permissao.js'
 import {Campo} from './Pecas.jsx'
 import {nomeado} from './nomes.js'
@@ -27,17 +28,17 @@ export function Field({label,name,options,optional=false,value='',type='text',aj
   // Uma opção só não é escolha: ela já vem marcada.
   if(options?.length===1&&!optional&&!value)value=options[0].id??options[0]
   const comum={name,defaultValue:value,required:!optional,...(mudar?{onChange:e=>mudar(e.target.value)}:{}),...resto}
-  return <Controle {...{label,name,ajuda}} obrigatorio={!optional}>{liga=>options?options.length?<select {...liga} {...comum}>
+  return <Controle {...{label,name,ajuda}} obrigatorio={!optional}>{liga=>options?options.length?<Selecao {...liga} {...comum}>
     {(optional||!value||!options.some(o=>(o.id??o)===value))&&<option value="">{optional&&vazio==='Selecione'?'Nenhum':vazio}</option>}{options.map(o=>typeof o==='string'?<option key={o} value={o}>{nomeado(o)}</option>:<option key={o.id} value={o.id}>{nomeado(o.name)}</option>)}
-  </select>:<select {...liga} name={name} required={!optional} defaultValue=""><option value="">Ainda não há opções</option></select>:type==='longo'?<textarea {...liga} rows={4} {...comum}/>:<input {...liga} {...comum} type={type}/>}</Controle>
+  </Selecao>:<Selecao {...liga} name={name} required={!optional} defaultValue=""><option value="">Ainda não há opções</option></Selecao>:type==='longo'?<AreaTexto {...liga} rows={4} {...comum}/>:<Caixa {...liga} {...comum} type={type}/>}</Controle>
 }
 function Texto({label,name,ajuda,optional,value,...resto}){
   const erro=useContext(Erros)[name],id=useId()
   return <div className="campo" data-largo="true"><div className="rotulo"><span className="nome">{label}</span>{!optional&&<span aria-hidden="true">obrigatório</span>}</div><CampoTexto {...resto} {...{name,value,id}} rotulo={label} required={!optional} invalido={!!erro} descrito={erro?id+'-erro':undefined}/>{ajuda&&<p className="ajuda">{ajuda}</p>}{erro&&<p id={id+'-erro'} className="erro">{erro}</p>}</div>
 }
 // Uma marca sozinha e um grupo de marcas. O grupo sai do formulário como lista.
-export const Marca=({label,name,value,ajuda,obrigatorio,...resto})=><div className="campo marcar"><label><input type="checkbox" name={name} defaultChecked={!!value} required={obrigatorio} {...resto}/> {label}</label>{ajuda&&<p className="ajuda">{ajuda}</p>}</div>
-export const Marcas=({label,name,options,value=[],ajuda})=><fieldset className="varios"><legend>{label}</legend>{ajuda&&<p className="ajuda">{ajuda}</p>}{options.length?<div className="marcas">{options.map(o=>{const id=o.id??o;return <label key={id}><input type="checkbox" name={name} value={id} defaultChecked={value.includes(id)}/> {nomeado(o.name??o)}</label>})}</div>:<p className="ajuda">Ainda não há opções cadastradas.</p>}</fieldset>
+export const Marca=({label,name,value,ajuda,obrigatorio,...resto})=><div className="campo marcar"><label><Caixa type="checkbox" name={name} defaultChecked={!!value} required={obrigatorio} {...resto}/> {label}</label>{ajuda&&<p className="ajuda">{ajuda}</p>}</div>
+export const Marcas=({label,name,options,value=[],ajuda})=><fieldset className="varios"><legend>{label}</legend>{ajuda&&<p className="ajuda">{ajuda}</p>}{options.length?<div className="marcas">{options.map(o=>{const id=o.id??o;return <label key={id}><Caixa type="checkbox" name={name} value={id} defaultChecked={value.includes(id)}/> {nomeado(o.name??o)}</label>})}</div>:<p className="ajuda">Ainda não há opções cadastradas.</p>}</fieldset>
 /* prepara(campos, dados) monta o pedido; depois(resposta, form) segue com a tela; fazer troca o envio padrão. */
 export function Form({op,send,children,title,extra={},confirm=false,prepara,depois,fazer,nome,limpa=false}){
   const trava=useRef(false),[erros,setErros]=useState({}),[falha,fail]=useState(''),pode=allowed(useContext(Permission),op)
@@ -58,5 +59,5 @@ export function Form({op,send,children,title,extra={},confirm=false,prepara,depo
       if(r&&limpa)form.reset()
       if(r)await depois?.(r,form)
     }finally{trava.current=false}
-  }}><Entregue erros={erros}>{children}</Entregue>{(falha||soltos.length>0)&&<p role="alert">{falha||(soltos.length===1?'Falta corrigir 1 campo.':`Falta corrigir ${soltos.length} campos.`)}</p>}<button>{title}</button></form>
+  }}><Entregue erros={erros}>{children}</Entregue>{(falha||soltos.length>0)&&<p role="alert">{falha||(soltos.length===1?'Falta corrigir 1 campo.':`Falta corrigir ${soltos.length} campos.`)}</p>}<Botao>{title}</Botao></form>
 }

@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Preparo,Status} from './AreaKit.jsx'
 import {Ato,Colecao,Item,Leitura,Operacao} from './Colecao.jsx'
@@ -10,7 +11,7 @@ export default function DevKit({data,send}){
     <p>O agente Téo explora, planeja começando pelos testes, corrige e revisa. Ada confere. As respostas são simuladas, mas os testes, o navegador e a conferência de QA rodam de verdade em um serviço isolado.</p>
     {!data.enabled&&<p role="status">Disponível somente no perfil de simulação.</p>}
     {out&&<article aria-label="Resultado" className="resultado"><h3>{NOMES[out.op]}</h3>
-      {out.r.screenshot&&<img alt="Captura do teste de navegador" src={'data:image/png;base64,'+out.r.screenshot}/>}<Leitura r={{...out.r,screenshot:undefined}}/><button type="button" onClick={()=>setOut()}>Fechar resultado</button></article>}
+      {out.r.screenshot&&<img alt="Captura do teste de navegador" src={'data:image/png;base64,'+out.r.screenshot}/>}<Leitura r={{...out.r,screenshot:undefined}}/><Botao type="button" onClick={()=>setOut()}>Fechar resultado</Botao></article>}
     <Colecao de="demands" nome={['demanda','demandas']} titulo="Demandas" ordem="recentes" filtros={{stage:'Etapa'}} vazio={['Nenhuma demanda','Crie a demanda de exemplo para acompanhar o caminho completo.']}>{d=>{const a=(op,mais={})=>ato(op,{id:d.id,...mais})
       return <Item key={d.id} titulo={`${d.id} · ${d.title}`} selo={d.stage} linhas={['Pedido: '+d.request,d.red&&`Primeiro teste: ${d.red.cases.filter(x=>x.status==='falhou').length} de ${d.red.cases.length} falharam, como esperado`,d.debug&&`Correção: ${d.debug.failed.join(', ')} · hipótese: ${d.debug.hypothesis}`,d.green&&`Teste depois da mudança: ${d.green.cases.length} aprovados`,d.review&&`Revisão: ${d.review.human} com a persona ${d.review.persona}`,d.qa&&`QA: ${d.qa.actor} · ${d.qa.release}`]} tecnico={{'Versão com falha':d.red?.sha,'Versão aprovada':d.green?.sha,Pacote:d.green?.artifact}}
         rotulo="Ver plano" detalhe={()=><><ol aria-label="Plano">{d.plan.etapas.map(x=><li key={x}>{x}</li>)}</ol><p>Documentação usada: aurora-sdk {d.docs.versao} · {d.docs.entradas.join(', ')} · memórias usadas: {d.memory.length}</p></>} acoes={<>

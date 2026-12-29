@@ -1,5 +1,6 @@
 import './conteudo.css'
 import React,{Suspense,lazy,useEffect,useRef,useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {post} from './api.js'
 import {chama} from './chamada.js'
 import {ir} from './rotas.js'
@@ -52,7 +53,7 @@ export default function Modulo({area,session,registro='',embutido=false}){
   }
   useEffect(()=>{alive.current=true;send();return ()=>{alive.current=false}},[])
   const Panel=paineis[area]
-  const refresh=<button type="button" disabled={busy} onClick={()=>send()}>Atualizar módulo</button>
+  const refresh=<Botao type="button" disabled={busy} onClick={()=>send()}>Atualizar módulo</Botao>
   return <div className="conteudo modulo" data-modulo={area} data-pronto={!busy&&!!(data||error)}>
     {embutido?refresh:<Acoes>{refresh}</Acoes>}
     <p role="status">{busy?'Carregando…':message}</p>{error&&<p role="alert">{error}</p>}

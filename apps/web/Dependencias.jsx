@@ -1,6 +1,7 @@
 // Dependências entre cadastros na tela: confere o que falta antes de abrir o formulário e leva a pessoa a criar e voltar.
 // As frases vêm da API, do mesmo mapa que recusa a gravação.
 import React,{useEffect,useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {post} from './api.js'
 import {ir} from './rotas.js'
 import {rotaDe} from './telas.js'
@@ -34,7 +35,7 @@ export function retomada(session){
 // Faixa em quem recebe a pessoa: diz para onde ela volta.
 export function Vindo({session}){
   const x=topo(session);if(!x)return null
-  return <p className="aviso-volta" role="note">Você veio de <strong>{x.titulo||'outra tela'}</strong>. Depois de criar, você volta para lá com o que já tinha preenchido. <button type="button" className="ligacao" onClick={()=>voltar(session)}>Voltar sem criar</button></p>
+  return <p className="aviso-volta" role="note">Você veio de <strong>{x.titulo||'outra tela'}</strong>. Depois de criar, você volta para lá com o que já tinha preenchido. <Botao type="button" className="ligacao" onClick={()=>voltar(session)}>Voltar sem criar</Botao></p>
 }
 // Campo do formulário de origem que recebe o que foi criado.
 const CAMPO={escritorio:'superior',setor:'lugar',orquestrador:'superior',responsavel:'responsavel'}
@@ -42,7 +43,7 @@ export function Falta({session,x,cadastro,titulo,valores}){
   const [feito,marca]=useState([]),[erro,fail]=useState('')
   const envia=p=>roteiro(session,'avisar',{item:x.item,para:p.id,cadastro}).then(()=>{marca([...feito,p.id]);fail('');avisar(`Aviso enviado a ${p.nome}.`)}).catch(e=>fail(e.message))
   return <li data-item={x.item} data-situacao={x.situacao}><p>{x.texto}</p>
-    {x.pode?<button type="button" className="principal" onClick={()=>partir(session,{item:x.item,tela:x.tela,novo:x.novo,campo:CAMPO[x.item],valores,titulo})}>{x.botao}</button>:x.quem.length?<><p className="ajuda">Você não pode criar. Quem pode: {x.quem.map(p=>p.nome).join(', ')}.</p><div className="acoes">{x.quem.map(p=><button key={p.id} type="button" disabled={feito.includes(p.id)} onClick={()=>envia(p)}>{feito.includes(p.id)?'Aviso enviado a '+p.nome:'Avisar '+p.nome}</button>)}</div></>:<p className="ajuda">Ninguém desta fábrica pode criar isso agora. Fale com o administrador da instância.</p>}
+    {x.pode?<Botao type="button" className="principal" onClick={()=>partir(session,{item:x.item,tela:x.tela,novo:x.novo,campo:CAMPO[x.item],valores,titulo})}>{x.botao}</Botao>:x.quem.length?<><p className="ajuda">Você não pode criar. Quem pode: {x.quem.map(p=>p.nome).join(', ')}.</p><div className="acoes">{x.quem.map(p=><Botao key={p.id} type="button" disabled={feito.includes(p.id)} onClick={()=>envia(p)}>{feito.includes(p.id)?'Aviso enviado a '+p.nome:'Avisar '+p.nome}</Botao>)}</div></>:<p className="ajuda">Ninguém desta fábrica pode criar isso agora. Fale com o administrador da instância.</p>}
     {erro&&<p role="alert" className="erro">{erro}</p>}</li>
 }
 // Só abre o formulário quando nada falta. `children` recebe o que os campos precisam para oferecer atalhos.
@@ -51,11 +52,11 @@ export function Antes({session,cadastro,titulo,fechar,children}){
   useEffect(()=>{ver()},[cadastro])
   // O rascunho guardado só sai depois que o formulário abriu com ele.
   useEffect(()=>{if(d&&!d.faltas.length)volta?.soltar()},[d])
-  if(!d)return <Estado tipo={erro?'erro':'carregando'} texto={erro}>{erro&&<button type="button" onClick={ver}>Tentar de novo</button>}</Estado>
+  if(!d)return <Estado tipo={erro?'erro':'carregando'} texto={erro}>{erro&&<Botao type="button" onClick={ver}>Tentar de novo</Botao>}</Estado>
   if(d.faltas.length)return <section className="estado falta" data-tipo="falta"><h2>{titulo}</h2><h3>{d.faltas.length===1?'Falta um passo antes':`Faltam ${d.faltas.length} passos antes`}</h3><ul>{d.faltas.map(x=><Falta key={x.item} {...{session,x,cadastro,titulo}} valores={volta?.valores}/>)}</ul>
-      <div className="acoes"><button type="button" onClick={ver}>Conferir de novo</button>{fechar&&<button type="button" onClick={fechar}>Fechar</button>}</div></section>
+      <div className="acoes"><Botao type="button" onClick={ver}>Conferir de novo</Botao>{fechar&&<Botao type="button" onClick={fechar}>Fechar</Botao>}</div></section>
   // Atalho ao lado do campo: guarda o que foi digitado, cria e volta com o novo escolhido.
-  const atalho=(item,campo,texto,tela,novo)=>d.pode.includes(item)?({valores})=><button type="button" className="ligacao" onClick={()=>partir(session,{item,tela,novo,campo,valores,titulo})}>{texto}</button>:undefined
+  const atalho=(item,campo,texto,tela,novo)=>d.pode.includes(item)?({valores})=><Botao type="button" className="ligacao" onClick={()=>partir(session,{item,tela,novo,campo,valores,titulo})}>{texto}</Botao>:undefined
   return <>{volta&&<p role="status" className="aviso-volta">{volta.criado?`${volta.criado.nome} já está escolhido. `:'Pode continuar. '}{Object.keys(volta.valores).length>1&&'O que você tinha preenchido continua aqui.'}</p>}{children({atalho,valores:volta?.valores||{},pode:d.pode,reler:ver})}</>
 }
 // O que muda antes de inativar, com os passos do roteiro que voltam a pendente.

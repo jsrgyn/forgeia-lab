@@ -1,5 +1,7 @@
 // Férias e afastamentos: quem sai, quem responde e até quando. A passagem e a volta são feitas pelo servidor, na virada do dia.
 import React,{useEffect,useState} from 'react'
+import {Etiqueta} from './componentes/selo.jsx'
+import {Botao} from './componentes/base.jsx'
 import {chama} from './chamada.js'
 import {allowed} from './permissao.js'
 import {hoje} from './metrics.mjs'
@@ -15,9 +17,9 @@ export default function Afastamentos({session}){
   useEffect(()=>{ler()},[])
   if(!d)return <Estado tipo={erro?'erro':'carregando'} texto={erro}/>
   const pessoas=o.pessoas,abertos=d.itens.filter(x=>['Programado','Em curso'].includes(x.situacao)),fim=d.itens.filter(x=>!abertos.includes(x))
-  const linha=x=><li key={x.id} data-situacao={x.situacao}><span><strong>{x.pessoa_nome}</strong> · {x.substituto_nome} responde<small>{dia(x.inicio)} a {dia(x.fim)} · {x.motivo}{x.passadas>0&&` · ${x.passadas} item(ns) passados`}</small></span><span className="selo" data-situacao={x.situacao}>{x.situacao}</span>
-    {d.pode&&['Programado','Em curso'].includes(x.situacao)&&<button type="button" onClick={()=>encerra(x)}>{x.situacao==='Programado'?'Cancelar afastamento':'Antecipar a volta'}</button>}</li>
-  return <div className="padrao"><Acoes>{d.pode&&!novo&&<button type="button" className="principal" onClick={()=>abre(true)}>Registrar afastamento</button>}</Acoes>{erro&&<p role="alert" className="erro">{erro}</p>}
+  const linha=x=><li key={x.id} data-situacao={x.situacao}><span><strong>{x.pessoa_nome}</strong> · {x.substituto_nome} responde<small>{dia(x.inicio)} a {dia(x.fim)} · {x.motivo}{x.passadas>0&&` · ${x.passadas} item(ns) passados`}</small></span><Etiqueta situacao={x.situacao}>{x.situacao}</Etiqueta>
+    {d.pode&&['Programado','Em curso'].includes(x.situacao)&&<Botao type="button" onClick={()=>encerra(x)}>{x.situacao==='Programado'?'Cancelar afastamento':'Antecipar a volta'}</Botao>}</li>
+  return <div className="padrao"><Acoes>{d.pode&&!novo&&<Botao type="button" className="principal" onClick={()=>abre(true)}>Registrar afastamento</Botao>}</Acoes>{erro&&<p role="alert" className="erro">{erro}</p>}
     {novo&&<article className="registro" aria-label="Novo afastamento"><Formulario titulo="Registrar afastamento" botao="Registrar" fechar={()=>abre(false)} inicial={{pessoa:'',substituto:'',inicio:hoje(),fim:'',motivo:''}}
       grupos={[{ajuda:'No primeiro dia, setores, agentes, bases, chamados e demandas passam ao substituto. Depois do último dia, voltam. O que alguém passar a outra pessoa no meio do caminho fica onde está.',campos:[{nome:'pessoa',rotulo:'Quem sai',obrigatorio:true,opcoes:pessoas},{nome:'substituto',rotulo:'Quem substitui',obrigatorio:true,opcoes:v=>pessoas.filter(p=>p.id!==v.pessoa),ajuda:'Setor com substituto próprio vai para ele.'},
         {nome:'inicio',rotulo:'Primeiro dia',tipo:'date',obrigatorio:true},{nome:'fim',rotulo:'Último dia',tipo:'date',obrigatorio:true},{nome:'motivo',rotulo:'Motivo',obrigatorio:true,min:3,max:150,ajuda:'Não escreva dado de saúde. “Férias” ou “licença” basta.'}]}]}

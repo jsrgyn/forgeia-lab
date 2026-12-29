@@ -1,4 +1,5 @@
 import React from 'react'
+import {Botao} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Acoes} from './Acoes.jsx'
 import {Colecao,Consulta,Item,Operacao,abreRegistro} from './Colecao.jsx'
@@ -8,7 +9,7 @@ export default function TextReview({data,send,navigate,selectedAgent}){
   return <section>
     <h2>Revisão de texto</h2>
     <p>Aponta erros e termos fora do guia da organização ({g.language}, versão {g.version}). Você decide cada sugestão.</p>
-    <Acoes><button type="button" onClick={()=>navigate('Gateway de IA')}>Gerar no gateway</button></Acoes>
+    <Acoes><Botao type="button" onClick={()=>navigate('Gateway de IA')}>Gerar no gateway</Botao></Acoes>
     <Operacao titulo="Revisar texto" op="review" principal><Form op="review" send={send} title="Revisar texto" prepara={f=>({source:'',text:'',...f})} depois={r=>abreRegistro(r.id)}>
       <Field name="source" label="Origem" optional vazio="Texto digitado" options={Object.entries(data.sources).map(([id,v])=>({id,name:v.slice(0,45)}))} ajuda="Um resultado do gateway ou o texto que você digitar."/>
       <Field name="text" label="Texto" type="longo" maxLength={512} optional/></Form></Operacao>

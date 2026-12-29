@@ -1,5 +1,6 @@
 import './conteudo.css'
 import React,{useEffect,useRef,useState} from 'react'
+import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {post} from './api.js'
 import {ir} from './rotas.js'
 import {rotaDe} from './telas.js'
@@ -13,7 +14,7 @@ const valor=c=>c.valor===null?'Sem dados':c.tipo==='duracao'?duration(c.valor*10
 export default function Painel({session,rights}){
   const [n,again]=useState(0),[lendo,wait]=useState(false),filas=(op,a={})=>post('filas/'+session.project,{op,...a},session.csrf)
   // Mudou o perfil ou o alcance: o que estava na tela some antes da nova leitura.
-  return <div className="conteudo"><Acoes><button type="button" disabled={lendo} onClick={()=>again(x=>x+1)}>Atualizar</button></Acoes>
+  return <div className="conteudo"><Acoes><Botao type="button" disabled={lendo} onClick={()=>again(x=>x+1)}>Atualizar</Botao></Acoes>
     {rights.limitado?.length>0&&<p>Você vê só o que está no seu alcance em {rights.limitado.join(', ')}.</p>}<Numeros key={JSON.stringify([rights.paginas,rights.limitado])} {...{filas,n,wait}}/></div>
 }
 // Lê agora, quando o pedido muda e de tempos em tempos. Só a resposta do último pedido vale.
@@ -24,18 +25,18 @@ function useLeitura(ler,pedido,n,wait,cada){
 }
 function Numeros({filas,n,wait}){
   const [f,muda]=useState({}),cheios=Object.fromEntries(Object.entries(f).filter(([,v])=>v)),[data,erro,set,fail]=useLeitura(()=>filas('painel',cheios),JSON.stringify(cheios),n,wait,30000)
-  const campo=(k,rotulo,tipo,opcoes)=><Campo rotulo={rotulo}>{l=>opcoes?<select {...l} value={f[k]||''} onChange={e=>muda({...f,[k]:e.target.value})}><option value="">Todos</option>{opcoes.map(v=><option key={v.id||v} value={v.id||v}>{v.nome||v}</option>)}</select>:<input {...l} type={tipo} maxLength={80} value={f[k]||''} onChange={e=>muda({...f,[k]:e.target.value})}/>}</Campo>
+  const campo=(k,rotulo,tipo,opcoes)=><Campo rotulo={rotulo}>{l=>opcoes?<Selecao {...l} value={f[k]||''} onChange={e=>muda({...f,[k]:e.target.value})}><option value="">Todos</option>{opcoes.map(v=><option key={v.id||v} value={v.id||v}>{v.nome||v}</option>)}</Selecao>:<Caixa {...l} type={tipo} maxLength={80} value={f[k]||''} onChange={e=>muda({...f,[k]:e.target.value})}/>}</Campo>
   function abrir(rotulo){
     const s=rotulo.match(/^Semana de (\d+)\/(\d+)\/(\d+)$/),de=s&&[s[3],s[2],s[1]].join('-')
     ir(rotaDe('Demandas')+'?'+new URLSearchParams(Object.entries({corte:s?'publicadas':CORTES[rotulo]||'',busca:f.busca,prioridade:f.prioridade,responsavel:f.responsavel,de:de||f.de,ate:de?maisSeis(de):f.ate}).filter(([,v])=>v)))
   }
   const mais=(setor,pagina)=>filas('painel',{...cheios,setor,pagina}).then(r=>set(d=>({...d,setores:d.setores.map(s=>s.nome===setor?r.setores[0]:s)}))).catch(e=>fail(e.message))
-  return <><div className="consulta" role="search">{campo('busca','Buscar','search')}{campo('de','De','date')}{campo('ate','Até','date')}{campo('prioridade','Prioridade',null,['Alta','Média','Baixa'])}{campo('responsavel','Responsável',null,data?.responsaveis||[])}<button type="button" onClick={()=>muda({})}>Limpar filtros</button></div>
+  return <><div className="consulta" role="search">{campo('busca','Buscar','search')}{campo('de','De','date')}{campo('ate','Até','date')}{campo('prioridade','Prioridade',null,['Alta','Média','Baixa'])}{campo('responsavel','Responsável',null,data?.responsaveis||[])}<Botao type="button" onClick={()=>muda({})}>Limpar filtros</Botao></div>
     {erro&&<Estado tipo="erro" texto={erro}/>}{!data?!erro&&<Estado tipo="carregando"/>:<>
     <p>{data.total} demanda(s) com atividade no período. Datas no fuso da fábrica.</p>
-    <div className="cards">{data.cartoes.map(c=><button type="button" key={c.rotulo} onClick={()=>abrir(c.rotulo)}>{c.rotulo}<strong>{valor(c)}</strong><span>{c.n} {c.nota}</span></button>)}</div>
+    <div className="cards">{data.cartoes.map(c=><Botao type="button" key={c.rotulo} onClick={()=>abrir(c.rotulo)}>{c.rotulo}<strong>{valor(c)}</strong><span>{c.n} {c.nota}</span></Botao>)}</div>
     <p>Escolha um número para ver as demandas dele. As médias só contam o que terminou no período. A semana começa na segunda.</p>
     <h3>Demandas por setor</h3>
     <div className="board">{data.setores.map(s=><section key={s.nome} aria-label={s.nome}><h4>{s.nome} · {s.total}</h4>{s.itens.length?s.itens.map(x=><button type="button" key={x.id} data-code={x.id} className="ticket" onClick={()=>ir(rotaDe('Demandas',x.id))}><span><strong>{x.id}</strong> · v{x.versao} · {x.prioridade}</span><span>{x.problema}</span><b>{x.estado}</b><span>{x.responsavel} · {duration(Math.max(0,Date.now()-Date.parse(x.desde)))} na etapa</span>{x.avisos.map((m,i)=><span className="notice" key={i}>Atenção: {m}</span>)}</button>):<p>Sem demandas.</p>}
-      {s.paginas>1&&<nav className="acoes" aria-label={'Páginas de '+s.nome}><button type="button" disabled={s.pagina<2} onClick={()=>mais(s.nome,s.pagina-1)}>Anterior</button><span>{s.pagina} de {s.paginas}</span><button type="button" disabled={s.pagina>=s.paginas} onClick={()=>mais(s.nome,s.pagina+1)}>Próxima</button></nav>}</section>)}</div></>}</>
+      {s.paginas>1&&<nav className="acoes" aria-label={'Páginas de '+s.nome}><Botao type="button" disabled={s.pagina<2} onClick={()=>mais(s.nome,s.pagina-1)}>Anterior</Botao><span>{s.pagina} de {s.paginas}</span><Botao type="button" disabled={s.pagina>=s.paginas} onClick={()=>mais(s.nome,s.pagina+1)}>Próxima</Botao></nav>}</section>)}</div></>}</>
 }

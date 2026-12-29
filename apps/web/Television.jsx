@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {post} from './api.js'
 import './tv.css'
 import {zone} from './metrics.mjs'
@@ -51,9 +52,9 @@ export default function Television(){
   return <main className="tv" onKeyDown={move}>
     <h1>ForgeIA · Serviços</h1>
     <nav ref={menu} aria-label="Exibição">
-      <button onClick={()=>mask(!masked)}>{masked?'Mostrar indicadores':'Ocultar indicadores'}</button>
-      {document.fullscreenEnabled&&<button onClick={full}>Tela cheia</button>}
-      <button onClick={()=>location.replace('/')}>Sair da TV</button>
+      <Botao onClick={()=>mask(!masked)}>{masked?'Mostrar indicadores':'Ocultar indicadores'}</Botao>
+      {document.fullscreenEnabled&&<Botao onClick={full}>Tela cheia</Botao>}
+      <Botao onClick={()=>location.replace('/')}>Sair da TV</Botao>
     </nav>
     {masked?<p>Exibição pausada</p>:<div className="tv-grid"><article>Plataforma<em className={ok?'ok':''}>{ok?'Operacional':'Sem confirmação'}</em></article></div>}
     {!masked&&<><time>{clock.toLocaleTimeString('pt-BR',{timeZone:zone})}</time>

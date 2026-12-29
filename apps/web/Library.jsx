@@ -1,5 +1,6 @@
 // Ferramentas: o que cada uma faz, o efeito, o risco, quem pode usar e a credencial, sempre por referência ao cofre.
 import React,{useEffect,useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {chama} from './chamada.js'
 import {ir,comRegistro} from './rotas.js'
 import {rotaDe} from './telas.js'
@@ -44,7 +45,7 @@ export default function Library({session,registro}){
         historico:{nome:'Histórico',mostra:()=><Historico key={d.versao} ler={p=>api('historico',{...p,registro})} frase={x=>FATO[x.action]}/>}}:{}}/>
   }
   const [nome,texto,ok]=FAZ[janela]||[]
-  return <><Acoes>{grava&&<button type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Nova ferramenta</button>}</Acoes><Quadro lista={lista} registro={painel}/>
+  return <><Acoes>{grava&&<Botao type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Nova ferramenta</Botao>}</Acoes><Quadro lista={lista} registro={painel}/>
     {nome&&d&&<Dialog title={`${nome}: ${d.nome}?`} confirm={nome} danger={['revoke','suspend'].includes(janela)} close={()=>abre('')} run={async()=>{const x=await api(janela,{id:registro,versao:d.versao});if(janela==='clone'){avisar(ok);recarrega(n=>n+1);await ir(comRegistro(x.id),{forcar:true});return}if(janela==='publish'&&voltar(session,'ferramenta',{id:registro,nome:d.nome})){avisar(ok);return}await feito(ok)}}><p>{texto}</p>{janela==='revoke'&&d.agentes.length>0&&<p>Agentes que perdem o acesso: {d.agentes.map(a=>a.nome).join(', ')}.</p>}</Dialog>}</>
 }
 function Testar({api,d}){

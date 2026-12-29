@@ -1,5 +1,6 @@
 // Fábricas da instância. Só o administrador abre; criar leva a pessoa para dentro da fábrica nova.
 import React,{useEffect,useState} from 'react'
+import {Botao,Caixa} from './componentes/base.jsx'
 import {post} from './api.js'
 import {local} from './metrics.mjs'
 import {ir,comRegistro} from './rotas.js'
@@ -36,8 +37,8 @@ export default function Fabricas({session,registro,enter}){
         configuracao:{nome:'Configuração efetiva',mostra:()=>d.id===session.project?<Configuracao session={session} tipo="fabrica" niveis={[['fabrica','Esta fábrica'],['instancia','Toda a instância']]}/>:<p>Entre nesta fábrica para ver e mudar a configuração dela.</p>},
         historico:{nome:'Histórico',mostra:()=>d.historico.length?<ol className="historico">{d.historico.map(x=><li key={x.seq}><strong>{x.acao}</strong><small>{local(x.quando)} · por {x.quem}{x.motivo&&' · '+x.motivo}</small></li>)}</ol>:<p>Nenhuma mudança registrada.</p>}}:{}}>{d?.falta.length>0&&<section role="note" className="atencao"><h3>O que falta</h3><ul>{d.falta.map(x=><li key={x}>{x}</li>)}</ul></section>}</Ficha>
   const muda=async(ativa,motivo='')=>{await api('situacao',{id:registro,versao:d.versao,ativa,motivo});await feito(ativa?'Fábrica reativada.':'Fábrica inativada.');await renova(registro)}
-  return <><Acoes><button type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Nova fábrica</button></Acoes><Quadro lista={lista} registro={painel}/>
+  return <><Acoes><Botao type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Nova fábrica</Botao></Acoes><Quadro lista={lista} registro={painel}/>
     {janela==='inativar'&&<Dialog title={`Inativar ${d.nome}?`} confirm="Inativar" danger close={()=>abre('')} run={v=>muda(false,v.motivo)}><p>Trabalho novo não começa: demandas, execuções e envios são recusados. {d.numeros.trabalhos?`${d.numeros.trabalhos} trabalho(s) na fila esperam a fábrica voltar.`:'Não há trabalho na fila agora.'} O histórico e as consultas continuam.</p>
-      <div className="campo"><label htmlFor="jan-motivo">Motivo</label><input id="jan-motivo" name="motivo" required maxLength={300}/></div></Dialog>}
+      <div className="campo"><label htmlFor="jan-motivo">Motivo</label><Caixa id="jan-motivo" name="motivo" required maxLength={300}/></div></Dialog>}
     {janela==='reativar'&&<Dialog title={`Reativar ${d.nome}?`} confirm="Reativar" close={()=>abre('')} run={()=>muda(true)}><p>Trabalho novo volta a ser aceito, e a fila continua de onde parou.</p></Dialog>}</>
 }

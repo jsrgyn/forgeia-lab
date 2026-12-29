@@ -18,7 +18,7 @@ try {
   await page.goto('http://127.0.0.1:4232/')
   await login('Ana')
   const base=await body()
-  assert.equal(base.bg,'rgb(16, 23, 35)','portal deve começar no tema padrão')
+  assert.equal(base.bg,'rgb(15, 21, 32)','portal deve começar no tema padrão')
   await abrir(page,'Kit de Design')
   await page.getByRole('article',{name:'Lia'}).getByText(/Kit: Design · Lia v\d+ · Ativo · Agente: Lia agente · Persona efetiva: Lia/).waitFor()
   await page.getByRole('article',{name:'Mila'}).getByText(/Persona efetiva: Mila/).waitFor()
@@ -48,7 +48,7 @@ try {
   // Outra sessão: o tema vem do servidor ao entrar; Boreal continua no padrão
   await page.reload()
   await login('Bia')
-  assert.equal((await body()).bg,'rgb(16, 23, 35)','Boreal não recebe o tema de Aurora')
+  assert.equal((await body()).bg,'rgb(15, 21, 32)','Boreal não recebe o tema de Aurora')
   await login('Ana')
   await page.waitForFunction(()=>document.documentElement.dataset.tema==='Papel')
   assert.equal((await body()).bg,'rgb(250, 247, 242)')

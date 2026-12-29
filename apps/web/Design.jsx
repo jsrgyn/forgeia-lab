@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {Field,Form,Marca,Marcas} from './campos.jsx'
 import {Dados} from './Pecas.jsx'
 import {Ato,Colecao,Consulta,Item,Operacao,Resultado} from './Colecao.jsx'
@@ -12,7 +13,7 @@ function Preview({d}){
    <h4 style={{color:'inherit'}}>{screen.title}</h4>
    {state==='principal'&&svg&&<img alt={svg.alt} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.content)}/>}
    {screen.message&&<p role={state==='erro'?'alert':'status'} style={{color:t('color.text'),fontWeight:600}}>{screen.message}</p>}
-   <button type="button" style={{minHeight:t('size.target'),outlineColor:t('color.focus')}}>Ação principal</button></div>
+   <Botao type="button" style={{minHeight:t('size.target'),outlineColor:t('color.focus')}}>Ação principal</Botao></div>
   <figcaption>Protótipo local · versão {d.version} · sem publicação externa</figcaption></figure>
 }
 function Etapas({d,data,send}){

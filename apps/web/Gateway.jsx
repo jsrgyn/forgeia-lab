@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Ato,Colecao,Consulta,EscolhaDe,Item,Operacao,baixar} from './Colecao.jsx'
 const EXT={texto:'txt',imagem:'svg','vídeo':'svg','áudio':'wav',embeddings:'json'}
@@ -19,7 +20,7 @@ export default function Gateway({data,send}){
       </Form></Operacao>
     <Colecao de="jobs" nome={['pedido','pedidos']} titulo="Pedidos" ordem="recentes" filtros={{mode:'Modalidade',status:'Situação'}} vazio={['Nenhum pedido','Cadastre um provedor e faça o primeiro pedido.']}>{j=>
       <Item key={j.id} titulo={`${j.mode} · ${j.status}`} selo={j.approved?'Aprovado':j.status} linhas={[j.prompt,`${j.label} · pedido por ${j.author}`]} acoes={<>
-        {j.status==='Na fila'&&<><button type="button" onClick={()=>send()}>Atualizar estado</button><Ato op="cancel" args={{id:j.id}} confirma="O pedido sai da fila. Você pode retomar depois.">Cancelar pedido</Ato></>}
+        {j.status==='Na fila'&&<><Botao type="button" onClick={()=>send()}>Atualizar estado</Botao><Ato op="cancel" args={{id:j.id}} confirma="O pedido sai da fila. Você pode retomar depois.">Cancelar pedido</Ato></>}
         {j.status!=='Concluído'&&<Ato op="resume" args={{id:j.id}}>Retomar pedido</Ato>}
         {j.status==='Concluído'&&(j.approved?<Ato op="export" args={{id:j.id}} depois={r=>baixar(r.content,'ia-'+r.metadata.hash.slice(0,12)+'.'+EXT[r.metadata.mode],true,r.metadata.format)}>Baixar ativo aprovado</Ato>:<Ato op="approve" args={{id:j.id}}>Aprovar como revisor</Ato>)}</>}>
         <Consulta titulo="Proveniência e custo" r={j}/></Item>}</Colecao>

@@ -60,7 +60,7 @@ Limites que permanecem:
 
 - Commits só locais até a etapa 171. Implantação exige outra autorização.
 - Os dados existentes são preservados. Só `sh lab32 up --zerar`, digitado pelo usuário, apaga a base da homologação. Agente usa `--zerar` apenas na instância descartável.
-- Pacote novo, só os da [lista única](ciclo-8/etapa-143.md#lista-única-de-pacotes) que o usuário aprovar. Fora dela, é preciso pedir, com nome, versão, licença e motivo.
+- Pacote novo, só os da [lista única](ciclo-8/etapa-143.md#lista-única-de-pacotes) que o usuário aprovar. Em 29/12/2026 ele aprovou os dez, sem recusa. Fora dela, é preciso pedir, com nome, versão, licença e motivo.
 - Agente não instala programa no Mac, não baixa modelo, não cria conta e não gera gasto. Quando for preciso, escreve o passo para o usuário.
 - Agente nunca pede, digita nem lê uma chave. Se o usuário colar uma na conversa, o agente não a usa nem a repete, e orienta a revogar e a cadastrar outra pela tela.
 - Dados inventados continuam sendo a regra. Uso com dado real é decisão humana, fora deste ciclo.

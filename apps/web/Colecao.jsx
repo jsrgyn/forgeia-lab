@@ -1,5 +1,8 @@
 // Peças das telas de módulo: lista paginada, registro que abre no lugar, botão com efeito explicado e resultado legível.
 import React,{createContext,useContext,useEffect,useId,useRef,useState} from 'react'
+import {Passos} from './componentes/paginacao.jsx'
+import {Etiqueta} from './componentes/selo.jsx'
+import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {Permission,allowed} from './permissao.js'
 import {Detalhes,Estado,Procura,Valor} from './Pecas.jsx'
 import {Campo} from './Pecas.jsx'
@@ -58,8 +61,8 @@ export function Colecao({de,itens,nome,titulo,chave='id',tamanho=10,ordem,filtro
     return ()=>{vivo=false}},[aberto,dentro,t.data])
   const lista=desenha?null:<>{fixo&&children(fixo.x,fixo.junto||t.data)}{l.itens.map(x=>children(x,l.junto||t.data))}</>
   return <section className="colecao" aria-label={nome[1]} aria-busy={l.lendo}>{titulo&&<h3>{titulo}</h3>}
-    {busca?<div className="consulta" role="search"><div className="campo procurar"><label htmlFor={raiz}>Buscar em {nome[1]}</label><input id={raiz} type="search" maxLength={80} value={p.busca} onChange={e=>l.muda({busca:e.target.value})}/></div>
-      {facetas.map(f=><div className="campo" key={f}><label htmlFor={raiz+f}>{filtros[f]}</label><select id={raiz+f} value={p.filtros[f]||''} onChange={e=>l.muda({filtros:{...p.filtros,[f]:e.target.value}})}><option value="">Todos</option>{(l.opcoes[f]||[]).map(o=><option key={o} value={o}>{o==='True'?'Sim':o==='False'?'Não':nomeado(o).replace(/ \(62\)$/,'')}</option>)}</select></div>)}</div>:null}
+    {busca?<div className="consulta" role="search"><div className="campo procurar"><label htmlFor={raiz}>Buscar em {nome[1]}</label><Caixa id={raiz} type="search" maxLength={80} value={p.busca} onChange={e=>l.muda({busca:e.target.value})}/></div>
+      {facetas.map(f=><div className="campo" key={f}><label htmlFor={raiz+f}>{filtros[f]}</label><Selecao id={raiz+f} value={p.filtros[f]||''} onChange={e=>l.muda({filtros:{...p.filtros,[f]:e.target.value}})}><option value="">Todos</option>{(l.opcoes[f]||[]).map(o=><option key={o} value={o}>{o==='True'?'Sim':o==='False'?'Não':nomeado(o).replace(/ \(62\)$/,'')}</option>)}</Selecao></div>)}</div>:null}
     {l.erro&&<Estado tipo="erro" texto={l.erro}/>}
     {!l.total?!l.erro&&<Estado titulo={p.busca||Object.values(p.filtros).some(Boolean)?'Nada encontrado':vazio?.[0]||'Nada por aqui ainda'} texto={p.busca||Object.values(p.filtros).some(Boolean)?`Nenhum registro de ${nome[1]} com esta busca.`:vazio?.[1]}/>:desenha?desenha(l.itens):<div className={classe}>{lista}</div>}
     <Paginas {...l} nome={nome}/></section>
@@ -67,16 +70,16 @@ export function Colecao({de,itens,nome,titulo,chave='id',tamanho=10,ordem,filtro
 export function Paginas({p,muda,total,pagina,paginas,nome}){
   if(paginas<2&&p.tamanho===10||!total)return null
   return <nav className="paginas" aria-label={'Páginas de '+nome[1]}><p role="status">{(pagina-1)*p.tamanho+1}–{Math.min(total,pagina*p.tamanho)} de {total} {total===1?nome[0]:nome[1]}</p>
-    <label>Por página<select value={p.tamanho} onChange={e=>muda({tamanho:+e.target.value})}>{[10,25,50,100].map(n=><option key={n}>{n}</option>)}</select></label>
-    <button type="button" disabled={pagina<2} onClick={()=>muda({pagina:pagina-1})}>Anterior</button><span>Página {pagina} de {paginas}</span><button type="button" disabled={pagina>=paginas} onClick={()=>muda({pagina:pagina+1})}>Próxima</button></nav>
+    <label>Por página<Selecao value={p.tamanho} onChange={e=>muda({tamanho:+e.target.value})}>{[10,25,50,100].map(n=><option key={n}>{n}</option>)}</Selecao></label>
+    <Passos pagina={pagina} paginas={paginas} mudar={n=>muda({pagina:n})}/></nav>
 }
 // Um registro: nome, situação e dados essenciais à vista. O resto abre no mesmo lugar.
 export function Item({nome,titulo:cru,selo,linhas=[],acoes,detalhe,rotulo='Ver registro',id,tecnico,children}){
   const t=useContext(Tela)||SEM,porRota=id!==undefined,[livre,abrir]=useState(false),on=porRota?String(t.registro)===String(id):livre,alvo=useId(),titulo=nomeado(cru)
   const vira=()=>porRota?ir(comRegistro(on?'':id)):abrir(!on)
-  return <article className="item" aria-label={nome||titulo} data-aberto={on||undefined}><header><h4>{titulo}</h4>{selo&&<span className="selo" data-situacao={selo}>{selo}</span>}</header>
+  return <article className="item" aria-label={nome||titulo} data-aberto={on||undefined}><header><h4>{titulo}</h4>{selo&&<Etiqueta situacao={selo}>{selo}</Etiqueta>}</header>
     {linhas.filter(Boolean).map((l,i)=><p key={i}>{nomeado(l)}</p>)}{children}
-    {(acoes||detalhe)&&<div className="acoes">{detalhe&&<button type="button" aria-expanded={on} aria-controls={alvo} onClick={vira}>{on?'Fechar registro':rotulo}</button>}{acoes}</div>}
+    {(acoes||detalhe)&&<div className="acoes">{detalhe&&<Botao type="button" aria-expanded={on} aria-controls={alvo} onClick={vira}>{on?'Fechar registro':rotulo}</Botao>}{acoes}</div>}
     {detalhe&&<div id={alvo} hidden={!on} className="dentro">{on&&detalhe()}</div>}{tecnico&&<Detalhes itens={tecnico}/>}</article>
 }
 // Botão de operação. `confirma` diz o efeito e pede a decisão antes de gravar.
@@ -84,14 +87,14 @@ export function Ato({op,args={},confirma,perigo,principal,depois,fazer,children,
   const t=useContext(Tela),pode=allowed(useContext(Permission),op)
   if(op&&!pode)return null
   const texto=nome||(typeof children==='string'?children:'Confirmar')
-  return <button type="button" className={principal?'principal':undefined} {...resto} onClick={async()=>{if(confirma&&!await confirmar({titulo:texto+'?',texto:confirma,botao:texto,perigo}))return;const r=fazer?await fazer():await t.send(op,args);if(r&&depois)depois(r)}}>{children}</button>
+  return <Botao type="button" className={principal?'principal':undefined} {...resto} onClick={async()=>{if(confirma&&!await confirmar({titulo:texto+'?',texto:confirma,botao:texto,perigo}))return;const r=fazer?await fazer():await t.send(op,args);if(r&&depois)depois(r)}}>{children}</Botao>
 }
 // Formulário que abre quando a pessoa pede: a lista fica à vista. O principal também ganha botão no cabeçalho.
 export function Operacao({titulo,sobre,aberta=false,op,principal,children}){
   const pode=allowed(useContext(Permission),op),caixa=useRef(null)
   if(op&&!pode)return null
   const vai=()=>{const d=caixa.current;for(let x=d;x;x=x.parentElement?.closest('details'))x.open=true;d.scrollIntoView({block:'start'});d.querySelector('input:not([type=hidden]),select,textarea,button')?.focus({preventScroll:true})}
-  return <>{principal&&<Acoes><button type="button" className="principal" onClick={vai}>{titulo}…</button></Acoes>}<details ref={caixa} className="operacao" open={aberta||undefined}><summary>{titulo}</summary>{sobre&&<p>{sobre}</p>}{children}</details></>
+  return <>{principal&&<Acoes><Botao type="button" className="principal" onClick={vai}>{titulo}…</Botao></Acoes>}<details ref={caixa} className="operacao" open={aberta||undefined}><summary>{titulo}</summary>{sobre&&<p>{sobre}</p>}{children}</details></>
 }
 export const Bloco=({titulo,sobre,children,aberto=true})=><details className="bloco" open={aberto}><summary><strong>{titulo}</strong></summary>{sobre&&<p>{sobre}</p>}{children}</details>
 
@@ -104,7 +107,7 @@ export function Leitura({r}){
 }
 export function Resultado({r,titulo='Resultado',fechar,children}){
   if(r===null||r===undefined)return null
-  return <section className="resultado" aria-label={titulo} role="status"><h3>{titulo}</h3>{children}{typeof r==='object'&&!Object.keys(r).length?!children&&<p>Feito.</p>:<Leitura r={r}/>}{fechar&&<button type="button" onClick={fechar}>Fechar resultado</button>}</section>
+  return <section className="resultado" aria-label={titulo} role="status"><h3>{titulo}</h3>{children}{typeof r==='object'&&!Object.keys(r).length?!children&&<p>Feito.</p>:<Leitura r={r}/>}{fechar&&<Botao type="button" onClick={fechar}>Fechar resultado</Botao>}</section>
 }
 // Consulta recolhida: só é montada quando a pessoa abre.
 export function Consulta({titulo,r,children}){
@@ -129,7 +132,7 @@ export const abreRegistro=id=>ir(comRegistro(id))
 export function EscolhaDe({label,name,de,opcao=x=>typeof x==='string'?{id:x,name:x}:{id:x.id,name:x.name},filtro,optional=false,value='',ajuda,vazio}){
   const t=useContext(Tela),caminho=[].concat(de),[v,muda]=useState(value),[n,nomear]=useState('')
   if(t.data.cortes?.[caminho.join('/')]===undefined)return <Field {...{label,name,optional,value,ajuda,...(vazio?{vazio}:{})}} options={opcoesDe(lugar(t.data,caminho)).filter(filtro||(()=>true)).map(opcao)}/>
-  return <Campo rotulo={label} ajuda={ajuda} obrigatorio={!optional}>{liga=><><input type="hidden" name={name} value={v} data-falta={!optional&&!v||undefined}/><Procura liga={liga} valor={v} nome={n} mudar={(id,o)=>{muda(id);nomear(o?.nome||'')}} procurar={q=>chama(t.session,t.area,'colecao',{caminho,busca:q.slice(0,80),tamanho:50,ordem:'recentes',...(t.contexto?{contexto:t.contexto}:{})}).then(r=>r.itens.filter(filtro||(()=>true)).map(opcao))}/></>}</Campo>
+  return <Campo rotulo={label} ajuda={ajuda} obrigatorio={!optional}>{liga=><><Caixa type="hidden" name={name} value={v} data-falta={!optional&&!v||undefined}/><Procura liga={liga} valor={v} nome={n} mudar={(id,o)=>{muda(id);nomear(o?.nome||'')}} procurar={q=>chama(t.session,t.area,'colecao',{caminho,busca:q.slice(0,80),tamanho:50,ordem:'recentes',...(t.contexto?{contexto:t.contexto}:{})}).then(r=>r.itens.filter(filtro||(()=>true)).map(opcao))}/></>}</Campo>
 }
 // O mesmo para marcar várias: além das que já vieram, a pessoa acrescenta pela busca.
 export function MarcasDe({label,name,de,ajuda,filtro=()=>true,marcadas=[]}){

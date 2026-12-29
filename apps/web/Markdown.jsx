@@ -1,6 +1,7 @@
 // Motor único de Markdown: a mesma árvore serve à leitura, à prévia do editor e ao arquivo exportado.
 // Só cria elementos React. Etiqueta HTML do texto aparece como texto, imagem só vem de anexo e nada busca a rede.
 import React,{useId,useMemo} from 'react'
+import {Botao,Caixa} from './componentes/base.jsx'
 import {arvore,frontMatter} from './arvore.js'
 
 export const anchor=t=>(t.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,'').trim().replace(/\s+/g,'-').slice(0,60)||'secao')
@@ -48,8 +49,8 @@ function desenha(raiz,{files,follow,arquivo}){
  }
  function ligacao(n,k,href){
   const t=filhos(n)
-  if(DOC.test(href))return arquivo?<a key={k} href={href.replace(/\.md(?=#|$)/,'.html').replace('#','#md-')}>{t}</a>:follow?<button type="button" className="link" key={k} onClick={()=>follow(href)}>{t}</button>:<span key={k}>{t}</span>
-  if(href.startsWith('anexos/'))return follow&&!arquivo?<button type="button" className="link" key={k} onClick={()=>follow(href)}>{t}</button>:<span key={k}>{t} (anexo {href.slice(7)})</span>
+  if(DOC.test(href))return arquivo?<a key={k} href={href.replace(/\.md(?=#|$)/,'.html').replace('#','#md-')}>{t}</a>:follow?<Botao type="button" className="link" key={k} onClick={()=>follow(href)}>{t}</Botao>:<span key={k}>{t}</span>
+  if(href.startsWith('anexos/'))return follow&&!arquivo?<Botao type="button" className="link" key={k} onClick={()=>follow(href)}>{t}</Botao>:<span key={k}>{t} (anexo {href.slice(7)})</span>
   if(/^#[\p{L}\p{N}_-]+$/u.test(href)){const id='md-'+href.slice(1);return <a key={k} href={'#'+id} onClick={arquivo?undefined:vai(id)}>{t}</a>}
   return <span key={k} title="Link externo não seguido">{t}{textoDe(n)===href?' (externo)':` (${href}, externo)`}</span>
  }
@@ -68,7 +69,7 @@ function desenha(raiz,{files,follow,arquivo}){
    case 'thematicBreak':return <hr key={k}/>
    case 'blockquote':return <blockquote key={k} data-line={l}>{filhos(n,true)}</blockquote>
    case 'code':return <Codigo key={k} lang={(n.lang||'').toLowerCase()} texto={n.value} linha={l}/>
-   case 'list':{const larga=n.spread||n.children.some(x=>x.spread);return React.createElement(n.ordered?'ol':'ul',{key:k,'data-line':l,...(n.ordered&&n.start>1?{start:n.start}:{})},n.children.map((x,i)=><li key={i} data-tarefa={x.checked===null||x.checked===undefined?undefined:''}>{x.checked!==null&&x.checked!==undefined&&<><input type="checkbox" disabled checked={x.checked} readOnly aria-label={(x.checked?'Concluída: ':'Pendente: ')+textoDe(x.children[0]||{value:''})}/> </>}{filhos(x,!!larga)}</li>))}
+   case 'list':{const larga=n.spread||n.children.some(x=>x.spread);return React.createElement(n.ordered?'ol':'ul',{key:k,'data-line':l,...(n.ordered&&n.start>1?{start:n.start}:{})},n.children.map((x,i)=><li key={i} data-tarefa={x.checked===null||x.checked===undefined?undefined:''}>{x.checked!==null&&x.checked!==undefined&&<><Caixa type="checkbox" disabled checked={x.checked} readOnly aria-label={(x.checked?'Concluída: ':'Pendente: ')+textoDe(x.children[0]||{value:''})}/> </>}{filhos(x,!!larga)}</li>))}
    case 'table':{const [topo,...resto]=n.children,al=i=>n.align?.[i]?{textAlign:n.align[i]}:undefined
     return <div key={k} className="rola" data-line={l} role="region" aria-label="Tabela" tabIndex={0}><table><thead><tr>{topo.children.map((c,i)=><th key={i} scope="col" style={al(i)}>{filhos(c)}</th>)}</tr></thead>
      <tbody>{resto.map((r,i)=><tr key={i}>{topo.children.map((_,j)=><td key={j} style={al(j)}>{r.children[j]&&filhos(r.children[j])}</td>)}</tr>)}</tbody></table></div>}

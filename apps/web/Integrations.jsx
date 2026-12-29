@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {AreaTexto} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Campo,Dados,Detalhes} from './Pecas.jsx'
 import {Ato,Colecao,Item,Operacao,Resultado} from './Colecao.jsx'
@@ -15,7 +16,7 @@ export default function Integrations({data,send}){
      <Field name="account" label="Conta lógica" ajuda="Um apelido para a conta. Nunca a senha."/>
      <Field name="sector" label="Setor autorizado" options={data.sectors}/>
      <Field name="quota" label="Cota por versão" type="number" min="1" max="1000" value="30" ajuda="Quantas chamadas esta integração pode fazer."/>
-     <details><summary>Ajustar a definição técnica</summary><Campo rotulo="Definição sem credenciais" ajuda="Formato JSON. Já vem preenchida pelo modelo.">{l=><textarea {...l} value={text} onChange={e=>edit(e.target.value)} rows="12"/>}</Campo><Detalhes titulo="Regras da definição" itens={{Esquema:data.schema}}/></details>
+     <details><summary>Ajustar a definição técnica</summary><Campo rotulo="Definição sem credenciais" ajuda="Formato JSON. Já vem preenchida pelo modelo.">{l=><AreaTexto {...l} value={text} onChange={e=>edit(e.target.value)} rows="12"/>}</Campo><Detalhes titulo="Regras da definição" itens={{Esquema:data.schema}}/></details>
     </Form></Operacao>
    <Colecao de="records" chave="alias" nome={['integração','integrações']} titulo="Integrações instaladas" ordem="recentes" vazio={['Nenhuma integração instalada','Instale a primeira a partir de um modelo pronto.']}>{x=>
     <Item key={x.alias} titulo={x.alias} linhas={[`${x.definition.protocol} ${x.definition.version} · setor ${x.sector} · conta ${x.account}`,`${x.used} de ${x.quota} chamadas · ${AUTH[x.definition.auth]||x.definition.auth}`]} acoes={<>

@@ -19,6 +19,8 @@ Qualquer pessoa na simulação. Nada é gravado: os dados somem ao recarregar a 
 | **Estados** | Carregando, vazio, erro e sem permissão |
 | **Diálogos e avisos** | Confirmação e diálogo com campo |
 | **Dado técnico** | Como um resultado e um código aparecem |
+| **Peças** | Botões, campos, marcações, selos, avisos, cartão, abas, tabela, progresso, menu, dica, linha do tempo e árvore, no tema claro e no escuro |
+| **Peças em coluna estreita** | As mesmas peças em 240 pontos de largura |
 
 ## Passos
 
@@ -47,6 +49,15 @@ Qualquer pessoa na simulação. Nada é gravado: os dados somem ao recarregar a 
 1. Abra uma amostra ativa e use **Inativar**.
 2. Confirme no diálogo.
 3. Use **Reativar** para voltar.
+
+### Usar as peças pelo teclado
+
+| Peça | Teclas |
+|---|---|
+| Abas | Setas para os lados, `Home` e `End` |
+| Menu de ações | `Enter` ou seta para baixo abre. `Esc` fecha e volta ao botão |
+| Dica | Aparece com o foco. `Esc` esconde |
+| Escolha com busca | Escreva, use as setas e `Enter` |
 
 ## Limites
 

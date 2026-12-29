@@ -1,5 +1,6 @@
 // Formulário do padrão: grupos, erro por campo, aviso ao sair, envio único e conflito de versão sem perder o texto.
 import React,{useEffect,useId,useRef,useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {Entrada} from './Pecas.jsx'
 import {confirmar} from './Dialogo.jsx'
 import {guardar} from './rotas.js'
@@ -55,9 +56,9 @@ export default function Formulario({titulo,grupos,inicial={},rascunho,versao,sal
     {titulo&&<h2>{titulo}</h2>}{geral&&<p role="alert" className="erro geral" tabIndex={-1}>{geral}</p>}
     {conflito&&<section role="alert" className="conflito" tabIndex={-1}><h3>Outra pessoa mudou este registro</h3>
       {outros.length?<><p>Nada foi salvo e o que você digitou continua aqui. Veja o que mudou:</p><ul>{outros.map(c=><li key={c.nome}><strong>{c.rotulo}</strong><span>Estava: {texto(c,base[c.nome])}</span><span>Está agora: {texto(c,conflito.valores[c.nome])}</span>{!igual(v[c.nome],base[c.nome])&&<span>Você escreveu: {texto(c,v[c.nome])}</span>}</li>)}</ul></>:<p>A mudança não foi nos campos deste formulário. Você pode reaplicar o que escreveu.</p>}
-      <div className="acoes"><button type="button" className="principal" onClick={()=>fica(Object.fromEntries(Object.keys({...conflito.valores,...v}).map(k=>[k,igual(v[k],base[k])&&k in conflito.valores?conflito.valores[k]:v[k]])))}>Reaplicar o que escrevi</button><button type="button" onClick={()=>fica({...v,...conflito.valores})}>Recarregar e descartar o meu</button></div></section>}
+      <div className="acoes"><Botao type="button" className="principal" onClick={()=>fica(Object.fromEntries(Object.keys({...conflito.valores,...v}).map(k=>[k,igual(v[k],base[k])&&k in conflito.valores?conflito.valores[k]:v[k]])))}>Reaplicar o que escrevi</Botao><Botao type="button" onClick={()=>fica({...v,...conflito.valores})}>Recarregar e descartar o meu</Botao></div></section>}
     {usa.map((g,i)=>{const dentro=<>{g.ajuda&&<p className="ajuda">{g.ajuda}</p>}<div className="campos">{g.campos.map(c=><Entrada key={c.nome} id={id(c.nome)} c={c} valor={v[c.nome]} valores={v} erro={erros[c.nome]} base={base[c.nome]} mudar={x=>muda(c.nome,x)}/>)}</div></>
       return g.avancado?<details key={g.titulo||i} className="grupo avancado"><summary>{g.titulo||'Configuração avançada'}</summary>{dentro}</details>:g.titulo?<fieldset key={g.titulo} className="grupo"><legend>{g.titulo}</legend>{dentro}</fieldset>:<div key={i} className="grupo">{dentro}</div>})}
     {typeof children==='function'?children(v,setV):children}
-    <div className="barra-fixa"><button className="principal" disabled={busy||!!conflito}>{busy?'Salvando…':botao}</button>{fechar&&<button type="button" onClick={cancela}>{/Cancelar/.test(botao)?'Voltar':'Cancelar'}</button>}<span role="status">{conflito?'Resolva o conflito para salvar.':mudou&&!busy?'Alterações ainda não salvas.':''}</span></div></form>
+    <div className="barra-fixa"><Botao className="principal" disabled={busy||!!conflito}>{busy?'Salvando…':botao}</Botao>{fechar&&<Botao type="button" onClick={cancela}>{/Cancelar/.test(botao)?'Voltar':'Cancelar'}</Botao>}<span role="status">{conflito?'Resolva o conflito para salvar.':mudou&&!busy?'Alterações ainda não salvas.':''}</span></div></form>
 }

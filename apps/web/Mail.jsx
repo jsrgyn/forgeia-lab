@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Selecao} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Campo} from './Pecas.jsx'
 import {Ato,Colecao,Item,Operacao,Resultado} from './Colecao.jsx'
@@ -15,7 +16,7 @@ export default function Mail({data,send}){
    <Field name="folder" label="Pasta" options={[{id:'INBOX',name:'Entrada'},{id:'Archive',name:'Arquivo'}]} value="INBOX"/><Field name="interval" label="Intervalo mínimo em minutos" type="number" value="5" min="1" max="1440"/><Field name="quota" label="Limite de operações" type="number" value="20" min="1" max="100"/></Form></Operacao>
  {!account&&<p>Nenhuma conta cadastrada. Adicione a primeira para ler e enviar mensagens.</p>}
  {account&&<>
- <Campo rotulo="Conta">{l=><select {...l} value={account.alias} onChange={e=>{pick(e.target.value);display(null);show(null)}}>{available.slice().reverse().map(x=><option key={x.alias} value={x.alias}>{x.sector} · {x.sender}</option>)}</select>}</Campo>
+ <Campo rotulo="Conta">{l=><Selecao {...l} value={account.alias} onChange={e=>{pick(e.target.value);display(null);show(null)}}>{available.slice().reverse().map(x=><option key={x.alias} value={x.alias}>{x.sector} · {x.sender}</option>)}</Selecao>}</Campo>
  <Item titulo={account.sender} selo="Ativa" linhas={[`${account.used} de ${account.quota} operações · pasta ${account.folder==='INBOX'?'Entrada':'Arquivo'} · leitura a cada ${account.interval} min`]} acoes={<>
   {['read','send'].map(mode=>account[mode]&&<Ato key={mode} {...ato('test',{alias:account.alias,mode})}>{`Testar conexão ${account[mode]} · ${mode==='read'?'leitura':'envio'}`}</Ato>)}
   {account.read&&<Ato {...ato('receive',{alias:account.alias})}>Ler entrada</Ato>}<Ato {...ato('renew',{alias:account.alias})}>Renovar acesso</Ato>
@@ -24,8 +25,8 @@ export default function Mail({data,send}){
  <Colecao key={account.alias} de="messages" nome={['mensagem','mensagens']} titulo="Mensagens recebidas" ordem="recentes" fixos={{alias:account.alias}} vazio={['Nenhuma mensagem recebida','Use Ler entrada para buscar mensagens novas.']}>{x=>
   <Item key={x.id} titulo={`${x.count} mensagem(ns) em quarentena`} selo={x.tracking?'Encaminhada':'Em quarentena'} tecnico={{Lote:x.id}} acoes={!x.tracking&&<Ato op="forward" args={{message:x.id}}>Encaminhar à triagem</Ato>}/>}</Colecao>
  <h3>Modelos de mensagem</h3>
- <div className="conteudo-acoes"><Campo rotulo="Notificação">{l=><select {...l} value={kind} onChange={e=>{select(e.target.value);display(null)}}>{data.types.map(k=><option key={k}>{k}</option>)}</select>}</Campo>
- <Campo rotulo="Idioma">{l=><select {...l} value={lang} onChange={e=>{language(e.target.value);display(null)}}>{data.langs.map(k=><option key={k} value={k}>{k==='en'?'Inglês':'Português'}</option>)}</select>}</Campo></div>
+ <div className="conteudo-acoes"><Campo rotulo="Notificação">{l=><Selecao {...l} value={kind} onChange={e=>{select(e.target.value);display(null)}}>{data.types.map(k=><option key={k}>{k}</option>)}</Selecao>}</Campo>
+ <Campo rotulo="Idioma">{l=><Selecao {...l} value={lang} onChange={e=>{language(e.target.value);display(null)}}>{data.langs.map(k=><option key={k} value={k}>{k==='en'?'Inglês':'Português'}</option>)}</Selecao>}</Campo></div>
  <p>Sai pela conta: {data.routes[account.sector+kind]||data.routes[account.sector+'*']||'nenhuma definida'}</p>
  {account.send&&<div className="conteudo-acoes"><Ato {...ato('route',{alias:account.alias,kind:'*'})}>Usar como padrão do setor</Ato><Ato {...ato('route',{alias:account.alias,kind})}>Usar nesta notificação</Ato></div>}
  <Operacao titulo="Editar modelo" op="model"><Form key={kind+lang+model.revision} op="model" send={send} title="Salvar nova versão" prepara={f=>({kind,lang,model:{subject:f.subject,text:f.text,html:f.html}})}>

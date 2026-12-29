@@ -1,6 +1,8 @@
 import {deQuem} from './rascunhos.js'
 import './tokens.css'
+import './estilo.css'
 import React,{Suspense,lazy,useState,useEffect,useRef} from 'react'
+import {Botao,Selecao} from './componentes/base.jsx'
 import {createRoot} from 'react-dom/client'
 import './tema.js'
 import {post,onExpired} from './api.js'
@@ -36,7 +38,7 @@ class Queda extends React.Component{
   state={erro:null}
   static getDerivedStateFromError(erro){return {erro}}
   componentDidCatch(e){if(!/import|module|preload|fetch/i.test(e.message))setTimeout(()=>{throw e})}
-  render(){return this.state.erro?<section role="alert" className="queda"><h2>Esta tela não abriu</h2><p>{/import|module|preload|fetch/i.test(this.state.erro.message)?'A plataforma foi atualizada ou a conexão caiu. Recarregue a página para continuar.':'Ocorreu um erro ao desenhar a tela. O que já foi salvo não se perdeu.'}</p><button type="button" onClick={()=>location.reload()}>Recarregar a página</button></section>:this.props.children}
+  render(){return this.state.erro?<section role="alert" className="queda"><h2>Esta tela não abriu</h2><p>{/import|module|preload|fetch/i.test(this.state.erro.message)?'A plataforma foi atualizada ou a conexão caiu. Recarregue a página para continuar.':'Ocorreu um erro ao desenhar a tela. O que já foi salvo não se perdeu.'}</p><Botao type="button" onClick={()=>location.reload()}>Recarregar a página</Botao></section>:this.props.children}
 }
 // Troca da pessoa de exemplo. Só existe na simulação.
 function Exemplo({perfis,session,enter}){
@@ -49,9 +51,9 @@ function Exemplo({perfis,session,enter}){
     const [pessoa,fabrica]=v.split('@')
     try{enter(await post('session/'+pessoa,fabrica?{project:fabrica}:{}))}catch(e){fail(e.message)}finally{wait(false)}
   }
-  return <div className="exemplo"><label>SIMULAÇÃO · PERFIL LOCAL<select disabled={busy} value={eu?chave(eu):''} onChange={e=>troca(e.target.value)}><option disabled value="">Selecionar perfil</option>
-      {perfis.filter(p=>!projeto||p.project===projeto||p===eu).map(p=><option key={chave(p)} value={chave(p)}>{[p.name,p.factory,p.job].join(' · ')}</option>)}</select></label>
-    <label>Projeto<select disabled={busy} value={projeto} onChange={e=>setProjeto(e.target.value)}><option value="">Todos os projetos</option>{[...new Map(perfis.map(p=>[p.project,p.factory]))].map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
+  return <div className="exemplo"><label>SIMULAÇÃO · PERFIL LOCAL<Selecao disabled={busy} value={eu?chave(eu):''} onChange={e=>troca(e.target.value)}><option disabled value="">Selecionar perfil</option>
+      {perfis.filter(p=>!projeto||p.project===projeto||p===eu).map(p=><option key={chave(p)} value={chave(p)}>{[p.name,p.factory,p.job].join(' · ')}</option>)}</Selecao></label>
+    <label>Projeto<Selecao disabled={busy} value={projeto} onChange={e=>setProjeto(e.target.value)}><option value="">Todos os projetos</option>{[...new Map(perfis.map(p=>[p.project,p.factory]))].map(([k,n])=><option key={k} value={k}>{n}</option>)}</Selecao></label>
     {erro&&<p role="alert">{erro}</p>}</div>
 }
 function SemAcesso({nome,rights,exige}){return <section className="recado-tela"><h2>Você não tem acesso a esta tela</h2><p>{exige?`${nome} pede ${exige}.`:`${nome} não faz parte do que o seu perfil abre nesta fábrica.`} Quem pode conceder: {rights.quem||'o administrador'}.</p><p><Elo para="/" className="botao">Ir para o início</Elo></p></section>}
@@ -68,7 +70,7 @@ function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
     if(rota.caminho in ANTES)ir(ANTES[rota.caminho](),{trocar:true})
     else if(achado?.ir)ir(achado.ir,{trocar:true})
   },[rota.texto])
-  if(!rights)return <main className="acesso fora"><p role="status">{falha||'Abrindo…'}</p>{falha&&<button type="button" onClick={ler}>Tentar de novo</button>}</main>
+  if(!rights)return <main className="acesso fora"><p role="status">{falha||'Abrindo…'}</p>{falha&&<Botao type="button" onClick={ler}>Tentar de novo</Botao>}</main>
   let titulo='Início',categoria,selo,abas,tela
   const tenho=achado?.tela?partes(achado.tela,rights,session):[]
   if(rota.caminho==='/minha-conta'){titulo='Minha conta';tela=<Dentro.Provider value={true}><Account {...{session,enter}} simulation={simulacao}/></Dentro.Provider>}
@@ -85,7 +87,7 @@ function Plataforma({session,rota,simulacao,perfis,enter,sair,trocar,erro}){
       {Novo?<Novo key={p.modulo+quem} {...props}/>:p.modulo?<Modulo key={p.modulo+quem} area={p.modulo} {...props}/>:Pagina?<Pagina key={p.pagina+quem} {...props}/>:p.pagina==='Visão geral'?<Painel key={p.pagina+quem} {...props}/>:<Demandas key={p.pagina+quem} page={p.pagina} {...props}/>}</Dentro.Provider></>
   }else if(rota.caminho==='/')tela=<Inicio key={quem} {...{session,rights}}/>
   else{titulo='Tela não encontrada';tela=<section className="recado-tela"><p>Este endereço não existe na plataforma. Procure pelo menu ou pela busca.</p></section>}
-  if(rights.paginas&&!rights.paginas.length&&rota.caminho!=='/minha-conta')tela=<section className="recado-tela"><h2>Seu acesso ainda não abre nenhuma página</h2><p>Falta um perfil nesta fábrica. Quem pode conceder: {rights.quem}.</p><button type="button" onClick={ler}>Conferir de novo</button></section>
+  if(rights.paginas&&!rights.paginas.length&&rota.caminho!=='/minha-conta')tela=<section className="recado-tela"><h2>Seu acesso ainda não abre nenhuma página</h2><p>Falta um perfil nesta fábrica. Quem pode conceder: {rights.quem}.</p><Botao type="button" onClick={ler}>Conferir de novo</Botao></section>
   return <Casca {...{session,rights,fechados,trocar,sair,erro,titulo,categoria,selo,abas}} rota={{caminho:rota.caminho,tela:achado?.tela}} exemplo={simulacao&&<Exemplo {...{perfis,session,enter}}/>}>
     {session.open===false&&<p role="note" className="aviso-volta">Esta fábrica está inativa. O histórico continua aqui, mas trabalho novo não começa até um administrador reativá-la.</p>}{falha&&<p role="alert">{falha}</p>}<Queda key={rota.caminho.split('/').slice(0,3).join('/')+(rota.consulta.aba||'')+quem}><Suspense fallback={<p role="status">Carregando…</p>}>{tela}</Suspense></Queda></Casca>
 }
@@ -115,7 +117,7 @@ function Porta(){
   useEffect(()=>{if(wanted!==rota.texto)ir(wanted,{trocar:true,forcar:true})},[wanted,rota.texto])
   if(tv)return <Suspense fallback={null}><Television/></Suspense>
   if(status)return <Status/>
-  if(!mode)return <Card title={failed?'A plataforma não respondeu':'Abrindo…'} tag="Acesso"><Failure text={failed}/>{failed&&<div className="acoes"><button onClick={load}>Tentar de novo</button><Elo para="/status" className="botao">Ver a situação dos serviços</Elo></div>}</Card>
+  if(!mode)return <Card title={failed?'A plataforma não respondeu':'Abrindo…'} tag="Acesso"><Failure text={failed}/>{failed&&<div className="acoes"><Botao onClick={load}>Tentar de novo</Botao><Elo para="/status" className="botao">Ver a situação dos serviços</Elo></div>}</Card>
   async function leave(){try{await post('account/sair',{},session.csrf)}catch{}setGone(false);setSession(null);ir('/entrar',{trocar:true,forcar:true})}
   function enter(s){
     setGone(false);setError('')

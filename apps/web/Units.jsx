@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {AreaTexto,Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {Campo,Dados} from './Pecas.jsx'
 import {Ato,Colecao,Item,Operacao,baixar} from './Colecao.jsx'
 export default function Units({data}){
@@ -8,11 +9,11 @@ export default function Units({data}){
   <h2>Novo escritório por modelo</h2>
   <p>Cria um escritório a partir de um modelo, com um processo de simulação para você ajustar. Confira o destino antes de importar.</p>
   <Operacao titulo="Criar por modelo" op="import" principal aberta>
-   <Campo rotulo="Modelo de escritório">{l=><select {...l} value={name} onChange={e=>{pick(e.target.value);reset(texto(e.target.value))}}>{Object.keys(data.templates).map(x=><option key={x}>{x}</option>)}</select>}</Campo>
+   <Campo rotulo="Modelo de escritório">{l=><Selecao {...l} value={name} onChange={e=>{pick(e.target.value);reset(texto(e.target.value))}}>{Object.keys(data.templates).map(x=><option key={x}>{x}</option>)}</Selecao>}</Campo>
    <details><summary>Usar ou ajustar um arquivo</summary>
-    <p><button type="button" onClick={()=>baixar(texto(name),'unidade-v1.json',false,'application/json')}>Exportar modelo</button></p>
-    <Campo rotulo="Arquivo exportado (JSON)" erro={aviso}>{l=><input {...l} type="file" accept=".json" onChange={async e=>{const f=e.target.files[0];if(!f)return;if(f.size>6000)avisa('O arquivo passa do limite de 6 kB.');else reset(await f.text())}}/>}</Campo>
-    <Campo rotulo="Conteúdo do modelo" ajuda="Formato JSON. Só o modelo e os papéis: nenhuma pessoa ou senha.">{l=><textarea {...l} rows="9" value={json} onChange={e=>reset(e.target.value)}/>}</Campo></details>
+    <p><Botao type="button" onClick={()=>baixar(texto(name),'unidade-v1.json',false,'application/json')}>Exportar modelo</Botao></p>
+    <Campo rotulo="Arquivo exportado (JSON)" erro={aviso}>{l=><Caixa {...l} type="file" accept=".json" onChange={async e=>{const f=e.target.files[0];if(!f)return;if(f.size>6000)avisa('O arquivo passa do limite de 6 kB.');else reset(await f.text())}}/>}</Campo>
+    <Campo rotulo="Conteúdo do modelo" ajuda="Formato JSON. Só o modelo e os papéis: nenhuma pessoa ou senha.">{l=><AreaTexto {...l} rows="9" value={json} onChange={e=>reset(e.target.value)}/>}</Campo></details>
    <Ato op="preview" args={{json}} principal={!preview} depois={show}>Conferir prévia</Ato>
    {preview&&<section aria-label="Prévia"><h3>{preview.template} · {preview.count} etapas</h3><Dados itens={Object.entries(preview.mapping)}/>
     <Ato op="import" args={{json,token:preview.token}} principal confirma="Cria o escritório e um processo de simulação nesta fábrica. Dá para reverter depois." depois={()=>show(null)}>Importar escritório</Ato></section>}</Operacao>

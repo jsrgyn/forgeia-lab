@@ -1,0 +1,35 @@
+/* Ponte entre as peças e a base visual: o Tailwind não tem cor própria, só lê tokens.css. O tema do portal troca os tokens e as peças acompanham. */
+@layer theme,base,components,utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
+@source "./componentes";
+@source "./*.jsx";
+
+@theme{--color-*:initial;--font-*:initial;--shadow-*:initial;
+  --shadow-xs:0 1px 2px 0 rgb(16 24 40/.06);--shadow-sm:0 1px 2px 0 rgb(16 24 40/.05),0 1px 3px 0 rgb(16 24 40/.08);--shadow-md:0 2px 4px -2px rgb(16 24 40/.08),0 6px 12px -2px rgb(16 24 40/.14);--shadow-lg:0 4px 6px -2px rgb(16 24 40/.08),0 16px 28px -6px rgb(16 24 40/.22)}
+@theme inline{
+  --font-sans:var(--fonte);--font-mono:var(--mono);
+  --radius-sm:4px;--radius-md:6px;--radius-lg:var(--raio);--radius-xl:var(--raio-g);
+  --color-background:var(--fundo);--color-card:var(--superficie);--color-popover:var(--superficie);--color-field:var(--campo);--color-muted:var(--fundo);
+  --color-title:var(--texto);--color-foreground:var(--texto);--color-muted-foreground:var(--suave);
+  --color-primary:var(--destaque);--color-primary-foreground:var(--sobre-destaque);--color-primary-hover:color-mix(in oklab,var(--destaque) 86%,var(--texto));--color-primary-soft:color-mix(in srgb,var(--destaque) 10%,var(--superficie));
+  --color-secondary:var(--superficie-2);--color-secondary-foreground:var(--sobre-superficie-2);
+  --color-destructive:var(--erro);--color-destructive-foreground:var(--sobre-destaque);--color-destructive-hover:color-mix(in oklab,var(--erro) 86%,var(--texto));--color-destructive-soft:color-mix(in srgb,var(--erro) 10%,var(--superficie));
+  --color-success:var(--ok);--color-success-soft:color-mix(in srgb,var(--ok) 10%,var(--superficie));--color-warning:var(--aviso);--color-warning-soft:color-mix(in srgb,var(--aviso) 10%,var(--superficie));
+  --color-link:var(--ligacao);--color-border:var(--borda);--color-input:var(--borda-forte);--color-ring:var(--foco);
+}
+/* Desenhos que classe não faz: a marca da caixa e a seta da escolha, na cor do tema. */
+@layer components{
+  .marca-certa,.marca-uma{display:inline-grid;place-content:center}
+  .marca-certa::before{content:"";width:14px;height:14px;transform:scale(0);background:var(--sobre-destaque);clip-path:polygon(14% 47%,0 62%,40% 100%,100% 18%,85% 5%,38% 70%)}
+  .marca-uma::before{content:"";width:10px;height:10px;border-radius:50%;transform:scale(0);background:var(--sobre-destaque)}
+  .marca-certa:checked::before,.marca-uma:checked::before{transform:none}
+  .marca-certa:indeterminate{background:var(--destaque);border-color:var(--destaque)}.marca-certa:indeterminate::before{transform:none;height:3px;clip-path:none}
+  .seta{background-image:linear-gradient(45deg,transparent 50%,var(--suave) 50%),linear-gradient(135deg,var(--suave) 50%,transparent 50%);background-size:6px 6px;background-position:right 17px center,right 11px center;background-repeat:no-repeat}
+  .historico{position:relative;list-style:none;margin:0 0 var(--e3);padding:0;display:grid}
+  .historico>li{position:relative;display:grid;gap:2px;min-width:0;margin-left:6px;padding:0 0 var(--e4) 20px;border-left:2px solid var(--borda)}.historico>li:last-child{padding-bottom:0}
+  .historico>li::before{content:"";position:absolute;top:6px;left:-7px;width:12px;height:12px;border-radius:50%;border:2px solid var(--superficie);background:var(--destaque)}
+  .historico small{color:var(--suave)}
+  .avatar{color:#fff;background:#4b5563}.avatar[data-cor=Verde]{background:#17663a}.avatar[data-cor=Azul]{background:#1d4ed8}.avatar[data-cor=Roxo]{background:#6d28d9}.avatar[data-cor=Laranja]{background:#9a3412}.avatar[data-cor=Vermelho]{background:#b91c1c}
+}

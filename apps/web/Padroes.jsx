@@ -1,5 +1,6 @@
 // O que a plataforma traz pronto e a lista de todas as telas por natureza. As duas só mostram.
 import React,{useEffect,useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {post} from './api.js'
 import {categorias,telas,endereco,partes,sem} from './telas.js'
 import {Dados,Estado,NATUREZAS} from './Pecas.jsx'
@@ -9,7 +10,7 @@ import Lista,{Quadro} from './Lista.jsx'
 export function Padroes({session}){
   const [d,set]=useState(null),[erro,fail]=useState(''),ler=()=>post('profiles/padroes',{},session.csrf).then(r=>{set(r);fail('')}).catch(e=>fail(e.message))
   useEffect(()=>{ler()},[])
-  if(!d)return <div className="padrao">{erro?<Estado tipo="erro" texto={erro}><button type="button" onClick={ler}>Tentar de novo</button></Estado>:<Estado tipo="carregando"/>}</div>
+  if(!d)return <div className="padrao">{erro?<Estado tipo="erro" texto={erro}><Botao type="button" onClick={ler}>Tentar de novo</Botao></Estado>:<Estado tipo="carregando"/>}</div>
   return <div className="padrao">{d.grupos.map((g,i)=><details key={g.nome} className="grupo-p" open={i===0}><summary>{g.nome} · {g.itens.length}</summary><p>{g.sobre}</p>
     {g.itens.some(x=>x.sobre)?<Dados itens={g.itens.map(x=>[x.nome,x.sobre||'—'])}/>:<ul>{g.itens.map(x=><li key={x.nome}>{x.nome}</li>)}</ul>}</details>)}</div>
 }

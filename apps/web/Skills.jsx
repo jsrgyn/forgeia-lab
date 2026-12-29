@@ -1,5 +1,6 @@
 // Habilidades: instruções reutilizáveis em Markdown, com exemplo, teste e versão. Elas orientam; quem executa são as ferramentas.
 import React,{useEffect,useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {chama} from './chamada.js'
 import {ir,comRegistro} from './rotas.js'
 import {rotaDe} from './telas.js'
@@ -50,18 +51,18 @@ export default function Skills({session,registro}){
       {edita&&o&&<Formulario key={d.versao} titulo={'Editar '+d.name} botao="Salvar rascunho" fechar={()=>editar(false)} grupos={grupos(o,d.id)} inicial={paraForm(d)} versao={d.versao} salvar={(v,versao)=>api('edit',{id:registro,versao,...paraApi(v)})} reler={async()=>{const x=await api('ver',{id:registro});return {versao:x.versao,valores:paraForm(x)}}} depois={async()=>{editar(false);await feito('Rascunho salvo.')}}/>}</Ficha>
   }
   const [nome,texto,ok]=FAZ[janela]||[]
-  return <><Acoes>{pode&&<button type="button" onClick={()=>ir(comRegistro('combinar'))}>Combinar</button>}{grava&&<><button type="button" onClick={()=>ir(comRegistro('importar'))}>Trazer de arquivo</button><button type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Nova habilidade</button></>}</Acoes><Quadro lista={lista} registro={painel}/>
+  return <><Acoes>{pode&&<Botao type="button" onClick={()=>ir(comRegistro('combinar'))}>Combinar</Botao>}{grava&&<><Botao type="button" onClick={()=>ir(comRegistro('importar'))}>Trazer de arquivo</Botao><Botao type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Nova habilidade</Botao></>}</Acoes><Quadro lista={lista} registro={painel}/>
     {nome&&d&&<Dialog title={`${nome}: ${d.name}?`} confirm={nome} danger={['block','disable'].includes(janela)} close={()=>abre('')} run={async()=>{const x=await api(janela,{id:registro,versao:d.versao});avisar(ok);recarrega(n=>n+1);if(janela==='restore')await ir(comRegistro(x.id),{forcar:true});else await r.reler()}}><p>{texto}</p></Dialog>}</>
 }
 function Testar({api,d}){
   const [r,show]=useState(null),[erro,fail]=useState('')
-  return <><p>Mostra o texto que o agente recebe, com uma demanda de exemplo. Nada é executado.</p><button type="button" className="principal" onClick={()=>api('experiment',{id:d.id,versao:d.versao}).then(x=>{show(x);fail('')}).catch(e=>fail(e.message))}>Experimentar</button>{erro&&<p role="alert">{erro}</p>}
+  return <><p>Mostra o texto que o agente recebe, com uma demanda de exemplo. Nada é executado.</p><Botao type="button" className="principal" onClick={()=>api('experiment',{id:d.id,versao:d.versao}).then(x=>{show(x);fail('')}).catch(e=>fail(e.message))}>Experimentar</Botao>{erro&&<p role="alert">{erro}</p>}
     {r&&<section aria-label="Resultado do teste"><h3>O agente recebe</h3><Preview value={r['sugestão']} label="O que o agente recebe"/><h3>Confira se deu certo</h3><Preview value={r.teste} label="Como testar"/></section>}</>
 }
 function Versoes({api,d}){
   const [r,show]=useState(null),[erro,fail]=useState('')
   const compara=x=>api('preview',{id:d.id,versao:d.versao,other:x.id}).then(v=>{show({x,v});fail('')}).catch(e=>fail(e.message))
-  return <><ul className="ligados">{d.versoes.map(x=><li key={x.id}><strong>{x.id===d.id?`v${x.numero}, esta`:<Elo para={comRegistro(x.id)}>v{x.numero}</Elo>}</strong><small>{x.situacao} · escrita por {x.autor}</small>{x.id!==d.id&&<button type="button" onClick={()=>compara(x)}>Comparar com esta</button>}</li>)}</ul>{erro&&<p role="alert">{erro}</p>}
+  return <><ul className="ligados">{d.versoes.map(x=><li key={x.id}><strong>{x.id===d.id?`v${x.numero}, esta`:<Elo para={comRegistro(x.id)}>v{x.numero}</Elo>}</strong><small>{x.situacao} · escrita por {x.autor}</small>{x.id!==d.id&&<Botao type="button" onClick={()=>compara(x)}>Comparar com esta</Botao>}</li>)}</ul>{erro&&<p role="alert">{erro}</p>}
     {r&&<section aria-label="Comparação"><h3>Da v{r.x.numero} para esta</h3>{Object.keys(r.v['diferenças']).length?Object.entries(r.v['diferenças']).map(([k,[a,b]])=><div key={k}><h4>{NOMES[k]}</h4><div className="versoes"><div><strong>Na v{r.x.numero}</strong><p className="quebras">{a||'—'}</p></div><div data-mudou><strong>Nesta</strong><p className="quebras">{b||'—'}</p></div></div></div>):<p>O conteúdo é igual.</p>}</section>}</>
 }
 function Combinar({api,o,fecha,fixou,grava}){
@@ -69,6 +70,6 @@ function Combinar({api,o,fecha,fixou,grava}){
   const chama=(op,args,titulo)=>api(op,args).then(v=>{show({titulo,v});fail('')}).catch(e=>fail(e.message))
   return <><Formulario titulo="Combinar habilidades" botao="Ver a combinação" fechar={fecha} inicial={{Fábrica:o.fabrica}} grupos={[{ajuda:`Quando duas servem à mesma finalidade, vale a mais específica. Da mais geral para a mais específica: ${o.alcances.join(', ')}.`,campos:usa.map(k=>({nome:k,rotulo:k,opcoes:alvos(o,k),max:120,vazio:'Não informar'}))}]} salvar={v=>{const a=Object.fromEntries(Object.entries(v).filter(([,x])=>x));guarda(a);return api('compose',a)}} depois={v=>show({titulo:'O que o agente receberia',v})}/>
     {erro&&<p role="alert">{erro}</p>}{r&&<section aria-label={r.titulo}><h3>{r.titulo}</h3>{r.v.final.length?<ul className="ligados">{r.v.final.map(x=><li key={x.id}><Elo para={comRegistro(x.id)}>{x.name}</Elo><small>v{x.version} · {x.scope} {x.target} · {x.purpose}</small></li>)}</ul>:<p>Nenhuma habilidade ativa para esta combinação.</p>}{r.v.origens.filter(x=>x.substitui).map(x=><p key={x.nome+x.origem} className="ajuda">{x.nome} ({x.origem}) entra no lugar de {x.substitui}.</p>)}
-      {r.v.activity&&<p>As versões ficaram fixas no trabalho {r.v.activity.slice(0,8)}.</p>}{grava&&!r.v.activity&&r.v.final.length>0&&<button type="button" onClick={()=>chama('start',{...ultimo,chave:crypto.randomUUID()},'Trabalho iniciado').then(fixou)}>Iniciar trabalho com estas versões</button>}</section>}
-    {o.fixados.length>0&&<details><summary>Trabalhos com versões fixas ({o.fixados.length})</summary><ul className="ligados">{o.fixados.map(x=><li key={x}><span>Trabalho {x.slice(0,8)}</span><button type="button" onClick={()=>chama('resume',{id:x},'Trabalho retomado')}>Retomar</button></li>)}</ul></details>}</>
+      {r.v.activity&&<p>As versões ficaram fixas no trabalho {r.v.activity.slice(0,8)}.</p>}{grava&&!r.v.activity&&r.v.final.length>0&&<Botao type="button" onClick={()=>chama('start',{...ultimo,chave:crypto.randomUUID()},'Trabalho iniciado').then(fixou)}>Iniciar trabalho com estas versões</Botao>}</section>}
+    {o.fixados.length>0&&<details><summary>Trabalhos com versões fixas ({o.fixados.length})</summary><ul className="ligados">{o.fixados.map(x=><li key={x}><span>Trabalho {x.slice(0,8)}</span><Botao type="button" onClick={()=>chama('resume',{id:x},'Trabalho retomado')}>Retomar</Botao></li>)}</ul></details>}</>
 }

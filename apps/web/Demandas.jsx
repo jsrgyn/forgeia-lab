@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {post} from './api.js'
 import {ir,comRegistro} from './rotas.js'
 import {rotaDe} from './telas.js'
@@ -27,9 +28,9 @@ export default function Demandas({session,rights,page,registro,consulta}){
   const lista=<Lista nome={['demanda','demandas']} busca="Buscar por código ou texto" ler={p=>filas('lista',{...p,...(visao?{visao}:{})}).then(x=>{podeCriar(x.pode.criar);return x})} aberto={registro} vez={vez} atualiza={30000} padrao={{ordem:'-movimento'}}
     colunas={[{chave:'id',nome:'Demanda',ordem:'codigo',abaixo:x=>x.problema},{chave:'estado',nome:'Situação',ordem:true,mostra:x=><>{x.estado}{x.avisos.map(a=><span key={a} className="alerta">Atenção: {a}</span>)}</>},{chave:'desde',nome:'Nesta etapa há',mostra:x=>duration(Math.max(0,Date.now()-Date.parse(x.desde)))},{chave:'prioridade',nome:'Prioridade',ordem:true},{chave:'responsavel',nome:'Responsável',ordem:true,mostra:x=>x.quem},{chave:'movimento',nome:'Última mudança',ordem:true,mostra:x=>local(x.movimento)}]}
     filtros={[{chave:'estado',nome:'Situação',todos:'Todas'},{chave:'prioridade',nome:'Prioridade',todos:'Todas'},{chave:'responsavel',nome:'Responsável'},{chave:'corte',nome:'Mostrar só',todos:'Tudo'},{chave:'de',nome:'Com atividade de',tipo:'data'},{chave:'ate',nome:'Até',tipo:'data'}]}
-    topo={d=>visao==='versoes'&&d?.selecao&&<Selecao {...{s:d.selecao,session,mudou}} opera={d.funcao==='Operações'}/>}
+    topo={d=>visao==='versoes'&&d?.selecao&&<Escolhidas {...{s:d.selecao,session,mudou}} opera={d.funcao==='Operações'}/>}
     vazio={visao==='versoes'?{titulo:'Nenhuma versão pronta',texto:'Aparecem aqui as demandas já documentadas, prontas para congelar.'}:visao==='suporte'?{titulo:'Nada para acompanhar',texto:'Aparecem aqui as versões publicadas e as demandas de suporte.'}:{titulo:'Nenhuma demanda ainda',texto:cria?'Crie a primeira com o botão Nova demanda.':'Quem tem a função Autoria cria as demandas.'}}/>
-  return <>{cria&&!['Suporte'].includes(page)&&<Acoes><button type="button" className="principal" onClick={()=>ir(rotaDe('Demandas','novo'))}>Nova demanda</button></Acoes>}
+  return <>{cria&&!['Suporte'].includes(page)&&<Acoes><Botao type="button" className="principal" onClick={()=>ir(rotaDe('Demandas','novo'))}>Nova demanda</Botao></Acoes>}
     {rights.limitado?.length>0&&<p>Você vê só o que está no seu alcance em {rights.limitado.join(', ')}.</p>}
     <Quadro lista={lista} registro={novo?<Nova key={consulta.de||''} {...{session,filas,mudou}} de={consulta.de}/>:registro?<Registro key={registro} {...{session,filas,mudou}} codigo={registro}/>:null}/></>
 }
@@ -80,14 +81,14 @@ function Vinculos({d}){return <><Dados itens={[['Depende de',codigos(d.conteudo.
 function Comparar({d}){
   const n=d.eventos.length,[a,mudaA]=useState(Math.max(0,n-2)),[b,mudaB]=useState(n-1),v=[d.eventos[a],d.eventos[b]]
   if(n<2)return <p>Há uma versão só. A comparação aparece depois da primeira mudança.</p>
-  return <div className="versoes">{v.map((e,i)=><div key={i}><div className="campo"><label htmlFor={'versao-'+i}>{i?'Com a versão':'Versão'}</label><select id={'versao-'+i} value={i?b:a} onChange={x=>(i?mudaB:mudaA)(+x.target.value)}>{d.eventos.map((x,k)=><option key={k} value={k}>{x.version} · {x.action} · {x.state}</option>)}</select></div>
+  return <div className="versoes">{v.map((e,i)=><div key={i}><div className="campo"><label htmlFor={'versao-'+i}>{i?'Com a versão':'Versão'}</label><Selecao id={'versao-'+i} value={i?b:a} onChange={x=>(i?mudaB:mudaA)(+x.target.value)}>{d.eventos.map((x,k)=><option key={k} value={k}>{x.version} · {x.action} · {x.state}</option>)}</Selecao></div>
     <dl className="dados">{Object.entries(CAMPOS).map(([k,r])=>{const m=JSON.stringify(v[0].content[k])!==JSON.stringify(v[1].content[k]);return <div key={k} data-mudou={m||undefined}><dt>{r}{m?' · mudou':''}</dt><dd>{diz(k==='responsavel'?d.nomes[e.content[k]]||e.content[k]:e.content[k])||'—'}</dd></div>})}</dl></div>)}</div>
 }
 // Seleção por organização: quando ligada, só o que tem todas as provas aparece para congelar.
-function Selecao({s,session,opera,mudou}){
+function Escolhidas({s,session,opera,mudou}){
   const [on,abre]=useState(false),acao=s.enabled?'Desativar seleção':'Ativar seleção',chave=useRef(crypto.randomUUID())
   return <section className="execucao"><h3>Mostrar só o que está pronto para congelar: {s.enabled?'ligado':'desligado'}</h3><p>{s.enabled?'Aparecem só as demandas com todas as aprovações em dia. Abra uma para congelar.':'Aparecem todas as demandas da reta final.'}{s.actor?` Última mudança: ${s.quem}, ${local(s.created)}. ${s.reason}`:''}</p>
     {!s.ready&&<p role="alert">Ainda não dá para ligar: há versões sem conferência no índice. Quem opera precisa concluir o preenchimento.</p>}
-    {opera&&<button type="button" disabled={!s.ready&&!s.enabled} onClick={()=>abre(true)}>{acao}</button>}
-    {on&&<Dialog title={acao+'?'} confirm={acao} close={()=>abre(false)} run={async v=>{await post('backlog/'+session.project,{action:acao,expected:s.revision,reason:v.motivo,key:chave.current},session.csrf);chave.current=crypto.randomUUID();avisar(s.enabled?'Seleção desligada.':'Seleção ligada.');mudou()}}><p>{s.enabled?'A lista volta a mostrar todas as demandas da reta final.':'A lista passa a mostrar só o que pode ser congelado.'} Nada é publicado automaticamente.</p><div className="campo"><label htmlFor="jan-motivo">Motivo</label><input id="jan-motivo" name="motivo" required maxLength={350}/></div></Dialog>}</section>
+    {opera&&<Botao type="button" disabled={!s.ready&&!s.enabled} onClick={()=>abre(true)}>{acao}</Botao>}
+    {on&&<Dialog title={acao+'?'} confirm={acao} close={()=>abre(false)} run={async v=>{await post('backlog/'+session.project,{action:acao,expected:s.revision,reason:v.motivo,key:chave.current},session.csrf);chave.current=crypto.randomUUID();avisar(s.enabled?'Seleção desligada.':'Seleção ligada.');mudou()}}><p>{s.enabled?'A lista volta a mostrar todas as demandas da reta final.':'A lista passa a mostrar só o que pode ser congelado.'} Nada é publicado automaticamente.</p><div className="campo"><label htmlFor="jan-motivo">Motivo</label><Caixa id="jan-motivo" name="motivo" required maxLength={350}/></div></Dialog>}</section>
 }

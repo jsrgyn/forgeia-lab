@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Selecao} from './componentes/base.jsx'
 import {quem} from './nomes.js'
 import {Field,Form,Marcas} from './campos.jsx'
 import {Campo} from './Pecas.jsx'
@@ -28,7 +29,7 @@ export default function Google({data,send,trial}){
      {out?.id===c.id&&out.capabilities&&<Resultado titulo="Teste da conexão" r={{situacao:out.ok?'aprovado':'pendente',pasta:out.root,alteracoes:out.changes}} fechar={()=>show()}/>}
      {fora&&<Form op="callback" send={send} title="Concluir conexão" nome={'Concluir retorno '+c.alias} extra={x} prepara={retorno} limpa depois={()=>show()}><Field name="back" label="Endereço de retorno após o consentimento" placeholder={c.redirect_uri+'?code=…'} ajuda="Copie o endereço inteiro da página que o Google abriu no fim."/></Form>}
      <Operacao titulo="Quem pode usar esta conexão">
-      <Campo rotulo="Acesso efetivo do agente">{l=><select {...l} value={agent} onChange={async e=>{setAgent(e.target.value);const r=e.target.value&&await send('effective',{...x,agent:e.target.value});show(r&&{...r,id:c.id})}}><option value="">Escolha</option>{agentes.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Campo>
+      <Campo rotulo="Acesso efetivo do agente">{l=><Selecao {...l} value={agent} onChange={async e=>{setAgent(e.target.value);const r=e.target.value&&await send('effective',{...x,agent:e.target.value});show(r&&{...r,id:c.id})}}><option value="">Escolha</option>{agentes.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Selecao>}</Campo>
       {out?.id===c.id&&out.allowed&&<p role="status">{out.mode} · {out.allowed.join(', ')||'nenhuma operação'} · origem {out.origins.join(', ')||'—'} {out.reason}</p>}
       <Form op="assign" send={send} title="Atribuir" nome={'Atribuir '+c.alias} extra={x} prepara={(f,d)=>({target:f.target,value:f.value,mode:f.mode,persona:f.persona||'',actions:d.getAll('actions'),folders:f.folders?f.folders.split(',').map(y=>y.trim()):[],formats:[],skills:f.persona?[f.persona]:[]})}>
        <Field name="target" label="Vale para" options={data.targets} value={data.targets[0]}/><Field name="value" label="Qual" list={'ag-'+c.id} ajuda="O agente ou o nome do setor, processo, atividade ou sessão."/><datalist id={'ag-'+c.id}>{agentes.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</datalist>

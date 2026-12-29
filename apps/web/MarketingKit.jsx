@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Tabela} from './Pecas.jsx'
 import {Preparo,Status} from './AreaKit.jsx'
@@ -8,7 +9,7 @@ export const Recusas=()=><Colecao de="refusals" nome={['recusa','recusas']} titu
 function Files({f,fechar}){
   const ads=f.anuncios,conta=t=>t.map(x=>[x.texto,x.caracteres])
   return <article aria-label="Arquivos da entrega" className="resultado">
-    <h3>Arquivos de {f.id} · regenerados e idênticos ao registro: {sim(f.same)}</h3><p>{f.label}</p><button type="button" onClick={fechar}>Fechar arquivos</button>
+    <h3>Arquivos de {f.id} · regenerados e idênticos ao registro: {sim(f.same)}</h3><p>{f.label}</p><Botao type="button" onClick={fechar}>Fechar arquivos</Botao>
     <Bloco titulo="Relatório de SEO"><pre aria-label="Relatório SEO" tabIndex={0}>{f.relatorio_seo}</pre></Bloco>
     <Consulta titulo="Relatório de conversão"><pre aria-label="Relatório CRO" tabIndex={0}>{f.relatorio_cro}</pre></Consulta>
     <Tabela titulo={`Títulos Google (máximo ${ads.limites.google.titulo} caracteres)`} colunas={['Título','Caracteres']} linhas={conta(ads.google.titulos)}/>

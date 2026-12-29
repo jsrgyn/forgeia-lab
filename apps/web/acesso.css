@@ -1,6 +1,3 @@
-:where(.acesso,.janela) button{min-height:var(--alvo);padding:8px var(--e4);background:var(--superficie-2);color:var(--sobre-superficie-2);border:1px solid var(--borda-forte);border-radius:var(--raio);font-weight:600;cursor:pointer}
-:where(.acesso,.janela) button.principal{background:var(--destaque);color:var(--sobre-destaque);border-color:var(--destaque)}
-:where(.acesso,.janela) :is(input:not([type=checkbox],[type=radio]),select,textarea){min-height:var(--alvo);padding:9px var(--e3);background:var(--campo);color:var(--texto);border:1px solid var(--borda-forte);border-radius:var(--raio)}
 .acesso{width:min(560px,92%);margin:5vh auto}
 .acesso.fora>header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--e2);margin-top:var(--e3)}
 .acesso h1{font-size:clamp(26px,5vw,36px);margin:28px 0 12px;outline:none}
@@ -8,24 +5,19 @@
 .ficha{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin:22px 0}
 .campo{display:grid;gap:6px;min-width:0}
 .campo>label{font:600 15px system-ui;letter-spacing:0;color:var(--texto)}
-.campo input,.campo select{width:100%;flex:1;min-width:0}
+.campo :is(input:not([type=checkbox],[type=radio]),select){width:100%;flex:1;min-width:0}
 .campo .com-botao{display:flex;gap:8px}
-.campo .com-botao button,.ficha form button[type=button]{background:var(--superficie-2);color:var(--texto);font-weight:500}
 .acesso .ajuda{margin:0;font-size:14px;color:var(--suave)}
 .acesso .erro{margin:0;font-size:14px;color:var(--aviso)}
 .acesso .erro.geral{border:1px solid var(--aviso);border-radius:8px;padding:12px;font-size:16px}
-.campo [aria-invalid]{border-color:var(--aviso)}
 .acesso .forca{margin:0;min-height:22px;font-size:14px}
 .acesso .forca strong{font-size:14px;color:var(--ligacao)}
-form .principal{justify-self:start;background:var(--destaque);color:var(--sobre-destaque);font-weight:650;padding:11px 20px}
-form .com-botao button,form .com-botao button:hover{background:var(--superficie-2);color:var(--texto)}
 .topo{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0}
 .topo span{display:inline;margin:0}
 .janela{border:1px solid var(--borda-forte);border-radius:14px;background:var(--superficie);color:var(--texto);padding:24px;margin:auto;max-height:90dvh;overflow:auto}
 .janela::backdrop{background:#060b14cc}
 .janela h1,.janela h2{margin:0 0 12px;font-size:24px}
 .acoes{display:flex;flex-wrap:wrap;gap:10px}
-form .principal.perigo{background:var(--aviso);color:var(--sobre-destaque)}
 .acesso section{margin:30px 0 0;padding-top:20px}
 .acesso section h2{font-size:21px;margin:0 0 10px}
 .acesso dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:0 0 10px}
@@ -44,7 +36,6 @@ form .principal.perigo{background:var(--aviso);color:var(--sobre-destaque)}
 .acesso p strong,.acesso li strong{font-size:inherit}
 .duas>nav button[aria-pressed=true] small{color:inherit}
 .duas article{display:block;border:0;padding:0;min-width:0}
-.selo{display:inline-block;border:1px solid var(--borda-forte);border-radius:999px;padding:3px 12px;font-size:14px!important}
 .rolagem{overflow:auto;max-height:82vh;border:1px solid var(--borda);border-radius:10px;margin:16px 0}
 .matriz{border-collapse:collapse;width:100%;font-size:14px}
 .matriz caption{text-align:left;padding:10px 12px;color:var(--suave)}
@@ -64,12 +55,9 @@ form .principal.perigo{background:var(--aviso);color:var(--sobre-destaque)}
 .filtros{display:grid;grid-template-columns:minmax(240px,2fr) repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
 .pessoas td,.pessoas th{text-align:left}
 .pessoas thead th{white-space:nowrap}
-.ligacao,.ligacao:hover{background:none;border:0;padding:4px 0;min-height:28px;color:var(--ligacao);text-decoration:underline;font:inherit;text-align:left}
 .avisos{border:1px solid var(--aviso);border-radius:10px;padding:4px 16px!important}
 .segredo{border:1px solid var(--destaque);border-radius:10px;padding:16px!important}
 .segredo code{font-size:19px;user-select:all;overflow-wrap:anywhere}
-.abas{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0;border-bottom:1px solid var(--borda);padding-bottom:10px}
-.abas [aria-selected=true]{background:var(--destaque);color:var(--sobre-destaque)}
 .largo article{display:block;border:1px solid var(--borda);border-radius:10px;padding:14px 18px;margin:14px 0}
 .largo summary{padding:10px 0;cursor:pointer}
 .dias{display:flex;align-items:flex-end;gap:3px;height:70px;max-width:620px;border-bottom:1px solid var(--borda-forte)}

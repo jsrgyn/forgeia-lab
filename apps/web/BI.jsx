@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {Field,Form,Marcas} from './campos.jsx'
 import {Dados,Tabela} from './Pecas.jsx'
 import {Ato,Colecao,Consulta,Item,Operacao,Resultado,baixar} from './Colecao.jsx'
@@ -21,7 +22,7 @@ export default function BI({data,send}){
   <Resultado titulo="Resposta" r={contract} fechar={()=>explain(null)}/>
   <Colecao de="reports" nome={['relatório','relatórios']} titulo="Relatórios" ordem="recentes" vazio={['Nenhum relatório gerado','Calcule as métricas e gere o primeiro.']}>{r=>{const review=r.review
    return <Item key={r.id} titulo={r.sectors.join(', ')} selo={review?.decision||'Sem revisão'} linhas={[`${r.period.start} a ${r.period.end} · autoria ${r.author} · ${review?review.decision+' por '+review.actor:'sem revisão'}`]} acoes={<>
-    <button type="button" onClick={()=>baixar(r.markdown,'relatorio-'+r.id.slice(0,8)+'.md',false,'text/markdown')}>Baixar relatório Markdown</button>
+    <Botao type="button" onClick={()=>baixar(r.markdown,'relatorio-'+r.id.slice(0,8)+'.md',false,'text/markdown')}>Baixar relatório Markdown</Botao>
     {data.role==='QA'&&!review&&r.author!==data.self&&<><Ato op="review" args={{id:r.id,decision:'Aprovado'}}>Aprovar relatório</Ato><Ato op="review" args={{id:r.id,decision:'Devolvido'}}>Devolver relatório</Ato></>}
     {data.role==='Produto'&&<Ato op="consent" args={publica(r)} confirma="Você autoriza que este relatório seja preparado para o Power BI. Neste ambiente nada é enviado.">Consentir publicação no Power BI</Ato>}
     <Ato op="bi" args={publica(r)} depois={explain}>Montar publicação Power BI</Ato></>}/>}}</Colecao>

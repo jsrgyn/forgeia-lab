@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {Botao} from './componentes/base.jsx'
 import {post} from './api.js'
 import Elo from './Elo.jsx'
 import {Faixa} from './Casca.jsx'
@@ -23,5 +24,5 @@ export default function Status(){
         <dl><dt>Versão</dt><dd>{s.versao||'Não informada'}</dd><dt>Última verificação</dt><dd>{local(s.quando)}</dd></dl>
         {s.fazer&&<p className="fazer"><b>O que fazer:</b> {s.fazer}</p>}</li>)}</ul>:
       data&&!data.semApi&&<p>O detalhe de cada serviço aparece para administrador, operador e suporte.</p>}
-    <footer><span>{data&&'Última verificação: '+local(data.quando)}</span><button type="button" disabled={busy} onClick={ver}>{busy?'Verificando…':'Verificar agora'}</button></footer></main>
+    <footer><span>{data&&'Última verificação: '+local(data.quando)}</span><Botao type="button" disabled={busy} onClick={ver}>{busy?'Verificando…':'Verificar agora'}</Botao></footer></main>
 }

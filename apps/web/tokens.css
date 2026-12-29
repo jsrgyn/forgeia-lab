@@ -1,19 +1,24 @@
-/* Base visual: toda cor, espaço, letra e raio sai daqui. O tema do portal troca estes valores. */
+/* Base visual: toda cor, espaço, letra e raio sai daqui. O tema do portal troca estes valores, e as peças leem pelo estilo.css. */
+/* As classes tema-claro e tema-escuro mostram um tema dentro do outro, na tela de peças. */
 :root{
   --e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px;--e6:32px;
-  --fonte:system-ui,sans-serif;--fonte-titulo:var(--fonte);--mono:ui-monospace,Menlo,Consolas,monospace;
-  --p:.875rem;--m:1rem;--g:1.1875rem;--gg:1.5rem;--raio:8px;--raio-g:12px;--alvo:44px;
-  color-scheme:dark;--fundo:#101723;--superficie:#18263a;--superficie-2:#24354a;--sobre-superficie-2:#fff;--campo:#131f31;--texto:#eef4ff;--suave:#b9c9de;
-  --borda:#3a4d68;--borda-forte:#7892ae;--destaque:#72e0c8;--sobre-destaque:#0d2230;--ligacao:#8fe9d4;--foco:#ffdc80;--aviso:#ffc98f;--erro:#ffae91;--ok:#69dfb5;
-  --serie-1:#4b97f0;--serie-2:#e5713f;--veu:#060b14cc;
+  --fonte:Inter,"SF Pro Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fonte-titulo:var(--fonte);--mono:ui-monospace,Menlo,Consolas,monospace;
+  --p:.875rem;--m:1rem;--g:1.125rem;--gg:1.5rem;--raio:8px;--raio-g:14px;--alvo:44px;
 }
-:root[data-modo=claro]{
-  color-scheme:light;--fundo:#f3f6fa;--superficie:#fff;--superficie-2:#e4eaf2;--sobre-superficie-2:#14202f;--campo:#fff;--texto:#14202f;--suave:#47586e;
-  --borda:#c6d0dc;--borda-forte:#6a7b91;--destaque:#0f6b5c;--sobre-destaque:#fff;--ligacao:#0b5f52;--foco:#9a4f00;--aviso:#834700;--erro:#a02e17;--ok:#0f6b5c;
-  --serie-1:#2369bd;--serie-2:#b8451a;--veu:#14202f99;
+:root,:root .tema-escuro{
+  color-scheme:dark;--fundo:#0f1520;--superficie:#171f2c;--superficie-2:#232e3f;--sobre-superficie-2:#fff;--campo:#121a26;--texto:#e9eff8;--suave:#aebcd0;
+  --borda:#2c394c;--borda-forte:#71849f;--destaque:#63d8c1;--sobre-destaque:#08211d;--ligacao:#82e4d0;--foco:#ffd466;--aviso:#ffc27d;--erro:#ffa692;--ok:#6adcb0;
+  --serie-1:#4b97f0;--serie-2:#e5713f;--veu:#05090fcc;
 }
-*,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--fundo);color:var(--texto);font:var(--m)/1.5 var(--fonte);overflow-wrap:anywhere}
-button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+:root[data-modo=claro],:root .tema-claro{
+  color-scheme:light;--fundo:#f5f7fa;--superficie:#fff;--superficie-2:#e9eef4;--sobre-superficie-2:#16202e;--campo:#fff;--texto:#16202e;--suave:#506177;
+  --borda:#dce3eb;--borda-forte:#7f8ea3;--destaque:#0d6d5e;--sobre-destaque:#fff;--ligacao:#0a6052;--foco:#a04f00;--aviso:#8a4a00;--erro:#a92c14;--ok:#0f6e4f;
+  --serie-1:#2369bd;--serie-2:#b8451a;--veu:#16202e99;
+}
+@layer base{
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:var(--fundo);color:var(--texto);font:var(--m)/1.5 var(--fonte);overflow-wrap:anywhere}
+  button,input,select,textarea{font:inherit;color:inherit;margin:0}
+}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px}input:is([type=date],[type=time],[type=datetime-local],[type=month]):focus-within{outline:3px solid var(--foco);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

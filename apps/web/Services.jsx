@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Campo} from './Pecas.jsx'
 import {Ato,Colecao,Item,Operacao} from './Colecao.jsx'
@@ -9,15 +10,15 @@ export default function Services({data,send}){
  return <section><h2>Serviços e Git</h2>
  <p>Consulta e sincroniza serviços de trabalho com as demandas. Neste ambiente as respostas são locais: nada é publicado e nada é cobrado.</p>
  <form className="decision" aria-label="Consultar serviço" onSubmit={e=>{e.preventDefault();browse(0)}}>
-  <Campo rotulo="Serviço">{l=><select {...l} name="provider" value={provider} onChange={e=>{set(e.target.value);show(null);search('')}}>{data.providers.map(k=><option key={k}>{k}</option>)}</select>}</Campo>
-  {provider==='Wiki'&&<Campo rotulo="Fonte">{l=><select {...l} value={wiki} onChange={e=>{choose(e.target.value);show(null)}}><option value="manual">Manual</option><option value="operacao">Operação</option></select>}</Campo>}
-  <Campo rotulo="Busca">{l=><input {...l} type="search" value={query} onChange={e=>search(e.target.value)}/>}</Campo>
-  <button>Consultar</button></form>
+  <Campo rotulo="Serviço">{l=><Selecao {...l} name="provider" value={provider} onChange={e=>{set(e.target.value);show(null);search('')}}>{data.providers.map(k=><option key={k}>{k}</option>)}</Selecao>}</Campo>
+  {provider==='Wiki'&&<Campo rotulo="Fonte">{l=><Selecao {...l} value={wiki} onChange={e=>{choose(e.target.value);show(null)}}><option value="manual">Manual</option><option value="operacao">Operação</option></Selecao>}</Campo>}
+  <Campo rotulo="Busca">{l=><Caixa {...l} type="search" value={query} onChange={e=>search(e.target.value)}/>}</Campo>
+  <Botao>Consultar</Botao></form>
  {page&&<section className="colecao" aria-label="Resposta do serviço"><h3>{provider} · {page.edition} {page.version}</h3>
   {!page.items.length&&<p>Nada encontrado.</p>}
   <div className="fichas">{page.items.map(x=><Item key={x.key} titulo={x.title} linhas={[`${x.title} · ${x.source} · ${provider.endsWith('Ads')?'Cliques ':''}${x.value}`]}
    acoes={data.canImport&&['Trello','GLPI'].includes(provider)&&<Ato op="sync" args={{provider,key:x.key}}>{'Sincronizar '+x.key}</Ato>}/>)}</div>
-  {page.next!==null&&<button type="button" onClick={()=>browse(page.next)}>Próxima página</button>}</section>}
+  {page.next!==null&&<Botao type="button" onClick={()=>browse(page.next)}>Próxima página</Botao>}</section>}
  {git&&<Operacao titulo="Propor alteração de código" op="link" sobre="Liga uma demanda ao código testado e cria o pedido de revisão local.">
   <Form op="link" send={send} title="Propor PR local" prepara={f=>({...f,provider,branch:'tarefa/'+f.code})}>
    <Field name="code" label="Demanda" placeholder="D01"/><Field name="sha" label="Identificador do código testado (SHA)" ajuda="Copie do resultado do ensaio."/></Form></Operacao>}

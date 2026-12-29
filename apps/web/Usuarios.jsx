@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {post} from './api.js'
 import {local} from './metrics.mjs'
 import {ir,comRegistro} from './rotas.js'
@@ -18,27 +19,27 @@ const when=v=>v?local(v):'Nunca'
 
 // Senha provisória: aparece uma vez, com o que fazer com ela.
 function Secret({made,close,session}){
-  const de=origem(session),volta=de&&made.id&&<button type="button" className="principal" onClick={()=>{close();voltar(session,de.item,{id:made.id,nome:made.nome})}}>Voltar para {de.titulo||'a tela anterior'}</button>
+  const de=origem(session),volta=de&&made.id&&<Botao type="button" className="principal" onClick={()=>{close();voltar(session,de.item,{id:made.id,nome:made.nome})}}>Voltar para {de.titulo||'a tela anterior'}</Botao>
   const [copied,mark]=useState(''),title=useRef(null)
   // A senha só aparece uma vez: a página vai até ela, onde quer que a pessoa esteja.
   useEffect(()=>{title.current?.focus({preventScroll:true});title.current?.scrollIntoView({block:'center'})},[made])
   return <section className="segredo"><h2 ref={title} tabIndex={-1}>Senha provisória</h2>
     {made.senha?<><p>Entregue o login e a senha à pessoa por um meio seguro. A senha vale {made.horas} horas, só para o primeiro acesso, e <strong>não aparece de novo</strong>.</p>
       <dl><dt>Login</dt><dd>{made.login}</dd><dt>Senha</dt><dd><code>{made.senha}</code></dd></dl>
-      <div className="acoes"><button onClick={()=>navigator.clipboard.writeText(made.senha).then(()=>mark('Senha copiada.')).catch(()=>mark('Não foi possível copiar. Selecione o texto.'))}>Copiar senha</button>{volta||<button onClick={close}>Já entreguei</button>}</div><p role="status">{copied}</p></>:
-      <><p>Usuário criado. Na simulação não há senha: a pessoa aparece na lista de escolha da entrada.</p>{volta||<button onClick={close}>Entendi</button>}</>}</section>
+      <div className="acoes"><Botao onClick={()=>navigator.clipboard.writeText(made.senha).then(()=>mark('Senha copiada.')).catch(()=>mark('Não foi possível copiar. Selecione o texto.'))}>Copiar senha</Botao>{volta||<Botao onClick={close}>Já entreguei</Botao>}</div><p role="status">{copied}</p></>:
+      <><p>Usuário criado. Na simulação não há senha: a pessoa aparece na lista de escolha da entrada.</p>{volta||<Botao onClick={close}>Entendi</Botao>}</>}</section>
 }
 // Fábricas de uma pessoa: função, perfis e alcance de cada uma.
 function Links({options,value,change}){
   const free=options.fabricas.filter(f=>!value.some(v=>v.fabrica===f.id)),[next,pick]=useState('')
   const set=(i,d)=>change(value.map((v,n)=>n===i?{...v,...d}:v))
   return <>{value.map((v,i)=>{const f=options.fabricas.find(x=>x.id===v.fabrica);return <fieldset key={v.fabrica} className="escolha fabrica"><legend>{f?.nome||'Fábrica'}</legend>
-      <div className="campo"><label htmlFor={'funcao-'+v.fabrica}>Função no processo</label><select id={'funcao-'+v.fabrica} value={v.funcao} onChange={e=>set(i,{funcao:e.target.value})}><option value="">Nenhuma</option>{options.funcoes.map(x=><option key={x}>{x}</option>)}</select>
+      <div className="campo"><label htmlFor={'funcao-'+v.fabrica}>Função no processo</label><Selecao id={'funcao-'+v.fabrica} value={v.funcao} onChange={e=>set(i,{funcao:e.target.value})}><option value="">Nenhuma</option>{options.funcoes.map(x=><option key={x}>{x}</option>)}</Selecao>
         <p className="ajuda">Decide etapas: quem aprova, revisa ou testa. Não abre telas.</p></div>
       <ProfilePicker profiles={options.perfis} places={f?.lugares||{}} value={{ids:v.perfis,scopes:v.alcance}} change={x=>set(i,{perfis:x.ids,alcance:x.scopes})}/>
-      <button type="button" onClick={()=>change(value.filter((_,n)=>n!==i))}>Tirar desta fábrica</button></fieldset>})}
-    {free.length>0&&<div className="campo"><label htmlFor="mais-fabrica">{value.length?'Incluir em outra fábrica':'Fábrica'}</label><div className="com-botao"><select id="mais-fabrica" value={next} onChange={e=>pick(e.target.value)}><option value="">Selecione</option>{free.map(f=><option key={f.id} value={f.id}>{f.nome}</option>)}</select>
-      <button type="button" disabled={!next} onClick={()=>{change([...value,{fabrica:next,funcao:'',perfis:[],alcance:{}}]);pick('')}}>Incluir</button></div></div>}</>
+      <Botao type="button" onClick={()=>change(value.filter((_,n)=>n!==i))}>Tirar desta fábrica</Botao></fieldset>})}
+    {free.length>0&&<div className="campo"><label htmlFor="mais-fabrica">{value.length?'Incluir em outra fábrica':'Fábrica'}</label><div className="com-botao"><Selecao id="mais-fabrica" value={next} onChange={e=>pick(e.target.value)}><option value="">Selecione</option>{free.map(f=><option key={f.id} value={f.id}>{f.nome}</option>)}</Selecao>
+      <Botao type="button" disabled={!next} onClick={()=>{change([...value,{fabrica:next,funcao:'',perfis:[],alcance:{}}]);pick('')}}>Incluir</Botao></div></div>}</>
 }
 function useOptions(session){
   const [data,set]=useState(null),[failed,fail]=useState('')
@@ -75,9 +76,9 @@ function Reach({data,session,done}){
     {!data.vinculos.length&&<p>Não participa de nenhuma fábrica. Mude o acesso para incluir.</p>}
     {data.vinculos.map(v=><section key={v.fabrica}><h3>{v.nome}</h3>
       <Dados itens={[['Função no processo',(v.funcao||'Nenhuma')+(v.responde?' · responde por ela':'')],['Perfis',v.nomes.join(', ')||'Nenhum'],...Object.entries(v.alcance_nomes).map(([k,x])=>['Alcance de '+k,x.join(', ')])]}/>
-      {v.bloqueado&&<p role="alert">Bloqueado só nesta fábrica. <button type="button" onClick={()=>post('users/desbloquear',{id:data.id,fabrica:v.fabrica},session.csrf).then(()=>done('Desbloqueado.')).catch(e=>avisar(e.message))}>Desbloquear</button></p>}
+      {v.bloqueado&&<p role="alert">Bloqueado só nesta fábrica. <Botao type="button" onClick={()=>post('users/desbloquear',{id:data.id,fabrica:v.fabrica},session.csrf).then(()=>done('Desbloqueado.')).catch(e=>avisar(e.message))}>Desbloquear</Botao></p>}
       <h3>O que pode fazer</h3>{v.efetivo.length?<ul>{v.efetivo.map(x=><li key={x}>{x}</li>)}</ul>:<p>Nada, enquanto não tiver um perfil.</p>}</section>)}
-    {data.eu?<p>Ninguém muda o próprio acesso. Peça a outro administrador.</p>:data.situacao==='Inativo'?<p>Reative o usuário para mudar o acesso.</p>:<button type="button" className="principal" onClick={()=>setEdit(true)}>Mudar acesso</button>}</>
+    {data.eu?<p>Ninguém muda o próprio acesso. Peça a outro administrador.</p>:data.situacao==='Inativo'?<p>Reative o usuário para mudar o acesso.</p>:<Botao type="button" className="principal" onClick={()=>setEdit(true)}>Mudar acesso</Botao>}</>
 }
 export function Usage({uso}){
   const top=Math.max(1,...uso.por_dia.map(d=>d.acessos)),total=uso.por_dia.reduce((n,d)=>n+d.acessos,0)
@@ -102,7 +103,7 @@ function Stop({data,session,kind,close,done}){
     <Input label="Motivo" name="motivo" required maxLength={300} help="Fica no histórico do cadastro." error={errors.motivo}/>
     {!off&&<Input label="Volta prevista (opcional)" name="volta" type="date" help="É um lembrete. A volta não é automática." error={errors.volta}/>}
     {n>0&&<><h3>{n===1?'1 responsabilidade em aberto':n+' responsabilidades em aberto'}</h3><Duties items={data.responsabilidades} many/>
-      <fieldset className="escolha"><legend>O que fazer com elas</legend><label><input type="radio" name="_destino" checked={to==='substituto'} onChange={()=>setTo('substituto')}/> Passar para um substituto</label><label><input type="radio" name="_destino" checked={to==='ninguem'} onChange={()=>setTo('ninguem')}/> Deixar sem responsável</label></fieldset>
+      <fieldset className="escolha"><legend>O que fazer com elas</legend><label><Caixa type="radio" name="_destino" checked={to==='substituto'} onChange={()=>setTo('substituto')}/> Passar para um substituto</label><label><Caixa type="radio" name="_destino" checked={to==='ninguem'} onChange={()=>setTo('ninguem')}/> Deixar sem responsável</label></fieldset>
       {to==='substituto'?<Pessoa rotulo="Substituto" ajuda="Só pessoas ativas nas mesmas fábricas." {...{data,session}}/>:<p role="alert" className="erro">Ninguém vai responder por estes itens. O aviso fica na lista de usuários até alguém assumir.</p>}</>}</>}</Dialog>
 }
 function Pessoa({rotulo,ajuda,data,session}){
@@ -119,7 +120,7 @@ function Record({id,session,secret,mudou}){
     {nome:'Redefinir senha',some:!on,motivo:data.dono?'só o próprio dono define a senha dele.':'',fazer:()=>setAsk('senha')},{nome:'Encerrar sessões',some:!on||!data.uso.sessoes.length,fazer:()=>setAsk('encerrar')},{nome:'Duplicar',fazer:()=>ir(comRegistro('novo',rotaDe('Usuários')+'?de='+id))}]
   return <Ficha {...r} titulo={data?.nome} resumo={data?.eu&&'Este é o seu cadastro. Sua senha e suas sessões ficam em Minha conta.'} situacao={data?.situacao} acoes={acoes}
     abas={data?{dados:{nome:'Dados',mostra:()=><Data key={data.versao} {...{data,session}} done={load}/>},acesso:{nome:'Acesso',mostra:()=><Reach key={data.versao} {...{data,session}} done={load}/>},uso:{nome:'Uso',mostra:()=><Use data={data}/>},
-      responsabilidades:{nome:'Responsabilidades',mostra:()=>n?<><Duties items={data.responsabilidades}/><button type="button" onClick={()=>setAsk('transferir')}>Passar a outra pessoa</button></>:<p>Nada sob responsabilidade desta pessoa.</p>},historico:{nome:'Histórico',mostra:()=><History data={data}/>}}:{}}>
+      responsabilidades:{nome:'Responsabilidades',mostra:()=>n?<><Duties items={data.responsabilidades}/><Botao type="button" onClick={()=>setAsk('transferir')}>Passar a outra pessoa</Botao></>:<p>Nada sob responsabilidade desta pessoa.</p>},historico:{nome:'Histórico',mostra:()=><History data={data}/>}}:{}}>
     {data&&<>{(data.dono||data.administrador||data.volta)&&<p>{[data.dono?'Dono da instância':data.administrador&&'Administrador',data.volta&&'volta prevista em '+day(data.volta)].filter(Boolean).join(' · ')}</p>}
     {!on&&n>0&&<p role="alert" className="erro">{n} item(ns) sem responsável ativo. Passe a outra pessoa na aba Responsabilidades.</p>}</>}
     {['suspender','inativar'].includes(ask)&&<Stop kind={ask} {...fim} done={load}/>}
@@ -128,13 +129,13 @@ function Record({id,session,secret,mudou}){
     {ask==='encerrar'&&<Dialog title={`Encerrar as sessões de ${data.nome}?`} confirm="Encerrar sessões" close={()=>setAsk('')} run={run('encerrar','Sessões encerradas.')}><p>A pessoa precisa entrar de novo em todos os navegadores. A senha não muda.</p></Dialog>}
     {ask==='transferir'&&<Dialog title="Passar as responsabilidades?" confirm="Passar tudo" close={()=>setAsk('')} run={async v=>{const x=await post('users/transferir',{id,substituto:v.substituto},session.csrf);await load(`${x.passadas} item(ns) passado(s).${x.soltas.length?` ${x.soltas.length} ficou(aram): a função no processo só passa a quem tem a mesma função.`:''}`)}}><p>Os {n} itens passam a outra pessoa. Autoria e decisões anteriores não mudam.</p><Pessoa rotulo="Quem assume" {...{data,session}}/></Dialog>}</Ficha>
 }
-const Avisos=({d})=>d?.avisos.length?<section className="atencao" role="alert"><h2>Precisa de atenção</h2><ul>{d.avisos.map(a=><li key={a.id}><button type="button" className="ligacao" onClick={()=>ir(comRegistro(a.id))}>{a.nome}</button> · {a.situacao}{a.soltas?` · deixou ${a.soltas} item(ns) sem responsável`:''}{a.volta?` · volta prevista em ${day(a.volta)}`:''}</li>)}</ul></section>:null
+const Avisos=({d})=>d?.avisos.length?<section className="atencao" role="alert"><h2>Precisa de atenção</h2><ul>{d.avisos.map(a=><li key={a.id}><Botao type="button" className="ligacao" onClick={()=>ir(comRegistro(a.id))}>{a.nome}</Botao> · {a.situacao}{a.soltas?` · deixou ${a.soltas} item(ns) sem responsável`:''}{a.volta?` · volta prevista em ${day(a.volta)}`:''}</li>)}</ul></section>:null
 export default function Users({session,registro,consulta}){
   const [made,setMade]=useState(null),[vez,recarrega]=useState(0),mudou=()=>recarrega(n=>n+1),fecha=()=>{voltar(session)||ir(comRegistro())}
   const lista=<Lista nome={['usuário','usuários']} ler={p=>post('users/lista',p,session.csrf)} aberto={registro} vez={vez} busca="Buscar por nome, login ou e-mail" topo={d=><Avisos d={d}/>} padrao={{ordem:'nome'}}
     colunas={[{chave:'nome',nome:'Nome',ordem:true,abaixo:u=>u.fabricas.join(', ')||'Sem fábrica'},{chave:'login',nome:'Login',ordem:true},{chave:'perfis',nome:'Perfis',mostra:u=>u.perfis.join(', ')||'Nenhum'},{chave:'situacao',nome:'Situação',ordem:true,mostra:u=>u.situacao+(u.dono?' · Dono':'')},{chave:'ultimo_acesso',nome:'Último acesso',ordem:true,mostra:u=>when(u.ultimo_acesso)},{chave:'ultima_atividade',nome:'Última atividade',ordem:true,mostra:u=>when(u.ultima_atividade)}]}
     filtros={[{chave:'situacao',nome:'Situação',todos:'Todas'},{chave:'perfil',nome:'Perfil'},{chave:'fabrica',nome:'Fábrica',todos:'Todas'}]} vazio={{titulo:'Nenhum usuário ainda',texto:'Crie o primeiro com o botão Novo usuário.'}}/>
-  return <><Acoes><button type="button" onClick={()=>ir(rotaDe('Perfis'))}>Perfis</button><button type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Novo usuário</button></Acoes>
+  return <><Acoes><Botao type="button" onClick={()=>ir(rotaDe('Perfis'))}>Perfis</Botao><Botao type="button" className="principal" onClick={()=>ir(comRegistro('novo'))}>Novo usuário</Botao></Acoes>
     {made&&<div className="padrao"><Secret session={session} made={made} close={()=>setMade(null)}/></div>}
     <Quadro lista={lista} registro={registro==='novo'?<article className="registro" aria-label="Novo usuário"><Vindo session={session}/><Fresh key={consulta.de||''} session={session} copia={consulta.de} close={fecha} done={(r,v)=>{setMade({...r,nome:v.nome});mudou();return ir(comRegistro(),{forcar:true})}}/></article>:registro?<Record key={registro} id={registro} session={session} secret={setMade} mudou={mudou}/>:null}/></>
 }

@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Caixa} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Dados} from './Pecas.jsx'
 import {Ato,Colecao,Item,Operacao,dataHora} from './Colecao.jsx'
@@ -11,7 +12,7 @@ export default function Webhooks({data,send}){
   <Form op="subscribe" send={send} title="Criar assinatura" prepara={f=>{if(!fields.length)throw Error('Marque pelo menos um dado para enviar.');return {action:f.action,priority:f.priority,sector:data.sector,fields,destination:'local:reference'}}}>
    <Field name="action" label="Evento" options={data.events} value={data.events[0]}/>
    <Field name="priority" label="Prioridade" options={[{id:'*',name:'Todas'},'Alta','Média','Baixa']} value="*"/>
-   <fieldset className="varios"><legend>Dados enviados</legend><div className="marcas">{Object.entries(data.fields).map(([k,v])=><label key={k}><input type="checkbox" checked={fields.includes(k)} onChange={e=>choose(e.target.checked?[...fields,k]:fields.filter(x=>x!==k))}/> {v}</label>)}</div></fieldset>
+   <fieldset className="varios"><legend>Dados enviados</legend><div className="marcas">{Object.entries(data.fields).map(([k,v])=><label key={k}><Caixa type="checkbox" checked={fields.includes(k)} onChange={e=>choose(e.target.checked?[...fields,k]:fields.filter(x=>x!==k))}/> {v}</label>)}</div></fieldset>
    <section><h3>Prévia dos dados</h3><Dados itens={fields.map(k=>[data.fields[k],AMOSTRA[k]])}/></section>
   </Form></Operacao>
  <Colecao de="records" nome={['assinatura','assinaturas']} titulo="Assinaturas ativas" ordem="recentes" fixos={{active:'True'}} vazio={['Nenhuma assinatura','Crie uma para começar a avisar outro programa.']}>{x=>

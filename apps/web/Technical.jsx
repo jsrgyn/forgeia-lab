@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Selecao} from './componentes/base.jsx'
 import {Field,Form} from './campos.jsx'
 import {Campo,Tabela} from './Pecas.jsx'
 import {Ato,Colecao,Item} from './Colecao.jsx'
@@ -10,7 +11,7 @@ export default function Technical({data,send}){
     <h2>Ferramentas técnicas</h2>
     <p>Confere código e comandos em um serviço isolado: sem rede, sem gravar no disco e com limite por pedido. O texto que você cola é tratado como dado, nunca como ordem.</p>
     {!data.enabled&&<p role="status">Indisponível neste ambiente.</p>}
-    <Campo rotulo="Ferramenta">{l=><select {...l} name="kind" value={kind} onChange={e=>{pick(e.target.value);show(null)}}>{Object.keys(data.tools).map(k=><option key={k}>{k}</option>)}</select>}</Campo>
+    <Campo rotulo="Ferramenta">{l=><Selecao {...l} name="kind" value={kind} onChange={e=>{pick(e.target.value);show(null)}}>{Object.keys(data.tools).map(k=><option key={k}>{k}</option>)}</Selecao>}</Campo>
     <p>{tool.linter} · risco {tool.risk} · permissão {tool.scope} · custo zero{tool.executes?' · executa no serviço isolado':''}</p>
     <Form key={kind} op="lint" send={send} title="Analisar entrada" prepara={f=>({type:kind,source:f.source,...(kind==='SQL'?{alias:f.alias}:{}),...(kind==='Prompts'?{name:f.name,variables:JSON.parse(f.variables),tests:JSON.parse(f.tests)}:{})})} depois={show}>
       <Field name="source" label="Entrada" type="longo" rows={8} maxLength={tool.limit} value={tool.example}/>

@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {post} from './api.js'
 import {ir} from './rotas.js'
 import Elo from './Elo.jsx'
@@ -68,7 +69,7 @@ function Busca({rights,session,fechados}){
     if(e.key==='Enter'){e.preventDefault();escolher(lista[Math.min(em,lista.length-1)])}
   }
   return <div className="busca" ref={caixa} role="search"><Icone nome="busca"/>
-    <input ref={campo} type="search" role="combobox" aria-label="Buscar telas" placeholder="O que você quer fazer?" title="Atalho: Ctrl+K ou ⌘K" aria-expanded={mostra} aria-controls="telas-achadas" aria-autocomplete="list" aria-activedescendant={mostra&&lista.length?'achada-'+Math.min(em,lista.length-1):undefined} autoComplete="off" value={q} onFocus={()=>abrir(true)} onChange={e=>{setQ(e.target.value);mover(0);abrir(true)}} onKeyDown={tecla}/>
+    <Caixa ref={campo} type="search" role="combobox" aria-label="Buscar telas" placeholder="O que você quer fazer?" title="Atalho: Ctrl+K ou ⌘K" aria-expanded={mostra} aria-controls="telas-achadas" aria-autocomplete="list" aria-activedescendant={mostra&&lista.length?'achada-'+Math.min(em,lista.length-1):undefined} autoComplete="off" value={q} onFocus={()=>abrir(true)} onChange={e=>{setQ(e.target.value);mover(0);abrir(true)}} onKeyDown={tecla}/>
     {mostra&&<div className="achadas"><ul id="telas-achadas" role="listbox" aria-label="Telas encontradas">{lista.map((x,i)=>{const nome=x.parte.modulo||x.parte.pagina,duas=x.tela.partes.length>1;return <li key={nome} id={'achada-'+i} role="option" aria-selected={i===Math.min(em,lista.length-1)} data-nome={nome} onClick={()=>escolher(x)}>
         <strong>{x.tela.nome}{duas&&' › '+x.parte.nome}</strong><small>{categorias.find(c=>c.chave===x.tela.categoria).nome} · {x.parte.sobre||x.tela.sobre}{fechados[nome]?' Indisponível neste ambiente.':''}</small></li>})}</ul>
       <p role="status">{lista.length?'':'Nenhuma tela com estas palavras. Tente outra, como “suspender” ou “custo”.'}</p></div>}
@@ -103,8 +104,8 @@ function Conta({session,sair}){
   return <div className="conta" ref={caixa}><button type="button" className="botao-topo" aria-expanded={on} aria-label={'Conta de '+session.name} onClick={()=>abrir(!on)}><Icone nome="conta"/><span className="so-largo">{session.name}</span></button>
     {on&&<div className="folha"><p><strong>{session.name}</strong><small>{session.job||'Sem função no processo'}{session.admin?' · administra a instância':''}</small></p>
       <Elo para="/minha-conta" onClick={()=>abrir(false)}>Minha conta</Elo>
-      <label>Aparência<select value={modo} onChange={e=>{mudarTema(e.target.value);setModo(e.target.value)}}>{Object.entries(TEMAS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-      <a href="/?tv">Modo TV</a><button type="button" onClick={sair}>Sair</button></div>}</div>
+      <label>Aparência<Selecao value={modo} onChange={e=>{mudarTema(e.target.value);setModo(e.target.value)}}>{Object.entries(TEMAS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Selecao></label>
+      <a href="/?tv">Modo TV</a><Botao type="button" onClick={sair}>Sair</Botao></div>}</div>
 }
 function Gaveta({fechar,children}){
   const caixa=useRef(null)
@@ -123,7 +124,7 @@ export default function Casca({session,rights,rota,fechados,trocar,sair,erro,exe
     <a className="pular" href="#conteudo" onClick={e=>{e.preventDefault();h1.current?.focus()}}>Ir para o conteúdo</a>
     <header className="barra"><button type="button" className="botao-topo" aria-label={!largo?'Abrir menu':estreito?'Mostrar os nomes do menu':'Recolher o menu'} aria-expanded={largo?!estreito:gaveta} onClick={()=>largo?vira(!estreito):abrir(true)}><Icone nome="menu"/></button>
       <Elo para="/" className="marca"><b aria-hidden="true">◈</b><span className="so-largo">ForgeIA Lab</span></Elo><Faixa/>
-      {!exemplo&&(session.factories?.length>1?<select aria-label="Fábrica" value={session.project} onChange={e=>trocar(e.target.value)}>{session.factories.map(f=><option key={f.project} value={f.project}>{f.name}</option>)}</select>:<span className="fabrica so-largo">{session.factory}</span>)}
+      {!exemplo&&(session.factories?.length>1?<Selecao aria-label="Fábrica" value={session.project} onChange={e=>trocar(e.target.value)}>{session.factories.map(f=><option key={f.project} value={f.project}>{f.name}</option>)}</Selecao>:<span className="fabrica so-largo">{session.factory}</span>)}
       <Busca {...{rights,session,fechados}}/><Sinal/><Avisos {...{session,rights}}/><Conta {...{session,sair}}/></header>
     {exemplo}
     {erro&&<p role="alert" className="recado">{erro}</p>}
