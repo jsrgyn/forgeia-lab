@@ -14,7 +14,9 @@ assert.equal(sql('select count(*) from people'),'0','a instância precisa estar 
 // O convite fica só na memória deste processo.
 const token=JSON.parse(docker('exec',box+'-api-1','python','-B','convite.py')).convite,PASS='Barco azul no cais'
 const bridge=spawn('sh',['instancia','portal',name],{stdio:'ignore',detached:true}),browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'}),errors=[]
-const page=await (await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:850}})).newPage();page.setDefaultTimeout(12000)
+// O formulário inteiro numa página, opção que a pessoa também tem. Os passos têm roteiro próprio, a tela149.
+const ctx=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:850}});await ctx.addInitScript(()=>localStorage.setItem('forgeia.formulario.inteiro','sim'))
+const page=await ctx.newPage();page.setDefaultTimeout(12000)
 page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{errors.push('diálogo do navegador');d.dismiss()});page.on('response',r=>{if(r.status()>=500)errors.push(r.status()+' '+r.url())})
 const title=(t,level=1)=>page.getByRole('heading',{level,name:t,exact:true}).waitFor(),press=(n,o=page)=>o.getByRole('button',{name:n,exact:true}).click(),fill=(l,v,o=page)=>o.getByLabel(l,{exact:true}).fill(v),pick=(l,v,o=page)=>o.getByLabel(l,{exact:true}).selectOption({label:v}),janela=()=>page.getByRole('dialog')
 async function sizes(tag){for(const [width,height] of [[390,850],[850,390],[800,850],[1920,1080],[1280,850]]){await page.setViewportSize({width,height});await page.waitForTimeout(60);assert.ok(await sobra(page)<=0,`${tag}: rolagem em ${width}`);await page.screenshot({path:`.local/tmp/tela132-${tag}-${width}x${height}.png`})}assert.deepEqual(await acessivel(page),[],tag)}

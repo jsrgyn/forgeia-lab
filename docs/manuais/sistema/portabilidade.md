@@ -24,7 +24,7 @@ Um perfil próprio com as permissões Estrutura e Exportar em parâmetros també
 ### Exportar
 
 1. Marque **Incluir** em cada item. **Selecionar tudo** marca a lista inteira. No item de estrutura, o botão de ramo marca também o que está abaixo.
-2. Clique em **Conferir dependências**. Os itens ligados entram sozinhos.
+2. Clique em **Conferir dependências**. Os itens ligados entram sozinhos. Vínculo com setor inativo não entra. Ferramenta de agente entra só como referência.
 3. Leia **Dependências e omissões**.
 4. Clique em **Exportar ZIP assinado**. O arquivo se chama `forgeia-config.zip`.
 

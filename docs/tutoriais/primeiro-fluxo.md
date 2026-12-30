@@ -12,32 +12,33 @@ Você vai publicar um fluxo que calcula o total de um pedido e pede aprovação 
 
 ### Publicar
 
-1. Como Ana, abra **Processos e projetos → Modelos de processo → Fluxos**.
-2. Abra **Novo fluxo** e escolha **Usar o exemplo pronto**. O cartão `Pedido com valor` aparece como Rascunho.
+1. Como Ana, abra **Processos e projetos → Modelos de processo**. A aba **Fluxos** já vem aberta.
+2. Nos atalhos do topo, vá para **Novo fluxo**. Abra **Usar o exemplo pronto** e clique no botão de mesmo nome. O cartão `Pedido com valor` aparece como Rascunho.
 3. Escolha **Abrir o desenho** e siga o caminho com os olhos: calcular o total, decidir se passa de 500, aprovar a compra, fim.
 4. Em **Casos**, veja os três casos guardados: compra pequena, grande aprovada e grande recusada.
-5. Escolha **Conferir**. Os três casos precisam passar.
-6. Escolha **Publicar** e confirme.
+5. Escolha **Conferir**. A tela responde "3 de 3 caso(s) passaram".
+6. Escolha **Publicar** e confirme. O cartão passa a Em uso.
 
 ### Um pedido pequeno
 
 1. No cartão, abra **Começar**.
-2. Escreva `Uma cadeira` no pedido, `1` na quantidade e `80` no preço. Confirme.
-3. Veja a corrida em **Corridas**. O código começa com FL. Ela termina sem pedir nada a ninguém.
+2. Os campos já vêm com um exemplo. Troque **O que está sendo pedido** por `Uma cadeira`, **Quantidade** por `1` e **Preço de cada um** por `80`.
+3. Clique no botão **Começar**. O quadro **Resultado** mostra o código da corrida, que começa com FL.
+4. Nos atalhos do topo, vá para **Corridas** e use **Atualizar módulo**, no topo. A corrida aparece como Concluída, sem pedir nada a ninguém.
 
 ### Um pedido grande
 
-1. Abra **Começar** de novo. Escreva `Dez cadeiras`, `10` e `80`.
-2. O total é 800. A corrida para em "Espera uma pessoa". Anote o código.
-3. Troque para Davi e abra **Meu trabalho → Minhas atividades**.
-4. Busque o código, abra o item e confira o pedido e o total.
-5. Escolha **Aprovar** e confirme.
-6. Volte para Ana e use **Ver a história** na corrida.
+1. Abra **Começar** de novo. Escreva `Dez cadeiras`, `10` e `80`. Anote o código.
+2. Em **Corridas**, use **Atualizar módulo**. O total é 800, e a etapa **Aprovar a compra** mostra "Espera uma pessoa". O título da corrida continua como Executando.
+3. Na faixa da simulação, no topo, troque Ana por Davi. Abra **Meu trabalho → Minhas atividades**.
+4. Busque o código, abra o item na lista e confira o pedido e o total.
+5. Escolha **Aprovar** e depois **Confirmar · Aprovar**.
+6. Volte para Ana, abra **Modelos de processo** e use **Ver a história** na corrida.
 
 ## Resultado esperado
 
 - As duas corridas aparecem como Concluída.
-- Na segunda, a história diz que o total passou de 500 e que Davi aprovou.
+- Na segunda, a história mostra `Passa de 500?: sim`, com o total de 800, e que Davi aprovou.
 
 ## O arquivo deste fluxo
 

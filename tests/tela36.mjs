@@ -13,7 +13,9 @@ try{
  for(const mode of ['fluxo','fabrica']){
     if(mode==='fluxo'){
       await p.getByLabel('Tipo de configuração').selectOption('Fluxos')
-      await p.getByRole('checkbox').first().check()
+      // O filtro vem do servidor: sem esperar, a caixa marcada seria a do primeiro item de qualquer tipo.
+      const fluxo=p.locator('article').filter({has:p.getByText('Fluxos',{exact:true})}).filter({has:p.getByRole('checkbox')}).first()
+      await fluxo.getByRole('checkbox').check();await p.getByText('1 selecionada(s)').waitFor()
     }else{
       await button('Atualizar módulo').click()
       await button('Selecionar tudo').click()

@@ -22,11 +22,11 @@
 | Em instância descartável | Passaram `ensaio167`, `percurso167`, `lote164`, `fluxos163`, `motor154`, `equipes160`, `tarefas159`, `ferramentas158`, `provedores150`, `cofre145`, `vagas154`, `sistemas165`, `canais166`, `kits162`, `protecao156`, `dependencias130`, `matriz125`, `atividades137`, `sessao124`, `usuarios126` e `react136` |
 | Simulação, etapas do ciclo | Passaram as provas de serviço das etapas 158 a 160 e 162 a 167, mais `memoria161_sim`, `midia155_sim`, `texto151_sim` e `protecao156_sim` |
 | Simulação, etapas antigas | Passaram `backlog`, `rls`, `orch58`, `api59`, `service40`, `support89`, `portal114`, `inbox42`, `chat110`, `bi113`, `glpi101`, `gov116`, `central60`, `sql85`, `qual96` e `aval105` |
-| Telas | Cinco não passaram, todas por motivo anterior a esta fase |
+| Telas | Cinco não passaram no fechamento, todas por motivo anterior a esta fase. Hoje passam: veja [Pendências resolvidas](#6-pendências-resolvidas-depois-do-fechamento) |
 
 Na primeira rodada em instância, nove provas falharam. Repetidas em instância nova, com um executor, passaram. Os motivos: seis procuravam o executor por um nome que muda quando há dois, `matriz125` exige instância vazia, e `atividades137` ficou lenta com muitas fábricas acumuladas. `tarefas159` foi recusada por gravação simultânea.
 
-As telas que não passaram:
+As telas que não passaram no fechamento:
 
 | Tela | Motivo |
 |---|---|
@@ -88,6 +88,75 @@ python3 -B tests/ensaio167.py fase5
 sh instancia remover fase5
 ```
 
+## 6. Pendências resolvidas depois do fechamento
+
+Em 30/12/2026, com as imagens construídas da branch `forgeia/ciclo-8-143-171`. O commit `9417bc3` entrou por avanço direto. Nada foi enviado ao servidor.
+
+### Fila por setor
+
+A demanda alocada a um setor vai só para agente desse setor ou de lugar abaixo dele. Sem agente da função ali, vale a fábrica inteira. Com o agente do setor pausado ou cheio, o pedido é recusado e a tela diz o motivo.
+
+A prova é [fila167](../../tests/fila167.py), com oito blocos: setor, visão de cada responsável, escritório, setor sem agente, agente pausado, agente cheio, troca de setor e pessoa com alcance limitado. Com a regra desligada, ela falha no primeiro bloco.
+
+### Telas
+
+| Prova | Resultado | O que mudou |
+|---|---|---|
+| `tela36` | Passou | Três defeitos na exportação e um no teste, descritos abaixo |
+| `tela131` | Passou: 125 telas e abas | O aviso Falhas recentes não conta como defeito da tela |
+| `tela132` | Passou | A causa não era a lista suspensa: o formulário passou a vir em passos, e o teste agora pede a página inteira |
+| `tela138` | Passou em três de três rodadas | A fila por setor |
+| `tela141` | Passaram as quatro partes, em 187 s | O título no lugar atual |
+
+`atividades137`, `arquivos138`, `sessao124`, `percurso167` e `tela137` passaram.
+
+`atividades137` falhou uma vez com o código final, com "A plataforma está ocupada agora". Era a última de seis provas na mesma instância, com as suítes da simulação rodando ao lado. Sozinha, em instância nova, passou em duas de duas.
+
+### Defeitos encontrados e corrigidos
+
+| Onde | Defeito | Correção |
+|---|---|---|
+| Portabilidade | A unidade "por milhão de tokens" era tratada como segredo e barrava todo modelo com preço | Só essa expressão passa. Qualquer outro "token" continua barrado, com prova em `reject36` |
+| Portabilidade | Vínculo com setor inativo impedia exportar tudo | O vínculo fica fora, como o setor |
+| Portabilidade | Agente com ferramenta pronta ou de sistema ligado não podia ser exportado | A ferramenta entra como referência. A que não existe mais fica de fora |
+| Avisos | O aviso de fluxo, equipe ou setor abria "Agente não encontrado" | Abre a atividade |
+| `tela36` | Marcava o primeiro item antes de o filtro responder, e passava sem exportar um fluxo | Espera um item do tipo certo |
+
+`portable36` conferiu a assinatura dos dois pacotes: 33 objetos no fluxo e 1.050 na fábrica inteira.
+
+### Suítes ligadas à fila
+
+| Onde | Passaram |
+|---|---|
+| Instâncias descartáveis | `fila167`, `agentes133`, `escopos144`, `react136`, `dependencias130`, `estrutura132`, `motor154`, `tarefas159`, `vagas154` e, com dois executores, `lote164` |
+| Simulação | `backlog`, `rls`, `orch58`, `service40`, `cancela137`, `support89`, `regras167_sim`, `percurso167_sim`, `percurso167b_sim`, `percurso167r_sim`, `tarefas159_sim` e `equipes160_sim` |
+
+### Tutoriais
+
+[Primeira equipe](../tutoriais/primeira-equipe.md) e [Primeiro fluxo](../tutoriais/primeiro-fluxo.md) foram percorridos na simulação, do início ao fim, por agente num navegador sem janela, com cliques no que está à vista. Os dois chegam ao resultado esperado. O texto mudou onde travava:
+
+- A tela não se atualiza sozinha: é preciso usar **Atualizar módulo**.
+- "Espera uma pessoa" aparece na tarefa ou na etapa. O título continua como Executando.
+- Os campos têm nome próprio e já vêm com um exemplo.
+- A entrega fica na aba **Resultado**, e a aprovação tem um segundo botão.
+
+Nenhuma pessoa seguiu os tutoriais.
+
+### O que continua aberto
+
+- `tela132` rodou antes das correções de Portabilidade e de Avisos, que não mexem na tela dela. As demais provas foram repetidas com o código final.
+- A instância pode responder "ocupada" sob carga, como em `atividades137`. A causa não foi investigada.
+- Depois de abrir a aba **Arquivo** de um fluxo e publicar, a tela mostrou "Há mudanças que ainda não foram gravadas" sem mudança feita. Não foi investigado.
+
+```sh
+. ./engine.sh
+sh instancia criar staging fila167
+python3 -B tests/fila167.py fila167
+node tests/tela138.mjs fila167
+sh instancia remover fila167
+node tests/tela36.mjs
+```
+
 ## Real, contrato e simulação
 
 | Tipo | O que entrou |
@@ -102,5 +171,5 @@ sh instancia remover fase5
 2. Testar ou não e-mail e Slack com uma conta dele, pelo [roteiro do manual](../manuais/integracoes/sistemas.md#testar-com-a-sua-conta).
 3. Aprovar ou não os drivers de MySQL e SQL Server, que não estão na lista da [etapa 143](etapa-143.md).
 4. Pedir ou não a uma pessoa que siga o roteiro do zero.
-5. Limitar ou não a fila ao setor da demanda. É a mesma decisão pendente da fase 4, e a causa da falha de `tela138`.
+5. Decidida em 30/12/2026: a fila fica limitada ao setor da demanda. Está em [decisões](../decisoes.md).
 6. Permitir ou não a dispensa de pessoa em trabalho de risco baixo. Ela vem desligada: só vale com exceção aprovada, com prazo e amostra.

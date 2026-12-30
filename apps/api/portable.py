@@ -19,7 +19,8 @@ import ambiente
 
 AREA='Portabilidade'
 TYPES='Escritórios Layouts Estrutura Vínculos Agentes Perfis Skills Ferramentas Regras Fluxos Eventos Filas Documentos DNA Contratos Modelos Memória Templates Aliases Plugins Conexões Políticas'.split()
-SUSPECT=re.compile(r'(?i)(?<!\bde)(?<!\bre)(?<!\brede)senha|passw(?:or)?d|segredo|secret|token|api[ _-]?key|private[ _-]?key|bearer|credential|credencial|authorization|cookie|sessionid|sk-[a-z0-9]|://[^\s/]*@|[\w.+-]+@[\w.-]+\.|(?:\d[ .-]?){11}|[A-Za-z0-9+/=_-]{48}')
+# A unidade de preço dos modelos é o único uso de “token” que passa.
+SUSPECT=re.compile(r'(?i)(?<!\bde)(?<!\bre)(?<!\brede)senha|passw(?:or)?d|segredo|secret|(?!(?<=por milhão de )tokens\b)token|api[ _-]?key|private[ _-]?key|bearer|credential|credencial|authorization|cookie|sessionid|sk-[a-z0-9]|://[^\s/]*@|[\w.+-]+@[\w.-]+\.|(?:\d[ .-]?){11}|[A-Za-z0-9+/=_-]{48}')
 pending={}
 SCHEMA={'type':'object','required':['id','type','version','label','data','requires','sensitivity'],
         'properties':{'id':{'type':'string','pattern':'^obj-[0-9a-f]{24}$'},'data':{'type':'object'},'version':{'type':'integer'},
@@ -72,6 +73,8 @@ def inventory(c,org,project):
         put('Estrutura',x['kind']+' · '+x['name'],dict(kind=x['kind'],name=x['name'],role=role(x['owner_name']),
             parent=str(x['parent']) if x['parent'] else ''),[office,str(x['parent']) if x['parent'] else ''],source=x['id'])
     for x in c.execute('SELECT node,target,person,scope,duty,since,until_day FROM affiliations ORDER BY since'):
+        # Setor inativo não vai no pacote; o vínculo com ele também não.
+        if any(str(n) not in aliases for n in (x['node'],x['target']) if n):continue
         body=dict(node=str(x['node']),target=str(x['target'] or ''),role=role(x['person']),
                   scope=x['scope'],duty=x['duty'],since=str(x['since']),until=str(x['until_day'] or ''))
         body['node']=aliases.get(body['node'],body['node'])
@@ -98,12 +101,16 @@ def inventory(c,org,project):
         if kind=='Conexões':
             data.update(reference='vault/'+digest(r['name'])[:12],enabled=False)
         put(kind,r['name'],data,[contract,r.get('dependency')],version=r['version'],source=r['id'])
+    # Ferramentas prontas, próprias e de sistemas ligados, que os agentes usam desde o registro único. Vão só como referência.
+    books=library.items(c)
+    for r in library.tools(c).values():
+        if r['id'] not in books:put('Ferramentas',r['name'],pick(r,'name tab adapter'),[contract],source=r['id'])
     for r in records(skills.AREA):
         put('Skills',r['name'],pick(r,'name purpose instructions examples variables sources tools contracts tests scope target dependency'),
             [contract,r.get('dependency'),r.get('tools')],source=r['id'])
     for r in roster.roster(c,org,project).values():
         put('Agentes',r['label'],dict(**pick(r,'name function level superior shift capacity priority skills tool limits documents area profession intro duties instructions autonomy approvals'),
-            responsible=role(r['human'])),[office,guide,r['superior'],*r['tools']],source=r['id'])
+            responsible=role(r['human'])),[office,guide,r['superior'],*(t for t in r['tools'] if t in aliases)],source=r['id'])
     put('Conexões','Simulador',dict(provider='fake',enabled=False),source='fake')
     # Conexão embutida dos modelos de vetores da etapa 81.
     put('Conexões','Vetores locais',dict(provider='local81',enabled=False),source='local81')

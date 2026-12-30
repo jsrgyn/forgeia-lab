@@ -43,7 +43,7 @@ function Avisos({chama,vez}){
   useEffect(()=>{let vivo=true;const ver=()=>document.hidden||chama('avisos').then(r=>{if(vivo)set(r)}).catch(()=>{});ver();const t=setInterval(ver,60000);return ()=>{vivo=false;clearInterval(t)}},[vez])
   if(!d?.total)return null
   const ler=ids=>chama('avisos',{ler:ids}).then(()=>chama('avisos')).then(r=>{set(r);mudouConta()}).catch(e=>avisar(e.message))
-  return <section className="avisos-atividade" aria-label="Avisos"><h2>Avisos · {d.total}</h2><ul>{(todos?d.itens:d.itens.slice(0,3)).map(a=><li key={a.id}><Elo para={a.tipo==='Alerta de agente'?rotaDe('Agentes',a.atividade.slice(7).split('|')[0]):comRegistro(a.atividade)} onClick={()=>ler([a.id])}>{a.texto}</Elo><small>{a.tipo} · {local(a.quando)}</small></li>)}</ul>
+  return <section className="avisos-atividade" aria-label="Avisos"><h2>Avisos · {d.total}</h2><ul>{(todos?d.itens:d.itens.slice(0,3)).map(a=><li key={a.id}><Elo para={a.atividade.startsWith('agente-')?rotaDe('Agentes',a.atividade.slice(7).split('|')[0]):comRegistro(a.atividade)} onClick={()=>ler([a.id])}>{a.texto}</Elo><small>{a.tipo} · {local(a.quando)}</small></li>)}</ul>
     <div className="acoes">{d.itens.length>3&&<Botao type="button" aria-expanded={todos} onClick={()=>abre(!todos)}>{todos?'Mostrar menos':'Mostrar mais'}</Botao>}<Botao type="button" onClick={()=>ler(d.itens.map(a=>a.id))}>Marcar {d.itens.length===1?'como lido':'todos como lidos'}</Botao></div></section>
 }
 // As mesmas atividades em colunas por situação. A busca e os filtros são os do endereço, iguais aos da lista.
