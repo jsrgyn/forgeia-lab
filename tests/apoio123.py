@@ -33,6 +33,8 @@ class Instance:
     def post(s,path,body,cookie='',csrf='',head={}):return s.many([[path,body,cookie,csrf,head]])[0]
     def python(s,code,prazo=170,**env):
         """Trecho dentro da API, para preparar dados pelo serviço."""
+        # Na instância criada pelo convite, a pessoa dona tem outro código.
+        if env.get('O')=='Pdonoinstancia':env['O']=s.sql("select person from people where owner order by person='Pdonoinstancia' desc limit 1") or env['O']
         return s.docker('exec','-i',*[x for k,v in env.items() for x in ('-e',k+'='+v)],s.project+'-api-1','python','-B','-',data=code,prazo=prazo)
     def restart(s):
         s.docker('restart',s.project+'-api-1')

@@ -21,7 +21,7 @@ origin=("https" if secure else "http")+f"://127.0.0.1:{port}"
 
 
 class Action(BaseModel, extra="forbid"):
-    op: Literal["state","approve","draft","open","search","export","get","start","lista","ver"]
+    op: Literal["state","approve","refuse","draft","open","search","export","get","start","lista","ver"]
     pedido: dict = Field(default={})
     parte: Literal["regras","atividades","historico"] = "regras"
     text: str = Field(default="", max_length=160)
@@ -115,30 +115,31 @@ def resolve(docs):
 
 # ---------- Tela ----------
 NOMES={'global':'Regras globais','sistema':'Regras do sistema','modulo':'Regras do módulo','metamodelo':'Modelo de dados','fisico':'Relações do banco','codigo':'Regras de código'}
-FATOS={'document':'Versão escrita','approval':'Versão aprovada','activity':'Atividade aberta','alert':'Alerta de mudança crítica','search':'Busca nas regras','conflict':'Conflito entre regras'}
+FATOS={'document':'Versão escrita','approval':'Versão aprovada','refusal':'Versão recusada','activity':'Atividade aberta','alert':'Alerta de mudança crítica','search':'Busca nas regras','conflict':'Conflito entre regras'}
 ORDENS=dict(regras=dict(nome='nome',versao='versao',situacao='situacao',criado='criado'),atividades=dict(nome='nome',criado='criado'),historico=dict(criado='criado',nome='nome'))
+def aberta(d):return not d['approval'] and not d['refusal']
 def tela(c,project,person,a,role,rows,docs,current,activities):
     """Lista e ficha de regras, atividades e histórico, com o nome das pessoas."""
     import listas,people
     who=lambda p:people.label(project,p);newest={}
     for d in docs:
         if d['approval']:newest[d['key']]=d['id']
-    state=lambda d:'Espera aprovação' if not d['approval'] else 'Em vigor' if newest[d['key']]==d['id'] else 'Substituída'
+    state=lambda d:'Recusada' if d['refusal'] else 'Espera aprovação' if not d['approval'] else 'Em vigor' if newest[d['key']]==d['id'] else 'Substituída'
     if a.op=='lista':
         if a.parte=='regras':items=[dict(id=str(d['id']),nome=NOMES.get(d['key'],d['key']),versao=d['version'],situacao=state(d),autor=who(d['author']),critica=d['critical'],criado=d['created']) for d in docs]
         elif a.parte=='atividades':items=[dict(id=str(x['id']),nome=x['data']['title'],autor=who(x['actor']),criado=x['created'].isoformat(),regras=', '.join(f"{k}: {v['value']}" for k,v in x['data']['rules'].items())) for x in activities]
         else:items=[dict(id=str(x['id']),nome=FATOS.get(x['kind'],x['kind']),autor=who(x['actor']),criado=x['created'].isoformat(),sobre=NOMES.get(x['data'].get('key'),'') or x['data'].get('title') or x['data'].get('message') or x['data'].get('reason') or x['data'].get('term') or '') for x in rows]
-        orders=ORDENS[a.parte];p=listas.Pedido(a.pedido,orders,dict(situacao=('Em vigor','Espera aprovação','Substituída')) if a.parte=='regras' else {},'-criado' if a.parte!='regras' else 'nome')
+        orders=ORDENS[a.parte];p=listas.Pedido(a.pedido,orders,dict(situacao=('Em vigor','Espera aprovação','Recusada','Substituída')) if a.parte=='regras' else {},'-criado' if a.parte!='regras' else 'nome')
         from jobs import CONTEXT
-        known={d['key'] for d in docs}
+        known={d['key'] for d in docs if not d['refusal']}
         return dict(listas.recorte(p,items,'id',orders,('nome','autor','sobre'),dict(situacao=lambda x,v:x['situacao']==v)),funcao=role,faltam=[dict(id=k,nome=NOMES[k]) for k in CONTEXT if k not in known],
-            vigentes=[dict(id=k,nome=NOMES[k]) for k in ('global','sistema','modulo') if k in current and not any(d['key']==k and not d['approval'] for d in docs)],opcoes=dict(situacao=['Em vigor','Espera aprovação','Substituída']),
+            vigentes=[dict(id=k,nome=NOMES[k]) for k in ('global','sistema','modulo') if k in current and not any(d['key']==k and aberta(d) for d in docs)],opcoes=dict(situacao=['Em vigor','Espera aprovação','Recusada','Substituída']),
             alertas=[dict(id=x['id'],texto=x['data']['message'],atividade=str(x['data']['activity']),documento=str(x['data']['document'])) for x in rows[-1000:] if x['kind']=='alert' and x['data']['owner']==person][-20:])
     d=next((d for d in docs if d['id']==a.id),None)
     if d:
-        why=next((x for x in rows if x['kind']=='approval' and x['data']['document']==d['id']),None);old=next((x for x in reversed(docs) if x['key']==d['key'] and x['version']<d['version']),None)
+        why=next((x for x in rows if x['kind'] in ('approval','refusal') and x['data']['document']==d['id']),None);old=next((x for x in reversed(docs) if x['key']==d['key'] and not x['refusal'] and x['version']<d['version']),None)
         return dict(id=str(d['id']),tipo='regra',nome=NOMES.get(d['key'],d['key']),chave=d['key'],versao=d['version'],situacao=state(d),autor=who(d['author']),criado=d['created'],critica=d['critical'],conteudo=d['body'],anterior=old and old['body'],impressao=d['hash'],
-            aprovacao=dict(quem=who(why['actor']),quando=why['created'].isoformat(),motivo=why['data'].get('reason','')) if why else None,pode_aprovar=role=='revisor' and not d['approval'] and d['author']!=person)
+            aprovacao=dict(quem=who(why['actor']),quando=why['created'].isoformat(),motivo=why['data'].get('reason','')) if why else None,pode_aprovar=role=='revisor' and aberta(d) and d['author']!=person)
     x=next((x for x in activities if x['id']==a.id),None);require(x,404,'Registro indisponível')
     return dict(id=str(x['id']),tipo='atividade',nome=x['data']['title'],autor=who(x['actor']),criado=x['created'].isoformat(),regras=x['data']['rules'],contexto=[dict(id=str(v['id']),nome=NOMES.get(k,k),versao=v['version'],conteudo=v['body'],impressao=v['hash']) for k,v in x['data']['context'].items()])
 
@@ -160,22 +161,26 @@ def run(c,project,person,a):
         return row
     rows=c.execute("SELECT * FROM ledger WHERE project=%s AND module=%s ORDER BY id",(project,module)).fetchall()
     approved={r['data']['document']:r['id'] for r in rows if r['kind']=='approval'}
-    docs=[dict(**r['data'],id=r['id'],author=r['actor'],created=r['created'].isoformat(),hash=digest(r['data']),approval=approved.get(r['id']))
+    refused={r['data']['document'] for r in rows if r['kind']=='refusal'}
+    docs=[dict(**r['data'],id=r['id'],refusal=r['id'] in refused,author=r['actor'],created=r['created'].isoformat(),hash=digest(r['data']),approval=approved.get(r['id']))
           for r in rows if r['kind']=='document']
     current={d['key']:d for d in docs if d['approval']}
+    nova=lambda k:1+max([d['version'] for d in docs if d['key']==k] or [0])
     activities=[r for r in rows if r['kind']=='activity']
     if a.op in ('lista','ver'):return tela(c,project,person,a,role,rows,docs,current,activities)
     if a.op=='state':
         from jobs import CONTEXT
-        known={d['key'] for d in docs}
+        known={d['key'] for d in docs if not d['refusal']}
         return dict(role=role,documents=docs[-100:],activities=activities[-100:],missing=[dict(id=k,name=v) for k,v in CONTEXT.items() if k not in known],
                     events=[r for r in rows if r['kind'] not in ('document','activity')][-100:])
-    if a.op=='approve':
+    if a.op in ('approve','refuse'):
         require(role=='revisor')
         doc=next((d for d in docs if d['id']==a.id),None)
         require(doc,404)
         require(doc['author']!=person)
-        require(not doc['approval'] and a.text.strip(),409,"Versão já aprovada ou motivo ausente")
+        require(aberta(doc) and a.text.strip(),409,"Versão já decidida ou motivo ausente")
+        # Recusar não apaga: a versão fica no histórico com o motivo, e quem escreve pode mandar outra.
+        if a.op=='refuse':return dict(id=add('refusal',dict(document=a.id,reason=a.text.strip())))
         event=add('approval',dict(document=a.id,reason=a.text))
         if doc['critical']:
             for item in activities:
@@ -203,16 +208,16 @@ def run(c,project,person,a):
         # Primeira versão de cada documento de uma fábrica nova. Outra pessoa aprova; depois disso a alteração é por proposta.
         from jobs import CONTEXT
         require(a.first in CONTEXT,422,'Documento desconhecido')
-        require(not any(d['key']==a.first for d in docs),409,'Este documento já foi cadastrado')
+        require(not any(d['key']==a.first and not d['refusal'] for d in docs),409,'Este documento já foi cadastrado')
         lines=[x.strip() for x in a.lines.splitlines() if x.strip()]
         require(lines,422,'Escreva ao menos uma linha')
         body={'metamodelo':dict(entidades=[dict(nome=x,atributos=[]) for x in lines]),'fisico':dict(relacoes=lines),'codigo':dict(regras=lines)}.get(a.first,dict(nivel='obrigatória',regras=lines))
-        return dict(id=add('document',dict(key=a.first,body=body,version=1,critical=False)))
+        return dict(id=add('document',dict(key=a.first,body=body,version=nova(a.first),critical=False)))
     require(a.text.strip(),422,"Preencha o campo")
     if a.op=='draft':
         require(a.key in current,409,'Cadastre e aprove as regras desta fábrica antes de propor alteração')
         base=current[a.key]
-        require(not any(d['key']==a.key and not d['approval'] for d in docs),409,"Há uma versão em revisão")
+        require(not any(d['key']==a.key and aberta(d) for d in docs),409,"Há uma versão em revisão")
         body={**base['body']}
         body['prioridades']={**body.get('prioridades',{}),a.rule:a.level}
         if a.rule=='limite':
@@ -220,7 +225,7 @@ def run(c,project,person,a):
             body['limite']=int(a.text)
         else:
             body['formato']=a.text.strip()
-        return dict(id=add('document',dict(key=a.key,body=body,version=base['version']+1,critical=a.critical)))
+        return dict(id=add('document',dict(key=a.key,body=body,version=nova(a.key),critical=a.critical)))
     missing=[k for k in ('global','sistema','modulo') if k not in current]
     require(not missing,409,'Faltam regras aprovadas nesta fábrica: '+', '.join(missing))
     rules,conflict=resolve(current)

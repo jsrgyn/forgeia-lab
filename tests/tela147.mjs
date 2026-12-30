@@ -2,7 +2,7 @@
 // Uso: . ./engine.sh; node tests/tela147.mjs [parte]
 import {acessivel,origin,sobra,start,vai} from './ui.mjs'
 const so=process.argv[2],{browser,ctx,page,done,assert}=await start(),b=(n,o=page)=>o.getByRole('button',{name:n,exact:true}),ficha=page.locator('.registro'),linhas=page.locator('.lista-padrao [data-id]')
-const entra=async quem=>{await page.goto(origin);await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(quem);await page.waitForSelector('#rolagem');await page.waitForTimeout(400)}
+const entra=async quem=>{await page.goto(origin);const troca=page.waitForResponse(r=>r.url().includes('/api/session/')&&!r.url().endsWith('/mode'));await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(quem);await troca;await page.waitForSelector('#rolagem');await page.waitForTimeout(400)}
 const pronta=async()=>{await linhas.first().waitFor();await page.locator('.lista-padrao[aria-busy=true]').waitFor({state:'detached'})},foco=()=>page.evaluate(()=>document.activeElement.textContent),caminho=()=>{const u=new URL(page.url());return u.pathname+u.search}
 const api=(rota,corpo)=>page.evaluate(async([r,c])=>{const eu=await (await fetch('/api/account/eu',{method:'POST',headers:{'content-type':'application/json','X-Lab':'1'},body:'{}'})).json(),s=eu.session,x=await fetch('/api/'+r.replace('*',s.project),{method:'POST',headers:{'content-type':'application/json','X-Lab':'1','X-CSRF':s.csrf},body:JSON.stringify(c)});return {status:x.status,...await x.json()}},[rota,corpo])
 const partes={

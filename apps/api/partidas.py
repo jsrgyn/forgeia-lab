@@ -297,7 +297,9 @@ def despacha(x,run,T,t,sobra,C):
     por={a['tarefa']:a for a in T};chefe=gerente.dele(t);usa=[a['tarefa'] for a in T if a['entrega'] and not a['mae'] and a is not t] if chefe else s.get('contexto') or s.get('depende') or [];I=t['info'];pega=[]
     for k in usa:
         if a:=por.get(k):e=a['entrega'] if a['estado']=='Concluída' else None;pega.append(dict(nome=a['spec']['nome'],tarefa=k,texto=tarefa.legivel(a['spec'],e['conteudo'])+(f"\nDecisão de uma pessoa: {e['decisao']}" if e.get('decisao') else '') if e else '',origens=e['origens'] if e else []))
-    texto=cheio=s['descricao'];fora=run['origem'].get('de') in ('api','fluxo') or bool(run['origem'].get('externo') or I.get('externo'));dados=[]
+    texto=cheio=s['descricao'];fora=run['origem'].get('de') in ('api','fluxo','setor') or bool(run['origem'].get('externo') or I.get('externo'));dados=[]
+    # Tratar como dado é uma coisa; ter vindo de fora da fábrica é outra. Só a segunda impede ação automática.
+    veio=run['origem'].get('de')=='api' or bool(run['origem'].get('externo') or I.get('externo'))
     for k,v in {**run['entradas'],**I.get('troca',{})}.items():
         if '{'+k+'}' not in texto:continue
         cheio=cheio.replace('{'+k+'}',str(v))
@@ -305,7 +307,7 @@ def despacha(x,run,T,t,sobra,C):
         if fora:dados.append(dict(nome=k,valor=str(v)));texto=texto.replace('{'+k+'}',f'(entrada “{k}”, abaixo)')
         else:texto=cheio
     caixa=colaborar.caixa(x,run,t);volta=t['volta']+1;h=s.get('pessoa') or {};versao=next((a['versao'] for a in fixo['agentes'] if a['id']==r['id']),r['version']);kind=r['function'];team=SPECIALTIES[kind];lead,duty=TEAMS[team];corte=lambda v:v if len(v)<=350 else v[:349]+'…'
-    tf=dict(partida=run['id'],codigo=run['code'],apelido=t['tarefa'],equipe=fixo['titulo'],nome=s['nome'],descricao=texto,saida=s['saida'],tentativas=s.get('tentativas',3),entradas=pega,respostas=I.get('respostas',[]),correcao=I.get('correcao'),durante=h if h.get('quando')=='durante' else None,externo=fora,dados=dados,de_colega=colaborar.do_colega(t),origens=sorted({*(I.get('externo') or []),*[o for m in caixa for o in m['origens']],*I.get('orientacao_de',[]),*(I.get('correcao') or {}).get('origens',[])}),teste=bool(fixo.get('teste')),delega=bool(r['delegates']),colegas=gerente.colegas(run,T,t),orientacao=I.get('orientacao',''),
+    tf=dict(partida=run['id'],codigo=run['code'],apelido=t['tarefa'],equipe=fixo['titulo'],nome=s['nome'],descricao=texto,saida=s['saida'],tentativas=s.get('tentativas',3),entradas=pega,respostas=I.get('respostas',[]),correcao=I.get('correcao'),durante=h if h.get('quando')=='durante' else None,externo=veio,como_dado=fora,dados=dados,de_colega=colaborar.do_colega(t),origens=sorted({*(I.get('externo') or []),*[o for m in caixa for o in m['origens']],*I.get('orientacao_de',[]),*(I.get('correcao') or {}).get('origens',[])}),teste=bool(fixo.get('teste')),delega=bool(r['delegates']),colegas=gerente.colegas(run,T,t),orientacao=I.get('orientacao',''),
         memoria=fixo['memoria'],versoes=fixo['versoes'],conferentes={a['apelido']:a['id'] for a in fixo['agentes']},tetos=dict(gasto=min(sobra['gasto'],s.get('gasto',10**9)),tokens=int(sobra['tokens']),minutos=min(max(.1,sobra['minutos']),s.get('minutos',10**6))),**{k:s[k] for k in ('ferramentas','habilidades','do_agente','persona') if k in s},**({'mensagens':caixa} if caixa else {}),**({'conversa':True} if fixo.get('mensagens') and len(fixo['agentes'])>1 and not chefe else {}),**({'debate':I['debate']} if I.get('debate') else {}),**({'lote':True} if fixo.get('lote') else {}))
     if chefe:
         teto=fixo['limites'].get('gasto_gerente')
@@ -630,7 +632,7 @@ def cartao(x,run):
     if any(t['entrega'] for t in T):A.append(evo.action('entrega','Ver entregas',id=run['id']))
     A.append(evo.action('historia','Ver histórico',id=run['id']))
     if any(t['entrega'] for t in T) and len(run['fixo']['agentes'])>1:A.append(evo.action('contribuicao','Ver o que cada agente acrescentou',id=run['id']))
-    de=run['origem'];veio={'demanda':f"Veio da demanda {de.get('demanda')}",'lote':f"Linha {de.get('linha')} de um lote",'api':f"Veio da API, pelo cliente {de.get('cliente')}",'fluxo':'Veio de um fluxo','teste':'Execução de teste: teto baixo e nada sai da plataforma'}.get(de.get('de'),'')
+    de=run['origem'];veio={'demanda':f"Veio da demanda {de.get('demanda')}",'lote':f"Linha {de.get('linha')} de um lote",'api':f"Veio da API, pelo cliente {de.get('cliente')}",'fluxo':'Veio de um fluxo','setor':f"Veio do trabalho {de.get('trabalho')} do setor",'teste':'Execução de teste: teto baixo e nada sai da plataforma'}.get(de.get('de'),'')
     if de.get('repete'):veio=f"Repete {de['repete']} a partir de {next((t['spec']['nome'] for t in T if t['tarefa']==de.get('desde')),'')}"
     V=[dict(id=t['tarefa'],name=t['spec']['nome']) for t in T if not t['mae'] and not gerente.dele(t)] if dono and x.can('Executar') and run['estado'] not in VIVAS and not run['equipe'].startswith('fluxo:') else []
     return evo.card(f"{run['code']} · {run['fixo']['titulo']}",run['motivo'],veio,f"Equipe na versão {run['fixo']['versao']}, por {access.people.label(x.project,run['requested_by'])}",'Entradas: '+'; '.join(f'{k}: {str(v)[:80]}' for k,v in run['entradas'].items()) if run['entradas'] else '',f"Custo até agora: {fin112.shown(money)}. {tokens} tokens",badge=run['estado'],key=run['code'],actions=A,forms=[evo.form('repetir','Repetir a partir de uma tarefa',F('tarefa','Tarefa','text',V,help='O que veio antes é aproveitado, sem refazer.'),extra=dict(id=run['id']))] if V else [],table=evo.table(['Tarefa','Quem faz','Situação','Itens','Entrega','Custo'],rows,'Tarefas de '+run['code']))

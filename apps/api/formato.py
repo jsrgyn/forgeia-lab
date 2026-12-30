@@ -1,6 +1,7 @@
 """Arquivo de equipe, versão 1. Uma lista fechada de campos descreve agentes, tarefas, processo e limites; a mesma lista confere, ordena e escreve.
 O arquivo é dado: nada nele é executado, e cada recusa diz a linha e o motivo."""
 import json,re
+from decimal import Decimal
 import evo,listas
 from catalog import require
 
@@ -160,7 +161,8 @@ def vago(text):
 # ---------- Escrita ----------
 def escalar(v,fundo):
     if isinstance(v,bool):return 'true' if v else 'false'
-    if isinstance(v,(int,float)):return str(v)
+    # Número pequeno sairia como 1e-06, que a leitura entende como texto.
+    if isinstance(v,(int,float)):return format(Decimal(str(v)),'f') if 'e-' in str(v) else str(v)
     if '\n' in v and not re.search(r'[ \t]\n|\n[ \t]*$|[ \t]$|^\s|\t|\x85|\u2028|\u2029',v):return '|-\n'+'\n'.join(' '*fundo+l if l else '' for l in v.split('\n'))
     if re.fullmatch(r"[A-Za-zÀ-ÿ_](?:[\wÀ-ÿ/.() -]*[\wÀ-ÿ/.)])?",v) and len(v)<=120 and v.casefold() not in ('true','false','yes','no','null','on','off','y','n'):return v
     return json.dumps(v,ensure_ascii=False).replace('\x85','\\N').replace('\u2028','\\L').replace('\u2029','\\P')

@@ -18,6 +18,7 @@ import partidas
 import fluxos
 import canais
 import corridas
+import percurso
 import midia
 from chamada import Parada,Cancelado
 
@@ -82,13 +83,26 @@ def process(job):
 
 def equipes_e_fluxos():
     # Os fluxos vêm depois: o que uma equipe acabou de entregar já anda na mesma volta.
-    partidas.tick();fluxos.relogio();corridas.tick()
+    partidas.tick();fluxos.relogio();corridas.tick();percurso.tick()
+
+def exemplos():
+    """As fábricas de exemplo, só na simulação. Nascem aqui porque ler o arquivo de uma equipe pede o serviço de ferramentas."""
+    import sementes
+    if not sementes.allowed():return
+    from sementes import fabricas
+    try:
+        with connect() as db:
+            # Com vários workers, um só monta.
+            if not db.execute("SELECT pg_try_advisory_lock(hashtext('fabricas-de-exemplo'))").fetchone()[0]:return
+            print('fábricas de exemplo',fabricas.seed(),flush=True)
+    except Exception as e:print('fábricas de exemplo: ficou para a próxima partida ·',getattr(e,'detail',None) or type(e).__name__,flush=True)
 
 def main():
     signal.signal(signal.SIGTERM,stop)
     signal.signal(signal.SIGINT,stop)
     futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10;wipe=-60;limit=2;studio=[];cena=-10;turma=None;roda=-10;correio=None;canal=-20
     with ThreadPoolExecutor(max_workers=VAGAS['comuns'][1]+1) as pool,ThreadPoolExecutor(max_workers=1) as side,ThreadPoolExecutor(max_workers=2,thread_name_prefix='midia') as estudio,ThreadPoolExecutor(max_workers=1,thread_name_prefix='equipe') as campo,ThreadPoolExecutor(max_workers=4,thread_name_prefix='canal') as escutas:
+        side.submit(exemplos)
         while not stopping:
             try:
                 with connect() as db:

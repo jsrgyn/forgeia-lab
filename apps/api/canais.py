@@ -168,7 +168,13 @@ def abre_email(raw):
         d=p.get_payload(decode=True) or b'';A.append(dict(nome=str(p.get_filename() or 'sem nome')[:120],bytes=len(d),hash=hashlib.sha256(d).hexdigest()))
         if len(A)==20:break
     return dict(de=de[:254].lower(),para=[e.lower()[:254] for _,e in utils.getaddresses([str(m.get('to') or '')])][:20],assunto=str(m.get('subject') or '')[:300],texto=t[:TEXTO],anexos=A)
-def recebe(x,s,externo,**k):return grava(x,s,'Recebida',externo,'Recebida',**k)[1]
+def recebe(x,s,externo,**k):
+    """Guarda uma vez. Só vira trabalho de setor quando uma regra da fábrica diz."""
+    i,novo=grava(x,s,'Recebida',externo,'Recebida',**k)
+    if novo:
+        import percurso
+        percurso.porta(x,'email' if s['tipo']==EMAIL else 'slack',str(k.get('assunto') or 'Mensagem de '+str(k.get('de') or ''))[:200],k.get('texto') or '',f'canal:{i}')
+    return novo
 def leitura(x,s,a,quem):
     """Só o que já está na plataforma, com quem leu anotado."""
     v=["sistema=%s","sentido='Recebida'","NOT limpo"];q=[s['id']]

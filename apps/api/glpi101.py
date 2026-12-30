@@ -269,7 +269,19 @@ def logs(x):
     support89.attends(x);t=x.get('chamado',x.text('ticket',20),SUP);tr=x.text('trace',32,32);require(re.fullmatch('[0-9a-f]{32}',tr),422,'Trace inválido');r=support51.search(x.c,x.project,x.actor,dict(trace=tr));require(r['rows'],404,'Nenhum registro deste trace na sua visão');top=[dict(codigo=g['code'] or 'sem código',componente=g['component'],nivel=g['level'],vezes=g['count']) for g in r['groups']]
     x.save('chamado',dict(support89.event(x,t,'Correlação',f"Trace {tr}: "+'; '.join(f"{g['codigo']} em {g['componente']} ({g['vezes']})" for g in top)[:900],trace=tr,refs=[l['id'] for l in r['rows']][:50]),trace=tr),'correlacionar logs',SUP);return dict(registros=len(r['rows']),grupos=top)
 def problem(x):
-    support89.attends(x);T=[x.get('chamado',i,SUP) for i in x.many('tickets')];require(T,422,'Escolha ao menos um chamado');return dict(id=x.save('problema',dict(title=x.text('title',120,5),tickets=[t['id'] for t in T],state='Em investigação',whys=[],cause='',cause_type='',workaround='',actions=[],demand='',fix=None),'abrir problema')['id'])
+    support89.attends(x);T=[x.get('chamado',i,SUP) for i in x.many('tickets')];require(T,422,'Escolha ao menos um chamado');p=x.save('problema',dict(title=x.text('title',120,5),tickets=[t['id'] for t in T],state='Em investigação',whys=[],cause='',cause_type='',workaround='',actions=[],demand='',fix=None),'abrir problema');return dict(id=p['id'],**chama_fluxo(x,p,T))
+def chama_fluxo(x,p,T):
+    """Fluxo que começa pelo evento “incidente” parte daqui. Se não puder começar, o problema fica aberto do mesmo jeito."""
+    import fluxos
+    y=x.of(fluxos.AREA)
+    if not x.can('Executar') or not any(f['estado']=='Em uso' and fluxos.inicio(f['ativo']['spec']).get('evento')=='incidente' for f in fluxos.fluxos(y).values()):return {}
+    try:
+        with x.c.connection.transaction():r=fluxos.recebe(y,'incidente',p['id'],dict(titulo=p['title'],chamados=', '.join(t['number'] for t in T),texto='\n'.join(t['title']+': '+t['text'] for t in T)[:8000]))
+        return dict(fluxos=r['comecaram'])
+    except evo.access.HTTPException as e:return dict(aviso='O fluxo não começou: '+str(e.detail)[:200])
+def levar(x):
+    import percurso
+    support89.attends(x);p=x.get('problema',x.text('id',20));require(p['state']!='Encerrado',409,'Problema encerrado');T=[x.get('chamado',t,SUP) for t in p['tickets']];return percurso.leva(x,'incidente',p['id'],p['title'],'\n'.join(filter(None,[p['title'],p['cause'] and 'Causa: '+p['cause'],p['workaround'] and 'Contorno: '+p['workaround'],*[f"{t['number']}: {t['text']}" for t in T]]))[:20000])
 def analyse(x):
     support89.attends(x);p=x.get('problema',x.text('id',20));require(p['state']!='Encerrado',409);w=[x.text(f'why{i}',300,5) for i in range(1,6) if str(x.args.get(f'why{i}') or '').strip()];require(len(w)==5,422,'Responda aos cinco porquês');require(len({v.casefold() for v in w})==5,422,'Cada resposta deve aprofundar a anterior')
     x.save('problema',dict(p,whys=w,cause=x.text('cause',600,10),cause_type=x.pick('cause_type',CAUSES),evidence=x.text('evidence',600,5),workaround=str(x.args.get('workaround') or '')[:600],state='Erro conhecido'),'registrar causa raiz')
@@ -317,6 +329,7 @@ def view(x):
             if p['whys']:fm.append(evo.form('postmortem','Escrever post-mortem',F('impact','Impacto','textarea'),F('good','O que funcionou','textarea'),F('bad','O que faltou','textarea'),extra=e));acts.append(evo.action('suggest','Sugerir artigo',**e))
             if p['demand'] and arts:fm.append(evo.form('fix','Vincular versão corrigida',F('artifact','Versão','text',arts),extra=e))
         fm+=[evo.form('prevention_done','Concluir: '+a['text'][:60],F('evidence','Evidência'),extra=dict(e,action=a['id'])) for a in p['actions'] if not a['done'] and a['owner']==x.actor]
+        if team and p['state']!='Encerrado' and x.can('Editar'):acts.append(evo.action('levar','Levar a um setor',**e))
         if x.job=='Autoria' and p['whys'] and not p['demand']:acts.append(evo.action('demand','Abrir demanda de correção',True,**e))
         if x.job in ('Operações','Produto') and p['author']!=x.actor and p['state']!='Encerrado':acts.append(evo.action('finish','Encerrar problema',True,**e))
         return evo.card(p['title'],'Chamados: '+', '.join(num[t] for t in p['tickets']),p['cause'] and f"Causa ({p['cause_type']}): {p['cause']}",p['workaround'] and 'Contorno: '+p['workaround'],p['demand'] and 'Demanda: '+p['demand'],p['fix'] and f"Corrigido em {p['fix']['name']} {p['fix']['version']}",badge=p['state'],key=p['id'],actions=acts,forms=fm,table=evo.table(['Ação preventiva','Responsável','Prazo','Conclusão'],[[a['text'],a['owner'],a['due'],a['done'] or 'pendente'] for a in p['actions']]) if p['actions'] else None)
@@ -334,5 +347,5 @@ def view(x):
     return dict(title=AREA,intro='Um incidente restabelece o serviço. Um problema elimina a causa.',sections=out)
 
 
-OPS={k:globals()[k] for k in ('connection','test','mapping','switch','deliver','t_open','t_comment','t_update','t_assign','t_attach','t_solve','t_reopen','t_get','t_link','sync','sign_event','event','simulate','recurring','duplicate','logs','problem','analyse','prevention','prevention_done','demand','fix','postmortem','suggest','review','finish','history')}
+OPS={k:globals()[k] for k in ('connection','test','mapping','switch','deliver','t_open','t_comment','t_update','t_assign','t_attach','t_solve','t_reopen','t_get','t_link','sync','sign_event','event','simulate','recurring','duplicate','logs','problem','levar','analyse','prevention','prevention_done','demand','fix','postmortem','suggest','review','finish','history')}
 READS=('recurring','history','t_get','simulate','sign_event')

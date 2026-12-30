@@ -167,7 +167,7 @@ def montar(x,job,knowledge,klass,T,janela,provedor=''):
     p=job['payload'];t=p['entrada'];say=lambda k,v:f'## {k}\n{v}';cortes=[];mapa={};limpo=lambda v:protecao.marca(x,v,mapa);tf=da_equipe(job);eventos=[] if tf else backlog.history(x.c)[job['code']]
     # O mesmo trecho achado por dois caminhos vai uma vez só.
     fontes=list({(f['source'],f['text']):f for f in sorted((knowledge or {}).get('parts',[]),key=lambda f:f['required'])}.values());lembrancas=lembra(x,job,klass) if T.get('memoria',True) else [];falas=[(e['actor'],e['action'],e['reason']) for e in eventos[-6:] if e.get('reason')][::-1]
-    s=protecao.selo();bloco=lambda o,v:protecao.bloco(s,o,limpo(v));veio='ferramenta' if not tf and protecao.de_fora(eventos[0]) else 'agente' if tf and tf.get('de_colega') and tf['externo'] else 'pessoa'
+    s=protecao.selo();bloco=lambda o,v:protecao.bloco(s,o,limpo(v));veio='ferramenta' if not tf and protecao.de_fora(eventos[0]) else 'agente' if tf and tf.get('de_colega') and tf.get('como_dado',tf['externo']) else 'pessoa'
     quem=lambda a:'agente' if a=='Agente' or a.startswith('@') else 'pessoa'
     papel=job['specialty']+'\n'+'\n'.join(filter(None,[job.get('cadastro',''),persona(x,T['persona'],job.get('ficha')) if T['persona'] else '',f"Escreva datas assim: {T['formato_data']}" if T.get('formato_data',escopos.DATAS[0])!=escopos.DATAS[0] else '']))
     saber,cabe=habilidades(x,job,provedor);janela=min(janela,cabe) if cabe else janela
@@ -179,7 +179,7 @@ def montar(x,job,knowledge,klass,T,janela,provedor=''):
         'Mensagens':('Histórico da demanda',[bloco(quem(a),f'{b}: {r}') for a,b,r in falas])}
     for k in ('Regras da fábrica','Papel e persona','Habilidades'):parts[k]=(parts[k][0],[limpo(i) for i in parts[k][1]])
     fixas=sum(f['required'] for f in fontes)
-    itens=[*([(veio,tf['descricao']),*[('ferramenta',d['valor']) for d in tf.get('dados',[])],*[('agente',e['texto']) for e in tf['entradas'] if e.get('texto')]] if tf else [(veio,'\n'.join(str(v) for v in t.values() if isinstance(v,str)))]),*[('documento',f"{f['source']}\n{f['text']}") for f in fontes],*[('memoria' if fora else 'pessoa',b) for a,b,fora,_ in lembrancas],*[(quem(a),r) for a,_,r in falas]]
+    itens=[*([(veio,tf['descricao']),*[('ferramenta' if tf['externo'] else 'agente',d['valor']) for d in tf.get('dados',[])],*[('agente',e['texto']) for e in tf['entradas'] if e.get('texto')]] if tf else [(veio,'\n'.join(str(v) for v in t.values() if isinstance(v,str)))]),*[('documento',f"{f['source']}\n{f['text']}") for f in fontes],*[('memoria' if fora else 'pessoa',b) for a,b,fora,_ in lembrancas],*[(quem(a),r) for a,_,r in falas]]
     achados,avisos=protecao.entrada(x,itens,T,IDIOMA.get(T['idioma'],T['idioma']))
     if parou:=[a for a in achados if a['acao']=='bloquear']:raise Falhou('Trabalho segurado antes de chegar ao modelo. '+' '.join(protecao.nota(a)+'.' for a in parou)+' '+falhas.CATALOGO['protecao']['saida'],protegido=parou)
     # O texto de outro agente só conta como conteúdo externo quando ele mesmo leu algo de fora.
@@ -324,12 +324,13 @@ class Conectado:
     def pergunta(s,L):
         T=s.T;voltas=[t for t in L if t['tipo']=='modelo'];money,tokens,seconds=s.gasto(L);p=conversa.Pedido(s.m['model'],s.instrucao,s.mensagens(L),[] if s.m['id']==pessoal.ID or s.semmaos() else [ferramentas.publica(t) for t in s.oferta],esquema=formato(s.job),teto=min(s.m['output'],T['saida']),temperatura=s.temperatura());size=chamada.size(p);g=lambda v:f'{v:g}'.replace('.',',')
         if len(voltas)>=T['voltas']:raise s.para(f"Parou no limite de {T['voltas']} volta(s) sem concluir.",L)
-        if tokens+size>T['tokens']:raise s.para(f"Parou no limite de {T['tokens']} tokens: já usou {tokens} e a próxima volta passaria disso.",L)
+        fila=(s.no_lote(L) or {}).get('lote')      # o pedido que já está no lote já foi pago: a volta só busca a resposta
+        if tokens+size>T['tokens'] and not fila:raise s.para(f"Parou no limite de {T['tokens']} tokens: já usou {tokens} e a próxima volta passaria disso.",L)
         left=T['minutos']*60-seconds
         if left<=0:raise s.para(f"Parou no limite de {g(T['minutos'])} minuto(s) de trabalho.",L)
         if not s.local and s.m.get('price') is not None:
             coin=s.con['moeda'];used=money.get(coin,0);est=(size*s.m['price']+p.teto*(s.m.get('price_out') or 0))/1e6
-            if used+est>T['gasto']:raise s.para(f"Parou no teto de {coin} {g(T['gasto'])} por trabalho: já gastou {g(round(used,6))} e a próxima volta pode custar até {g(round(est,6))}.",L)
+            if used+est>T['gasto'] and not fila:raise s.para(f"Parou no teto de {coin} {g(T['gasto'])} por trabalho: já gastou {g(round(used,6))} e a próxima volta pode custar até {g(round(est,6))}.",L)
         if T['pedidos_minuto'] and s.no_minuto()>=T['pedidos_minuto']:raise Vez()
         if curtas:=s.resumidas(L):s.avisos.append(f'{len(curtas)} resultado(s) antigos de ferramenta foram resumidos para gastar menos tokens.')
         if tf:=da_equipe(s.job):esgotou(tf,L)
@@ -358,13 +359,25 @@ class Conectado:
         u=a['consumo'];return dict(tipo='modelo',prazo=VERBOSO if T['verboso'] else 0,info=dict(agente=dono(s.job),item=s.m['id'],modelo=s.m['model'],conexao=s.con['id'],nome=s.nome,ms=int((time.monotonic()-t0)*1000),tokens=u['entrada']+u['saida'],entrada=u['entrada'],saida=u['saida'],medido=u['medido'],valor=None if a.get('pessoal') else a['valor'],
             custo=pessoal.CUSTO if a.get('pessoal') else 'sem cobrança, roda no seu Mac' if s.local else a['custo'],segundos=a['segundos'],tentativas=a['tentativas'],avisos=a['avisos'],ferramentas=[t['nome'] for t in a['pedidos']],**(dict(fora=a['fora']) if a.get('fora') else {}),**mais),
             guarda=dict(texto=a['texto'],pedidos=a['pedidos'],bruto=a['bruto'],estruturado=a['estruturado'],**(dict(raciocinio=conversa.resumo(a['bruto'])) if T['verboso'] else {})))
+    def no_lote(s,L):
+        """A situação deste pedido no lote, se ele já passou por lá."""
+        ref=f'{s.conta}.{len(L)}';return next((a['lote'] for a in reversed(s.job['audit']) if isinstance(a,dict) and 'lote' in a and a['lote']['ref']==ref),None)
     def em_lote(s,L,p):
         """A pessoa aceitou a demora e o provedor cobra menos: o pedido vai para o lote e o trabalho espera sem vaga. Vazio quando não se aplica."""
         if not (da_equipe(s.job) or {}).get('lote') or s.m['id']==pessoal.ID or not chamada.aceita_lote(s.con):return None
-        ref=f'{s.conta}.{len(L)}';A=(s.job['project'],s.job['requested_by']);espera=lambda:Espera('O pedido está no lote com desconto do provedor. Pode levar até um dia.',s.nome,'lote',60);g=next((a['lote'] for a in reversed(s.job['audit']) if isinstance(a,dict) and 'lote' in a and a['lote']['ref']==ref),None)
+        ref=f'{s.conta}.{len(L)}';A=(s.job['project'],s.job['requested_by']);espera=lambda:Espera('O pedido está no lote com desconto do provedor. Pode levar até um dia.',s.nome,'lote',60);g=s.no_lote(L)
         if g and g.get('falhou'):return None
-        if not g:
-            g=chamada.lote_envia(*A,s.con['id'],p,dict(agente=dono(s.job),demanda=s.job['code'],execucao=s.conta),s.classe);marca(s.job,dict(lote=dict(g,ref=ref)));raise espera()
+        if g and g.get('enviando'):
+            # Caiu entre enviar e guardar o número do lote. Enviar de novo cobraria dois lotes: segue pelo caminho comum, uma vez.
+            marca(s.job,dict(lote=dict(ref=ref,falhou=True)));s.avisos.append('O envio ao lote foi interrompido. O pedido foi refeito pelo preço comum.');return None
+        if not g or g.get('livre'):
+            if not marca(s.job,dict(lote=dict(ref=ref,enviando=True))):raise espera()
+            try:g=chamada.lote_envia(*A,s.con['id'],p,dict(agente=dono(s.job),demanda=s.job['code'],execucao=s.conta),s.classe)
+            except (chamada.Recusa,chamada.Ocupado):marca(s.job,dict(lote=dict(ref=ref,livre=True)));raise
+            except conversa.Falha as f:
+                if not f.saiu or f.codigo not in (0,200):marca(s.job,dict(lote=dict(ref=ref,livre=True)))
+                raise
+            marca(s.job,dict(lote=dict(g,ref=ref)));raise espera()
         try:a=chamada.lote_busca(*A,g,p)
         except conversa.Falha as f:
             # Lote que venceu ou falhou: este pedido segue pelo caminho comum.
@@ -602,7 +615,7 @@ def retoma():
             if evo.within(j['project'],j['requested_by'],AREA,lambda x:respondida(x,p)):world(lambda c:libera(c,j['project'],j['id'],p['ref'],'Plataforma'))
         except Exception as x:print('Espera por pessoa:',type(x).__name__,flush=True)
     for j in world(lambda c:c.execute("SELECT * FROM jobs WHERE state='aguardando' AND available<=clock_timestamp() AND audit->-1->>'volta'='lote' ORDER BY available LIMIT 20").fetchall()):
-        try:pronto=chamada.lote_pronto(j['project'],j['requested_by'],next(a['lote'] for a in reversed(j['audit']) if isinstance(a,dict) and 'lote' in a))
+        try:pronto=chamada.lote_pronto(j['project'],j['requested_by'],next(a['lote'] for a in reversed(j['audit']) if isinstance(a,dict) and 'lote' in a and 'lote' in a['lote']))
         except Exception as x:print('Lote do provedor:',type(x).__name__,flush=True);pronto=isinstance(x,chamada.Recusa)
         world(lambda c:c.execute("UPDATE jobs SET state='fila',available=clock_timestamp(),audit=audit||%s WHERE id=%s AND state='aguardando'",(Jsonb([dict(retomada='O lote do provedor terminou',utc=datetime.now(timezone.utc).isoformat())]),j['id'])) if pronto else c.execute("UPDATE jobs SET available=clock_timestamp()+interval '60 seconds' WHERE id=%s AND state='aguardando'",(j['id'],)))
     for j in rows:

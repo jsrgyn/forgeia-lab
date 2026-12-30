@@ -52,8 +52,9 @@ Seções: Novo chamado, Chamados, Filas e turnos, Chamados, Chamados.
 | Configurar fila | Produto, Operações | Nível* (N1 / N2 / N3)<br>Titular* (Ana / Lia / Rui / Carla / Davi)<br>Substituto* (Ana / Lia / Rui / Carla / Davi)<br>Início* (padrão 8)<br>Fim* (padrão 18)<br>Ausente hoje (Ana / Lia / Rui / Carla / Davi) | grava |
 | Reabrir | Autoria, Engenharia, Operações | Motivo* | grava |
 | Confirmar encerramento | Autoria, Operações | — | grava |
+| Levar a um setor | Engenharia, Operações | — | grava |
 | Registrar diagnóstico | Engenharia, Operações | O que foi conferido* | grava |
-| Transferir | Engenharia, Operações | Nível* (N2)<br>Motivo* | grava |
+| Transferir | Engenharia, Operações | Nível* (N1 / N3)<br>Motivo* | grava |
 | Adicionar nota | Engenharia, Operações | Visibilidade* (Interna / Pública)<br>Texto* | grava |
 | Resolver | Engenharia, Operações | Solução para o solicitante* | grava |
 | Ação de agente | Engenharia, Operações | Agente* (lista)<br>Ferramenta* (lista) | grava |
@@ -291,7 +292,11 @@ Seções: Problemas, Conexões GLPI, Ferramentas do chamado, Vínculos, Revisõe
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
+| Encerrar problema | Produto | — | grava, pede confirmação |
 | Pesquisar | todos | O que aconteceu* | consulta |
+| Levar a um setor | Engenharia, Operações | — | grava |
+| Registrar causa raiz | Engenharia, Operações | 1º porquê*<br>2º porquê*<br>3º porquê*<br>4º porquê*<br>5º porquê*<br>Causa raiz*<br>Tipo* (Código / Configuração / Dados / Infraestrutura / Processo / Terceiro)<br>Evidência*<br>Contorno | grava |
+| Ação preventiva | Engenharia, Operações | Ação*<br>Responsável* (Ana / Lia / Rui / Carla / Davi)<br>Prazo* (data) | grava |
 | Abrir problema | Engenharia, Operações | Título*<br>Chamados* (lista) | grava |
 | Procurar recorrências | Engenharia, Operações | — | consulta |
 | Marcar duplicado | Engenharia, Operações | Chamado* (lista)<br>Original* (lista) | grava |
@@ -313,7 +318,7 @@ Seções: Problemas, Conexões GLPI, Ferramentas do chamado, Vínculos, Revisõe
 | Ativar / Desativar | Operações | — | grava |
 | Executar no servidor de contrato | Operações | Ação* (novo chamado / nota pública / nota privada / reabrir / propor solução / perder resposta / indisponível / disponível)<br>Número no GLPI* (padrão 0)<br>Texto | consulta |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `analyse`, `demand`, `event`, `finish`, `fix`, `postmortem`, `prevention`, `prevention_done`, `review`, `sign_event`, `suggest`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `demand`, `event`, `fix`, `postmortem`, `prevention_done`, `review`, `sign_event`, `suggest`.
 
 ## Prazos, serviços e mudanças
 
@@ -488,12 +493,13 @@ Seções: Chamaram você, Salas, Histórico de decisões, Salas, Salas, Salas, S
 | Enviar mensagem | todos | Mensagem. Use @nome para chamar*<br>Anexo de texto (arquivo) | grava |
 | Pedir ajuda | todos | Especialidade*<br>O que é preciso* | grava |
 | Discutir alternativas | todos | Pergunta*<br>Uma por linha* | grava |
+| Levar mensagem a um setor | Produto, Engenharia, Operações | Mensagem* (lista)<br>Nome do trabalho* | grava |
 | Gerar ata | Produto, Engenharia, QA | Anotações de quem registra* | grava |
+| Convocar especialista | Autoria, Produto, Engenharia | Nome no chat*<br>Persona (lista)<br>Agente do quadro (lista)<br>Pode* (analisar / propor / validar)<br>Responsável humano* (Ana / Rui)<br>Repassa para, separado por vírgula | grava |
+| Convidar pessoas | Autoria, Produto, Engenharia | Pessoas* (Lia / Carla / Davi) | grava |
+| Transferir responsabilidade | Autoria, Produto, Engenharia | Para* (Rui)<br>Motivo* | grava |
+| Encerrar sala | Autoria, Produto, Engenharia | — | grava, pede confirmação |
 | Abrir sala | todos | Nome*<br>Tipo* (Setor / Demanda / Reunião / Direta)<br>Setor (Autoria / Engenharia / Operações / Produto / QA)<br>Demanda<br>Pessoas* (Lia / Rui / Carla / Davi)<br>Pauta, um item por linha*<br>Limite de mensagens* (padrão 200)<br>Limite de chamadas a modelos* (padrão 40)<br>Teto em BRL<br>Guardar por (dias)* (padrão 90) | grava |
-| Convocar especialista | Autoria, Engenharia | Nome no chat*<br>Persona (lista)<br>Agente do quadro (lista)<br>Pode* (analisar / propor / validar)<br>Responsável humano* (Lia / Rui)<br>Repassa para, separado por vírgula | grava |
-| Convidar pessoas | Autoria, Engenharia | Pessoas* (Ana / Carla / Davi) | grava |
-| Transferir responsabilidade | Autoria, Engenharia | Para* (Rui)<br>Motivo* | grava |
-| Encerrar sala | Autoria, Engenharia | — | grava, pede confirmação |
 | Decidir formalmente | Engenharia, QA, Operações | Assunto*<br>Decisão* (aprovar / recusar)<br>Motivo* | grava |
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `attachment`, `choose`, `leave`, `minutes_ok`, `remove`, `take`, `validate`, `vote`.
@@ -563,6 +569,7 @@ Seções: Painel, Novo painel, Relatórios, Construtor, Distribuição.
 | Incluir quadro | Produto | Bloco* (lista)<br>Largura de 1 a 3* (padrão 1) | grava |
 | Ver | todos | — | consulta |
 | Copiar | todos | — | grava |
+| Levar a um setor | todos | — | grava |
 | Exportar | todos | Formato* (PDF / XLSX / CSV) | consulta |
 | Distribuir | Produto, Operações | Pessoas* (Ana / Lia / Rui / Carla / Davi)<br>Frequência* (diária / semanal / mensal)<br>Formato* (PDF / XLSX / CSV) | grava |
 | Enviar para revisão | Produto, Engenharia, QA | — | grava |
@@ -577,15 +584,15 @@ Não listadas acima, porque dependem de um item na situação certa, ficam em um
 
 Peça, acompanhe e avalie. Você vê só as suas solicitações.
 
-Seções: Pedir, Minhas solicitações, Novidades, Minhas solicitações, Para a equipe, Minhas solicitações.
+Seções: Pedir, Minhas solicitações, Novidades, Minhas solicitações, Minhas solicitações, Para a equipe, Minhas solicitações.
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Procurar solução pronta | todos | O que você precisa* | consulta |
 | Nova solicitação | todos | Tipo* (Serviço / Problema / Demanda)<br>Serviço* (lista)<br>Assunto*<br>Detalhes*<br>Resultado esperado, para demanda<br>Impacto* (Baixa / Média / Alta)<br>Urgência* (Baixa / Média / Alta) | grava |
+| Enviar mensagem | Autoria, Produto, QA | Mensagem* | grava |
+| Anexar evidência | todos | Arquivo* (arquivo) | grava |
 | Marcar como lido | Autoria | — | grava |
-| Enviar mensagem | Autoria, QA | Mensagem* | grava |
-| Anexar evidência | Autoria, Engenharia, QA, Operações | Arquivo* (arquivo) | grava |
 | Baixar tela.txt | Autoria, Engenharia, Operações | — | consulta |
 | Reabrir | Autoria | O que ainda falta* | grava |
 | Avaliar | Autoria | Nota de 1 a 5* (padrão 5)<br>Comentário<br>Autorizo o uso desta resposta para melhorar o atendimento* (marcar) | grava |
@@ -626,7 +633,7 @@ Seções: Emergência, Alvos disponíveis, Pedidos de ação, Políticas de auto
 | Pedir ação | todos | Ação* (abrir chamado / comentar chamado externo / delegar a agente externo / gerar arquivo de relatório / publicar relatório / promover prompt / ativar recurso do catálogo)<br>Classe dos dados* (Pública / Interna / Pessoal / Sensível)<br>Agente<br>Detalhes em JSON* (padrão {})<br>Chave para não repetir* | grava |
 | Propor política | todos | Nome*<br>Ação* (lista)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (observar / sugerir / executar após aprovação / executar automaticamente)<br>Limite diário automático | grava |
 | Simular política | todos | Ação* (lista)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (observar / sugerir / executar após aprovação / executar automaticamente) | consulta |
-| Pedir exceção | todos | Ação* (lista)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (sugerir / executar após aprovação / executar automaticamente)<br>Duração em horas* (padrão 24)<br>Motivo* | grava |
+| Pedir exceção | todos | Ação* (lista)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (sugerir / executar após aprovação / executar automaticamente)<br>Setor da fábrica (lista)<br>De cada cem entregas, quantas uma pessoa confere<br>Duração em horas* (padrão 24)<br>Motivo* | grava |
 | Decidir | QA, Operações | Decisão* (aprovar / recusar)<br>Motivo* | grava |
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `except_decide`, `policy_decide`, `reconcile`, `resume`.
@@ -666,26 +673,27 @@ Seções: Equipes, Preciso de uma equipe?, Montagem rápida, Jeitos de trabalhar
 |---|---|---|---|
 | Baixar arquivo | todos | — | consulta |
 | Pausar equipe | Produto | — | grava, pede confirmação |
-| Começar | todos | Assunto*<br>Precisa até (data)<br>Prioridade (Alta / Média / Baixa)<br>Pode demorar até um dia, para custar menos* (marcar)<br>A questão*<br>Quem vai ler*<br>O pedido* (padrão Cadastrar clientes) | grava |
+| Começar | todos | Sobre o que escrever*<br>Quem vai ler<br>Precisa até (data)<br>Prioridade (Alta / Média / Baixa)<br>Pode demorar até um dia, para custar menos* (marcar)<br>A questão*<br>Pedido* | grava |
 | Começar de uma demanda | todos | Código da demanda* | grava |
 | Começar em lote | todos | Um caso por linha* | grava, pede confirmação |
-| Testar | Produto | Assunto<br>A questão<br>O material, com uma linha por item<br>O pedido<br>Quem vai ler<br>O que você quer saber (padrão Qual mês vendeu mais?)<br>Os dados, com uma linha por registro<br>Quantos clientes | grava |
+| Testar | Produto | Sobre o que escrever<br>Quem vai ler<br>A questão<br>O material, com uma linha por item<br>O pedido<br>O que você quer saber (padrão Qual mês vendeu mais?)<br>Os dados, com uma linha por registro<br>Quantos clientes | grava |
 | Nova tarefa | Produto | Nome da tarefa*<br>O que fazer*<br>O que a entrega precisa ter*<br>Quem faz* (lista)<br>Tipo da entrega (Texto / Markdown / JSON com campos / Tabela / Arquivo)<br>Campos do JSON ou da tabela<br>Nome do arquivo<br>Recebe a entrega de (lista)<br>Só começa depois de (lista)<br>Pode correr junto com outras* (marcar)<br>Persona nesta tarefa (lista)<br>Quem debate ou vota (lista)<br>Posições possíveis<br>Rodadas de debate (padrão 3)<br>O debate termina quando (A maioria concorda / Todos concordam)<br>Dividir esta entrada em partes (lista)<br>Quantas partes (padrão 3)<br>Correções antes de parar (padrão 3)<br>Minutos de trabalho<br>Teto de gasto<br>Se a tarefa falhar (Parar a equipe / Esperar uma pessoa / Continuar sem ela)<br>Uma pessoa entra (Não precisa / Antes de começar / No meio do trabalho / Depois da entrega)<br>O que a pessoa faz (Aprovar / Corrigir / Escolher uma opção / Responder uma pergunta)<br>Pergunta para a pessoa<br>Opções<br>Função de quem responde (Produto / Autoria / Engenharia / QA / Operações)<br>Prazo da pessoa, em horas (padrão 48)<br>Se ninguém responder no prazo (Continua esperando / Avisa de novo / Abre para quem substitui)<br>Avisar quem pediu ao concluir* (marcar)<br>Propor como memória ao concluir* (marcar)<br>Só estas ferramentas (Calcular / Converter dados)<br>Ferramenta ao concluir (Calcular / Converter dados) | grava |
 | Tirar tarefa | Produto | Tarefa* (lista) | grava, pede confirmação |
-| Ajustar equipe | Produto | Nome da equipe* (padrão Dupla 1924a)<br>Objetivo<br>Setor (lista)<br>Pessoa responsável (lista)<br>O que muda a cada caso (padrão assunto, texto, Assunto)<br>Teto de gasto por partida<br>Minutos de trabalho por partida<br>Os agentes podem trocar recados* (marcar)<br>Gerente (lista)<br>Teto de gasto do gerente | grava |
+| Ajustar equipe | Produto | Nome da equipe* (padrão Documentos k1zz7)<br>Objetivo<br>Setor (lista)<br>Pessoa responsável (lista)<br>O que muda a cada caso<br>Teto de gasto por partida<br>Minutos de trabalho por partida<br>Os agentes podem trocar recados* (marcar)<br>Gerente (lista)<br>Teto de gasto do gerente | grava |
 | Ativar | Produto | — | grava, pede confirmação |
-| Preparar agentes | Produto | — | grava, pede confirmação |
 | Comparar versões | todos | De* (padrão 1)<br>Até* (padrão 2) | consulta |
+| Preparar agentes | Produto | — | grava, pede confirmação |
 | Ver recomendação | Produto | O trabalho pede especialidades diferentes?* (Sim / Não)<br>Há partes que podem correr ao mesmo tempo?* (Sim / Não)<br>O material é grande demais para um agente ler de uma vez?* (Sim / Não)<br>Quem confere precisa ser diferente de quem faz?* (Sim / Não) | consulta |
 | Usar modelo pronto | Produto | Modelo* (Levantar e conferir um pedido / Escrever e revisar um documento / Responder com números / Preparar resposta a um chamado)<br>Nome da equipe | grava |
 | Descrever o trabalho | Produto | O que a equipe precisa fazer*<br>Nome da equipe | grava |
 | Criar equipe | Produto | Nome da equipe*<br>Objetivo<br>Agentes* (lista)<br>Gerente (lista)<br>Setor (lista)<br>Pessoa responsável (lista) | grava |
-| Ver entregas | todos | — | consulta |
 | Ver histórico | todos | — | consulta |
-| Ver o que cada agente acrescentou | todos | — | consulta |
 | Repetir a partir de uma tarefa | Produto, Operações | Tarefa* (lista) | grava |
+| Ver entregas | todos | — | consulta |
+| Ver o que cada agente acrescentou | todos | — | consulta |
+| Pausar | Produto, Operações | — | grava |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `agente`, `conferir`, `conferir_tarefa`, `controla`, `crewai`, `estimar`, `importar`, `provar`, `versoes`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `agente`, `conferir`, `conferir_tarefa`, `crewai`, `estimar`, `importar`, `provar`, `versoes`.
 
 ## Fluxos
 
@@ -697,20 +705,41 @@ Seções: Equipe, fluxo ou conversa?, Fluxos, Novo fluxo, Trazer de um arquivo, 
 |---|---|---|---|
 | Baixar arquivo | todos | — | consulta |
 | Pausar fluxo | Produto | — | grava, pede confirmação |
-| Começar | todos | O que está sendo pedido* (padrão Dez cadeiras)<br>Quantidade* (padrão 10)<br>Preço de cada um* (padrão 80)<br>Assunto*<br>O que será entregue* (padrão Entrega de exemplo)<br>Valor da compra* (padrão 100)<br>X*<br>N*<br>Texto* | grava |
-| Testar | Produto | O que está sendo pedido (padrão Dez cadeiras)<br>Quantidade (padrão 10)<br>Preço de cada um (padrão 80)<br>Valor<br>Assunto<br>O que será entregue (padrão Entrega de exemplo)<br>X<br>N<br>Texto | grava |
+| Começar | todos | O que entra no fluxo*<br>Valor da compra* (padrão 100)<br>Texto*<br>Assunto*<br>Quantidade* (padrão 10)<br>Preço de cada um* (padrão 80)<br>O que será entregue* (padrão Entrega de exemplo)<br>X*<br>N* | grava |
+| Testar | Produto | O que entra no fluxo<br>Valor da compra (padrão 100)<br>Texto<br>Assunto<br>Quantidade (padrão 10)<br>Preço de cada um (padrão 80)<br>O que será entregue (padrão Entrega de exemplo)<br>X<br>N | grava |
 | Setor e responsável | Produto | Setor (lista)<br>Pessoa responsável (lista) | grava |
-| Publicar | Produto | — | grava, pede confirmação |
 | Comparar versões | Produto | De* (padrão 1)<br>Até* (padrão 2) | consulta |
 | Começar de uma demanda | todos | Código da demanda* | grava |
+| Publicar | Produto | — | grava, pede confirmação |
 | Usar o exemplo pronto | Produto | — | grava |
 | Criar em branco | Produto | Nome do fluxo*<br>Objetivo | grava |
 | Levar uma equipe para um fluxo | Produto | Equipe* (lista) | grava |
 | Abrir um processo de aprovações como fluxo | Produto | Processo* (lista) | grava |
 | Baixar a história | todos | — | consulta |
-| Repetir a partir de uma etapa | Autoria, Produto, Operações | Etapa* (lista) | grava |
+| Repetir a partir de uma etapa | Produto, Operações | Etapa* (lista) | grava |
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `conferir`, `controla`, `desenhar`, `escolher`, `evento`, `historia`, `salvar`.
+
+## Trabalho dos setores
+
+O pedido chega, o setor distribui, a equipe faz, outro agente confere e uma pessoa decide.
+
+Seções: Novo trabalho, Triagem, Trabalhos, Setores, O revisor concorda com as pessoas?, Regras de entrada, Agenda, Orquestrador da fábrica.
+
+| Operação | Quem vê | Campos | Efeito |
+|---|---|---|---|
+| Levar a um setor | todos | Nome do trabalho<br>O que precisa ser feito<br>Código da demanda<br>Primeiro setor (lista)<br>Depois passa por (lista)<br>E termina em (lista) | grava |
+| Ver história | todos | — | consulta |
+| Confirmar o caminho | todos | Primeiro setor* (lista)<br>Depois passa por (lista)<br>E termina em (lista) | grava |
+| Cancelar trabalho | Produto, Operações | Motivo* | grava, pede confirmação |
+| Mudar o padrão | Produto | O que a entrega precisa ter, um item por linha* (padrão Traz o texto)<br>O que é bom ter, um item por linha<br>Quantos itens desejáveis podem faltar* (padrão 0)<br>Quantas vezes volta a quem fez* (padrão 1)<br>Agentes que podem conferir (lista)<br>Orquestrador do setor (lista)<br>Assuntos do setor, separados por vírgula<br>Prazo do setor em horas* (padrão 24)<br>Teto de gasto por trabalho<br>Quando chega de outro setor* (lista)<br>Risco do trabalho deste setor* (Baixo / Médio / Alto) | grava |
+| Guardar um caso | Produto | Nome do caso*<br>Entrega de exemplo*<br>O revisor deve* (lista) | grava |
+| Provar o revisor | Produto | — | grava, pede confirmação |
+| Retirar caso: Bom | Produto | — | grava, pede confirmação |
+| Parar regra | todos | — | grava, pede confirmação |
+| Nova regra | Produto | Nome da regra*<br>De onde vem* (lista)<br>Palavras do pedido, separadas por vírgula<br>Primeiro setor* (lista)<br>Depois passa por (lista)<br>E termina em (lista)<br>Começar sem ninguém confirmar* (marcar) | grava |
+| Marcar trabalho | todos | Nome do trabalho*<br>O que precisa ser feito*<br>Primeiro setor* (lista)<br>Depois passa por (lista)<br>E termina em (lista)<br>Dias* (lista)<br>Hora* (padrão 08:00) | grava |
+| Escolher orquestrador | Produto | Orquestrador | grava |
 
 ## Sistemas externos
 
@@ -768,7 +797,7 @@ Seções: Esperam uma pessoa, Prontas, Próprias, De outras telas, Conferir perm
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
-| Mudar liberação | Produto | Só nestas pastas · Pasta da área da tarefa. Vazio mostra tudo<br>Sempre pedir uma pessoa antes de usar* (marcar)<br>Só nestas pastas · Caminho na área da tarefa ou fabrica:identificador<br>Só nestas pastas · Caminho na área da tarefa, como relatorio/resumo.md<br>Ferramenta* (lista) | grava |
+| Mudar liberação | Produto | Só nestas pastas · Pasta da área da tarefa. Vazio mostra tudo<br>Sempre pedir uma pessoa antes de usar* (marcar)<br>Só nestas pastas · Caminho na área da tarefa ou fabrica:identificador<br>Só nestas pastas · Caminho na área da tarefa, como relatorio/resumo.md (padrão relatorios, notas)<br>Ferramenta* (lista) | grava |
 | Suspender | Produto | Motivo*<br>Ferramenta* (lista) | grava, pede confirmação |
 | Testar | todos | — | grava |
 | Conferir | todos | Agente* (lista)<br>Ferramenta* (lista)<br>Argumentos em JSON (padrão {}) | consulta |

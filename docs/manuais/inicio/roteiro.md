@@ -1,6 +1,6 @@
 # Roteiro de implantação
 
-Mostra a ordem certa para montar a fábrica e o que ainda impede o trabalho. Serve para sair de uma instância vazia e chegar à primeira demanda.
+Mostra a ordem certa para montar a fábrica e o que ainda impede o trabalho. Serve para sair de uma instância vazia e chegar à primeira entrega aceita.
 
 Menu: **Início → Roteiro de implantação**. Situação: real. Cada item é conferido nos cadastros gravados.
 
@@ -14,7 +14,7 @@ Menu: **Início → Roteiro de implantação**. Situação: real. Cada item é c
 
 ## Roteiro
 
-São 11 passos. Nove são obrigatórios e dois são recomendados.
+São 15 passos. Onze são obrigatórios e quatro são recomendados.
 
 | Ordem | Passo | Onde se faz |
 |---|---|---|
@@ -27,8 +27,12 @@ São 11 passos. Nove são obrigatórios e dois são recomendados.
 | 7 | Cadastrar ferramentas e habilidades (recomendado) | [Ferramentas e habilidades](../cadastros/ferramentas.md) |
 | 8 | Cadastrar o orquestrador do setor | [Agentes](../cadastros/agentes.md) |
 | 9 | Cadastrar agentes | [Agentes](../cadastros/agentes.md) |
-| 10 | Montar o processo | [Modelos de processo](../processos/modelos.md) |
-| 11 | Abrir a primeira demanda | [Demandas](../trabalho/demandas.md) |
+| 10 | Montar uma equipe ou instalar um kit | [Equipes de IA](../cadastros/equipes.md) ou [Kits de trabalho](../producao/kits.md) |
+| 11 | Escrever o padrão do setor (recomendado) | [Trabalho dos setores](../trabalho/demandas.md#preparar-um-setor) |
+| 12 | Desenhar um fluxo (recomendado) | Fluxos |
+| 13 | Montar o processo | [Modelos de processo](../processos/modelos.md) |
+| 14 | Abrir a primeira demanda | [Demandas](../trabalho/demandas.md) |
+| 15 | Levar o primeiro trabalho a um setor | [Trabalho dos setores](../trabalho/demandas.md#levar-um-pedido-a-um-setor) |
 
 ### Seguir o roteiro
 
@@ -36,6 +40,8 @@ São 11 passos. Nove são obrigatórios e dois são recomendados.
 2. Procure o primeiro passo em **Pendente**. Um passo em **Falta algo antes** depende de outro.
 3. Escolha **Abrir a tela** e faça o cadastro.
 4. Volte e use **Conferir de novo**.
+
+O passo da equipe termina quando ela está em uso e tem um setor. O último passo termina com a primeira entrega aceita por uma pessoa.
 
 Quando tudo que é obrigatório está feito, a tela diz “A fábrica está implantada.” Um passo feito volta a **Pendente** se o cadastro deixar de valer. Exemplo: o único agente foi inativado.
 

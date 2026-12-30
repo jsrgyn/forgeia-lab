@@ -14,7 +14,7 @@ INSIDE=r'''
 import json,os,time,urllib.request,urllib.error,uuid
 import access,people
 from catalog import connect,dict_row
-S=uuid.uuid4().hex[:5];OWNER='Pdonoinstancia';BASE='http://127.0.0.1:8000';origin='https://127.0.0.1:'+os.environ['FORGEIA_PORT'];ENV=os.environ['FORGEIA_ENV'];ok=lambda t:print('·',t,flush=True)
+S=uuid.uuid4().hex[:5];OWNER=os.environ.get('O') or 'Pdonoinstancia';BASE='http://127.0.0.1:8000';origin='https://127.0.0.1:'+os.environ['FORGEIA_PORT'];ENV=os.environ['FORGEIA_ENV'];ok=lambda t:print('·',t,flush=True)
 def tx(fn,p=None,w=None):
     with connect() as db:
         c=db.cursor(row_factory=dict_row)

@@ -61,6 +61,16 @@ Entre as políticas que se aplicam, vale a mais restritiva. Sem política, o age
 2. Defina **Duração em horas**, até 168.
 3. Outra pessoa decide. A exceção pode ser revogada a qualquer momento.
 
+### Dispensar a conferência de uma pessoa
+
+Vale só para `aceitar entrega revisada`, em [Trabalho dos setores](../trabalho/demandas.md#trabalho-dos-setores).
+
+1. Use **Pedir exceção** e escolha a ação `aceitar entrega revisada` e o nível `executar automaticamente`.
+2. Escolha o setor e diga quantas entregas de cada cem uma pessoa continua conferindo, de 5 a 100.
+3. Outra pessoa decide. A exceção dura no máximo sete dias.
+
+Não vale para trabalho de risco médio ou alto, pedido que veio de fora ou entrega com item não conferido.
+
 ### Pedir uma ação
 
 1. Use **Pedir ação** e escolha **Ação** e **Classe dos dados**.

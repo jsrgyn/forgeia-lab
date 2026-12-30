@@ -114,11 +114,20 @@ def evento(x):
     """Um acontecimento com nome e chave. Solta quem espera por ele e começa os fluxos que nascem dele, uma vez por chave."""
     x.check('Executar');nome=x.text('nome',60);return recebe(x,nome,str(x.args.get('chave') or '')[:120],x.args.get('dados') if isinstance(x.args.get('dados'),dict) else {})
 def recebe(x,nome,chave,dados):
-    require(len(dados)<=20 and all(isinstance(k,str) and (v is None or type(v) in (str,int,float,bool)) and len(str(v))<=8000 for k,v in dados.items()),422,'Os dados do evento são até 20 valores simples');e=x.save('sinal',dict(nome=nome,chave=chave,dados=dados,em=corridas.agora().isoformat()),'receber evento',area=AREA);out=[]
+    require(len(dados)<=20 and all(isinstance(k,str) and (v is None or type(v) in (str,int,float,bool)) and len(str(v))<=8000 for k,v in dados.items()),422,'Os dados do evento são até 20 valores simples');e=x.save('sinal',dict(nome=nome,chave=chave,dados=dados,em=corridas.agora().isoformat()),'receber evento',area=AREA);out=[];ruins=[]
     for f in fluxos(x).values():
         if f['estado']!='Em uso' or 'evento' not in (i:=inicio(f['ativo']['spec'])).get('gatilhos',[]) or i.get('evento')!=nome:continue
-        campos={c['nome'] for c in f['ativo']['spec'].get('campos',[]) if c.get('entrada')};run,novo=corridas.inicia(x,f,{k:v for k,v in dados.items() if k in campos},dict(de='evento',evento=nome,externo=True),f"evento|{f['id']}|{nome}|{chave}" if chave else None);novo and out.append(run['code'])
-    corridas.VISTAS.clear();return dict(evento=e['id'],comecaram=out)
+        campos={c['nome'] for c in f['ativo']['spec'].get('campos',[]) if c.get('entrada')};code,why=sozinho(x,f,{k:v for k,v in dados.items() if k in campos},dict(de='evento',evento=nome,externo=True),f"evento|{f['id']}|{nome}|{chave}" if chave else None);code and out.append(code);why and ruins.append(f"{f['ativo']['spec'].get('titulo') or f['nome']}: {why}")
+    return dict(evento=e['id'],comecaram=out,**(dict(nao_comecaram=ruins) if ruins else {}))
+def sozinho(x,f,dados,origem,chave):
+    """Começa um fluxo sem ninguém na tela. O que não pode começar deixa o motivo no cartão e não atrapalha os outros. Devolve (corrida nova, motivo)."""
+    code=why='';old=x.of(AREA).items('falha',AREA).get(f['id']) or {}
+    try:
+        with x.c.connection.transaction():run,novo=corridas.inicia(x,f,dados,origem,chave)
+        code=run['code'] if novo else ''
+    except HTTPException as e:why=str(e.detail)[:300]
+    if why!=old.get('motivo',''):x.save('falha',dict(id=f['id'],motivo=why,de=origem['de'],em=corridas.agora().isoformat()),'anotar fluxo que não começou',area=AREA)
+    return code,why
 def agenda(x,hora):
     """Começa o que está marcado para agora, uma vez por dia. Corre com quem publicou."""
     local=hora.astimezone(access.people.tz());dia=('seg','ter','qua','qui','sex','sab','dom')[local.weekday()];out=[]
@@ -127,7 +136,7 @@ def agenda(x,hora):
         marca=local.replace(hour=int(i['hora'][:2]),minute=int(i['hora'][3:]),second=0,microsecond=0)
         # Religar depois da hora ainda começa, até três horas depois. Mais do que isso, espera o próximo dia.
         if not marca<=local<marca+timedelta(hours=3):continue
-        run,novo=corridas.inicia(x,f,{},dict(de='agenda',marcado=marca.isoformat()),f"agenda|{f['id']}|{local.date()}");novo and out.append(run['code'])
+        code,_=sozinho(x,f,{},dict(de='agenda',marcado=marca.isoformat()),f"agenda|{f['id']}|{local.date()}");code and out.append(code)
     return out
 def relogio(hora=None):
     """Volta do executor: começa o que está na agenda e leva cada corrida adiante."""
@@ -154,7 +163,7 @@ def cartao(x,run):
         if s['estado']=='Tempo':why='até '+evo.hora(i['ate']) if i.get('ate') else 'espera o evento '+N[s['no']].get('evento','')
         if s['estado']=='Pessoa':why='até '+evo.hora(s['pedido']['prazo'])
         rows.append([N[s['no']]['nome'],fluxo.TIPOS[N[s['no']]['tipo']],SAY.get(s['estado'],s['estado'])+(' · '+s['rota'] if s['rota'] else ''),why[:200] or '—',s['volta']+1 if s['estado'] not in ('Espera','Pulada') else '—'])
-    por={s['no']:s for s in S};V=[dict(id=k,name=i['nome']) for k,i in N.items() if i['tipo'] not in ('inicio','compensacao') and all(por[a]['estado'] in ('Concluída','Pulada') for a in fluxo.antes(run['fixo']['spec'])[k])] if dono_ and x.can('Executar') else [];forms=[]
+    por={s['no']:s for s in S};V=[dict(id=k,name=i['nome']) for k,i in N.items() if i['tipo'] not in ('inicio','compensacao') and all(por[a]['estado'] in ('Concluída','Pulada') for a in fluxo.antes(run['fixo']['spec'])[k])] if len(S)==len(N) and dono_ and x.can('Executar') else [];forms=[]
     if V and run['estado'] not in corridas.VIVAS:forms.append(evo.form('repetir','Repetir a partir de uma etapa',F('no','Etapa','text',V,help='O que veio antes é aproveitado. O que já foi feito fora da plataforma, com os mesmos dados, não se repete.'),extra=dict(id=run['id'])))
     if V:forms.append(evo.form('repetir','Abrir cópia de teste',F('no','A partir de','text',V,help='Nada sai da plataforma.'),extra=dict(id=run['id'],teste=True)))
     de=run['origem'];return evo.card(f"{run['code']} · {run['fixo']['titulo']}",run['motivo'],{'teste':'Teste: nada sai da plataforma','demanda':f"Veio da demanda {de.get('demanda')}",'agenda':'Começou pela agenda','evento':f"Começou pelo evento {de.get('evento')}",'api':f"Veio da API, pelo cliente {de.get('cliente')}",'fluxo':f"Chamado por {de.get('corrida')}"}.get(de.get('de'),''),f"Repete {de['repete']}" if de.get('repete') else '',f"Versão {run['fixo']['versao']}, por {access.people.label(x.project,run['requested_by'])}",f"Custo até agora: {evo.importlib.import_module('fin112').shown(money)}. {tokens} tokens",
@@ -176,7 +185,7 @@ def view(x):
         if M and vale:
             forms+=[evo.form('testar','Testar',*entradas(q,True),extra=b),evo.form('dono','Setor e responsável',F('setor','Setor','text',S,value=f.get('setor',''),optional=True),F('responsavel','Pessoa responsável','text',H,value=f.get('responsavel',''),optional=True),extra=b)]
             if f['version']>1:forms.append(evo.form('comparar','Comparar versões',F('de','De','number',value=f['version']-1),F('ate','Até','number',value=f['version']),extra=dict(id=f['id'])))
-        cards.append(evo.card(q.get('titulo') or f['nome'],q.get('objetivo',''),f"Versão {f['version']}"+(f" em rascunho. Em uso: versão {uso['version']}" if uso and novo else '')+f", por {access.people.label(x.project,f['autor'])}",f"{len(q['nos'])} etapas · {len(C)} caso(s) de teste",'Aberto a partir de um processo de aprovações' if f.get('processo') else '',badge=f['estado'],key=f['id'],actions=A,forms=forms,widget=dict(name='DesenhoFluxo',id=f['id'],base=f['version'],pode=M and vale)))
+        cards.append(evo.card(q.get('titulo') or f['nome'],q.get('objetivo',''),f"Versão {f['version']}"+(f" em rascunho. Em uso: versão {uso['version']}" if uso and novo else '')+f", por {access.people.label(x.project,f['autor'])}",f"{len(q['nos'])} etapas · {len(C)} caso(s) de teste",'Aberto a partir de um processo de aprovações' if f.get('processo') else '',f"Não começou sozinho em {evo.hora(ruim['em'])}: {ruim['motivo']}" if (ruim:=x.items('falha',AREA).get(f['id'])) and ruim['motivo'] else '',badge=f['estado'],key=f['id'],actions=A,forms=forms,widget=dict(name='DesenhoFluxo',id=f['id'],base=f['version'],pode=M and vale)))
     E=[dict(id=e['id'],name=e['spec'].get('titulo') or e['nome']) for e in x.items('equipe','Equipes de agentes').values() if e['estado']=='Ativa'];P=[dict(id=k,name=p['name']) for k,p in designer.rows(x.c,x.project).items() if 'done' not in p and p['status']!='Arquivado']
     novas=[evo.section('Novo fluxo','O resultado é sempre um rascunho. Nada corre antes de publicar.',open=not cards,forms=[evo.form('modelo','Usar o exemplo pronto'),evo.form('criar','Criar em branco',F('titulo','Nome do fluxo'),F('objetivo','Objetivo','textarea',optional=True)),*([evo.form('da_equipe','Levar uma equipe para um fluxo',F('equipe','Equipe','text',E,help='A equipe entra pronta, como uma etapa, e uma pessoa confere no fim.'))] if E else []),*([evo.form('do_processo','Abrir um processo de aprovações como fluxo',F('processo','Processo','text',P,help='Cada etapa vira uma aprovação, com as mesmas pessoas e prazos.'))] if P else [])]),
         evo.section('Trazer de um arquivo','Cole o arquivo YAML. Você vê o que falta antes de gravar.',open=False,widget=dict(name='DesenhoFluxo',id='',base=0,pode=True,arquivo=True))] if M else []

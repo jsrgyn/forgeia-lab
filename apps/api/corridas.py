@@ -92,6 +92,7 @@ def confere(x,f,prof=0,teste=False):
                 if x_:=set(t.entrada.get('required',[]))-dados:add(id_,f"a ferramenta pede: {', '.join(sorted(x_))}")
                 if t.entrada.get('additionalProperties') is False and (x_:=dados-set(pedidos)):add(id_,'a ferramenta não aceita: '+', '.join(sorted(x_)))
                 if k=='ferramenta' and t.risco!=ferramentas.LEITURA and not t.rascunho and not any(r=='aprovado' and N[a]['tipo']=='aprovacao' for a,r in D[id_]):add(id_,f'{t.rotulo} muda algo fora do fluxo: ponha uma aprovação antes')
+                if k=='ferramenta' and t.risco!=ferramentas.LEITURA and not t.rascunho and (A_:=[a for a,r in D[id_] if r=='aprovado' and N[a]['tipo']=='aprovacao']) and (x_:={a['campo'] for a in i.get('argumentos',[]) if a.get('campo')}-{c for a in A_ for c in N[a].get('mostra',[])}):add(id_,'a aprovação não mostra tudo o que sai do fluxo. Inclua em “mostra”: '+', '.join(sorted(x_)))
             if k=='aprovacao':
                 for p in filter(None,(i.get('pessoa'),i.get('substituto'))):
                     if p not in J:add(id_,f'{p} não está ativa nesta fábrica')
@@ -124,9 +125,12 @@ def abre(x,fixo,dados,origem=None,chave=None,mae=None):
     evento(x,run,'começou',x.actor,versao=fixo['versao'],origem=origem.get('de','tela'),entradas={k:fluxo.mostra(v['valor']) for k,v in E.items() if v['de']=='entrada'});return run,True
 def repete(x,ident,no,teste=False):
     """Corrida nova a partir de um ponto. O que veio antes é copiado, sem refazer. Cópia de teste não toca nada fora da plataforma."""
-    x.check('Executar');old=_minha(x,ident);N=nos(old);require(no in N,404,'Esta etapa não está no fluxo');require(teste or old['estado'] not in VIVAS,409,'Espere a corrida terminar, cancele ou abra uma cópia de teste')
+    x.check('Executar');old=_minha(x,ident);N=nos(old);f=x.of(AREA).items('fluxo',AREA).get(old['fluxo']) or {};require(teste or f.get('estado')=='Em uso',409,{'Pausado':'Este fluxo está pausado. Volte a usar para repetir','Encerrado':'Este fluxo foi encerrado'}.get(f.get('estado'),'Este fluxo não está em uso'));require(no in N,404,'Esta etapa não está no fluxo');require(teste or old['estado'] not in VIVAS,409,'Espere a corrida terminar, cancele ou abra uma cópia de teste')
     depois=fluxo.abaixo(old['fixo']['spec'],no);S={s['no']:s for s in etapas(x,ident)};desfeito={i['compensa'] for i in N.values() if i['tipo']=='compensacao' and S[i['id']]['estado']=='Concluída'};alvo=N[no];require(alvo['tipo'] not in ('inicio','compensacao'),409,'Para repetir desde o início, comece de novo')
     fora=[N[a]['nome'] for a in fluxo.antes(old['fixo']['spec'])[no] if S[a]['estado'] not in ('Concluída','Pulada') or a in desfeito];require(not fora,409,'Escolha uma etapa anterior: '+', '.join(fora[:4])+' não terminou ou foi desfeita')
+    # Quem repete passa a ser quem pede: a aprovação que essa pessoa deu antes não vale para o próprio pedido.
+    minhas=[] if teste or access.people.alone(x.c) else [N[a]['nome'] for a in fluxo.antes(old['fixo']['spec'])[no] if N[a]['tipo']=='aprovacao' and not N[a].get('quem_pediu') and x.actor in S[a]['info'].get('aprovou',[])]
+    require(not minhas,409,f"Você aprovou {', '.join(minhas[:3])} nesta corrida, e quem pede não aprova. Peça a outra pessoa para repetir ou comece desta etapa")
     P=pontos(x,ident);ult={p['no']:p for p in P};fixo=dict(old['fixo'],teste=teste or old['fixo'].get('teste',False))
     if teste:fixo['limites']={**fixo['limites'],**{k:min(v,fixo['limites'][k]) for k,v in TESTE.items()}}
     run,_=abre(x,fixo,old['entradas'],dict(old['origem'],repete=old['code'],desde=no,**(dict(copia=True) if teste else {})));E=run['dados'];n=0
@@ -138,7 +142,7 @@ def repete(x,ident,no,teste=False):
         o=S[s['no']]
         if N[s['no']]['tipo']=='compensacao':continue      # a corrida nova desfaz o que ela mesma tiver
         if s['no'] not in depois and o['estado'] in ('Concluída','Pulada'):muda(x,s,o['estado'],rota=o['rota'],partida=o['partida'],sub=o['sub'],info=dict({k:v for k,v in o['info'].items() if k in ('porque','aprovou','hash','ve','feito')},copiada=old['code']))
-        elif o['info'].get('feito') and not fixo['teste'] and s['no'] not in desfeito:muda(x,s,'Espera',info=dict(ja_feito=o['info']['feito']))
+        elif o['info'].get('feito') and not fixo['teste'] and s['no'] not in desfeito:muda(x,s,'Espera',info=dict(ja_feito=dict(o['info']['feito'],outra=True)))
     grava(x,run,dados=E);evento(x,run,'repetiu uma corrida',x.actor,no,texto=f"A partir de {alvo['nome']}, com {n} ponto(s) de {old['code']}"+(', como cópia de teste' if teste else ''));return run
 
 
@@ -153,7 +157,9 @@ def gasto(x,run,T=None):
     for t in T:
         m,k=partidas.soma(partidas.gastos(x,partidas.feitos(x,t)));tokens+=k
         for a,b in m.items():fin112.add(total,{a:b})
-        if t['estado'] in partidas.VIVAS:preso+=max(0,t['fixo']['limites']['gasto']-max(m.values(),default=0))
+        if t['estado'] in partidas.VIVAS and t['origem'].get('corrida')==run['code']:preso+=max(0,t['fixo']['limites']['gasto']-max(m.values(),default=0))
+    # Um subfluxo vivo prende o teto inteiro dele, mesmo o que ainda não virou partida.
+    for r in x.c.execute('SELECT * FROM flow_runs WHERE mae=%s AND estado=ANY(%s)',(run['id'],list(VIVAS))).fetchall():preso+=max(0,r['fixo']['limites']['gasto']-max(gasto(x,r)[0].values(),default=0))
     return total,tokens,max(0,run['fixo']['limites']['gasto']-max(total.values(),default=0)-preso)
 
 
@@ -189,12 +195,12 @@ def responde(c,org,project,person,ident,nome,versao,decisao,texto):
     """A decisão vale para o que a pessoa viu, na versão que ela viu."""
     import admin
     x=evo.Ctx(c,org,project,person,AREA,{},0,admin.log);access.lock(c,org);run=linha(x,ident,True);s=next((s for s in etapas(x,ident,True) if s['no']==nome),None);require(s,404,'Etapa não encontrada');p=s['pedido'];no=nos(run)[nome]
-    require(p and s['versao']==versao,409,'Esta etapa mudou enquanto você lia. Confira antes de responder');require(run['estado']=='Executando' and not run['rumo'],409,'Esta corrida está pausada ou já terminou')
+    require(p and s['versao']==versao,409,'Esta etapa mudou enquanto você lia. Confira antes de responder');require(run['estado']=='Executando' and (not run['rumo'] or no['tipo']=='compensacao' and p['faz']=='escolher'),409,'Esta corrida está pausada ou já terminou')
     require(p['faz']!='aprovar' or fluxo.retrato(run['dados'],p['ve'])==p['hash'],409,'O conteúdo mudou depois que você abriu. Confira de novo antes de decidir')
     require(person in quem(x,run,no,p),403,'Quem pediu não decide aqui' if person==run['requested_by'] and p['faz']=='aprovar' else 'Você já decidiu. Falta outra pessoa' if person in [v['quem'] for v in p['votos']] else 'Quem responde é outra pessoa')
     if p['faz']=='escolher':
         require(texto in p['opcoes'],422,'Escolha uma das opções: '+', '.join(p['opcoes']));evento(x,run,'pessoa respondeu',person,nome,texto=texto);I=s['info']
-        if texto==INCERTO[0]:conclui(x,run,s,no,novos={},porque=access.people.label(project,person)+' confirmou que já aconteceu',info=dict(feito=dict(args=I['tool']['args'],texto='Conferido por uma pessoa')))
+        if texto==INCERTO[0]:conclui(x,run,s,no,novos={},porque=access.people.label(project,person)+' confirmou que já aconteceu',info=dict(feito=dict(hash=digest([no['ferramenta'],{k:v for k,v in I['tool']['args'].items() if v is not None}]),args=I['tool']['args'],texto='Conferido por uma pessoa')))
         elif texto in (INCERTO[1],FALHA[0]):recomeca(x,s,dict({k:v for k,v in I.items() if k not in ('tool','falhas','desde','visto')},tenta=I.get('tenta',0)+1,**(dict(nova_versao=True) if I.get('mudou') else {})))
         elif texto==FALHA[1]:conclui(x,run,s,no,rota='falhou' if no.get('se_falhar')=='continuar' else '',novos={},porque='Dispensada por '+access.people.label(project,person))
         else:muda(x,s,'Falhou');para(x,run,f"{no['nome']}: {I.get('falha','falhou')}",person)
@@ -212,6 +218,9 @@ def responde(c,org,project,person,ident,nome,versao,decisao,texto):
 
 
 # ---------- Um nó terminou ----------
+def guarda(o):
+    """O que uma etapa leva quando recomeça: o que ela já fez fora da plataforma e os eventos que já usou."""
+    I=o['info'];f=I.get('feito') or I.get('ja_feito');return {**({'ja_feito':f} if f else {}),**({'visto':I['visto']} if I.get('visto') else {})}
 def recomeca(x,s,info=None):muda(x,s,'Espera',volta=s['volta']+1,rota='',partida=None,sub=None,info=info if info is not None else {})
 def conclui(x,run,s,no,rota='',novos=None,porque='',origens=(),volta='',info=None,motivo='',simulado=False):
     """Grava o ponto do nó e o estado, juntos. É daqui que a corrida continua depois de uma queda."""
@@ -226,7 +235,7 @@ def conclui(x,run,s,no,rota='',novos=None,porque='',origens=(),volta='',info=Non
         N=nos(run)
         for o in etapas(x,run['id'],True):
             if o['no'] in fluxo.abaixo(run['fixo']['spec'],volta) and N[o['no']]['tipo']!='compensacao':
-                interrompe(x,o,'O fluxo voltou para uma etapa anterior');antes=o['info'];recomeca(x,o,dict(voltas=V if o['no']==s['no'] else antes.get('voltas',{}),**(dict(correcao=(motivo or porque)[:2000]) if o['no']==volta else {})))
+                interrompe(x,o,'O fluxo voltou para uma etapa anterior');antes=o['info'];recomeca(x,o,dict(voltas=V if o['no']==s['no'] else antes.get('voltas',{}),**guarda(o),**(dict(correcao=(motivo or porque)[:2000]) if o['no']==volta else {})))
         evento(x,run,'voltou','Plataforma',volta,motivo=motivo or porque,vez=V[rota])
 def interrompe(x,s,motivo):
     """Para o trabalho em curso de uma etapa, sem apagar o que já foi feito."""
@@ -239,17 +248,28 @@ def interrompe(x,s,motivo):
             partidas.encerra(x,t,'Cancelada',motivo)
     if s['sub'] and s['estado'] in ABERTAS and (r:=linha(x,s['sub'],True))['estado'] in VIVAS:cancela(x,r,motivo)
 def cancela(x,run,motivo,quem='Plataforma'):
+    if run['rumo']:return
+    S=etapas(x,run['id'],True)
+    if any(i['tipo']=='compensacao' for i in nos(run).values()) or any((s['info'].get('tool') or {}).get('estado')=='rodando' for s in S):
+        # Há o que desfazer ou esperar: a corrida encerra sozinha depois disso.
+        para(x,run,motivo,quem,'Cancelada');run['estado']=='Pausada' and grava(x,run,estado='Executando');return
     for s in etapas(x,run['id'],True):
         interrompe(x,s,motivo)
         if s['estado'] not in fluxo.FIM:muda(x,s,'Cancelada')
-    encerra(x,run,'Cancelada',motivo,quem)
+    encerra(x,run,'Cancelada',motivo+incertas(run,S),quem)
+def incertas(run,S):
+    L=[nos(run)[s['no']]['nome'] for s in S if (s['info'].get('tool') or {}).get('estado')=='incerto' and s['estado']!='Concluída'];return ' Pode ter acontecido e ninguém conferiu: '+', '.join(L)+'.' if L else ''
 def encerra(x,run,estado,motivo='',quem='Plataforma'):grava(x,run,estado=estado,motivo=motivo[:600]);evento(x,run,estado.lower(),quem,motivo=motivo[:600])
 def falhou(x,run,s,no,motivo,opcoes=FALHA,**info):
     """O que o desenho manda fazer quando uma etapa falha."""
     motivo=motivo[:600];n=s['info'].get('falhas',0)+1;evento(x,run,'etapa falhou','Plataforma',s['no'],motivo=motivo);I=dict(s['info'],falha=motivo,falhas=n,**info)
+    if opcoes is INCERTO:I['tool']=dict(I['tool'],estado='incerto')
+    if run['rumo'] and no['tipo']!='compensacao':return muda(x,s,'Falhou',info=I)      # já está parando: o que ficou incerto é dito no fim
+    # O que já aconteceu lá fora não se tenta de novo, nem sozinho nem por escolha.
+    feito=bool(I.get('feito'));opcoes=FALHA[1:] if feito and opcoes is FALHA else opcoes
     if opcoes is FALHA and not info and n<=no.get('tentativas',0):return recomeca(x,s,dict({k:v for k,v in I.items() if k not in ('tool','desde')},tenta=I.get('tenta',0)+1))
     regra=no.get('se_falhar','parar')
-    if opcoes is not FALHA or info or regra=='pessoa':s['info']=I;muda(x,s,'Espera',info=I);return pede(x,run,s,no,agora(),'escolher',f"“{no['nome']}” não terminou. {motivo[:400]} O que fazer?",opcoes)
+    if opcoes is INCERTO or info or regra=='pessoa':s['info']=I;muda(x,s,'Espera',info=I);return pede(x,run,s,no,agora(),'escolher',f"“{no['nome']}” não terminou. {motivo[:400]} O que fazer?",opcoes)
     if regra=='continuar':s['info']=I;return conclui(x,run,s,no,rota='falhou',porque=motivo)
     muda(x,s,'Falhou',info=I);para(x,run,f"{no['nome']}: {motivo}")
 def para(x,run,motivo,quem='Plataforma',estado='Parada'):
@@ -277,7 +297,8 @@ def resultado(x,no,T):
 def do_estado(L,V):return {a['nome']:V.get(a['campo']) if a.get('campo') else a.get('valor') for a in L}
 def externo(run):return run['origem'].get('de') in ('api','evento') or bool(run['origem'].get('externo'))
 def origens(run,no):return sorted({o for k in no.get('le',[]) for o in (run['dados'].get(k) or {}).get('origens',[])}|({'ferramenta'} if externo(run) else set()))
-def comeca(x,run,s,no,hora):
+def comeca(x,run,s,no,hora,quantos=1):
+    """Devolve 'saldo' quando a etapa precisa esperar o que as outras reservaram."""
     k=no['tipo'];V=fluxo.valores(run['dados'])
     if k in ('inicio','divisao','juncao','fim'):return conclui(x,run,s,no)
     if k=='calculo':
@@ -295,20 +316,25 @@ def comeca(x,run,s,no,hora):
             if velha['info'].get('reaberta',0)>=REPETE:return falhou(x,run,s,no,'o conteúdo aprovado mudou várias vezes antes desta etapa')
             evento(x,run,'aprovação pedida de novo','Plataforma',velha['no'],motivo='O conteúdo aprovado mudou antes de '+no['nome'])
             for o in etapas(x,run['id'],True):
-                if o['no'] in fluxo.abaixo(run['fixo']['spec'],velha['no']) and nos(run)[o['no']]['tipo']!='compensacao':interrompe(x,o,'O conteúdo aprovado mudou');recomeca(x,o,dict(voltas=o['info'].get('voltas',{}),**(dict(reaberta=velha['info'].get('reaberta',0)+1) if o['no']==velha['no'] else {})))
+                if o['no'] in fluxo.abaixo(run['fixo']['spec'],velha['no']) and nos(run)[o['no']]['tipo']!='compensacao':interrompe(x,o,'O conteúdo aprovado mudou');recomeca(x,o,dict(voltas=o['info'].get('voltas',{}),**guarda(o),**(dict(reaberta=velha['info'].get('reaberta',0)+1) if o['no']==velha['no'] else {})))
             return
         return usa(x,run,s,no)
-    try:trabalha(x,run,s,no,V)
+    try:return trabalha(x,run,s,no,V,quantos)
     except HTTPException as e:falhou(x,run,s,no,str(e.detail))
 def vencida(run,no,S):
     """A aprovação que vale para esta etapa e já não corresponde ao que está no estado."""
     A=fluxo.antes(run['fixo']['spec'])[no['id']]
     return next((s for s in S if s['no'] in A and s['estado']=='Concluída' and s['rota']=='aprovado' and s['info'].get('hash') and fluxo.retrato(run['dados'],s['info'].get('ve',[]))!=s['info']['hash']),None)
-def trabalha(x,run,s,no,V):
+def trabalha(x,run,s,no,V,quantos=1):
     """Equipe, agente e subfluxo: abre o trabalho uma vez, pela chave, e espera."""
     import jobs
     fixo=run['fixo'];parte=fixo['partes'][no['id']];chave=f"fluxo|{run['id']}|{no['id']}|{s['volta']}";orig=origens(run,no);correcao=s['info'].get('correcao','')
-    _,_,sobra=gasto(x,run);require(sobra or not fixo['limites']['gasto'],409,'O fluxo chegou ao teto de gasto')
+    usou,_,sobra=gasto(x,run);teto=fixo['limites']['gasto'];require(not teto or max(usou.values(),default=0)<teto,409,'O fluxo chegou ao teto de gasto')
+    if teto and not sobra:
+        # O saldo existe, mas está reservado por quem trabalha agora. A etapa espera a vez.
+        if not s['info'].get('sem_saldo'):muda(x,s,'Espera',info=dict(s['info'],sem_saldo=True));evento(x,run,'espera saldo','Plataforma',s['no'],motivo='O teto de gasto está reservado pelas etapas em curso')
+        return 'saldo'
+    sobra/=max(1,quantos)      # ramos que começam juntos dividem o que resta
     if no['tipo']=='subfluxo':
         r,_=abre(x,dict(parte,teste=fixo.get('teste',False),limites=dict(parte['limites'],gasto=min(parte['limites']['gasto'],sobra))),{k:v for k,v in do_estado(no.get('entradas',[]),V).items() if v is not None},dict(de='fluxo',corrida=run['code'],no=no['id'],externo=externo(run) or bool(orig)),chave,run['id']);return muda(x,s,'Trabalhando',sub=r['id'])
     E=do_estado(no.get('entradas',[]),V) if no['tipo']=='equipe' else {k:V.get(k) for k in no.get('le',[])}
@@ -322,7 +348,11 @@ def usa(x,run,s,no):
     import escopos,ferramentas
     fixo=run['fixo'];T=s['info'].get('tool') or dict(estado='pendente',ref=digest([run['id'],no['id'],s['volta'],'fluxo'])[:40],args=do_estado(no.get('argumentos',[]),fluxo.valores(run['dados'])));args={k:v for k,v in T['args'].items() if v is not None};impressao=digest([no['ferramenta'],args])
     if T['estado']=='rodando' and agora()-quando(T['desde'])<timedelta(minutes=2):return
-    if (f:=s['info'].get('ja_feito')) and f.get('hash')==impressao:return conclui(x,run,s,no,novos=f.get('novos',{}),porque='Já tinha sido feito na corrida anterior, com os mesmos dados',info=dict(feito=f))
+    def ja(f):
+        f={k:v for k,v in f.items() if k!='outra'};s['info']=dict(s['info'],feito=f)
+        if f.get('novos',{}) is None:return falhou(x,run,s,no,'isto já foi feito, mas a ferramenta não devolveu os campos '+', '.join(no.get('escreve',[])))
+        conclui(x,run,s,no,novos=f.get('novos',{}),porque='Já tinha sido feito antes, com os mesmos dados',info=dict(feito=f))
+    if (f:=s['info'].get('ja_feito')) and f.get('hash')==impressao:return ja(f)
     t=ferramenta(x,no);job=dict(id=None,code=run['code'],project=x.project,version=1,specialty='',requested_by=run['requested_by'],audit=[],payload=dict(tarefa=dict(apelido=no['id'],teste=bool(fixo.get('teste')),versoes={} if s['info'].get('nova_versao') else fixo['versoes'],memoria=True)))
     if not t:return falhou(x,run,s,no,f"a ferramenta {no['ferramenta']} não existe mais")
     fora=t.risco!=ferramentas.LEITURA and not t.rascunho
@@ -330,8 +360,10 @@ def usa(x,run,s,no):
         try:v=json.loads(texto)
         except ValueError:v=texto
         F=no.get('escreve',[]);novos={} if not F or info.get('simulado') else {k:v[k] for k in F} if isinstance(v,dict) and set(F)<=set(v) else {F[0]:next(iter(v.values())) if isinstance(v,dict) and len(v)==1 else texto} if len(F)==1 else None
+        # Primeiro fica gravado que aconteceu. Só depois se tenta entender a resposta.
+        if fora and not info.get('simulado'):muda(y,s_,s_['estado'],info=dict(s_['info'],feito=dict(hash=impressao,args=args,texto=texto[:300],novos=novos)))
         if novos is None:return falhou(y,r,s_,no,'a ferramenta não devolveu os campos '+', '.join(F))
-        conclui(y,r,s_,no,novos=novos,origens=sorted({*origens(r,no),*([t.origem] if t.origem!='plataforma' else [])}),porque=texto[:300],simulado=info.get('simulado',False),info=dict(feito=dict(hash=impressao,args=args,texto=texto[:300],novos=novos)) if fora and not info.get('simulado') else None)
+        conclui(y,r,s_,no,novos=novos,origens=sorted({*origens(r,no),*([t.origem] if t.origem!='plataforma' else [])}),porque=texto[:300],simulado=info.get('simulado',False))
     try:r=ferramentas.usa(x.of(ferramentas.AREA),job,no['agente'],'Interna',t.nome,args,[t.oferta()],tuple(origens(run,no)),{},T['ref'],escopos.execucao(x.c,x.org,x.project,no['agente'],None)[0])
     except ferramentas.Negada as n:
         if 'Efeito incerto' in n.regra:return falhou(x,run,s,no,'A chamada começou antes de uma queda e pode já ter acontecido. Confira no sistema de destino',INCERTO,tool=T)
@@ -345,13 +377,14 @@ def usa(x,run,s,no):
     if 'rodar' not in r:return pronto(x,run,s,r.get('texto',''))
     muda(x,s,'Trabalhando',info=dict(s['info'],tool=dict(T,estado='rodando',desde=agora().isoformat())));evento(x,run,'ferramenta começou','Plataforma',s['no'],ferramenta=t.rotulo,versao=t.versao);project,actor,ident,volta=x.project,x.actor,run['id'],s['volta']
     def roda():
+        incerto=False
         try:texto,certo=r['rodar'](),True
-        except ferramentas.Negada as n:texto,certo=str(n),False
+        except ferramentas.Negada as n:texto,certo,incerto=str(n),False,n.incerto
         def fim(y):
             R=linha(y,ident,True);a=next(e for e in etapas(y,ident,True) if e['no']==no['id'])
             if certo:r['fim'](y.of(ferramentas.AREA),texto)
             if a['volta']!=volta or (a['info'].get('tool') or {}).get('estado')!='rodando' or R['estado'] not in VIVAS:return evento(y,R,'a ferramenta terminou depois','Plataforma',no['id'],texto=texto[:300])
-            pronto(y,R,a,texto) if certo else falhou(y,R,a,no,texto)
+            pronto(y,R,a,texto) if certo else falhou(y,R,a,no,texto,INCERTO,tool=T) if incerto else falhou(y,R,a,no,texto)
         evo.within(project,actor,AREA,fim)
     x.after.append(roda)
 
@@ -360,11 +393,12 @@ def usa(x,run,s,no):
 def recolhe(x,run,S,N,hora):
     """O que terminou desde a última volta."""
     for s in S:
-        no=N[s['no']]
+        # Uma etapa anterior desta volta pode ter mandado o fluxo voltar: vale o que está gravado agora.
+        s=x.c.execute('SELECT * FROM flow_steps WHERE run=%s AND no=%s FOR UPDATE',(s['run'],s['no'])).fetchone();no=N[s['no']]
         if s['estado']=='Pessoa':relogio(x,run,s,no,hora)
         elif s['estado']=='Tempo':
             I=s['info'];e=sinal(x,run,s,no) if no.get('evento') else None
-            if e:conclui(x,run,s,no,rota='evento',porque=f"Chegou o evento {no['evento']}",novos={k:v for k,v in e['dados'].items() if k in no.get('escreve',[])},origens=('ferramenta',),info=dict(visto=e['id']))
+            if e:conclui(x,run,s,no,rota='evento',porque=f"Chegou o evento {no['evento']}",novos={k:v for k,v in e['dados'].items() if k in no.get('escreve',[])},origens=('ferramenta',),info=dict(visto=[*vistos(s),e['id']]))
             elif I['ate'] and quando(I['ate'])<=hora:conclui(x,run,s,no,rota='tempo' if no.get('evento') else '',porque='O tempo passou')
         elif s['estado']=='Trabalhando' and s['partida']:
             t=partidas.linha(x,s['partida'])
@@ -383,24 +417,28 @@ def recolhe(x,run,S,N,hora):
             elif r['estado'] not in VIVAS:falhou(x,run,s,no,f"{r['code']} terminou como {r['estado'].lower()}. {r['motivo']}")
         elif s['estado']=='Trabalhando' and s['info'].get('tool'):usa(x,run,s,no)
         if run['rumo']:return
+def vistos(s):v=s['info'].get('visto') or [];return [v] if isinstance(v,str) else v
 def sinal(x,run,s,no):
     """Evento com este nome e esta chave, recebido depois que a corrida começou e ainda não usado aqui."""
     want=str(fluxo.valores(run['dados']).get(no['chave'])) if no.get('chave') else None
-    return next((e for e in x.of(AREA).items('sinal',AREA).values() if e['nome']==no['evento'] and (want is None or e['chave']==want) and quando(e['em'])>=run['created'] and e['id']!=s['info'].get('visto')),None)
+    return next((e for e in x.of(AREA).items('sinal',AREA).values() if e['nome']==no['evento'] and (want is None or e['chave']==want) and quando(e['em'])>=run['created'] and e['id'] not in vistos(s)),None)
 def desfaz(x,run,S,N):
     """Depois de uma parada, desfaz o que tem compensação, do último para o primeiro. O que não deu para desfazer é dito."""
     if any((s['info'].get('tool') or {}).get('estado')=='rodando' and s['estado']=='Trabalhando' and N[s['no']]['tipo']!='compensacao' for s in S):
         for s in S:
             if s['estado']=='Trabalhando' and s['info'].get('tool'):usa(x,run,s,N[s['no']])
         return
-    por={s['no']:s for s in S};O=[p['no'] for p in pontos(x,run['id'])][::-1];C=sorted([i for i in N.values() if i['tipo']=='compensacao' and por[i['compensa']]['estado']=='Concluída' and por[i['compensa']]['rota']!='falhou'],key=lambda i:O.index(i['compensa']))
+    por={s['no']:s for s in S};O=[p['no'] for p in pontos(x,run['id'])][::-1];
+    # Conta o que aconteceu de fato, mesmo que a etapa tenha voltado para a fila ou falhado depois.
+    def aconteceu(s):f=s['info'].get('ja_feito') or {};return s['estado']=='Concluída' and s['rota']!='falhou' or bool(s['info'].get('feito')) or bool(f) and not f.get('outra')
+    C=sorted([i for i in N.values() if i['tipo']=='compensacao' and aconteceu(por[i['compensa']])],key=lambda i:O.index(i['compensa']) if i['compensa'] in O else -1)
     for i in C:
         s=por[i['id']]
         if s['estado'] in ('Espera','Trabalhando'):
             if s['estado']=='Espera':evento(x,run,'desfazendo','Plataforma',i['id'],motivo=N[i['compensa']]['nome'])
             usa(x,run,s,i);return
         if s['estado']=='Pessoa':return
-    R=run['rumo'];ruim=[i['nome'] for i in C if por[i['id']]['estado']=='Falhou'];motivo=R['motivo']+(' Não foi possível desfazer: '+', '.join(ruim)+'.' if ruim else '')
+    R=run['rumo'];ruim=[i['nome'] for i in C if por[i['id']]['estado']=='Falhou'];motivo=R['motivo']+(' Não foi possível desfazer: '+', '.join(ruim)+'.' if ruim else '')+incertas(run,S)
     for s in etapas(x,run['id'],True):
         if s['estado'] not in (*fluxo.FIM,'Falhou'):muda(x,s,'Cancelada')
     encerra(x,run,R['estado'],motivo,R['quem']);avisa(x,run,donos(x,run),'o fluxo '+('foi recusado' if R['estado']=='Recusada' else 'parou')+'. Abra para ver o motivo','parou')
@@ -416,20 +454,22 @@ def passo(x,ident,hora=None):
         return run
     recolhe(x,run,etapas(x,ident,True),N,hora)
     if not run['rumo'] and hora>run['created']+timedelta(days=L['dias']):para(x,run,f"O fluxo passou de {L['dias']} dias")
+    caro=lambda k:N[k]['tipo'] in ('tarefa','equipe','subfluxo') or N[k]['tipo']=='roteador' and bool(N[k].get('agente'));adiadas=set()
     while not run['rumo']:
         S=etapas(x,ident,True);vao,fora=fluxo.avanca(run['fixo']['spec'],{s['no']:s for s in S});por={s['no']:s for s in S}
         for k in fora:muda(x,por[k],'Pulada')
+        vao=[k for k in vao if k not in adiadas]
         if not vao:break
         if sum(s['volta']+1 for s in S if s['estado'] not in ('Espera','Pulada'))>=L['passos']:para(x,run,f"O fluxo passou de {L['passos']} passos");break
         # Um por vez: um laço ou uma aprovação vencida muda o que está pronto.
-        comeca(x,run,por[vao[0]],N[vao[0]],hora)
+        if comeca(x,run,por[vao[0]],N[vao[0]],hora,sum(map(caro,vao)))=='saldo':adiadas.add(vao[0])
     if run['rumo']:return passo(x,ident,hora) if run['estado']=='Executando' else run
     if all(s['estado'] in fluxo.FIM or N[s['no']]['tipo']=='compensacao' for s in etapas(x,ident)):encerra(x,run,'Concluída');run['mae'] or avisa(x,run,donos(x,run)[:1],'o fluxo terminou','pronta')
     return run
 VISTAS={}      # corrida → (sinal, quando) da última volta deste executor
 def novidades(c):
     """Corridas com o que fazer. Quem só espera pessoa ou tempo não é aberta a cada volta."""
-    R=c.execute("""SELECT r.id,r.project,r.requested_by,r.versao+s.v+s.f sinal,s.faz FROM flow_runs r JOIN LATERAL (SELECT sum(a.versao) v,coalesce(sum(t.versao),0)+coalesce(sum(f.versao),0) f,bool_or(CASE a.estado
+    R=c.execute("""SELECT r.id,r.project,r.requested_by,r.versao+s.v+s.f+CASE WHEN s.tempo THEN coalesce((SELECT max(l.seq) FROM admin_log l WHERE l.info->>'project'=r.project AND l.area='Fluxos' AND l.tipo='sinal'),0) ELSE 0 END sinal,s.faz FROM flow_runs r JOIN LATERAL (SELECT sum(a.versao) v,coalesce(sum(t.versao),0)+coalesce(sum(f.versao),0) f,bool_or(a.estado='Tempo') tempo,bool_or(CASE a.estado
           WHEN 'Trabalhando' THEN t.estado IN ('Concluída','Parada','Cancelada') OR f.estado IN ('Concluída','Parada','Recusada','Cancelada') OR a.info ? 'tool'
           WHEN 'Tempo' THEN coalesce(nullif(a.info->>'ate','')::timestamptz<=clock_timestamp(),false)
           WHEN 'Pessoa' THEN NOT a.pedido ? 'venceu' AND (a.pedido->>'prazo')::timestamptz<=clock_timestamp() OR a.pedido ? 'lembrete' AND NOT a.pedido ? 'lembrou' AND (a.pedido->>'lembrete')::timestamptz<=clock_timestamp()

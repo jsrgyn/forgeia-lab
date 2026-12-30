@@ -44,6 +44,10 @@ A fórmula `contagem()` conta linhas. A lista completa está em **Funções e co
 3. Produto ou Operações usa **Publicar**.
 4. Para retornar à versão anterior, use **Voltar versão**.
 
+### Pedir trabalho a partir de um relatório
+
+Num relatório publicado, use **Levar a um setor**. O setor recebe os números do relatório como dado. Veja [Trabalho dos setores](../trabalho/demandas.md#trabalho-dos-setores).
+
 ### Montar um painel
 
 1. Na seção **Novo painel**, escreva o nome.

@@ -68,6 +68,15 @@ def fmt(sql):
     return out.strip()+'\n'
 
 
+def ambigua(sql):
+    """O que o PostgreSQL lê de um jeito e esta análise de outro. Na dúvida o texto é recusado: o que a análise não vê não foi conferido."""
+    T=lex(sql)
+    if any(k=='string' and '\\' in v for k,v in T):return 'barra invertida dentro de texto não é aceita'
+    if any(v[0] in '[]' for k,v in T if k in ('quoted','op')):return 'colchetes não são aceitos'
+    if any(k=='comment' and ('/*' in v[2:] or re.search(r'\r(?!\n|$)',v)) for k,v in T):return 'comentário dentro de comentário não é aceito'
+    return ''
+
+
 def params(sql):return list(dict.fromkeys(v[1:] for k,v in code(sql) if k=='param'))
 
 
@@ -123,6 +132,7 @@ def analyse(sql,dialect,tables=None):
     W={v for k,v in words if k=='word'};O={v for k,v in toks if k=='op'}
     ticks=any(k=='quoted' and v[0]=='`' for k,v in toks)
     rule=lambda bad,msg:problems.append(f'{dialect}: {msg}') if bad else None
+    if dialect=='PostgreSQL':rule(why:=ambigua(sql),why)
     my=dialect.startswith('MySQL') or dialect=='MariaDB'
     if dialect=='MySQL 5.7':
         rule('WITH' in W,'CTE (WITH) só existe a partir do MySQL 8.0');rule('OVER' in W,'função de janela só existe a partir do MySQL 8.0')

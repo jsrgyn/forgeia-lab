@@ -56,6 +56,10 @@ O limite de chamadas a modelos vai de 0 a 200. Começa em 40.
 
 O agente só lê o que todas as pessoas da sala podem ler. Um agente pode repassar a outro no máximo quatro vezes.
 
+### Transformar uma mensagem em trabalho
+
+Use **Levar mensagem a um setor** e escolha a mensagem. Só ela vai, sem o resto da conversa. Veja [Trabalho dos setores](demandas.md#trabalho-dos-setores).
+
 ### Registrar uma decisão
 
 1. Escolha **Decidir formalmente**.

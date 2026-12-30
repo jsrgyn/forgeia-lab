@@ -63,6 +63,14 @@ Só aparecem as decisões que cabem naquele item e que você pode tomar.
 
 Na correção, os itens de regra são conferidos de novo. Se outra pessoa respondeu antes, a tela avisa e nada é gravado. Veja [Equipes de IA](../cadastros/equipes.md).
 
+### Decidir o trabalho de um setor
+
+1. Abra o item do tipo Trabalho de setor. O código começa com TR.
+2. Leia a entrega, os itens do padrão e o trecho que prova cada um. A tela avisa quando o trecho citado não está na entrega.
+3. Aprove, devolva com o que corrigir ou reprove.
+
+Quando a entrega chega de outro setor, aprovar significa receber e reprovar significa recusar a passagem. A recusa volta ao setor anterior com o seu motivo. Veja [Trabalho dos setores](demandas.md#trabalho-dos-setores).
+
 ### Decidir várias de uma vez
 
 1. Marque atividades do mesmo tipo.

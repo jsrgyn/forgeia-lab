@@ -89,11 +89,12 @@ A decisão aparece em [Minhas atividades](../trabalho/atividades.md), com os dad
 
 - Quem começou o fluxo não aprova, salvo se o desenho permitir.
 - A aprovação vale só para o conteúdo que você viu. Se ele mudar, a decisão é pedida de novo.
+- Antes de uma etapa que muda algo fora do fluxo, a aprovação precisa mostrar todos os dados que vão sair. Sem isso, o fluxo não é publicado.
 - Prazo vencido nunca vira aprovação. O substituto é chamado e, depois, a função de escalada.
 
 ### Repetir e ler a história
 
-- **Repetir a partir de uma etapa** aproveita o que veio antes. O que já foi feito fora da plataforma, com os mesmos dados, não se repete. O que foi desfeito é feito de novo.
+- **Repetir a partir de uma etapa** aproveita o que veio antes. O que já foi feito fora da plataforma, com os mesmos dados, não se repete. O que foi desfeito é feito de novo. Quem aprovou uma etapa anterior não repete a corrida, porque passaria a aprovar o próprio pedido.
 - **Abrir cópia de teste** faz o mesmo sem enviar nada.
 - **Ver a história** mostra o que entrou, o que decidiu o caminho, quem aprovou, as versões e o custo.
 - **Baixar a história** gera um arquivo de texto.
@@ -156,6 +157,8 @@ O processo aparece como **Ativo** e aceita trabalhos. Cada decisão fica no hist
 | Mensagem ou sintoma | Causa | O que fazer |
 |---|---|---|
 | Falta acertar, na aba Fluxos | há etapa solta, volta sem limite, dado sem origem, etapa de risco sem aprovação ou permissão que falta | escolha a etapa indicada e corrija |
+| Não começou sozinho | um evento ou horário chamou o fluxo e faltou algo | leia o motivo no cartão do fluxo e corrija |
+| Pode ter acontecido e ninguém conferiu | a chamada caiu no meio e o fluxo parou | confira no outro sistema |
 | Só você pode decidir | a aprovação é sua e foi você quem começou | peça a outra pessoa para começar ou ponha um substituto |
 | A chamada começou antes de uma queda e pode já ter acontecido | a plataforma parou no meio de uma ferramenta | confira no sistema de destino e responda |
 | Falta porta obrigatória | o processo usa só parte das oito portas | inclua as que faltam |

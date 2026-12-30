@@ -7,6 +7,8 @@ import {confirmar} from './Dialogo.jsx'
 import {Detalhes,Procura,Tabela,Valor,trechos} from './Pecas.jsx'
 import {Colecao,Resultado,Tela,baixar,usePagina,Paginas} from './Colecao.jsx'
 import {Acoes} from './Acoes.jsx'
+import Elo from './Elo.jsx'
+import {rotaDe} from './telas.js'
 import {nomeado} from './nomes.js'
 import {Preview} from './Markdown.jsx'
 import {chama} from './chamada.js'
@@ -98,7 +100,7 @@ const Operacao=({f,...p})=>f.antes?<Estimado f={f} {...p}/>:<EvoForm f={f} {...p
 function Card({c,run,caminho}){
  const [linhas,tecnico]=separa(c.lines.map(nomeado)),titulo=nomeado(c.title)
  return <article className="evo-card item" aria-label={titulo}><header><h4>{titulo}{c.badge&&<small> {nomeado(c.badge)}</small>}</h4></header>
-  {linhas.map((l,i)=><p key={i}>{trechos(l)}</p>)}{c.table&&<Linhas t={c.table} caminho={caminho}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
+  {linhas.map((l,i)=><p key={i}>{trechos(l)}</p>)}{c.atalho&&<p><Elo para={rotaDe(c.atalho.tela)}>{c.atalho.nome}</Elo></p>}{c.table&&<Linhas t={c.table} caminho={caminho}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
   {c.markdown&&<Preview value={c.markdown} label={'Texto · '+titulo} indice={false}/>}
   {c.imagem&&<img src={c.imagem.src} alt={c.imagem.alt} style={{maxWidth:'100%',height:'auto'}}/>}
   {c.code&&<pre tabIndex={0} aria-label={'Conteúdo · '+titulo}>{c.code}</pre>}

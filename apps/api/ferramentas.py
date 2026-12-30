@@ -20,7 +20,7 @@ _s=lambda d,n=2000,**k:dict(type='string',description=d,maxLength=n,**k)
 
 class Negada(Exception):
     """O modelo pediu algo que este agente não pode ou não sabe usar. A frase volta para ele. `regra`: quando é barreira de permissão, vai para a trilha. `camada`: qual das sete negou."""
-    def __init__(e,frase,regra='',camada=''):super().__init__(frase);e.regra,e.camada=regra,camada
+    def __init__(e,frase,regra='',camada='',incerto=False):super().__init__(frase);e.regra,e.camada,e.incerto=regra,camada,incerto
 @dataclass(frozen=True)
 class Ferramenta:
     """O contrato de toda ferramenta. `funcao(u,args)` devolve o resultado; se `isolada`, devolve o que rodar fora da transação."""

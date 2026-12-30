@@ -38,6 +38,10 @@ Quem abriu o chamado vê só os próprios e as notas públicas.
 4. Use **Adicionar nota** e escolha **Visibilidade**: interna para a equipe ou pública para quem pediu.
 5. Quem pediu usa **Confirmar encerramento** ou **Reabrir**.
 
+### Levar a uma equipe de agentes
+
+Use **Levar a um setor** no chamado. Ele vira um trabalho do setor, com conferência e decisão de uma pessoa. O chamado continua aberto e segue as regras dele. Veja [Trabalho dos setores](../trabalho/demandas.md#trabalho-dos-setores).
+
 ### Propor uma correção
 
 1. No N3, use **Propor correção**. Informe **Risco** e **Como voltar**.

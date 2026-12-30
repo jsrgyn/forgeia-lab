@@ -17,7 +17,9 @@ def ask(x):
     x.check('Ler');k=str(x.args.get('key') or '')[:60];h=digest([x.actor,k]) if k else '';old=h and next((t for t in x.items('chamado',sup.AREA).values() if t.get('portal_key')==h and t['requester']==x.actor),None)
     if old:return dict(id=old['id'],numero=old['number'],repetida=True)
     kind=x.pick('kind',KIND);title=x.text('title',120,5);text=x.text('text',2000,10);need=str(x.args.get('need') or '')[:600].strip();require(kind!='Demanda' or len(need)>=5,422,'Descreva o resultado esperado da demanda');evo.safe([title,text,need]);S=[i['name'] for i in x.items('ic',sla102.AREA).values() if i['type']=='serviço'];s=x.pick('service',[*S,'Não sei'],'Não sei');impact,urgency=x.pick('impact',sup.SCALE,'Média'),x.pick('urgency',sup.SCALE,'Média');t=sup.create(x,title,text,impact,urgency,'Portal do solicitante',request=kind,service=s,need=need,portal_key=h)
-    sla102.start(x.of(sla102.AREA),t);return dict(id=t['id'],numero=t['number'],prioridade=t['priority'],repetida=False)
+    sla102.start(x.of(sla102.AREA),t)
+    import percurso
+    percurso.porta(x,'portal',t['number']+' · '+title,'\n'.join(filter(None,[title,text,need and 'Resultado esperado: '+need])),t['id']);return dict(id=t['id'],numero=t['number'],prioridade=t['priority'],repetida=False)
 def attach(x):
     t=mine(x);require(t['status']!='Fechado',409,'Solicitação encerrada');f=x.args.get('file');require(isinstance(f,str) and f,422,'Escolha um arquivo');n=str(x.args.get('file_name') or '');require(re.fullmatch(r'[\w. ()-]{1,80}\.(txt|csv|log|md|png|pdf)',n) and '..' not in n,422,'Aceita txt, csv, log, md, png e pdf');end=n.rsplit('.',1)[1]
     try:b=base64.b64decode(f,validate=True)

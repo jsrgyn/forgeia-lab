@@ -12,7 +12,7 @@ const api=(page,rota,corpo)=>page.evaluate(async([r,c])=>{const h={'content-type
 // Quem tem o que decidir agora, e a primeira pendência com botão de decisão.
 async function pendencia(page){
  for(const quem of ['Ana','Lia','Rui','Davi']){await page.setViewportSize({width:1280,height:850});await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(quem);await page.waitForTimeout(600)
-  const l=await api(page,'atividades/*',{op:'lista',visao:'decidir',tamanho:10});for(const x of l.itens||[]){const d=await api(page,'atividades/*',{op:'ver',id:x.id}),m=d.decisoes?.find(m=>!m.perigo);if(m)return {quem,id:x.id,titulo:x.titulo,codigo:x.codigo,nome:m.nome,versao:d.versao}}}
+  const l=await api(page,'atividades/*',{op:'lista',visao:'decidir',tamanho:10});for(const x of l.itens||[]){const d=await api(page,'atividades/*',{op:'ver',id:x.id}),m=d.decisoes?.find(m=>!m.perigo&&m.texto&&!m.opcoes);if(m)return {quem,id:x.id,titulo:x.titulo,codigo:x.codigo,nome:m.nome,versao:d.versao}}}
  throw Error('nenhuma pendência na simulação')
 }
 const CAMPOS=[['Problema','Teste de celular '+Date.now().toString(36)],['Objetivo','Conferir o celular'],['Quem usa','Atendimento'],['Passo a passo','Abrir e criar'],['Regras','Nenhuma nova'],['Referências','C148'],['Motivo','Teste'],['Evidência','Roteiro 148']]

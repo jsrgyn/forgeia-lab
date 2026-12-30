@@ -65,6 +65,8 @@ Não escreva senhas. Descreva o erro com as palavras que apareceram na tela.
 3. Use **Anexar para a equipe** para guardar um arquivo que a pessoa não vê.
 4. Faça o atendimento em [Chamados](../atendimento/chamados.md).
 
+O pedido também pode seguir direto a um setor, quando a fábrica tem uma regra para isso. Veja [Trabalho dos setores](demandas.md#trabalho-dos-setores).
+
 ## Resultado
 
 O pedido mostra a situação e o que foi respondido. As mudanças aparecem em **Novidades** até você usar **Marcar como lido**.

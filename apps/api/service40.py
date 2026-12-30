@@ -299,6 +299,30 @@ def team_state(project:str,code:str,request:Request):
         return ve_partida(c,org,project,g,code)
 
 
+class Work(BaseModel,extra='forbid'):
+    key:str=Field(pattern='^[a-zA-Z0-9_-]{8,64}$')
+    title:str=Field(min_length=3,max_length=200)
+    text:str=Field(min_length=3,max_length=20000)
+
+
+@router.post('/{project}/work',description='Entrega um pedido à triagem dos setores. Escopo teams-run. Chave idempotente por cliente. O conteúdo recebido é tratado como dado externo.')
+def work_new(project:str,cmd:Work,request:Request):
+    with session(request,project,'teams-run') as (c,org,g,_):
+        import evo,percurso
+        x=evo.Ctx(c,org,project,g['actor'],percurso.AREA,{},0,admin.log);w,new=percurso.chega(x,'api',cmd.title,cmd.text,digest([g['actor'],g['name'],cmd.key]),cliente=g['name'])
+        require(new or (q:=percurso.pedido(x,w))['texto']==cmd.text.strip() and (q.get('assunto') or w['titulo'])==cmd.title.strip()[:200],409,'Esta chave já foi usada com outro pedido')
+        if new:admin.log(c,org,g['actor'],AREA,'work',dict(client=g['client'],trabalho=w['code']))
+        return dict(work=w['code'],state=w['estado'],created=new)
+
+
+@router.get('/{project}/work/{code}',description='Situação de um pedido entregue por quem emitiu a credencial. Escopo teams-run.')
+def work_state(project:str,code:str,request:Request):
+    with session(request,project,'teams-run') as (c,org,g,_):
+        import evo,percurso
+        x=evo.Ctx(c,org,project,g['actor'],percurso.AREA,{},0,admin.log);w=c.execute('SELECT * FROM sector_works WHERE code=%s AND requested_by=%s',(code[:40],g['actor'])).fetchone();require(w,404,'Trabalho não encontrado');T=percurso.trechos(x,w['id'])
+        return dict(work=w['code'],state=w['estado'],reason=w['info'].get('motivo',''),sectors=[dict(name=percurso.nome(x,t['setor']),state=t['estado'],due=t['prazo'].isoformat() if t['prazo'] else None) for t in T],output=T[-1]['entrega']['texto'] if w['estado']=='Concluído' and T and T[-1]['entrega'] else None)
+
+
 def _fluxos(c,org,project,g):
     import evo,fluxos
     return evo.Ctx(c,org,project,g['actor'],fluxos.AREA,{},0,admin.log),fluxos

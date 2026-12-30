@@ -221,6 +221,13 @@ def gerencia(M):
     L=[q for q in Q if q[1]=='pronta']
     if L:return dict(acao='distribuir',tarefas=[dict(tarefa=q[0],agente=q[2] or A[n%len(A)],instrucoes='Seja breve') for n,q in enumerate(L)],texto='',motivo='É o que está pronto')
     return dict(acao='concluir',tarefas=[],texto='Resultado juntado pelo gerente a partir das entregas.',motivo='Nada falta')
+def revisor(tudo,X,r):
+    # Revisor: diz “atende” quando o trecho entre aspas do item está mesmo na entrega, e copia o trecho.
+    if 'Confira a entrega item por item' in tudo and X:
+        parte=lambda n:re.split(r'\n## ',tudo.split('## Entrada '+n,1)[1])[0];ped,ent=parte('criterios'),parte('entrega');linhas=[]
+        for num,txt in re.findall(r'^\s*(\d+)\. (.+)$',ped,re.M):
+            q=re.search(r'“([^”]+)”',txt);tem=not q or q[1].casefold() in ent.casefold();linhas.append(dict(n=int(num),resultado='atende' if tem else 'não atende',evidencia=(q[1] if q else ' '.join(ent.split()[:8])) if tem else 'Falta '+q[0]))
+        v=ensaio.fill(X,'');v['entrega']=linhas;r.update(texto=json.dumps(v,ensure_ascii=False),pedidos=[]);return True
 def roteiro(I,M,X,r,n):
     """Modelo que segue um roteiro escrito no próprio pedido: `RT0{...}RT`, um por volta. `pede`: ferramentas; `diz`: campos da entrega. Sem linha para a volta, responde como sempre."""
     if X and 'acao' in X.get('properties',{}).get('entrega',{}).get('properties',{}):return r.update(texto=json.dumps({**ensaio.fill(X,''),**({'pergunta':''} if 'pergunta' in X['properties'] else {}),'entrega':gerencia(M)},ensure_ascii=False),pedidos=[])
@@ -229,6 +236,11 @@ def roteiro(I,M,X,r,n):
         # Decide pelo que recebeu: sem memória no contexto, a entrega sai diferente.
         g=re.search(r'Memória “([^”]+)”: ([^\n]+)',tudo);d=f'Segui o que já se sabia: {g[2]} [memória: {g[1]}]' if g else 'Sem memória sobre isto: usei o padrão.'
         P=X.get('properties',{});return r.update(texto=json.dumps({**ensaio.fill(X,d),**({'pergunta':''} if 'pergunta' in P else {})},ensure_ascii=False),pedidos=[])
+    if revisor(tudo,X,r):return
+    # `CO{"tem":...,"diz":...}CO`: o que responder quando a correção pedida cita um texto. Vale o último que couber.
+    fora=re.sub(r'CO\{.*?\}CO','',tudo,flags=re.S)
+    for c in map(json.loads,re.findall(r'CO(\{.*?\})CO',tudo,re.S)):
+        if X and not n and c['tem'] in fora:L=[dict(diz=dict(entrega=c['entrega']))]
     if not L:return
     v=L[0]
     if 'pede' in v:r.update(texto='',pedidos=[dict(id=f'rt_{n}_{i}',nome=q[0],argumentos=q[1]) for i,q in enumerate(v['pede'])])
@@ -237,7 +249,7 @@ def roteiro(I,M,X,r,n):
 def kit(I,M,T,X,r):
     """Modelo caprichoso: lê os itens numerados do pedido e escreve uma entrega que cumpre cada um. Com a ferramenta de pedir imagem à mão, usa uma vez."""
     P=(X or {}).get('properties',{});tudo='\n'.join(m['texto'] for m in M if m['papel']=='pessoa');done=any(m['papel']=='ferramenta' for m in M)
-    if not X:return
+    if not X or revisor(tudo,X,r):return
     if 'itens' in P and 'entrega' not in P:return r.update(texto=json.dumps(dict(ensaio.fill(X,''),itens=[dict(n=int(n),cumpre=True,falta='') for n in re.findall(r'^(\d+)\. ',tudo,re.M)]),ensure_ascii=False),pedidos=[])
     if not done and any(t['nome']=='pedir_imagem' for t in T):return r.update(texto='',pedidos=[dict(id='img_1',nome='pedir_imagem',argumentos=dict(titulo='Horta da semana',descricao='Caixa de verduras sobre balcão de madeira, luz da manhã, sem pessoas',proporcao='1:1'))])
     itens=tudo.split('cumpre todos os itens:\n')[-1].split('\n\n')[0];tem=re.findall(r'^\d+\. contém: (.+)$',itens,re.M);n=max([2,*map(int,re.findall(r'mínimo de itens: (\d+)',itens))]);L=max([0,*map(int,re.findall(r'mínimo de letras: (\d+)',itens))])

@@ -324,7 +324,7 @@ def prepara(x,s,o,a,quem,teste=False):
             if teste and hoje['versao']==s['versao']:anota(y,hoje,'conferir sistema',conferido=dict(em=evo.now(),por=W) if not e else None,falha=frase)
             return frase
         frase=evo.within(P,W,AREA,grava)
-        if e:raise ferramentas.Negada(frase)
+        if e:raise ferramentas.Negada(frase,incerto=e.incerto)      # quem chamou precisa saber que pode ter acontecido
         return dict(resposta=volta[0] if volta else v)
     return corre
 

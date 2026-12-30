@@ -36,6 +36,25 @@ A seta indica a ordem. O ponto separa resultados possíveis.
 
 Uma execução de integração sem estágio de aprovação termina em Concluída. A memória aprovada aparece na tela como Vigente, e a expirada, como Vencida.
 
+## Trabalho dos setores
+
+O trabalho anda por trechos, um por setor. O código está em [percurso.py](../../apps/api/percurso.py). A [fila de demandas](transicoes.md) não muda por causa dele.
+
+| Situação do trecho | O que falta | Próxima |
+|---|---|---|
+| Chegada | a pessoa responsável pelo setor receber | Espera ou Recusado |
+| Espera | equipe ou fluxo do setor que possa começar | Escolha ou Fazendo |
+| Escolha | o orquestrador do setor dizer quem faz | Fazendo |
+| Fazendo | a equipe ou o fluxo entregar | Revisão ou Pessoa |
+| Revisão | o parecer, item por item | Pessoa, ou Espera para corrigir |
+| Pessoa | aprovar, devolver ou reprovar | Concluído, Espera ou Recusado |
+
+- O trabalho tem cinco situações: Triagem, Andando, Concluído, Recusado e Cancelado.
+- Recusar a passagem devolve o trabalho ao setor anterior. No primeiro setor, o trabalho termina.
+- O parecer vale só para a entrega conferida, e cai se quem conferiu também fez. Item não conferido deixa o parecer sem conclusão.
+- A mesma chave de entrada não cria dois trabalhos.
+- Quem pede não aprova. Quando não resta ninguém para decidir, o cartão e o aviso dizem isso.
+
 ## Trabalhos dos agentes
 
 | Situação | Significado |

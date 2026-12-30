@@ -26,7 +26,7 @@ export default function Roteiro({session}){
     <ol className="roteiro">{d.passos.map(s=><li key={s.chave} data-passo={s.chave} data-situacao={s.situacao} aria-current={s.chave===d.proximo?'step':undefined}><div><h2>{s.titulo}</h2><p className="etiquetas"><Etiqueta situacao={NOME[s.situacao]}>{NOME[s.situacao]}</Etiqueta> {s.obrigatorio?'Obrigatório':'Recomendado'}</p><p>{s.porque}</p><p className="ajuda">{s.detalhe}</p>
         {s.espera.length>0&&<p className="ajuda">Antes: {s.espera.join(', ')}.</p>}{s.falta.map(t=><p key={t} className="ajuda">{t}</p>)}</div>
       <div className="acoes">{pode(s)&&<Botao type="button" className={s.chave===d.proximo?'principal':undefined} onClick={()=>abre(session,s,'Roteiro de implantação')}>{s.botao}</Botao>}
-        {s.chave!=='fabrica'&&(!s.novo||s.situacao==='feito')?<Elo para={rotaDe(s.tela)} className="botao">Abrir a tela</Elo>:null}</div></li>)}</ol></div>
+        {s.chave==='equipe'&&s.situacao!=='feito'&&s.situacao!=='aguarda'&&<Elo para={rotaDe('Kits de trabalho')} className="botao">Instalar kit</Elo>}{s.chave!=='fabrica'&&(!s.novo||s.situacao==='feito')?<Elo para={rotaDe(s.tela)} className="botao">Abrir a tela</Elo>:null}</div></li>)}</ol></div>
 }
 export function Prontidao({session}){
   const [d,erro,ler]=useGuia(session,'prontidao')

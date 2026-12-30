@@ -17,6 +17,7 @@ ITENS={
     'revisor':dict(nome='outra pessoa com a função Engenharia ou QA',botao='Criar usuário',tela='Usuários',recurso='acesso',acao='Acesso'),
     'orquestrador':dict(nome='um orquestrador ativo',botao='Criar orquestrador',tela='Pessoas e agentes',recurso='agentes',acao='Gerenciar modelo',novo='nivel=Orquestrador'),
     'agente':dict(nome='um agente ativo',botao='Criar agente',tela='Pessoas e agentes',recurso='agentes',acao='Gerenciar modelo'),
+    'equipe':dict(nome='uma equipe em uso com setor escolhido',botao='Montar equipe',tela='Equipes de agentes',recurso='agentes',acao='Gerenciar modelo'),
     'processo':dict(nome='um processo ativo',botao='Montar processo',tela='Designer',recurso='demandas',acao='Gerenciar modelo'),
 }
 # cadastro → (como se diz, recurso, [(item exigido, por que é preciso)]).
@@ -28,11 +29,13 @@ MAPA={
     'ferramenta':('cadastrar uma ferramenta ou habilidade','conhecimento',[('responsavel','Outra pessoa confere antes de publicar, e alguém precisa responder por ela.')]),
     'orquestrador':('cadastrar um orquestrador','agentes',[('setor','O setor define onde ele trabalha e quem responde por ele.'),('responsavel','O responsável responde pelo que o agente faz e recebe as pendências.')]),
     'agente':('cadastrar um agente','agentes',[('setor','O setor define onde ele trabalha e quem responde por ele.'),('orquestrador','O orquestrador divide o trabalho e recebe o que o agente entrega.'),('responsavel','O responsável responde pelo que o agente faz e recebe as pendências.')]),
+    'equipe':('montar uma equipe','agentes',[('agente','A equipe reúne agentes que já estão em uso.')]),
+    'trabalho':('levar um trabalho a um setor','demandas',[('setor','O trabalho chega a um setor, que responde por ele.'),('equipe','É a equipe do setor que faz. Um fluxo do setor também serve.')]),
     'processo':('montar um processo','demandas',[('agente','Os agentes preparam o trabalho de cada etapa.'),('responsavel','Cada etapa é decidida por uma pessoa com a função certa.')]),
     'demanda':('abrir uma demanda','demandas',[('processo','O processo diz por quais etapas a demanda passa e quem decide cada uma.')]),
 }
 INATIVO={'escritorio':'Existe um escritório inativo: reative-o ou crie outro.','setor':'Existe um setor inativo: reative-o ou crie outro.','orquestrador':'Existe um orquestrador que não está ativo: ative-o ou crie outro.',
-    'agente':'Existe um agente que não está ativo: ative-o ou crie outro.','processo':'Existe um processo que ainda não está ativo: publique e ative, ou monte outro.','responsavel':'Existe uma pessoa com função, mas sem acesso agora: reative-a ou cadastre outra.',
+    'agente':'Existe um agente que não está ativo: ative-o ou crie outro.','equipe':'Existe uma equipe que ainda não está em uso ou não tem setor: teste, ative e escolha o setor dela.','processo':'Existe um processo que ainda não está ativo: publique e ative, ou monte outro.','responsavel':'Existe uma pessoa com função, mas sem acesso agora: reative-a ou cadastre outra.',
     'autor':'Existe uma pessoa com esta função, mas sem acesso agora: reative-a ou cadastre outra.','revisor':'Existe uma pessoa com esta função, mas sem acesso agora: reative-a ou cadastre outra.'}
 # Operação que cria → cadastro do mapa. Entradas automáticas (e-mail, chamado, API de serviço) não passam por aqui: um incidente nunca se perde por falta de cadastro.
 PORTAS={('Pessoas e agentes','create'):lambda d:'orquestrador' if d.get('level')=='Orquestrador' else 'agente',('Estrutura','create'):lambda d:{'Unidade':'escritorio','Setor':'setor'}.get(d.get('kind')),
@@ -64,9 +67,14 @@ def conta(r,item,actor=''):
         want=lambda p:p['funcao'] and (item=='responsavel' or people.EDITORIAL.get(p['funcao'])==item)
         return two(filter(want,r.gente),lambda p:p['ativa'])
     if item in ('orquestrador','agente'):return two((a for a in r.agentes+r.gerais if (a['level']==ORQ)==(item=='orquestrador')),lambda a:a['status']=='Ativo')
+    if item=='equipe':return two(equipes(r.c,r.project),lambda e:e['pronta'])
     return two(r.processos,lambda p:p['status']=='Ativo')
 
 
+def equipes(c,project):
+    """Equipes e fluxos da fábrica. Pronto é estar em uso e pertencer a um setor."""
+    return c.execute("""SELECT tipo,estado IN ('Ativa','Em uso') AND setor<>'' pronta FROM (SELECT DISTINCT ON(tipo,registro) tipo,info->>'estado' estado,coalesce(info->>'setor','') setor FROM admin_log
+        WHERE (area,tipo) IN (('Equipes de agentes','equipe'),('Fluxos','fluxo')) AND registro IS NOT NULL AND info->>'project'=%s AND info->>'env'=%s ORDER BY tipo,registro,seq DESC) x WHERE estado NOT IN ('Encerrada','Encerrado')""",(project,ambiente.ENV)).fetchall()
 def org_of(c):return c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
 def frase(cadastro,item,motivo,situacao):
     more={'inativo':' '+INATIVO.get(item,''),'sem-acesso':' Já existe nesta fábrica, mas fora do seu alcance.'}.get(situacao,'')
@@ -112,8 +120,8 @@ def quem(c,project,item,menos=''):
 def regras(c,project):
     """Documentos de regra: o que falta escrever e o que espera aprovação."""
     from jobs import CONTEXT
-    rows=c.execute("SELECT id,kind,data FROM ledger WHERE project=%s AND module=%s AND kind IN ('document','approval') ORDER BY id",(project,people.module(project))).fetchall()
-    ok={x['data']['document'] for x in rows if x['kind']=='approval'};docs=[x for x in rows if x['kind']=='document']
+    rows=c.execute("SELECT id,kind,data FROM ledger WHERE project=%s AND module=%s AND kind IN ('document','approval','refusal') ORDER BY id",(project,people.module(project))).fetchall()
+    ok={x['data']['document'] for x in rows if x['kind']=='approval'};nao={x['data']['document'] for x in rows if x['kind']=='refusal'};docs=[x for x in rows if x['kind']=='document' and x['id'] not in nao]
     done={x['data']['key'] for x in docs if x['id'] in ok};seen={x['data']['key'] for x in docs}
     return [n for k,n in CONTEXT.items() if k not in seen],[n for k,n in CONTEXT.items() if k in seen-done]
 def bases(c,org,project):
@@ -153,14 +161,19 @@ PASSOS=[
     ('ferramentas','Cadastrar ferramentas e habilidades',False,'ferramenta','','Biblioteca','Cadastrar ferramenta','Dizem o que o agente pode usar e como deve fazer.'),
     ('orquestrador','Cadastrar o orquestrador do setor',True,'orquestrador','orquestrador','Pessoas e agentes','Criar orquestrador','Divide o trabalho entre os agentes e recebe o que eles entregam.'),
     ('agentes','Cadastrar agentes',True,'agente','agente','Pessoas e agentes','Criar agente','Preparam o trabalho de cada etapa para uma pessoa decidir.'),
+    ('equipe','Montar uma equipe ou instalar um kit',True,'equipe','','Equipes de agentes','Montar equipe','É quem faz o trabalho do setor. Um kit já traz agentes e equipe prontos para você conferir. Depois de ativar, escolha o setor da equipe.'),
+    ('padrao','Escrever o padrão do setor',False,'','','Trabalho dos setores','Escrever padrão','Diz o que uma entrega precisa ter e qual agente confere antes de uma pessoa decidir.'),
+    ('fluxo','Desenhar um fluxo',False,'','','Fluxos','Desenhar fluxo','Serve quando os passos têm ordem certa ou alguém vai auditar.'),
     ('processo','Montar o processo',True,'processo','processo','Designer','Montar processo','Define as etapas, a ordem e quem decide cada uma.'),
     ('demanda','Abrir a primeira demanda',True,'demanda','','Demandas','Abrir demanda','É o pedido de trabalho que percorre o processo. Quem tem a função Autoria abre.'),
+    ('entrega','Levar o primeiro trabalho a um setor',True,'trabalho','','Trabalho dos setores','Levar a um setor','A equipe do setor faz, outro agente confere e uma pessoa aceita. O passo termina com a primeira entrega aceita.'),
 ]
 NOVO={'estrutura':'novo?tipo=Setor','usuarios':'novo','regras':'nova','orquestrador':'novo?nivel=Orquestrador','agentes':'novo','processo':'novo','demanda':'novo'}
 # Exigência que também é um passo: se ele volta a pendente, o passo que depende dele volta junto.
-PASSO={'escritorio':'estrutura','setor':'estrutura','orquestrador':'orquestrador','agente':'agentes','processo':'processo'}
+PASSO={'escritorio':'estrutura','setor':'estrutura','orquestrador':'orquestrador','agente':'agentes','processo':'processo','equipe':'equipe'}
 
 
+def registros(c,project,area,tipo):return c.execute("SELECT count(DISTINCT registro) n FROM admin_log WHERE area=%s AND tipo=%s AND info->>'project'=%s AND info->>'env'=%s",(area,tipo,project,ambiente.ENV)).fetchone()['n']
 def feito(r,org,chave):
     """(cumprido, detalhe) olhando só os registros deste passo."""
     c,p=r.c,r.project
@@ -181,6 +194,11 @@ def feito(r,org,chave):
     if chave=='documentos':n=documentos(c,org,p);return bool(n),f'{n} publicado(s) ou em base.' if n else 'Nenhum documento publicado.'
     if chave=='ferramentas':n=ferramentas(c);return bool(n),f'{n} em uso.' if n else 'Nenhuma ferramenta publicada nem habilidade ativa.'
     if chave=='demanda':n=c.execute('SELECT count(DISTINCT code) n FROM demand_events').fetchone()['n'];return bool(n),f'{n} aberta(s) até hoje.' if n else 'Nenhuma demanda ainda.'
+    if chave=='equipe':on,off=conta(r,'equipe');return bool(on),(f'{on} em uso, com setor.' if on else 'Nenhuma em uso com setor escolhido.')+(f' {off} por ativar ou sem setor.' if off else '')
+    if chave=='padrao':n=registros(c,p,'Trabalho dos setores','padrao');return bool(n),f'{n} setor(es) com padrão.' if n else 'Nenhum setor tem padrão. Sem ele, tudo vai direto a uma pessoa.'
+    if chave=='fluxo':n=sum(e['tipo']=='fluxo' and e['pronta'] for e in equipes(c,p));return bool(n),f'{n} em uso, com setor.' if n else 'Nenhum fluxo em uso.'
+    if chave=='entrega':
+        q=c.execute("SELECT count(*) n,count(*) FILTER (WHERE estado='Concluído') prontos FROM sector_works").fetchone();return bool(q['prontos']),f"{q['prontos']} entrega(s) aceita(s)." if q['prontos'] else f"{q['n']} trabalho(s) em andamento. Falta a primeira entrega aceita." if q['n'] else 'Nenhum trabalho ainda.'
     on,off=conta(r,{'agentes':'agente'}.get(chave,chave));return bool(on),(f'{on} ativo(s).' if on else 'Nenhum ativo.')+(f' {off} fora de uso.' if off else '')
 
 

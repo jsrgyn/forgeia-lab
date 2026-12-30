@@ -280,8 +280,16 @@ def condicoes(q):
             if a in N:L_.append({*C[a],*([(a,b or 'aprovado')] if b or N[a]['tipo']=='aprovacao' else [])})
         C[k]=set.intersection(*L_) if L_ else set()
         # Recusa sem caminho próprio encerra o fluxo: quem espera por todos só começa se a aprovação saiu.
-        if i.get('quando')!='qualquer':C[k]|={(a,'aprovado') for S in L_ for a,b in S if b=='aprovado' and (a,'recusado') not in ouve and not N[a].get('volta_para')}
+        # Mas a aprovação que ficou fora do caminho não segura ninguém: só conta a que com certeza foi pedida.
+        if i.get('quando')!='qualquer':C[k]|={(a,'aprovado') for S in L_ for a,b in S if b=='aprovado' and (a,'recusado') not in ouve and not N[a].get('volta_para') and _corre(N,a,C[k],ouve)}
     return C
+def _corre(N,no,K,ouve):
+    """Verdadeiro quando esta etapa não tem como ficar de fora, sabendo as rotas K."""
+    if N[no]['tipo']=='inicio':return True
+    for a,b in map(ref,N[no].get('depois',[])):
+        if a not in N or not ((a,b) in K if b else (a,'aprovado') in K or N[a]['tipo']!='aprovacao' or (a,'recusado') not in ouve and not N[a].get('volta_para')):continue
+        if b or _corre(N,a,K,ouve):return True
+    return False
 def confere(q):
     """O que impede de publicar, por nó: [(nó, frase)]. Vazio quando o desenho fecha."""
     out=[];add=lambda no,texto:out.append((no,texto));N={i['id']:i for i in q['nos']};C={c['nome']:c for c in q.get('campos',[])};ini=[i for i in q['nos'] if i['tipo']=='inicio'];ouve={};nome=lambda k:N[k]['nome'] if k in N else k

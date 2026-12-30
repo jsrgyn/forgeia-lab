@@ -59,6 +59,8 @@ O resultado é sempre um rascunho. Agente novo entra sem ferramenta e sem base. 
 
 A equipe nasce como Rascunho. Em **Ajustar equipe** você muda o nome, o que varia a cada caso, os tetos e o gerente.
 
+Em **O que muda a cada caso**, escreva uma informação por linha: `publico, texto opcional, Quem vai ler`. A palavra `opcional` deixa a equipe começar sem ela. Um setor só entrega o texto do pedido: para trabalhar em um setor, a equipe pode exigir apenas uma informação de texto.
+
 ### Escrever uma tarefa
 
 1. No cartão da equipe, abra **Nova tarefa**. Para alterar, abra **Mudar tarefa**.
@@ -145,6 +147,8 @@ O teste tem teto baixo e não envia nada para fora. Só a versão testada até o
 | De uma demanda | **Começar de uma demanda**, com o código. O pedido preenche as entradas. A mesma versão da demanda não começa duas vezes. |
 | Vários casos | **Começar em lote**, uma linha por caso. Tudo é conferido antes. Repetir o mesmo texto não duplica. |
 | Outro sistema | Pela [API](../integracoes/externo.md), com o escopo `teams-run`. O conteúdo recebido é tratado como externo. |
+
+O jeito mais comum é o setor chamar a equipe dele. Escolha o setor da equipe e leve o pedido em [Trabalho dos setores](../trabalho/demandas.md#trabalho-dos-setores).
 
 ### Acompanhar e repetir
 

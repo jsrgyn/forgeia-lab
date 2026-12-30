@@ -23,7 +23,7 @@ RESOURCES={
 }
 _by=dict(
     pedidos=['Portal do solicitante'],
-    demandas=['Coordenação','Designer','Execução durável','Orquestração','Fábrica de Software','Produto e planejamento','Programação'],
+    demandas=['Trabalho dos setores','Coordenação','Designer','Execução durável','Orquestração','Fábrica de Software','Produto e planejamento','Programação'],
     paineis=['Fábrica ao vivo','Métricas e capacidade','Relatórios e painéis','Custos e orçamento'],
     agentes=['Pessoas e agentes','Equipes de agentes','Fluxos','Configuração por escopo','Personalidades e especializações','Personas e kits','Biblioteca de personas','IA · Modelos e perfis','IA · Políticas de seleção','IA · Local',
         'Comparação e roteamento','Avaliações de IA','Agentes externos (A2A)'],
@@ -114,7 +114,10 @@ def label(r):return RESOURCES[r][0]
 def seed(c,roles=OLD):
     """Perfis equivalentes aos papéis antigos, para bases que já os usavam e para as pessoas de exemplo."""
     from psycopg.types.json import Jsonb
+    # Os perfis valem para a instância inteira: já criados, a pessoa desta fábrica não precisa poder criá-los.
+    tem={r['id'] for r in c.execute('SELECT id FROM profiles').fetchall()}
     for role in roles:
+        if old_id(role) in tem:continue
         c.execute("""INSERT INTO profiles(id,name,summary,scope,grants,created_by,changed_by) VALUES(%s,%s,'Mesmo acesso do papel antigo, em toda a fábrica.','fabrica',%s,'@instalação','@instalação')
             ON CONFLICT DO NOTHING""",(old_id(role),'Acesso anterior · '+role,Jsonb(old_grants(role))))
 

@@ -8,7 +8,7 @@ Menu: **Conhecimento → Regras da fábrica**. Situação: real nos três ambien
 
 A pessoa precisa de duas coisas: o perfil Administrador ou Curador de conhecimento, e a função certa.
 
-| Função | Escrever | Propor mudança | Aprovar |
+| Função | Escrever | Propor mudança | Aprovar ou recusar |
 |---|---|---|---|
 | Produto, Autoria | sim | sim | não |
 | Engenharia, QA | não | não | sim, regra de outra pessoa |
@@ -38,7 +38,7 @@ São seis documentos de regra. Todos precisam estar aprovados para os agentes tr
 3. Escreva uma regra por linha, com até 2.000 caracteres no total.
 4. Envie. A situação passa a **Espera aprovação**.
 
-Leia com cuidado antes de enviar. A tela não permite corrigir nem retirar uma versão enviada.
+Leia com cuidado antes de enviar. Uma versão enviada não é corrigida: outra pessoa recusa e você manda outra.
 
 ### Aprovar
 
@@ -48,6 +48,13 @@ Leia com cuidado antes de enviar. A tela não permite corrigir nem retirar uma v
 4. Aprove. A situação passa a **Em vigor**.
 
 A aprovação não pode ser desfeita.
+
+### Recusar
+
+1. Abra a versão que espera aprovação e use **Recusar**.
+2. Escreva o motivo. Ele fica no histórico, para quem escreveu.
+
+A regra em vigor não muda. Quem escreve pode mandar outra versão.
 
 ### Propor uma mudança
 
@@ -75,7 +82,7 @@ Os seis documentos aparecem como **Em vigor**. A tela de [Roteiro de implantaç�
 | Mensagem ou sintoma | Causa | O que fazer |
 |---|---|---|
 | Faltam regras aprovadas nesta fábrica | algum dos seis documentos não está em vigor | escreva ou aprove o que falta |
-| Há uma versão em revisão | outra versão espera aprovação | aprove a que espera |
+| Há uma versão em revisão | outra versão espera aprovação | aprove ou recuse a que espera |
 | Este documento já foi cadastrado | já existe primeira versão | use a proposta de mudança |
 | Conflito obrigatório | duas regras obrigatórias se contradizem | decida qual vale e proponha a mudança |
 | A tela não aparece no menu | sua função não é editorial | peça a função ao administrador |
@@ -83,7 +90,7 @@ Os seis documentos aparecem como **Em vigor**. A tela de [Roteiro de implantaç�
 ## Limites
 
 - Depois de aprovadas, as linhas de texto da regra não mudam pela tela. Só mudam formato e limite.
-- Uma versão que espera aprovação não pode ser recusada nem retirada.
+- Quem escreveu não retira a versão enviada. Outra pessoa precisa recusar.
 - Para conteúdo que muda com frequência, use [Documentos](documentos.md) e [Bases de conhecimento](bases.md).
 
 ## Veja também

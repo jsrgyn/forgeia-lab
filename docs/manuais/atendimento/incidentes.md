@@ -34,6 +34,11 @@ Crie as filas e os [chamados](chamados.md). Problemas e prazos partem deles.
 
 **Sugerir artigo** transforma a solução em texto para revisão. **Soluções anteriores** pesquisa o que já funcionou.
 
+### Usar agentes em um incidente
+
+- **Levar a um setor** entrega o problema a uma equipe de agentes. A solução continua sendo de pessoas.
+- Abrir um problema também avisa os fluxos que esperam pelo acontecimento `incidente`. O fluxo só lê o aviso e segue as aprovações dele.
+
 ### Conectar o GLPI
 
 1. Em **Conexões GLPI**, use **Nova conexão**. Na simulação, o endereço é `contrato local`.

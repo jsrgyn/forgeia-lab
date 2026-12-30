@@ -3,7 +3,7 @@ Aqui não há outro motor. A situação comum é calculada a partir da origem, e
 from contextvars import ContextVar
 from datetime import date,datetime,timedelta,timezone
 from fastapi import HTTPException,Request
-import access,ausencias,backlog,delegation,filas,jobs,listas,orch58,corridas,partidas,people,providers,responsaveis,roster
+import access,ausencias,backlog,delegation,filas,jobs,listas,orch58,corridas,partidas,people,percurso,providers,responsaveis,roster
 from agents import SPECIALTIES
 from backlog import MATRIX,Z,A,V,D,I,T,U,L,E,F,S,P,R
 from catalog import authorize,connect,dict_row,digest,identity,require,router
@@ -12,9 +12,9 @@ from time import monotonic
 AREA='Atividades'
 # Fuso da fábrica em uso neste pedido. Cada pedido tem o seu.
 _zona=ContextVar('forgeia_zona',default='America/Sao_Paulo')
-TIPOS=('Demanda','Execução','Plano','Tarefa de plano','Delegação','Ajuste de arquivo','Revisão de arquivo','Tarefa de equipe','Etapa de fluxo')
+TIPOS=('Demanda','Execução','Plano','Tarefa de plano','Delegação','Ajuste de arquivo','Revisão de arquivo','Tarefa de equipe','Etapa de fluxo','Trabalho de setor')
 # Quem cuida de cada tipo que nasce num executor: a mesma forma de listar, explicar e responder.
-MOTORES={'Tarefa de equipe':partidas,'Etapa de fluxo':corridas}
+MOTORES={'Tarefa de equipe':partidas,'Etapa de fluxo':corridas,'Trabalho de setor':percurso}
 ARQUIVO=('Ajuste de arquivo','Revisão de arquivo')
 SITUACOES=('Na fila','Em andamento','Com dúvida','Aguardando aprovação','Devolvida','Pausada','Bloqueada','Finalizada','Cancelada')
 FIM=('Finalizada','Cancelada')
@@ -141,7 +141,7 @@ def projeta(o,abertas=False,so=None):
         row(id='delegacao-'+r['id'],tipo='Delegação',codigo=r['code']+' · '+r['id'][:8],titulo=r['function']+(' · '+d['title'] if d else ''),setor=node or (d or {}).get('node') or '',equipe=SPECIALTIES.get(r['function'],''),agente=r['owner'] or '',solicitante=(d or {}).get('author') or '',responsavel=a.get('human') or (d or {}).get('who') or '',situacao=sit,etapa=r['status'],prioridade='Alta' if r['emergency'] else 'Média',
             prazo=quando(r['deadline']),movimento=quando(r['messages'][-1]['utc'] if r['messages'] else r['created']),versao=digest([r['status'],r['steps']])[:16],origem=dict(tela='Coordenação',registro=r['id']),autores=[],risco='Médio',delegacao=r['id'],demanda=r['code'])
     if so:return out
-    for t in (*partidas.linhas(o,abertas),*corridas.linhas(o,abertas)):
+    for t in (*partidas.linhas(o,abertas),*corridas.linhas(o,abertas),*percurso.linhas(o,abertas)):
         if not (abertas and t['situacao'] in FIM):row(**t)
     # Pedidos feitos sobre um arquivo. A decisão é tomada no próprio arquivo, com o conteúdo aberto.
     for r in c.execute(f"""SELECT r.*,f.nome,f.versao FROM file_requests r JOIN files f ON f.org=r.org AND f.id=r.arquivo AND (%s OR f.sensibilidade='Interna') {"WHERE r.situacao IN ('Aberto','Com dúvida')" if abertas else ''} ORDER BY r.criado DESC""",(o.restrita,)):
@@ -483,7 +483,7 @@ def decidir(o,args,lote=False):
     """Uma decisão, na versão que a pessoa viu, uma vez só."""
     _zona.set(people.factory(o.project).zone);require(set(args)<={'id','decisao','versao','texto','chave'} and all(isinstance(v,str) for v in args.values()),422,'Verifique os campos')
     key,k,seen,text,ident=args.get('id',''),args.get('decisao',''),args.get('versao',''),args.get('texto','').strip(),args.get('chave','').strip()
-    require(k in DECISOES,422,'Decisão inexistente');require(8<=len(ident)<=80,422,'Falta a chave de envio');top=60000 if key.startswith('equipe-') and k=='reenviar' else 2000 if k=='reenviar' or key.startswith(('equipe-','fluxo-')) else TEXTO;require(len(text)<=top,422,f'Use até {top} caracteres')
+    require(k in DECISOES,422,'Decisão inexistente');require(8<=len(ident)<=80,422,'Falta a chave de envio');top=60000 if key.startswith('equipe-') and k=='reenviar' else 2000 if k=='reenviar' or key.startswith(('equipe-','fluxo-','setor-')) else TEXTO;require(len(text)<=top,422,f'Use até {top} caracteres')
     old=o.c.execute("SELECT info FROM admin_log WHERE area=%s AND actor=%s AND info->'values'->>'chave'=%s ORDER BY seq LIMIT 1",(AREA,o.person,ident)).fetchone()
     if old:
         i=old['info'];require((i['atividade'],i['decisao'],i['texto'])==(key,k,text),409,'Esta chave de envio já foi usada em outra decisão');return dict(i['result'],repetida=True)

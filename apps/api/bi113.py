@@ -164,6 +164,12 @@ def document(d,B,foot):
         p.para(foot(b),8,False,10)
     return p
 def pack(x,v,fmt):n,c=render(x,v['definition'],fmt,'relatorio-'+v['report']+'-v'+str(v['number']));return dict(name=n,content=base64.b64encode(c).decode(),info=dict(versao=v['number'],sha256=__import__('hashlib').sha256(c).hexdigest(),acesso=f'{x.actor} · {x.job}'))
+def levar(x):
+    """O relatório publicado vai a um setor, e a leitura dele é entrega de uma equipe. Os números saem daqui, com o alcance de quem pede."""
+    import percurso
+    r,v=visible(x,x.text('id',20));linhas=[]
+    for b in (cached(x,k) for k in v['definition']['blocks']):linhas+=[b['title'],' | '.join(map(str,b['columns'])),*[' | '.join('' if q is None else str(q) for q in l) for l in b['rows'][:40]]]
+    return percurso.leva(x,'relatorio',f"{r['id']}@{v['number']}|{evo.now()[:10]}",'Leitura do relatório '+r['name'],('Escreva a leitura destes números, só com o que está aqui.\n'+'\n'.join(linhas))[:20000])
 def export(x):x.check('Exportar');_,v=visible(x,x.text('id',20));return pack(x,v,x.pick('format',FORMAT,'PDF'))
 def schedule(x):
     x.role('Produto','Operações');r=x.get('relatorio',x.text('id',20));require(r['live'],409,'Publique antes de distribuir');to=x.many('to',[p for p in evo.access.jobs(x.project) if p!='Agente']);require(to,422,'Escolha ao menos uma pessoa');e=x.pick('every',list(EVERY),'semanal');return dict(id=x.save('agenda',dict(report=r['id'],to=to,every=e,format=x.pick('format',FORMAT,'PDF'),next=time.time(),active=True),'agendar envio')['id'])
@@ -237,6 +243,7 @@ def view(x):
         v=V[f"{r['id']}@{r['last']}"];e=dict(id=r['id']);see=v['state']=='Publicada' or r['live'] or v['author']==x.actor or x.job in ('QA','Produto')
         if not see:continue
         acts=[evo.action('show','Ver',**e),evo.action('copy_report','Copiar',**e)] if edit else [evo.action('show','Ver',**e)];fm=[evo.form('export','Exportar',F('format','Formato','text',FORMAT,'PDF'),extra=e)]
+        if r['live'] and edit:acts.append(evo.action('levar','Levar a um setor',**e))
         if v['state'] in ('Rascunho','Devolvida') and edit:acts.append(evo.action('submit','Enviar para revisão',**e))
         if v['state']=='Em revisão' and x.job=='QA' and v['author']!=x.actor:fm.append(evo.form('qa','Revisar',F('result','Decisão','text',['aprovar','devolver']),F('note','Motivo'),extra=e))
         if x.job in ('Produto','Operações'):
@@ -253,5 +260,5 @@ def view(x):
     return dict(title=AREA,intro='Relatórios e painéis com as fontes autorizadas do projeto. Pessoas aparecem só para quem pode vê-las.',sections=S)
 
 
-OPS={k:globals()[k] for k in ('save_report','copy_report','submit','qa','publish','rollback','preview','show','export','schedule','unschedule','deliver','receive','panel_save','panel_add','panel_move','drill','models')}
+OPS={k:globals()[k] for k in ('save_report','copy_report','submit','qa','publish','rollback','preview','show','export','schedule','unschedule','deliver','receive','levar','panel_save','panel_add','panel_move','drill','models')}
 READS=('preview','show','export','receive','drill')

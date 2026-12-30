@@ -38,12 +38,12 @@ steps=lambda c:{s['chave']:s['situacao'] for s in D.roteiro(c,F,OWNER)['passos']
 # 1 · Fábrica nova: cada cadastro diz o que falta, e a gravação é recusada com a mesma frase.
 def fresh(c):
     text=lambda k:' '.join(x['texto'] for x in D.faltas(c,F,k))
-    want=dict(escritorio=[],setor=[],regras=[],ferramenta=[],orquestrador=[],base=[],agente=['orquestrador'],processo=['agente'],demanda=['processo'])
+    want=dict(escritorio=[],setor=[],regras=[],ferramenta=[],orquestrador=[],base=[],agente=['orquestrador'],processo=['agente'],demanda=['processo'],equipe=['agente'],trabalho=['equipe'])
     for k,v in want.items():assert [x['item'] for x in D.faltas(c,F,k)]==v,(k,D.faltas(c,F,k))
     for area,name,k in (('Pessoas e agentes','create','agente'),('Designer','draft','processo'),('Designer','simulate','processo')):
         assert no(409,'Para ',lambda:op(c,OWNER,area,name))==text(k),k
     assert set(D.MAPA)==set(want) and all(i in D.ITENS for _,_,n in D.MAPA.values() for i,_ in n)
-tx(fresh,F,OWNER);ok('Nove cadastros no mapa, faltas certas na fábrica nova')
+tx(fresh,F,OWNER);ok('Onze cadastros no mapa, faltas certas na fábrica nova')
 
 # 2 · Regras, equipe, base e processo pelas rotas de sempre.
 import catalog

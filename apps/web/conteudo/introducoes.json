@@ -1886,5 +1886,20 @@
    "Decisão": "total > 500",
    "Quem aprova": "Davi, em até 48 horas"
   }
+ },
+ "Trabalho dos setores": {
+  "o_que": "O caminho de um pedido pelos setores, da chegada à decisão.",
+  "para_que": "Saber onde cada pedido está, quem faz, quem confere e quem decide.",
+  "quando": "Quando um pedido precisa de uma equipe do setor ou passa por mais de um setor.",
+  "como": [
+   "Escreva o padrão de cada setor e escolha quem confere.",
+   "Leve o pedido a um setor ou deixe a triagem sugerir.",
+   "Responda em Minhas atividades quando pedirem a sua decisão."
+  ],
+  "exemplo": {
+   "Nome do trabalho": "Folheto da campanha de março",
+   "Primeiro setor": "Conteúdo",
+   "Depois passa por": "Revisão jurídica"
+  }
  }
 }

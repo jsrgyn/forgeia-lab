@@ -44,7 +44,7 @@ def visao(v,pedido):
     return f"SELECT {', '.join(map(id_,v['colunas']))} FROM {id_(v['tabela'])}"+(' WHERE '+' AND '.join(W) if W else '')+(f" ORDER BY {id_(ordem)}" if ordem else ''),P,n
 def tipada(sql,tipos):
     """Troca :nome pelo parâmetro com o tipo declarado. Textos e comentários não são tocados."""
-    return ''.join(f'CAST(%({v[1:]})s AS {TIPOS[tipos[v[1:]]]})' if k=='param' else '' if k=='comment' else v.replace('%','%%') for k,v in texto.lex(sql)).strip().rstrip(';')
+    return ''.join(f'CAST(%({v[1:]})s AS {TIPOS[tipos[v[1:]]]})' if k=='param' else ' ' if k=='comment' else v.replace('%','%%') for k,v in texto.lex(sql)).strip().rstrip(';')
 def composta(sql,tabelas):
     """Cada tabela liberada vira um recorte com o mesmo nome e só as colunas permitidas. Coluna negada deixa de existir."""
     R=', '.join(f"{id_(a)} AS (SELECT {', '.join(map(id_,t['colunas']))} FROM {id_(t['esquema'])}.{id_(t['tabela'])})" for a,t in tabelas.items())
@@ -69,6 +69,7 @@ def roda(db,pedido):
         so_leitura(db)
         if pedido.get('mapa'):cur=db.execute(MAPA,dict(n=300));return dict(mapa=[dict(esquema=a,tabela=b,colunas=c[:200]) for a,b,c in cur.fetchall()],versao=str(db.info.server_version))
         T=pedido['tabelas'];nomes={r[0].casefold() for r in db.execute('SELECT nspname FROM pg_namespace')}
+        if why:=texto.ambigua(pedido['sql'].replace('%%','')):raise Recusa('A consulta não pode ser conferida: '+why)
         # Fora dos recortes, chegar a uma tabela exige escrever o esquema dela: o caminho de busca está vazio.
         if any(v.casefold() in nomes for _,v in palavras(pedido['sql'].replace('%%','')) if v.casefold() not in {t.casefold() for t in T}):raise Recusa('A consulta cita um esquema do banco. Use só os nomes liberados')
         cur=db.execute(composta(pedido['sql'],T),{**pedido['valores'],'limite_':n+1});cols=[d[0] for d in cur.description];out=[];size=0;mais=False

@@ -98,10 +98,18 @@ def julga(I,quem,ids,resposta):
 
 
 # ---------- Simulador ----------
+def simula_parecer(tf):
+    """O revisor de ensaio só confere o que está entre aspas no item: o trecho precisa aparecer na entrega."""
+    D={d['nome']:str(d['valor']) for d in tf.get('dados',[])};e=D.get('entrega','');out=[]
+    for l in D.get('criterios','').splitlines():
+        if not (m:=re.match(r'(\d+)\. (.+)',l)):continue
+        q=re.search(r'[“"]([^”"]+)[”"]',m[2]);ok=not q or q[1].casefold() in e.casefold();out.append(dict(n=int(m[1]),resultado='atende' if ok else 'não atende',evidencia=(q[1] if q else ' '.join(e.split()[:12]) or 'Entrega vazia') if ok else f'Falta o trecho “{q[1]}”'))
+    return out
 def simula(tf,n):
     """Entrega de ensaio. Na primeira volta sai sem os trechos exigidos por regra; na seguinte, corrige. Regra impossível continua sem cumprir."""
     if tf['saida'].get('tipo')=='gerente':return gerente.simula(tf)
-    s=tf['saida'];k=s.get('tipo','texto');I=itens(tf);R=[i for i in I if i['confere']=='regra'];base=f"Entrega simulada de {tf['nome']}. "+' '.join(f"Recebeu a saída de {e['nome']}." for e in tf.get('entradas',[]) if e.get('texto'))
+    if tf.get('apelido')=='parecer-do-setor':return simula_parecer(tf)
+    s=tf['saida'];k=s.get('tipo','texto');I=itens(tf);R=[i for i in I if i['confere']=='regra'];base=f"Entrega simulada de {tf['nome']}. "+' '.join(f"Recebeu a saída de {e['nome']}." for e in tf.get('entradas',[]) if e.get('texto'))+(' Corrigido: '+tf['correcao']['motivo'][:4000] if (tf.get('correcao') or {}).get('motivo') and tf['correcao'].get('anterior') else '')
     tem=[str(i['valor']) for i in R if i['regra']=='contem']+(['[fonte: Simulador]'] if any(i['regra']=='cita_fonte' for i in R) else []) if n else [];linhas=max([i['valor'] for i in R if i['regra']=='minimo_itens'] or [2]);letras=max([i['valor'] for i in R if i['regra']=='minimo_letras'] or [0]) if n else 0
     frase=(base+' '.join(tem)).strip();frase+=' Texto de ensaio.'*max(0,-(-(letras-len(frase))//17))
     if (top:=min([i['valor'] for i in R if i['regra']=='maximo_letras'] or [10**6]))<len(frase):frase=frase[:top]

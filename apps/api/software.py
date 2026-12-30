@@ -34,10 +34,8 @@ def manage(c,org,project,actor,cmd,version,log):
         require(d['digest']==d['auth']['digest']==d['qa']['digest'] and d['manifest']['demandas'].keys()=={'D01'},409)
         reports.append(d)
     cards=[]
-    for code in ('D01','D02','D03','D04'):
-        if code not in items:
-            continue
-        last=items[code][-1]
+    # As demandas em aberto da fábrica, da que mudou por último para a mais antiga.
+    for code,last in sorted(((k,v[-1]) for k,v in items.items() if v[-1]['state'] not in (backlog.Z,'Cancelada','Rejeitada')),key=lambda i:str(i[1]['utc']),reverse=True)[:200]:
         state=last['state']
         if not last['content']['regras']:
             state='Aguarda resposta'

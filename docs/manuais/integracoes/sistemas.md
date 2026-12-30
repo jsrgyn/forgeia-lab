@@ -67,6 +67,8 @@ O cartão do sistema diz o que ainda falta fazer.
 | **Escrever consulta com parâmetros** | A consulta é fixa e outra pessoa a aprova |
 | **Permitir consulta escrita pelo agente** | O agente escreve o SELECT. Cada consulta espera uma pessoa, a menos que você dispense |
 
+A consulta não aceita colchetes, barra invertida dentro de texto nem comentário dentro de comentário. A melhor proteção é dar à conta do banco acesso só ao que pode ser lido.
+
 Toda leitura para em 15 segundos e em 200 linhas. MySQL e SQL Server ainda não funcionam.
 
 ### Servidor MCP

@@ -133,6 +133,13 @@ def minutes(x):
     r=room(x);require(r['kind_']=='Reunião',409,'Só reunião gera ata');x.save('ata',dict(id='ata-'+r['id'],room=r['id'],agenda=r['agenda'],people=r['people'],decisions=[dict(assunto=d['topic'],resultado=d['result'],tipo='formal' if d['formal'] else 'escolha da sala',por=d['author']) for d in x.items('decisao').values() if d['room']==r['id']],open=[a['need'] for a in x.items('ajuda').values() if a['room']==r['id'] and a['state']=='Aberto'],messages=len(log_of(x,r)),notes=evo.mask(x.text('notes',2000,3)),state='Em revisão',by=x.actor),'gerar ata')
 def minutes_ok(x):
     a=x.get('ata',x.text('id',30));room(x,a['room']);require(a['by']!=x.actor,403,'Outra pessoa confere a ata');require(a['state']=='Em revisão',409);x.save('ata',dict(a,state='Aprovada',approved=x.actor),'aprovar ata')
+def levar(x):
+    """Uma mensagem da sala vira trabalho de um setor. Só quem está na sala leva."""
+    import percurso
+    r=room(x);i=x.text('mensagem',20);m=next((m for m in log_of(x,r) if m['id']==i),None);t=texts(x,r).get(i);require(m and t,404,'Mensagem fora desta sala ou já apagada pelo prazo')
+    return percurso.leva(x,'conversa',i,x.text('titulo',120,3),t,externo=m['by'] in r['agents'])
+
+
 def view(x):
     import personas88,roster
     F=evo.field;mem107.expire(x);S=[r for r in x.items('sala').values() if x.actor in r['people']];cards=[];P=people(x);A=[a for a in x.items('aviso').values() if a['to']==x.actor and not a['read']];names={r['id']:r['name'] for r in S};bots=[dict(id=k,name=v['label']) for k,v in roster.roster(x.c,x.org,x.project).items() if v['status']=='Ativo'];per=[dict(id=k,name=v['name']) for k,v in personas88.personas(x).items() if v['profile']['state']=='Ativo']
@@ -151,6 +158,7 @@ def view(x):
                 if a['room']==r['id'] and a['state']=='Em discussão':
                     O=F('option','Alternativa','number',min=1,max=len(a['options']));f.append(evo.form('vote','Opinar: '+a['question'][:50],O,F('why','Motivo'),extra=dict(id=a['id'])))
                     if own:f.append(evo.form('choose','Escolher: '+a['question'][:50],O,F('note','Motivo'),extra=dict(id=a['id'])))
+            if x.can('Editar') and (V:=[dict(id=m['id'],name=f"{m['by']}: {T[m['id']][:80]}") for m in L[-20:][::-1] if m['id'] in T and m['by']!='sistema' and len(T[m['id']].strip())>2]):f.append(evo.form('levar','Levar mensagem a um setor',F('mensagem','Mensagem','text',V),F('titulo','Nome do trabalho'),extra=e))
             if own:f+=[evo.form('agent','Convocar especialista',F('handle','Nome no chat'),F('persona','Persona','text',per,optional=True),F('agent','Agente do quadro','text',bots,optional=True),F('skills','Pode','multi',SKILLS,['analisar']),F('human','Responsável humano','text',r['people'],x.actor),F('forward','Repassa para, separado por vírgula',optional=True),extra=e),evo.form('invite','Convidar pessoas',F('people','Pessoas','multi',[p for p in P if p not in r['people']]),extra=e),evo.form('transfer','Transferir responsabilidade',F('to','Para','text',[p for p in r['people'] if p!=x.actor]),F('note','Motivo'),extra=e),evo.form('close','Encerrar sala',extra=e,confirm=True)]
         if r['kind_']=='Reunião':f.append(evo.form('minutes','Gerar ata',F('notes','Anotações de quem registra','textarea'),extra=e))
         a=x.items('ata').get('ata-'+r['id'])
@@ -163,5 +171,5 @@ def view(x):
         evo.section('Histórico de decisões',open=False,table=evo.table(['Sala','Assunto','Resultado','Tipo','Por','Motivo','Quando'],[[names[d['room']],d['topic'],d['result'],'formal' if d['formal'] else 'escolha da sala',d['author'],d['note'],evo.hora(d['created'])] for d in x.items('decisao').values() if d['room'] in names]))])
 
 
-OPS={k:globals()[k] for k in ('create','invite','leave','transfer','agent','close','post','attachment','remove','seen','decide','validate','ask_help','take','options','vote','choose','minutes','minutes_ok')}
+OPS={k:globals()[k] for k in ('create','invite','leave','transfer','agent','close','post','attachment','remove','seen','decide','validate','ask_help','take','options','vote','choose','minutes','minutes_ok','levar')}
 READS=('attachment',)

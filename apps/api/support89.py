@@ -88,6 +88,11 @@ def reopen(x):
 def close(x):
     t=ticket(x);require(x.actor==t['requester'] or x.job=='Operações',403,'O solicitante confirma o encerramento');require(t['status']=='Resolvido',409,'Resolva antes de fechar');x.save('chamado',dict(event(x,t,'Encerramento','Confirmado','Pública'),status='Fechado'),'fechar',AREA)
 
+def levar(x):
+    """O chamado vira trabalho de um setor. O atendimento e o prazo continuam no chamado."""
+    import percurso
+    attends(x);t=ticket(x);require(t['status']!='Fechado',409,'Chamado fechado');return percurso.leva(x,'chamado',t['id'],t['number']+' · '+t['title'],t['title']+'\n'+t['text'])
+
 
 def view(x):
     F=evo.field;people=staff(x);team=x.job in ('Operações','Engenharia');queues=x.items('fila');cards=[];agents=[dict(id=k,name=r['label']) for k,r in personas88.roster.roster(x.c,x.org,x.project).items() if r['status']=='Ativo'];tools=sorted({t for p in personas88.personas(x).values() for t in p['tools']}|{'aplicar:correção'})
@@ -100,6 +105,7 @@ def view(x):
             forms+=[evo.form('diagnose','Registrar diagnóstico',F('note','O que foi conferido','textarea'),extra=e),evo.form('transfer','Transferir',F('level','Nível','text',nexts),F('reason','Motivo','textarea'),extra=e),evo.form('note','Adicionar nota',F('visibility','Visibilidade','text',['Interna','Pública']),F('text','Texto','textarea'),extra=e),evo.form('resolve','Resolver',F('text','Solução para o solicitante','textarea'),extra=e)]
             if t['level']=='N3':forms.append(evo.form('propose','Propor correção',F('text','Correção','textarea'),F('risk','Risco','text',SCALE),F('rollback','Como voltar','textarea'),extra=e))
             forms.append(evo.form('agent','Ação de agente',F('agent','Agente','text',agents),F('tool','Ferramenta','text',tools),extra=e))
+        if team and live and x.can('Editar'):acts.append(evo.action('levar','Levar a um setor',**e))
         if t['status']=='Resolvido' and (t['requester']==x.actor or x.job=='Operações'):acts.append(evo.action('close','Confirmar encerramento',**e))
         if t['status'] in ('Resolvido','Fechado') and (t['requester']==x.actor or team):forms.append(evo.form('reopen','Reabrir',F('reason','Motivo'),extra=e))
         acts+=[evo.action('authorize','Autorizar correção',confirm=True,id=t['id'],proposal=p['id']) for p in t['proposals'] if p['state']=='Aguardando autorização' and x.job in ('Operações','Produto')]
@@ -110,4 +116,4 @@ def view(x):
         evo.section('Filas e turnos',open=False,table=evo.table(['Nível','Titular','Substituto','Expediente','Ausente'],[[f['id'],f['member'],f['backup'],f"{f['start']}h às {f['end']}h, dias úteis",f['absent'] or 'ninguém'] for f in queues.values()]),forms=[evo.form('queue','Configurar fila',F('id','Nível','text',LEVELS),F('member','Titular','text',people),F('backup','Substituto','text',people),F('start','Início','number',value=8),F('end','Fim','number',value=18),F('absent','Ausente hoje','text',people,optional=True))] if x.job in ('Operações','Produto') else [])])
 
 
-OPS={'setup':setup,'queue':queue,'open':opened,'note':note,'transfer':transfer,'diagnose':diagnose,'agent':agent,'propose':propose,'authorize':authorize,'resolve':resolve,'reopen':reopen,'close':close}
+OPS={'setup':setup,'queue':queue,'open':opened,'note':note,'transfer':transfer,'diagnose':diagnose,'agent':agent,'propose':propose,'authorize':authorize,'resolve':resolve,'reopen':reopen,'close':close,'levar':levar}
