@@ -215,7 +215,7 @@ def roteiro(I,M,X,r,n):
     if not L:return
     v=L[0]
     if 'pede' in v:r.update(texto='',pedidos=[dict(id=f'rt_{n}_{i}',nome=q[0],argumentos=q[1]) for i,q in enumerate(v['pede'])])
-    elif X:r.update(texto=json.dumps(dict(ensaio.fill(X,'Texto de ensaio'),**({'pergunta':''} if 'pergunta' in X.get('properties',{}) else {}),**v['diz']),ensure_ascii=False),pedidos=[])
+    elif X:r.update(texto=json.dumps({**ensaio.fill(X,'Texto de ensaio'),**({'pergunta':''} if 'pergunta' in X.get('properties',{}) else {}),**v['diz']},ensure_ascii=False),pedidos=[])
 
 
 class H(BaseHTTPRequestHandler):

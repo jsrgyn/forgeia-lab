@@ -14,6 +14,7 @@ import arquivos
 import monitor
 import motor
 import falhas
+import partidas
 import midia
 from chamada import Parada,Cancelado
 
@@ -35,6 +36,7 @@ def process(job):
     try:
         knowledge=worker(job,mode,lambda marca,**k:fatos.fase(job,'busca','Pesquisando',marca,'Consultou as fontes ligadas',**k))
     except HTTPException as refused:
+        if job['payload'].get('tarefa'):why=str(refused.detail).removeprefix('Esclarecimento necessário. ');raise motor.Falhou('A base obrigatória do agente não tem nada sobre esta tarefa. Use na descrição os termos da base, ou deixe a base como opcional em Conhecimento e RAG.' if why=='Pergunta sem fonte' else why)
         from agents import Contract
         blocked=Contract.model_validate(job["payload"])
         # O motivo real da recusa: sem ele, quem lê não sabe se falta acesso, fonte ou versão.
@@ -78,8 +80,8 @@ def process(job):
 def main():
     signal.signal(signal.SIGTERM,stop)
     signal.signal(signal.SIGINT,stop)
-    futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10;wipe=-60;limit=2;studio=[];cena=-10
-    with ThreadPoolExecutor(max_workers=VAGAS['comuns'][1]+1) as pool,ThreadPoolExecutor(max_workers=1) as side,ThreadPoolExecutor(max_workers=2,thread_name_prefix='midia') as estudio:
+    futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10;wipe=-60;limit=2;studio=[];cena=-10;turma=None;roda=-10
+    with ThreadPoolExecutor(max_workers=VAGAS['comuns'][1]+1) as pool,ThreadPoolExecutor(max_workers=1) as side,ThreadPoolExecutor(max_workers=2,thread_name_prefix='midia') as estudio,ThreadPoolExecutor(max_workers=1,thread_name_prefix='equipe') as campo:
         while not stopping:
             try:
                 with connect() as db:
@@ -150,6 +152,9 @@ def main():
                 # Trabalho à espera de modelo: volta sozinho quando ele responde.
                 if not ambiente.trial() and time.monotonic()-look>=10 and (back is None or back.done()):
                     look=time.monotonic();back=side.submit(motor.retoma)
+                # Equipes: o que terminou, o que ficou pronto e o que espera uma pessoa.
+                if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-roda>=2 and (turma is None or turma.done()):
+                    roda=time.monotonic();turma=campo.submit(partidas.tick)
                 # Peças de mídia: fila própria, duas por vez. Um vídeo demorado não ocupa a vez dos trabalhos.
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-cena>=3:
                     cena=time.monotonic();studio=[f for f in studio if not f.done()]

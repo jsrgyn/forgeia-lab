@@ -3,7 +3,7 @@ Aqui não há outro motor. A situação comum é calculada a partir da origem, e
 from contextvars import ContextVar
 from datetime import date,datetime,timedelta,timezone
 from fastapi import HTTPException,Request
-import access,ausencias,backlog,delegation,filas,jobs,listas,orch58,people,providers,responsaveis,roster
+import access,ausencias,backlog,delegation,filas,jobs,listas,orch58,partidas,people,providers,responsaveis,roster
 from agents import SPECIALTIES
 from backlog import MATRIX,Z,A,V,D,I,T,U,L,E,F,S,P,R
 from catalog import authorize,connect,dict_row,digest,identity,require,router
@@ -12,7 +12,7 @@ from time import monotonic
 AREA='Atividades'
 # Fuso da fábrica em uso neste pedido. Cada pedido tem o seu.
 _zona=ContextVar('forgeia_zona',default='America/Sao_Paulo')
-TIPOS=('Demanda','Execução','Plano','Tarefa de plano','Delegação','Ajuste de arquivo','Revisão de arquivo')
+TIPOS=('Demanda','Execução','Plano','Tarefa de plano','Delegação','Ajuste de arquivo','Revisão de arquivo','Tarefa de equipe')
 ARQUIVO=('Ajuste de arquivo','Revisão de arquivo')
 SITUACOES=('Na fila','Em andamento','Com dúvida','Aguardando aprovação','Devolvida','Pausada','Bloqueada','Finalizada','Cancelada')
 FIM=('Finalizada','Cancelada')
@@ -98,7 +98,7 @@ def projeta(o,abertas=False,so=None):
         CASE WHEN j.state='aguardando' THEN coalesce((j.audit->-1->'saida') ? 'pergunta',false) ELSE false END ask,CASE WHEN j.state='pausado' THEN coalesce((j.audit->-1) ? 'erro',false) ELSE false END error,
         jsonb_array_length(jsonb_path_query_array(j.audit,'$[*].ator')) marks,ag.who,ag.nome FROM jobs j
         LEFT JOIN LATERAL (SELECT x->>'agent' who,x->>'author' nome FROM jsonb_array_elements(j.audit) WITH ORDINALITY t(x,n) WHERE x ? 'agent' ORDER BY n DESC LIMIT 1) ag ON true
-        WHERE {"j.state NOT IN ('concluído','respondido','cancelado')" if abertas else 'true'} AND (%s::text IS NULL OR j.code=%s) ORDER BY j.id""",(so,so)).fetchall()
+        WHERE j.tarefa='' AND {"j.state NOT IN ('concluído','respondido','cancelado')" if abertas else 'true'} AND (%s::text IS NULL OR j.code=%s) ORDER BY j.id""",(so,so)).fetchall()
     run={}
     for j in J:run.setdefault((j['code'],j['version']),[]).append('pergunta' if j['ask'] else j['state'])
     X={}
@@ -139,6 +139,8 @@ def projeta(o,abertas=False,so=None):
         row(id='delegacao-'+r['id'],tipo='Delegação',codigo=r['code']+' · '+r['id'][:8],titulo=r['function']+(' · '+d['title'] if d else ''),setor=node or (d or {}).get('node') or '',equipe=SPECIALTIES.get(r['function'],''),agente=r['owner'] or '',solicitante=(d or {}).get('author') or '',responsavel=a.get('human') or (d or {}).get('who') or '',situacao=sit,etapa=r['status'],prioridade='Alta' if r['emergency'] else 'Média',
             prazo=quando(r['deadline']),movimento=quando(r['messages'][-1]['utc'] if r['messages'] else r['created']),versao=digest([r['status'],r['steps']])[:16],origem=dict(tela='Coordenação',registro=r['id']),autores=[],risco='Médio',delegacao=r['id'],demanda=r['code'])
     if so:return out
+    for t in partidas.linhas(o,abertas):
+        if not (abertas and t['situacao'] in FIM):row(**t)
     # Pedidos feitos sobre um arquivo. A decisão é tomada no próprio arquivo, com o conteúdo aberto.
     for r in c.execute(f"""SELECT r.*,f.nome,f.versao FROM file_requests r JOIN files f ON f.org=r.org AND f.id=r.arquivo AND (%s OR f.sensibilidade='Interna') {"WHERE r.situacao IN ('Aberto','Com dúvida')" if abertas else ''} ORDER BY r.criado DESC""",(o.restrita,)):
         a=agents.get(str(r['agente'] or ''),{})
@@ -184,6 +186,7 @@ def pode(o,x,view=None):
         if s=='revisão' and (x['revisor'] in o.me or o.admin):add('aprovar','review','Ler');add('devolver','review','Ler')
         if s in ('falhas','bloqueada') and boss:add('retomar','reprocess','Executar')
         if not {'Editar','Executar'}&o.acts:out.clear()
+    elif x['tipo']=='Tarefa de equipe':out=partidas.pode(o,x) if {'Editar','Executar','Aprovar entrega'}&o.acts else {}
     elif x['tipo'] in ARQUIVO:
         if o.admin or x['autores'][0] in o.me:
             if s=='Com dúvida':add('responder','responder')
@@ -208,6 +211,7 @@ def espera(o,x,view=None):
         if 'retomar' in can and not {'aprovar','avancar'}&set(can):return x['autores'][0] in o.me or not o.on(x['autores'][0])
         return bool({'aprovar','avancar'}&set(can))
     if x['tipo']=='Tarefa de plano':return 'aprovar' in can and x['revisor'] in o.me
+    if x['tipo']=='Tarefa de equipe':return bool(can)
     if x['tipo']=='Delegação':return 'responder' in can and x['responsavel'] in o.me
     if x['tipo'] in ARQUIVO:return x['etapa']=='Aberto' and x['destino'] in o.me or 'responder' in can and x['autores'][0] in o.me
     return bool({'aprovar','responder','reenviar'}&set(can))
@@ -230,7 +234,7 @@ def fim_do_prazo(d):
     """Prazo só com data vale até o fim do dia, no fuso da fábrica."""
     if len(d)==10:return datetime.combine(date.fromisoformat(d)+timedelta(days=1),datetime.min.time(),people.ZoneInfo(_zona.get()))
     return datetime.fromisoformat(d)
-SECRETO=('arquivo','destino','autores','revisor','atual','inteiro','tarefa','plano','delegacao','demanda')
+SECRETO=('arquivo','destino','autores','revisor','atual','inteiro','tarefa','plano','delegacao','demanda','partida','nome_tarefa','pedido','viva')
 def limpa(o,x,view):return dict({k:v for k,v in x.items() if k not in SECRETO},decide=espera(o,x,view),atrasada=no_prazo(x,'vencido'),lote=[k for k in pode(o,x,view) if k in LOTE and x['risco']=='Baixo'])
 
 
@@ -324,6 +328,7 @@ def ver(o,key):
                 if saved and j['state']!='concluído':done.append('O agente já terminou o cálculo e o resultado parcial está guardado. Ele não será entregue se você cancelar.')
                 if j['state']=='concluído':done.append('O resultado já foi entregue.')
                 if not more['quem']:more['quem']=[dict(nome=x['agente_nome'] or j['specialty'],codigo='',versao=None,papel=j['specialty'],execucao=j['id'])]
+    elif 'partida' in x:more.update(partidas.detalhe(o,x));line=more['linha'];done=more['feito']
     elif 'plano' in x:
         p=next(p for p in o.every(lambda:planos(c,o.project)) if p['id']==x['plano']);tasks=[t for t in p['tasks'] if t['id']==x.get('tarefa')] if 'tarefa' in x else p['tasks'];places=o.every(lambda:roster.places(c)) if o.limited else {}
         whole=x['tipo']=='Tarefa de plano' or x['inteiro'] or p['requester']==o.person;seen=[t for t in tasks if whole or o.reaches(places.get(t['agent'] or '',''),t['agent'])]
@@ -383,6 +388,7 @@ def explica(o,x,k,m):
     """O efeito de cada decisão, dito antes de confirmar."""
     t=x['tipo'];d=m.get('destino');author=o.name(x['autores'][0]) if x['autores'] and x['autores'][0] else '';back='As aprovações desta versão deixam de valer e continuam no histórico.'
     ask=dict(texto='obrigatorio',rotulo='Motivo',ajuda='');need=lambda label,help='':dict(texto='obrigatorio',rotulo=label,ajuda=help);free=dict(texto='opcional',rotulo='Comentário',ajuda='Fica no histórico.')
+    if t=='Tarefa de equipe':return partidas.explica(x,k)
     if t=='Demanda':
         if k in ('aprovar','avancar'):return dict(need('O que você conferiu' if k=='aprovar' else m['prova'],'Fica como evidência. Esperado: '+m['prova'].lower()+'.'),efeito=f"{x['codigo']} passa de {x['etapa']} para {d}."+(' Registra a publicação na janela semanal, sem implantação real.' if d==Z else ''))
         return {'reprovar':dict(ask,perigo=True,efeito='Encerra a demanda. '+back),'devolver':dict(need('O que corrigir'),efeito=f'Volta para {author or "quem escreveu"} corrigir. '+back),'pausar':dict(ask,efeito='Para a demanda e interrompe as execuções desta versão. Ao retomar, ela volta para a análise. '+back),
@@ -409,6 +415,7 @@ def falta(o,x):
         if not x['inteiro']:return 'Este plano passa por setores fora do seu alcance. Quem responde pela fábrica inteira decide.'
         return {'Aguardando aprovação':'Quem decide é a Engenharia, e não quem pediu.','Aguardando aprovação final':'Quem decide é Operações, e não quem pediu.','Devolvido':f"Quem corrige é {o.name(x['autores'][0])}."}.get(x['etapa'],'Quem opera o plano é Operações.')
     if x['tipo'] in ARQUIVO:return 'Abra o arquivo para '+('decidir.' if x['tipo']=='Revisão de arquivo' else 'enviar a nova versão.') if x['destino'] in o.me else f"Quem faz é {x['agente_nome'] or x['responsavel_nome']}."
+    if x['tipo']=='Tarefa de equipe':return partidas.falta(o,x)
     if x['tipo']=='Tarefa de plano' and x['etapa']=='revisão':return f"Quem revisa é {o.name(x['revisor'])}."
     return f"Quem decide é {x['responsavel_nome'] or 'a pessoa responsável pelo agente'}." if x['tipo']=='Delegação' else 'Quem decide tem a função Operações ou Autoria.'
 
@@ -454,6 +461,7 @@ def aplica(o,x,k,m,text,key):
     if x['tipo']=='Execução':
         ident=int(x['id'].split('-')[1]);j=c.execute('SELECT version,specialty FROM jobs WHERE id=%s',(ident,)).fetchone();jobs.manage(c,o.project,o.person,jobs.Order(action=op,code=x['demanda'],version=j['version'],specialty=j['specialty'],id=ident,reason=text))
         return {'pausar':'A execução parou.','retomar':'A execução voltou para a fila.','reprocessar':'A execução voltou para a fila.','cancelar':'A execução foi cancelada. Nada mais será entregue por ela.'}[op]
+    if x['tipo']=='Tarefa de equipe':return o.every(lambda:partidas.responde(c,o.org,o.project,o.person,x['partida'],x['nome_tarefa'],int(x['versao']),k,text))
     # Planos e delegações ficam no diário da fábrica inteira. O alcance desta pessoa já foi conferido ao achar a atividade.
     if x['tipo'] in ('Plano','Tarefa de plano'):
         args=dict(plan=x['plano'],reason=text)
@@ -473,13 +481,13 @@ def decidir(o,args,lote=False):
     """Uma decisão, na versão que a pessoa viu, uma vez só."""
     _zona.set(people.factory(o.project).zone);require(set(args)<={'id','decisao','versao','texto','chave'} and all(isinstance(v,str) for v in args.values()),422,'Verifique os campos')
     key,k,seen,text,ident=args.get('id',''),args.get('decisao',''),args.get('versao',''),args.get('texto','').strip(),args.get('chave','').strip()
-    require(k in DECISOES,422,'Decisão inexistente');require(8<=len(ident)<=80,422,'Falta a chave de envio');require(len(text)<=(2000 if k=='reenviar' else TEXTO),422,f'Use até {TEXTO} caracteres')
+    require(k in DECISOES,422,'Decisão inexistente');require(8<=len(ident)<=80,422,'Falta a chave de envio');top=60000 if key.startswith('equipe-') and k=='reenviar' else 2000 if k=='reenviar' or key.startswith('equipe-') else TEXTO;require(len(text)<=top,422,f'Use até {top} caracteres')
     old=o.c.execute("SELECT info FROM admin_log WHERE area=%s AND actor=%s AND info->'values'->>'chave'=%s ORDER BY seq LIMIT 1",(AREA,o.person,ident)).fetchone()
     if old:
         i=old['info'];require((i['atividade'],i['decisao'],i['texto'])==(key,k,text),409,'Esta chave de envio já foi usada em outra decisão');return dict(i['result'],repetida=True)
     x=acha(o,key);view=filas.chosen(o.c);require(x['versao']==seen,409,aconteceu(o,x));can=pode(o,x,view)
     require(k in can,403,falta(o,x) if x['situacao'] not in FIM else f"Esta atividade já terminou: {x['situacao'].lower()}.");m=can[k];rule=explica(o,x,k,m)
-    if rule['texto']=='obrigatorio' and len(text)<3:listas.wrong(texto='Preencha: '+rule['rotulo'].lower())
+    if rule['texto']=='obrigatorio' and len(text)<(1 if rule.get('opcoes') else 3):listas.wrong(texto='Preencha: '+rule['rotulo'].lower())
     if lote:require(k in LOTE and x['risco']=='Baixo',409,'Esta atividade não é de baixo risco. Decida nela mesma')
     phrase=aplica(o,x,k,m,text,ident)
     owner=x.get('revisor') or (x['responsavel'] if x['tipo']=='Delegação' else x['autores'][0] if k in ('responder','reenviar') or x['tipo']=='Demanda' and k=='retomar' else '')

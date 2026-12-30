@@ -51,6 +51,8 @@ class Contract(Strict):
     evidencias:list[str]=Field(min_length=1)
     duracao_ms:int=Field(ge=0)
     erro:str|None
+    # Só no trabalho que nasce de uma tarefa de equipe: o que entregar e como conferir.
+    tarefa:dict|None=Field(default=None,exclude_if=lambda v:v is None)
 
 def simulate(payload):
     job=Contract.model_validate(payload)

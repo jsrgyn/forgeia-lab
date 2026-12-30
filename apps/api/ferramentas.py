@@ -60,7 +60,7 @@ class Uso:
     @property
     def tarefa(u):return ((u.job.get('payload') or {}).get('tarefa') or {})
     @property
-    def area(u):return u.job['code']
+    def area(u):return u.job['code']+(f"/{t}" if (t:=u.tarefa.get('apelido')) else '')
 
 
 # ---------- Bases, habilidades e o que é do trabalho ----------
@@ -333,6 +333,8 @@ def confere(m,nome,args=None,klass='Interna',origens=(),tarefa=None):
     if not mine:raise nao('agente',f'A ferramenta {t.rotulo} não foi entregue a este agente.' if t.fonte!='Equipe' else 'Este agente não pode delegar nem perguntar a colegas.','Ferramenta não liberada para o agente')
     lista=((m.job or {}).get('payload') or {}).get('tarefa',{}).get('ferramentas') if tarefa is None else tarefa
     if lista is not None and not t.trabalho and t.fonte!='Equipe' and t.chave not in lista:raise nao('tarefa',f'A tarefa não permite a ferramenta {t.rotulo}.','Ferramenta fora da tarefa')
+    fixa=((m.job or {}).get('payload') or {}).get('tarefa',{}).get('versoes') or {}
+    if t.chave in fixa and fixa[t.chave]!=t.versao:raise nao('tarefa',f'A ferramenta {t.rotulo} mudou depois que a equipe começou. Só vale na próxima partida.','Ferramenta mudou durante a partida')
     if t.nome=='buscar_conhecimento' and args is None and not (m.agente and bases(x,m.agente,klass)[0]):raise nao('agente','Nenhuma base ligada a este agente.','')
     if args is None:return t,None
     if '_invalido' in args:raise nao('argumentos','Os dados da ferramenta não são um objeto JSON válido.','')

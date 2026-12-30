@@ -324,9 +324,12 @@ def parcial(ficha,m):
 # ---------- Formato fixo ----------
 def conferir(texto,esquema):
     """(objeto, '') ou (None, o que está errado). Aceita a resposta dentro de um bloco de código."""
+    import esquema as regras
     from jsonschema import Draft202012Validator
     t=texto.strip();t=re.sub(r'^```(?:json)?\s*|\s*```$','',t)
     try:o=json.loads(t)
     except ValueError as e:return None,f'JSON inválido na posição {getattr(e,"pos",0)}'
+    if not regras.problema(esquema):return (None,'; '.join(E)) if (E:=regras.erros(esquema,o)[:3]) else (o,'')
+    # Esquema com palavra que a casa não conhece: confere pela biblioteca, sem deixar passar.
     wrong=sorted(Draft202012Validator(esquema).iter_errors(o),key=lambda e:list(map(str,e.path)))[:3]
     return (None,'; '.join(f"{'/'.join(map(str,e.path)) or 'raiz'}: {e.message[:160]}" for e in wrong)) if wrong else (o,'')

@@ -14,12 +14,14 @@ Menu: **Meu trabalho → Minhas atividades**. Situação: real. A lista se atual
 | Função QA | Sim | Qualidade e validação final |
 | Função Operações | Sim | Implantação, execuções e entrega final |
 | Responsável pelo agente | Sim | Delegações do agente |
+| Quem tem Aprovar entrega | Sim | Entregas de equipe que outra pessoa pediu |
+| Quem pediu a equipe | Sim | Perguntas e escolhas da tarefa |
 
 Quem escreveu ou enviou algo não aprova o próprio trabalho. A tela diz qual função falta.
 
 ## O que aparece
 
-A lista junta demandas, execuções, planos, tarefas de plano, delegações e arquivos em ajuste ou revisão.
+A lista junta demandas, execuções, planos, tarefas de plano, delegações, tarefas de equipe e arquivos em ajuste ou revisão.
 
 | Visão | Conteúdo |
 |---|---|
@@ -37,7 +39,7 @@ Use **Lista** ou **Quadro**. O quadro mostra até 20 itens por coluna. Os filtro
 2. Leia as abas **Pedido** e **Resultado**.
 3. Se houver, compare em **Versão anterior**.
 4. Escolha a decisão. A janela diz o que acontece e o que não tem volta.
-5. Escreva o motivo quando for pedido, com 3 a 350 caracteres.
+5. Escreva o motivo quando for pedido, com 3 a 350 caracteres. Em tarefa de equipe, o limite é maior.
 6. Confirme.
 
 | Decisão | Quando usar |
@@ -52,6 +54,14 @@ Use **Lista** ou **Quadro**. O quadro mostra até 20 itens por coluna. Os filtro
 | **Aprovar entrega final** | Fecha um plano de orquestrador. |
 
 Só aparecem as decisões que cabem naquele item e que você pode tomar.
+
+### Responder a uma tarefa de equipe
+
+1. Abra o item do tipo Tarefa de equipe. O código começa com EQ.
+2. Leia a pergunta, a entrega e os itens cumpridos.
+3. Responda, escolha uma opção, aprove, devolva ou mande a **Entrega corrigida**.
+
+Na correção, os itens de regra são conferidos de novo. Se outra pessoa respondeu antes, a tela avisa e nada é gravado. Veja [Equipes de IA](../cadastros/equipes.md).
 
 ### Decidir várias de uma vez
 

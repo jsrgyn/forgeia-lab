@@ -54,7 +54,7 @@ tarefas:
         - texto: Cita a regra que atende
 """
 # 1 · Conferir não grava; importar cria rascunho.
-n0=len(go()['sections'][0]['cards']);r=go('conferir',yaml=BOM);assert [d['campo'] for d in r['diferencas']].count('Agente novo')==2 and not r['igual'],r;assert len(go()['sections'][0]['cards'])==n0
+minha=lambda:[c for c in go()['sections'][0]['cards'] if S in c['title']];r=go('conferir',yaml=BOM);assert [d['campo'] for d in r['diferencas']].count('Agente novo')==2 and not r['igual'],r;assert not minha()
 r=go('importar',yaml=BOM);E=r['id'];assert r['agentes_novos']==2 and r['situacao'].startswith('Rascunho')
 P={x['name']:x for x in ag('list')['records']};A=P['Analista '+S];C=P['Programador '+S];assert A['status']==C['status']=='Rascunho' and A['goal']=='Entender o pedido' and A['settings']==dict(temperatura=.3,voltas=6) and '\n' in A['backstory'] and C['delegates'] and not A['delegates'];ok('Conferir não grava; importar cria dois agentes e a equipe como rascunho')
 import base64

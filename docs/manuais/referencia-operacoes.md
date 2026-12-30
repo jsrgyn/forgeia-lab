@@ -660,15 +660,21 @@ Seções: Precisam de você, Pedir uma peça, Vídeo completo, Em andamento, Pro
 
 Uma equipe reúne agentes e tarefas para entregar um resultado. Se um agente dá conta sozinho, prefira um agente: custa menos.
 
-Seções: Equipes, Montar uma equipe, Trazer de um arquivo, Trazer de um projeto CrewAI.
+Seções: Equipes, Montar uma equipe, Trazer de um arquivo, Trazer de um projeto CrewAI, Partidas.
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Baixar arquivo | todos | — | consulta |
+| Começar | todos | Topic*<br>Tema* | grava, pede confirmação |
+| Nova tarefa | Produto | Nome da tarefa*<br>O que fazer*<br>O que a entrega precisa ter*<br>Quem faz* (lista)<br>Tipo da entrega (Texto / Markdown / JSON com campos / Tabela / Arquivo)<br>Campos do JSON ou da tabela<br>Nome do arquivo<br>Recebe a entrega de (lista)<br>Só começa depois de (lista)<br>Pode correr junto com outras* (marcar)<br>Correções antes de parar (padrão 3)<br>Minutos de trabalho<br>Teto de gasto<br>Se a tarefa falhar (Parar a equipe / Esperar uma pessoa / Continuar sem ela)<br>Uma pessoa entra (Não precisa / Antes de começar / No meio do trabalho / Depois da entrega)<br>O que a pessoa faz (Aprovar / Corrigir / Escolher uma opção / Responder uma pergunta)<br>Pergunta para a pessoa<br>Opções<br>Função de quem responde (Produto / Autoria / Engenharia / QA / Operações)<br>Prazo da pessoa, em horas (padrão 48)<br>Se ninguém responder no prazo (Continua esperando / Avisa de novo / Abre para quem substitui)<br>Avisar quem pediu ao concluir* (marcar)<br>Propor como memória ao concluir* (marcar) | grava |
+| Tirar tarefa | Produto | Tarefa* (lista) | grava, pede confirmação |
 | Comparar versões | todos | De* (padrão 1)<br>Até* (padrão 2) | consulta |
 | Criar equipe | Produto | Nome da equipe*<br>Objetivo<br>Agentes* (lista)<br>Gerente (lista) | grava |
+| Ver entregas | todos | — | consulta |
+| Ver histórico | todos | — | consulta |
+| Cancelar | Produto, Operações | — | grava, pede confirmação |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `agente`, `conferir`, `crewai`, `importar`, `provar`, `versoes`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `agente`, `conferir`, `conferir_tarefa`, `crewai`, `importar`, `provar`, `versoes`.
 
 ## Ferramentas dos agentes
 
@@ -678,7 +684,7 @@ Seções: Esperam uma pessoa, Prontas, Próprias, De outras telas, Conferir perm
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
-| Mudar liberação | Produto | Só nestas pastas · Pasta da área da tarefa. Vazio mostra tudo<br>Sempre pedir uma pessoa antes de usar* (marcar)<br>Só nestas pastas · Caminho na área da tarefa ou fabrica:identificador<br>Só nestas pastas · Caminho na área da tarefa, como relatorio/resumo.md (padrão relatorios, notas) | grava |
+| Mudar liberação | Produto | Só nestas pastas · Pasta da área da tarefa. Vazio mostra tudo<br>Sempre pedir uma pessoa antes de usar* (marcar)<br>Só nestas pastas · Caminho na área da tarefa ou fabrica:identificador<br>Só nestas pastas · Caminho na área da tarefa, como relatorio/resumo.md (padrão relatorios, notas)<br>Ferramenta* (lista) | grava |
 | Suspender | Produto | Motivo*<br>Ferramenta* (lista) | grava, pede confirmação |
 | Testar | todos | — | grava |
 | Conferir | todos | Agente* (lista)<br>Ferramenta* (lista)<br>Argumentos em JSON (padrão {}) | consulta |

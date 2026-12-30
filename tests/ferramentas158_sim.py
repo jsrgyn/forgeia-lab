@@ -27,7 +27,7 @@ def reg(x):
 n=W(reg);ok(f'Registro único: {n[2]} ferramentas, {n[0]} da biblioteca e {n[1]} de kits, sem cópia do cadastro')
 # 2 · A fábrica libera; o cadastro do agente passa a oferecer.
 no(403,'','liberar','Lia',ferramenta='gravar_arquivo');no(409,'ainda não está disponível','liberar',ferramenta='navegar')
-for f in ('gravar_arquivo','ler_arquivo','listar_arquivos','calcular','executar_codigo'):go('liberar',ferramenta=f)
+for f in ('gravar_arquivo','ler_arquivo','listar_arquivos','calcular','executar_codigo'):go('liberar',ferramenta=f,**(dict(limite_caminho='rel, notas/dia') if f=='gravar_arquivo' else {}))   # a base pode vir com o limite de outra rodada
 for i in (U,V):ag('edit',id=i,tools=['calcular','gravar_arquivo'] if i==U else ['calcular'])
 # 3 · Cada camada nega sozinha: a base passa e só uma coisa muda por vez.
 A=dict(caminho='rel/a.md',texto='oi');M=lambda x,j=None,i=None:fe.Mesa(x,i or U,j)

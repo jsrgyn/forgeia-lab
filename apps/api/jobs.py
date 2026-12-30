@@ -73,6 +73,7 @@ def etapas(c,jobs):
         L=[t for t in P.get(j['id'],[]) if t['corrida']==motor.rodada(j) and t['tipo']!='entrega'];i=lambda t:t['info']
         j['passos']=[] if motor.ambiente.trial() else [dict(n=t['n'],hora=t['created'],conteudo=t['conteudo'],texto=
             f"Contexto montado: {', '.join(p['parte'] for p in i(t)['partes'])}"+('. '+'; '.join(i(t)['cortes']) if i(t)['cortes'] else '')+aviso(t) if t['tipo']=='contexto' else
+            'Uma pessoa respondeu' if t['tipo']=='pessoa' else
             f"Ferramenta: {i(t)['nome']}{', recusada' if i(t)['erro'] else ''}"+aviso(t) if t['tipo']=='ferramenta' else
             f"{i(t)['modelo']} · {i(t)['nome']}: {i(t)['tokens']} tokens, {i(t)['custo']}"+(f", pediu {len(i(t)['ferramentas'])} ferramenta(s)" if i(t)['ferramentas'] else ', bloqueado' if i(t).get('bloqueio') else ', voltou para correção' if i(t).get('corrigida') else ', fora do formato' if i(t).get('fora') else ', entregou')+aviso(t) if 'tokens' in i(t) else i(t)['modelo']) for t in L]
         last=next((a for a in reversed(j['audit']) if isinstance(a,dict) and a.get('erro')),None) if j['state']=='falhas' else None
@@ -100,7 +101,7 @@ def conteudo(c,project,person,ident):
     rows=c.execute("SELECT n,tipo,info,guarda FROM agent_turns WHERE job=%s AND corrida=%s AND guarda IS NOT NULL AND ate>created+interval '1 minute' AND ate>now() AND tipo<>'entrega' ORDER BY n",(ident,motor.rodada(j))).fetchall();require(rows,404,'Não há conteúdo guardado. Ligue o modo verboso na configuração do agente antes do trabalho')
     import admin
     admin.log(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],person,motor.AREA,'ver conteúdo',dict(trabalho=ident,passos=len(rows)))
-    return [dict(n=r['n'],tipo=r['tipo'],titulo={'contexto':'Enviado ao modelo','modelo':r['info'].get('modelo','Modelo'),'ferramenta':r['info'].get('nome','')}[r['tipo']],
+    return [dict(n=r['n'],tipo=r['tipo'],titulo={'contexto':'Enviado ao modelo','modelo':r['info'].get('modelo','Modelo'),'ferramenta':r['info'].get('nome',''),'pessoa':'Resposta de uma pessoa'}[r['tipo']],
         partes={k:v for k,v in (('Instrução',r['guarda'].get('instrucao')),('Pedido',r['guarda'].get('texto') if r['tipo']=='contexto' else ''),('Pedido à ferramenta',r['guarda'].get('argumentos')),('Resposta',r['guarda'].get('texto') if r['tipo']!='contexto' else ''),('Ferramentas pedidas',[p['nome'] for p in r['guarda'].get('pedidos') or []]),('Resumo do raciocínio',(r['guarda'].get('raciocinio') or 'O provedor não informou') if r['tipo']=='modelo' else '')) if v}) for r in rows]
 def equipe(jobs,version):
     """Quem trabalhou nesta versão da demanda e com que modelo."""
