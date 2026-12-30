@@ -92,7 +92,7 @@ flowchart TD
     E --> G[Recibo com as fontes usadas]
 ```
 
-A busca vetorial usa uma representação local por termos. Ela não reconhece sinônimos e não chama serviço externo.
+Sem um modelo do tipo Embeddings, a busca vetorial usa uma representação local por termos, que não reconhece sinônimos. Com ele, a busca por significado guarda os vetores no próprio PostgreSQL, com `pgvector`.
 
 ## Caminho de uma mudança de software
 
@@ -111,10 +111,10 @@ O portal registra e controla esse caminho. Ele não implanta em servidor real.
 
 Agentes de fora, GLPI, Google Workspace, conversas com modelo e envio de rastros passam por `sec97.egress`. A função confere fornecedor aprovado, finalidade, classe do dado, parada de emergência e limite de gasto. Também retira segredo e dado pessoal do conteúdo.
 
-As chamadas de **Sistemas externos** saem só pelo serviço `saida`, com um bilhete de uso único gravado pela API. O serviço lê a credencial no cofre, confere nome, endereço, certificado, método e caminho, e apaga da resposta toda forma da credencial. A chamada para quando o sistema é desligado. PostgreSQL usa o mesmo caminho, com `verify-full`.
+As chamadas a provedores de IA e a **Sistemas externos** saem só pelo serviço `saida`, com um bilhete de uso único gravado pela API. O serviço lê a credencial no cofre, confere nome, endereço, certificado, método e caminho, e apaga da resposta toda forma da credencial. A chamada para quando o sistema é desligado. PostgreSQL usa o mesmo caminho, com `verify-full`.
 
 A Central de APIs, que é um ensaio, e os webhooks têm conferência própria: lista de destinos permitidos e parada de emergência.
 
-Como a rede interna não tem saída, uma chamada externa falha no laboratório mesmo depois de autorizada.
+O que não passa pelo serviço `saida`, como Google Workspace, agentes de fora e envio de rastros, falha no laboratório mesmo depois de autorizado: a rede interna não tem saída.
 
 As versões dos componentes estão na [especificação técnica](../especificacao/tecnica.md#tecnologias-e-versões).

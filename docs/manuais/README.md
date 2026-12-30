@@ -2,7 +2,7 @@
 
 Guias de uso da plataforma. Há três caminhos: pelo seu papel, pela tela do menu ou por um exercício completo.
 
-Primeira vez? Leia [navegação e conta](navegacao.md) e faça o tutorial [do convite à primeira entrega aprovada](../tutoriais/do-convite-a-primeira-entrega.md).
+Primeira vez? Leia [navegação e conta](navegacao.md) e faça o tutorial [do convite à primeira entrega aprovada](../tutoriais/do-convite-a-primeira-entrega.md). Quer ver agentes trabalhando juntos? Comece pela [primeira equipe](../tutoriais/primeira-equipe.md), na simulação.
 
 ## Pelo seu papel
 

@@ -22,6 +22,8 @@ Troque `staging` por `simulation` ou `production` conforme o ambiente.
 | `sh lab32 convite` | Convite do dono, em base sem dono | Troca o convite anterior |
 | `sh lab32 recuperar` | Código para o dono definir outra senha. Com mais de um dono, acrescente o login | Não até o código ser usado |
 | `sh lab32 rotate-tls` | Prepara outro certificado. Entra no próximo `up` | Não |
+| `sh lab32 workers N` | Quantos executores de agentes sobem, de 1 a 4. Vale no próximo `up` | Não |
+| `sh lab32 ponte-ia` | Abre a [ponte pessoal com o Claude Code](../manuais/inteligencia/modelos.md#ponte-pessoal-com-claude-code). Fica no terminal até Ctrl+C | Não |
 | `sh lab32 stop` | Para os serviços | Não |
 
 ⚠️ Nunca use `docker compose down -v` nem `docker volume rm` nestes ambientes. Eles apagam o banco sem cópia.
@@ -40,7 +42,8 @@ Troque `staging` por `simulation` ou `production` conforme o ambiente.
 | `montagem` | Confere e monta imagem, áudio e vídeo. Sem rede e com até 640 MB de memória |
 | `tools67` | Verificação de código. Opcional fora da simulação |
 | `saida` | Único serviço com internet. Leva pedidos aos destinos cadastrados e guarda as chaves cifradas. Só em homologação e produção |
-| `mcp60` | Servidor MCP local. Só na simulação |
+| `navegador` | Navegador dos agentes, um pedido por vez. Opcional fora da simulação. Precisa de 450 MB livres |
+| `mcp60` | Servidores MCP locais, sem rede. Os de exemplo só existem na simulação |
 
 Um serviço que cai por erro ou falta de memória volta sozinho, até dez vezes. Um serviço parado por pessoa continua parado.
 

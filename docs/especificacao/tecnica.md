@@ -24,7 +24,11 @@ flowchart TB
     A -->|canal sem rede| O[office66: documentos]
     A -->|canal sem rede| T[tools67: verificações]
     A -->|canal sem rede, com recibo| S[saida: cofre e destinos]
-    S -->|HTTPS, destino cadastrado| I[Provedor de IA]
+    K -->|canal sem rede, com recibo| S
+    K -->|canal sem rede| N[navegador dos agentes]
+    N -->|túnel por domínio permitido| S
+    K -->|canal sem rede| H[montagem: imagem, áudio e vídeo]
+    S -->|destino cadastrado| I[Provedor de IA, API, banco, e-mail ou Slack]
     A -.->|só na simulação| E[data48 e mcp60: exemplos]
     R[Pessoa no terminal] --> C[lab32 e recovery38]
     C --> M[Motor de contêineres local]
@@ -53,7 +57,10 @@ Também é possível criar instâncias descartáveis de homologação ou produç
 | `saida` | só em homologação e produção | 160 MB |
 | `office66` | opcional fora da simulação | 512 MB |
 | `tools67` | opcional fora da simulação | 1.024 MB |
-| `mcp60`, `data48` | só na simulação | 384 MB cada |
+| `montagem` | sempre | 640 MB |
+| `navegador` | opcional fora da simulação; precisa de 450 MB livres | 768 MB |
+| `mcp60` | sempre | 256 MB; 384 MB na simulação |
+| `data48` | só na simulação | 192 MB |
 
 - A API usa até 1,5 processador, porque conferir senhas é pesado de propósito. `web`, `worker` e `db` usam até 0,75 cada.
 - A API atende três leituras da fábrica inteira por vez. As outras esperam até 5 segundos e, passado o prazo, recebem um aviso para tentar de novo.
@@ -143,11 +150,29 @@ Cada item tem uma sequência fixa de situações. O servidor recusa o que está 
 | Ambiente | Quem responde |
 |---|---|
 | Simulação | geradores simulados, para todas as especialidades |
-| Homologação e produção | motor local por regras, só para análise e conhecimento; as demais especialidades esperam um modelo autorizado |
+| Homologação e produção, com modelo liberado | o modelo da conexão, no tipo de trabalho para o qual foi liberado |
+| Homologação e produção, sem modelo | motor local por regras, só para análise e conhecimento; as demais especialidades esperam |
 
-O motor local copia regras aprovadas e cita a fonte. Ele não é um modelo de linguagem. Há um pacote opcional para rodar um modelo local, desligado por padrão.
+O motor local copia regras aprovadas e cita a fonte. Ele não é um modelo de linguagem. Um modelo local roda em um servidor do próprio Mac, como o Ollama, e entra como conexão.
 
-São três vagas de trabalho ao mesmo tempo, uma delas para emergência. Um trabalho tenta até três vezes.
+Com modelo, o agente trabalha em voltas: consulta fontes, usa ferramentas e escreve. Cada volta é gravada. Se o executor cai, outro continua sem repetir a chamada já respondida.
+
+| Vagas ao mesmo tempo, por padrão | Quantidade |
+|---|---|
+| Comuns, na instalação inteira | 6; 2 na simulação |
+| Para emergência | 1, sempre reservada |
+| Por fábrica | 4 |
+| Por setor | 3 |
+| Por provedor | 4 |
+
+Quem espera uma pessoa, um vídeo ou o lote do provedor devolve a vaga. `sh lab32 workers N` define de 1 a 4 executores. Um trabalho tenta até três vezes.
+
+### Equipes e fluxos
+
+- Uma partida de equipe e uma corrida de fluxo fixam a versão no começo. Mudar o cadastro vale para a próxima.
+- Cada tarefa e cada etapa guarda entrada, saída, itens conferidos, custo e quem decidiu.
+- Uma aprovação vale só para o conteúdo visto, preso por hash.
+- Uma ação fora da plataforma que pode ter acontecido antes de uma queda não se repete sozinha. Uma pessoa confere.
 
 ## Armazenamento
 
@@ -173,6 +198,7 @@ O tipo de um arquivo é reconhecido pelo conteúdo. Executável, macro, extensã
 | Conteúdo recebido | arquivo aberto em área isolada; SVG limpo; texto de documento tratado como dado, não como instrução |
 | Segredos | chave de provedor cifrada, aberta só pelo serviço de saída; nos outros campos, só referência, e o texto digitado é filtrado antes de gravar |
 | Saída de dados | fornecedor, finalidade, classe, parada e gasto conferidos antes do envio |
+| Agentes | origem de cada texto marcada, dado pessoal trocado por marcador antes de sair, entrega conferida e ferramenta autorizada a cada chamada |
 | Emergência | parada por fábrica, setor, agente, fornecedor ou ferramenta |
 | Motor de contêineres | a API não tem acesso |
 
@@ -214,7 +240,7 @@ Os passos estão em [Instalação](../instalacao/README.md).
 ## Cópia e restauração
 
 - A cópia é cifrada, assinada e tirada em um único instante do banco.
-- A restauração abre um banco isolado, sem rede, e compara as 52 tabelas e as políticas com a origem.
+- A restauração abre um banco isolado, sem rede, e compara as 63 tabelas e as políticas com a origem.
 - A chave das cópias, a chave mestra e a chave do cofre ficam fora da cópia. Guarde as três em outro lugar.
 - Trocar o banco em uso pela cópia não tem comando pronto.
 
@@ -247,7 +273,7 @@ A tabela reúne todas as medidas. Elas valem para uma instância com 507 usuári
 | Memória do portal | 29 MiB |
 | Tamanho da base | 467 MB |
 
-São medidas do laboratório, não metas. Outra máquina ou outro volume dá outro resultado.
+São medidas do laboratório, não metas. Foram feitas sem agentes trabalhando. Com muitas partidas em curso, as telas ficam mais lentas nesta máquina virtual.
 
 ## Testes
 

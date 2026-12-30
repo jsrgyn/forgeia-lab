@@ -147,13 +147,13 @@ Pare na hora se aparecer `Destino divergente`, se uma imagem for diferente da ho
 |---|---|---|
 | Segundo fator | Não existe. A senha é a única prova de identidade | Segurança |
 | Login corporativo | Não há OIDC nem SAML | Segurança |
-| Modelo de IA | Nenhum modelo de linguagem está ligado. O motor local só copia regras aprovadas | Produto e Engenharia |
+| Modelo de IA | Nenhum vem ligado, e nenhum foi provado com o serviço real. Falta cadastrar a conexão, aprovar os termos e medir a qualidade das entregas | Produto e Engenharia |
 | Endereço e certificado | Só endereço local e certificado local de 7 dias | Infraestrutura |
 | Servidor | Uma máquina, sem alta disponibilidade | Infraestrutura |
 | Cópia fora da máquina | As cópias ficam no mesmo disco | Operações |
 | Cofre de chaves | As chaves são arquivos locais | Segurança |
 | Vigilância | Não há alerta externo nem plantão | Operações |
-| E-mail e integrações | Só existem canais de ensaio | Produto |
+| E-mail e integrações | E-mail, Slack, APIs e PostgreSQL foram provados só contra servidores de teste | Produto |
 | Dados pessoais | Falta parecer jurídico e do encarregado de dados | Jurídico |
 | Dependências | Falta conferência periódica de falhas conhecidas nos pacotes | Segurança |
 

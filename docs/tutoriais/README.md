@@ -12,6 +12,25 @@ Precisa só saber o que uma tela faz? Use os [manuais](../manuais/README.md).
 
 Este tutorial exige pessoas nas cinco funções do processo, porque quem escreve não aprova.
 
+## Agentes em equipe
+
+Rodam na simulação, sem custo. Faça a equipe antes do fluxo.
+
+| Tutorial | Você termina com |
+|---|---|
+| [Primeira equipe](primeira-equipe.md) | Uma equipe testada, ativa e com uma entrega aprovada |
+| [Primeiro fluxo com aprovação](primeiro-fluxo.md) | Um fluxo que só chama uma pessoa quando precisa |
+
+## Modelos de IA de verdade
+
+Rodam na homologação, com a sua conta ou o seu computador. Foram escritos a partir das telas e ainda não foram percorridos com um serviço real.
+
+| Tutorial | Custa | Você termina com |
+|---|---|---|
+| [Primeira conexão com um provedor](primeira-conexao.md) | Centavos, na sua conta | Um modelo pronto para os agentes, com teto |
+| [Modelo neste Mac](modelo-neste-mac.md) | Nada | Um modelo local pronto para os agentes |
+| [Primeira imagem com IA](primeira-imagem.md) | O preço de uma imagem | Uma imagem aprovada por outra pessoa |
+
 ## Os outros usam a simulação
 
 A simulação já vem com exemplos. Você troca de pessoa em uma lista, sem senha. Instale em [simulação](../../SUBIR-SIMULADO.md) e abra http://127.0.0.1:4232.

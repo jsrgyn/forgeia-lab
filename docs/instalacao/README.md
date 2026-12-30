@@ -35,12 +35,16 @@ Todos os endereços são locais: só o próprio computador os abre.
 | Módulos | Simulação | Homologação | Produção |
 |---|---|---|---|
 | Cadastros, usuários, agentes, ferramentas, habilidades, conhecimento, memória, orquestradores, atividades, demandas, arquivos, monitor, qualidade, segurança, publicações, custos, relatórios e governança | Sim | Sim | Sim |
-| APIs e Google Workspace | Com servidor de teste local | Só referências do cofre, sem criar conexão | Só referências do cofre, sem criar conexão |
+| Equipes, fluxos, kits para instalar e proteções dos agentes | Com respostas simuladas | Sim | Sim |
+| Conexões com provedores e modelos deste Mac | Só o Simulador | Sim, com a sua chave ou o seu servidor de modelos | Sim, com a sua chave ou o seu servidor de modelos |
+| APIs, PostgreSQL, servidores MCP, e-mail, Slack e navegador dos agentes | Só sistemas de exemplo | Sim, com a sua credencial | Sim, com a sua credencial |
+| Google Workspace | Com servidor de teste local | Só cadastro e revisão | Só cadastro e revisão |
 | Documentos locais e ferramentas técnicas | Sim | Com o serviço opcional no ar | Com o serviço opcional no ar |
-| E-mail e webhooks | Entrega interceptada | Entrega interceptada | Não |
+| Contas de e-mail em Mensagens e webhooks | Entrega interceptada | Entrega interceptada | Não |
 | Troca assinada entre instâncias | Envia | Recebe | Não |
-| Texto, imagem, áudio, vídeo e gateway de IA | Gerador simulado | Não | Não |
-| Kits de área, bancos de dados de exemplo, análise de base, agente de código, central MCP, conectores, serviços e Git | Com exemplos | Não | Não |
+| Produção de imagem, vídeo, fala e transcrição com IA | Peças ensaiadas | Com um modelo de mídia liberado | Com um modelo de mídia liberado |
+| Abas de ensaio de texto, imagem, áudio e vídeo, e gateway de IA | Gerador simulado | Não | Não |
+| Exercícios dos kits, bancos de dados de exemplo, análise de base, agente de código, central MCP, conectores, serviços e Git | Com exemplos | Não | Não |
 
 Um módulo fechado aparece no menu como indisponível. Ao abrir, ele mostra o motivo e o que falta.
 
@@ -50,9 +54,9 @@ Um módulo fechado aparece no menu como indisponível. Ao abrir, ele mostra o mo
 |---|---|---|
 | Simulação | Só na simulação | Respostas de exemplo |
 | Motor local por regras | Homologação e produção | Atende agentes com tipo de execução Analista ou Conhecimento. Copia as regras aprovadas e cita as fontes. Não é um modelo de IA |
-| Modelo conectado | Onde for autorizado e ligado | Nenhum vem ligado |
+| Modelo conectado | Homologação e produção | Atende os tipos de trabalho para os quais foi liberado. Nenhum vem ligado. Veja [Conexões e modelos](../manuais/inteligencia/modelos.md) |
 
-Nos outros tipos, o trabalho fica aguardando, com o motivo na tela. Ele não gasta tentativa e não inventa resposta.
+Com um modelo liberado, ele assume os trabalhos daquele tipo. Sem ele, o que o motor local não atende fica aguardando, com o motivo na tela. Ele não gasta tentativa e não inventa resposta.
 
 ## Assuntos comuns aos três
 

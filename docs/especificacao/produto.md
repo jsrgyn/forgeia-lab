@@ -9,12 +9,14 @@ A plataforma organiza uma fábrica em que agentes virtuais fazem trabalho e pess
 - cadastrar a fábrica, com escritórios, setores, pessoas e agentes;
 - dar aos agentes regras, conhecimento e ferramentas aprovados;
 - receber demandas e levá-las do pedido à entrega, com revisão;
+- ligar modelos de IA de provedores ou deste Mac, com teto de gasto;
+- reunir agentes em equipes e fluxos, com aprovação no ponto certo;
 - acompanhar o que cada agente fez, com qual fonte e quem aprovou;
 - parar tudo, ou uma parte, em uma emergência.
 
 O princípio é simples: o agente propõe, uma pessoa decide, e quem fez não aprova o próprio trabalho.
 
-A plataforma é um laboratório local. Ela usa dados inventados e não se liga a sistemas de empresa. Uso real depende de decisão humana e do que está em [Limites](#limites).
+A plataforma é um laboratório local. Ela usa dados inventados. Nada vem ligado a um serviço de fora: quem administra cadastra cada conexão. Uso real depende de decisão humana e do que está em [Limites](#limites).
 
 ## Ambientes
 
@@ -34,6 +36,12 @@ A comparação completa, com o que funciona em cada um, está em [Instalação](
 | Fábrica | o espaço de trabalho; tudo pertence a uma fábrica, e uma não vê a outra |
 | Escritório, setor, equipe | as partes da fábrica |
 | Agente | trabalhador virtual, com profissão, lugar, ferramentas e conhecimento |
+| Conexão | acesso a um provedor de IA ou a um servidor de modelos deste Mac, com chave, teto e modelos liberados |
+| Equipe de IA | agentes e tarefas reunidos para entregar um resultado |
+| Partida | cada vez que uma equipe trabalha |
+| Fluxo | caminho com ordem certa, que junta agentes, equipes, contas, decisões e aprovações |
+| Corrida | cada vez que um fluxo trabalha |
+| Kit | equipe pronta para uma área, com habilidades e um caso de avaliação |
 | Orquestrador | agente que divide um trabalho entre outros |
 | Persona | instruções de comportamento, aplicadas a um agente |
 | Habilidade | instrução versionada que um agente pode usar |
@@ -105,9 +113,47 @@ Telas: [Fábrica, escritórios e setores](../manuais/cadastros/estrutura.md) e [
 - Risco alto e dado sensível sempre passam por uma pessoa.
 - Um orquestrador trabalha com um plano aprovado e com limites de passos, tempo e gasto.
 
-Quem responde de fato depende do ambiente. Na simulação, as respostas são simuladas. Em homologação e produção, um motor local por regras atende só análise e conhecimento. Ele não é um modelo de linguagem. As demais especialidades esperam um modelo autorizado, que não vem ligado.
+Quem responde de fato depende do ambiente. Na simulação, as respostas são simuladas. Em homologação e produção, responde o modelo que você liberou para aquele tipo de trabalho. Sem modelo, um motor local por regras atende só análise e conhecimento, copiando regras aprovadas. As demais especialidades esperam, com o motivo na tela.
 
 Telas: [Agentes](../manuais/cadastros/agentes.md), [Orquestradores](../manuais/cadastros/orquestradores.md) e [Ferramentas e habilidades](../manuais/cadastros/ferramentas.md).
+
+## Modelos de IA
+
+- Uma conexão junta chave, teto de gasto, alcance e modelos liberados. Só uma pessoa digita a chave, na tela.
+- Provedores: OpenAI, Anthropic, Gemini Developer, DeepSeek, Mistral, Groq, xAI, OpenRouter, Cohere e ElevenLabs. Neste Mac: Ollama, LM Studio e llama.cpp.
+- Outra pessoa aprova os termos do fornecedor antes do uso.
+- O gasto é reservado antes de cada pedido. Se passar do teto, o pedido não sai.
+- Dado Sensível só vai a modelo deste Mac. Ele nunca passa para um provedor externo.
+- Provedor que falha cinco vezes seguidas entra em pausa. Um trabalho interrompido não repete a chamada já feita.
+- A ponte pessoal leva perguntas ao Claude Code da própria pessoa. Ela não serve a outros nem a agendas.
+
+Telas: [Conexões e modelos](../manuais/inteligencia/modelos.md), [Escolha automática](../manuais/inteligencia/escolha.md) e [Custos](../manuais/inteligencia/custos.md).
+
+## Equipes, fluxos e kits
+
+| Quero | Use |
+|---|---|
+| Um trabalho de uma especialidade | um agente |
+| Especialidades diferentes, ou alguém que confira | uma equipe |
+| Ordem certa, aprovação e registro | um fluxo, com ou sem equipe |
+| Uma equipe pronta para uma área | um kit |
+
+- Cada tarefa tem critério de pronto, conferido por regra, esquema, agente ou pessoa. Correção tem limite.
+- As tarefas correm em sequência, ao mesmo tempo ou com um gerente. Há sete jeitos prontos de trabalhar junto.
+- Uma equipe só entra em uso depois de testada. Um fluxo só é publicado se os casos guardados passarem.
+- A tela mostra custo, prazo e quem decide antes de começar uma equipe.
+- Prazo vencido nunca aprova sozinho. Quem pediu não aprova, salvo se o desenho do fluxo permitir.
+- Uma parada da plataforma não perde nem repete o que já foi feito.
+- Equipes e fluxos também existem como arquivo YAML. Um projeto CrewAI pode ser traduzido, sem ser executado.
+- Há dez kits: Direção, Jurídico, Operações, Finanças, Dados, Vendas, Social & Conteúdo, Marketing, Design e Programação.
+
+Telas: [Equipes de IA](../manuais/cadastros/equipes.md), [Modelos de processo](../manuais/processos/modelos.md) e [Kits](../manuais/producao/kits.md).
+
+## Produção de mídia
+
+Gera imagem, vídeo, fala e transcrição com o modelo que você liberou, e produz um vídeo completo a partir de um objetivo. Peça cara espera a confirmação do custo. Toda peça leva a marca de que foi feita por IA, e outra pessoa aprova.
+
+Tela: [Texto, imagem, áudio, vídeo e documentos](../manuais/producao/midia.md).
 
 ## Conhecimento
 
@@ -115,7 +161,7 @@ Telas: [Agentes](../manuais/cadastros/agentes.md), [Orquestradores](../manuais/c
 - As bases reúnem documentos e devolvem trechos com a fonte.
 - Um agente, setor ou processo só consulta uma base depois que outra pessoa aprova o vínculo.
 - Uma fonte pode ser interna ou restrita. A restrita só aparece para quem tem acesso.
-- A busca encontra termos, não sinônimos. Sem trecho relevante, não há resposta com fonte.
+- A busca por palavras encontra termos, não sinônimos. A busca por significado depende de um modelo liberado para isso. Sem trecho relevante, não há resposta com fonte.
 - A memória só entra em uso depois de aprovada, e pode vencer, ser contestada ou esquecida.
 - O texto de um documento é dado. Uma instrução escrita dentro dele não é obedecida.
 
@@ -197,21 +243,23 @@ Telas: [Meus pedidos](../manuais/trabalho/pedidos.md), [Chamados](../manuais/ate
 | API pública, em REST e GraphQL | real, só no próprio computador |
 | Agentes de fora, por A2A | cadastro e regras reais; a rede não alcança um parceiro externo |
 | Incidentes de fora, com assinatura | real, só no próprio computador |
-| APIs de terceiros e Google Workspace | cadastro e revisão reais; a chamada externa é barrada pela rede |
+| APIs REST e GraphQL, PostgreSQL e servidores MCP, usados pelos agentes | real em homologação e produção; provado só contra servidores de teste |
+| E-mail, Slack e navegador, usados pelos agentes | o mesmo; todo envio espera uma pessoa |
+| Google Workspace | cadastro e revisão reais; a chamada externa é barrada pela rede |
 | GLPI | regras reais, com servidor de contrato local na simulação |
-| E-mail e webhooks | interceptados na simulação e na homologação; indisponíveis em produção |
-| Central MCP, conectores, serviços e Git | só na simulação |
-| Bancos de dados | leitura de um banco de exemplo, só na simulação |
-| Modelos de IA externos | em homologação e produção, a chave é guardada cifrada e o destino é conferido de verdade; o modelo ainda não responde às tarefas |
+| Contas de e-mail em Mensagens e webhooks | interceptados na simulação e na homologação; indisponíveis em produção |
+| Ensaio de APIs e de conectores, serviços e Git | só na simulação |
+| Banco de exemplo | leitura, só na simulação |
+| Modelos de IA externos | em homologação e produção, o modelo liberado responde às tarefas; provado só contra servidor de teste |
 
 Rotas e limites: [Contratos](../tecnica/contratos.md). Telas: [Sistemas e APIs](../manuais/integracoes/sistemas.md) e [Acesso externo à plataforma](../manuais/integracoes/externo.md).
 
 ## O que só existe na simulação
 
-- todos os kits de área;
-- revisão de texto, estúdio de imagem, vídeo e áudio, com geradores simulados;
+- os exercícios guiados dos kits. Os kits para instalar existem em todos os ambientes;
+- as abas de ensaio de texto, imagem, áudio e vídeo, com geradores simulados;
 - gateway de IA;
-- central MCP, conectores, serviços e Git;
+- ensaio de APIs, de conectores e de servidores MCP, serviços e Git;
 - bancos de dados, análise de base e agente de código;
 - a tela de peças da interface.
 
@@ -237,23 +285,23 @@ Documentos locais e verificações técnicas são opcionais em homologação e p
 
 | Requisito | Como é atendido |
 |---|---|
-| Privacidade | nada sai da máquina; registros sem texto de pergunta e resposta |
+| Privacidade | nada sai da máquina sem uma conexão cadastrada e aprovada; registros sem texto de pergunta e resposta |
 | Segurança | senha guardada como resumo, sessão com prazo, permissão no servidor e no banco |
 | Rastreabilidade | todo item tem trilha, com versão e autoria |
 | Continuidade | trabalho interrompido é retomado; cópia cifrada e restauração conferida |
 | Desempenho | valores na [tabela de medidas](tecnica.md#desempenho-medido) |
 | Acessibilidade | uso por teclado, contraste e foco visível |
 | Idioma | português do Brasil |
-| Custo | componentes livres; nenhum serviço pago |
+| Custo | componentes livres; provedor pago só com a chave de quem administra e com teto |
 | Volume | toda lista é paginada; nenhuma leitura é sem limite |
 
 ## Limites
 
 - Tudo funciona em um só computador. Não há acesso pela rede.
 - Não há segundo fator nem login corporativo.
-- Não há modelo de linguagem ligado por padrão.
+- Nenhum modelo de IA vem ligado. Nenhum provedor, sistema ou canal foi usado ainda com serviço real, e a qualidade das entregas não foi medida.
 - A plataforma não implanta programas em servidor real.
-- Nenhuma mensagem sai do computador. Fora da simulação e da homologação, o aviso fica só no portal.
+- Os avisos da plataforma ficam no portal. Uma mensagem só sai por um canal de e-mail ou Slack que você ligar em **Sistemas e APIs**, com aprovação.
 - As cópias ficam na mesma máquina até alguém levá-las para outro lugar.
 - A produção local é ensaio. O que falta para uso real está em [Produção](../../SUBIR-PRODUCAO.md).
 
