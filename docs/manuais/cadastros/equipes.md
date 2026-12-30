@@ -9,8 +9,9 @@ Menu: **Cadastros da fábrica → Equipes de IA**. Situação: o cadastro, o arq
 | Perfil ou permissão | O que faz |
 |---|---|
 | Quem lê Agentes | Vê as equipes e baixa o arquivo |
-| Quem tem Gerenciar modelo em Agentes | Cria, edita e importa, no seu alcance |
-| Quem tem Executar | Começa uma equipe e conduz as partidas que pediu |
+| Quem tem Gerenciar modelo em Agentes | Cria, edita, importa, testa, ativa e pausa a equipe, no seu alcance |
+| Quem tem Executar | Começa uma equipe ativa e conduz as partidas que pediu |
+| Pessoa responsável pela equipe | Conduz as partidas e recebe o aviso quando a equipe para |
 | Função Operações e administração | Pausa, retoma e cancela qualquer partida |
 | Quem tem Aprovar entrega, menos quem pediu | Aprova e corrige entregas |
 
@@ -22,15 +23,41 @@ Cadastre os [agentes](agentes.md) e ponha cada um em uso. Uma equipe aponta para
 
 ## Equipes
 
+### Decidir se precisa de uma
+
+1. Abra **Preciso de uma equipe?** e responda às quatro perguntas.
+2. Escolha **Ver recomendação**.
+
+Sem nenhum “sim”, a tela sugere um agente só e diz por quê.
+
+### Montar rápido
+
+É o caminho mais curto para quem está começando.
+
+1. Abra **Montagem rápida**.
+2. Escolha **Usar modelo pronto** ou **Descrever o trabalho**.
+3. No cartão da equipe, escolha **Preparar agentes**, se o botão aparecer.
+4. Siga para [Testar e ativar](#testar-e-ativar).
+
+| Modelo pronto | O que entrega |
+|---|---|
+| Levantar e conferir um pedido | Regras, riscos e casos de teste em um documento |
+| Escrever e revisar um documento | Texto revisado, com aprovação de uma pessoa |
+| Responder com números | Resposta com a conta, refeita por outro agente |
+| Preparar resposta a um chamado | Sintoma, causa provável e resposta para corrigir |
+
+O resultado é sempre um rascunho. Agente novo entra sem ferramenta e sem base. Na simulação, a descrição leva ao modelo pronto mais parecido. Em homologação e produção, um modelo liberado escreve a sugestão, com o custo à mostra.
+
 ### Criar pela tela
 
 1. Abra **Montar uma equipe**.
 2. Preencha **Nome da equipe** e, se quiser, **Objetivo**.
 3. Marque os **Agentes**.
 4. Deixe **Gerente** vazio para as tarefas correrem em sequência. É o recomendado.
-5. Escolha **Criar equipe**.
+5. Escolha o **Setor** e a **Pessoa responsável**, se quiser.
+6. Escolha **Criar equipe**.
 
-A equipe nasce como Rascunho.
+A equipe nasce como Rascunho. Em **Ajustar equipe** você muda o nome, o que varia a cada caso, os tetos e o gerente.
 
 ### Escrever uma tarefa
 
@@ -80,15 +107,57 @@ O pedido chega em [Minhas atividades](../trabalho/atividades.md). O prazo vencid
 - **Propor como memória ao concluir** cria uma proposta. Outra pessoa decide se ela entra.
 - **Ferramenta ao concluir** entrega o texto a uma ferramenta que o agente já pode usar. As permissões são as mesmas de sempre.
 
-### Começar e acompanhar
+### Testar e ativar
 
-1. No cartão da equipe, abra **Começar** e preencha as entradas pedidas.
-2. Confirme. A execução aparece em **Partidas**, com um código como EQ-12.
-3. Acompanhe a situação, os itens cumpridos e o custo de cada tarefa.
-4. Use **Pausar**, **Retomar** ou **Cancelar** quando precisar. Pausar guarda o que já foi feito.
-5. Abra **Ver entregas** ou **Ver histórico**.
+1. No cartão, abra **Testar**. Os campos vazios usam o exemplo de cada entrada.
+2. Escolha **Ver custo e prazo** e depois **Começar o teste**.
+3. Espere a partida ficar Concluída.
+4. Escolha **Ativar**.
+
+O teste tem teto baixo e não envia nada para fora. Só a versão testada até o fim entra em uso. Mudar a equipe cria uma versão nova em rascunho, e a versão em uso continua valendo até você ativar a outra.
+
+| Situação | O que significa |
+|---|---|
+| Rascunho | Ainda não foi testada |
+| Em avaliação | O teste desta versão começou |
+| Ativa | Pode receber casos |
+| Pausada | Não começa caso novo. Os que estão em curso terminam |
+| Encerrada | Saiu de uso de vez. O histórico fica |
+
+### Começar um caso
+
+1. No cartão de uma equipe ativa, abra **Começar** e preencha as entradas.
+2. Escolha **Ver custo e prazo**. A tela mostra custo, limite, prazo e quem decide.
+3. Escolha **Começar agora**. A execução aparece em **Partidas**, com um código como EQ-12.
+
+| Outro jeito | Como |
+|---|---|
+| De uma demanda | **Começar de uma demanda**, com o código. O pedido preenche as entradas. A mesma versão da demanda não começa duas vezes. |
+| Vários casos | **Começar em lote**, uma linha por caso. Tudo é conferido antes. Repetir o mesmo texto não duplica. |
+| Outro sistema | Pela [API](../integracoes/externo.md), com o escopo `teams-run`. O conteúdo recebido é tratado como externo. |
+
+### Acompanhar e repetir
+
+1. Veja a situação, os itens cumpridos e o custo de cada tarefa.
+2. Use **Pausar**, **Retomar** ou **Cancelar** quando precisar. Pausar guarda o que já foi feito.
+3. Abra **Ver entregas** ou **Ver histórico**.
+4. Terminou e quer refazer um pedaço? Use **Repetir a partir de uma tarefa**. O que veio antes é aproveitado, sem gasto.
 
 O que foi combinado no começo não muda no meio. Alterar a equipe vale para a próxima partida.
+
+### Trabalhar com gerente
+
+O gerente é um agente da equipe que distribui as tarefas, pede correção e junta o resultado. **Custa mais e varia mais.** Use quando a ordem do trabalho não puder ser prevista.
+
+1. Em **Ajustar equipe**, escolha o **Gerente** e o **Teto de gasto do gerente**.
+2. Fora da simulação, escolha também um modelo no cadastro dele.
+3. Em cada tarefa, deixe **O gerente escolhe** ou diga quem faz.
+
+O gerente só usa agentes da equipe. Ele não cria agente, não muda permissão e não aprova no lugar de uma pessoa. Cada decisão fica no histórico. Três recusas seguidas param a equipe.
+
+### Pedir a um colega
+
+Um agente com **Pode delegar** pode passar parte do trabalho a um colega da mesma equipe, ou fazer uma pergunta. O pedido aparece no quadro com “↳”. Ninguém pede a quem já está na mesma corrente de pedidos, e a profundidade tem limite.
 
 ### Editar como arquivo
 
@@ -164,6 +233,8 @@ A equipe aparece com a versão, quem a mudou, os agentes e a situação de cada 
 | “Parou depois de 3 correção(ões)” | A entrega não cumpriu os itens listados. | Ajuste a descrição ou o item e comece de novo. |
 | “A base obrigatória do agente não tem nada sobre esta tarefa” | O agente só trabalha com fonte, e nenhuma serviu. | Use os termos da base na descrição ou deixe a base como opcional. |
 | “ninguém pode aprovar além de quem pede” | Falta uma segunda pessoa com Aprovar entrega. | Dê a permissão a outra pessoa. |
+| “Teste e ative a equipe antes de começar” | A equipe ainda não tem versão em uso. | Faça o teste e escolha **Ativar**. |
+| “O gerente insistiu 3 vezes no que não pode fazer” | O gerente escolheu um agente de fora ou uma tarefa que não estava pronta. | Leia o histórico, ajuste as tarefas ou use a equipe em sequência. |
 | “âncora” ou “etiqueta” na mensagem | O arquivo usa um recurso do YAML que não é aceito. | Escreva o valor por extenso. |
 
 ## Limites
@@ -172,6 +243,9 @@ A equipe aparece com a versão, quem a mudou, os agentes e a situação de cada 
 - Uma tarefa recomeça no máximo 12 vezes.
 - Uma partida para no limite da equipe: 120 minutos de trabalho, gasto 5 na moeda da conexão ou 500 mil tokens, se o arquivo não disser outro.
 - Esperar uma pessoa não gasta minutos.
+- O teste para em gasto 1 ou 30 minutos, se a equipe não tiver limite menor.
+- Uma tarefa faz até 6 pedidos a colegas.
+- Um lote tem até 50 casos.
 - Só os campos conhecidos são lidos. Variável de ambiente e código não funcionam.
 
 ## Veja também

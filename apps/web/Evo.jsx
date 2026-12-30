@@ -85,6 +85,16 @@ function separa(linhas){
   if(resto.includes('·')||resto.split(' ').length>2)visiveis.push(resto)}
  return [visiveis,tecnico]
 }
+// Antes de começar, a tela mostra custo, prazo e quem decide. Mudou um campo, a estimativa cai e precisa ser vista de novo.
+function Estimado({f,run,caminho}){
+ const [d,ver]=useState(null),[ocupado,wait]=useState(false),alvo=useRef(null)
+ useEffect(()=>{if(d)alvo.current?.focus()},[d])
+ const olha=async(_,args)=>{const r=await run(f.antes.op,args,true);ver(r&&{r,args});return null}
+ const vai=async()=>{wait(true);try{if(await run(f.op,d.args))ver(null)}finally{wait(false)}}
+ return <div onInput={()=>ver(null)}><EvoForm f={{...f,op:f.antes.op,title:f.antes.titulo}} run={olha} caminho={caminho}/>
+  {d&&<div className="estimativa" role="region" aria-label={'Antes de começar · '+f.title} tabIndex={-1} ref={alvo}><dl>{[['Custo estimado',d.r.custo],['De onde vem',d.r.base],['Limite',d.r.maximo],['Prazo',d.r.prazo],['Quem decide',d.r.quem_decide.join('. ')]].map(([k,v])=><React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}</dl>{d.r.aviso&&<p className="atencao">{d.r.aviso}</p>}<div className="acoes"><Botao type="button" className="principal" disabled={ocupado} onClick={vai}>{f.antes.segue}</Botao></div></div>}</div>
+}
+const Operacao=({f,...p})=>f.antes?<Estimado f={f} {...p}/>:<EvoForm f={f} {...p}/>
 function Card({c,run,caminho}){
  const [linhas,tecnico]=separa(c.lines.map(nomeado)),titulo=nomeado(c.title)
  return <article className="evo-card item" aria-label={titulo}><header><h4>{titulo}{c.badge&&<small> {nomeado(c.badge)}</small>}</h4></header>
@@ -92,7 +102,7 @@ function Card({c,run,caminho}){
   {c.markdown&&<Preview value={c.markdown} label={'Texto · '+titulo} indice={false}/>}
   {c.code&&<pre tabIndex={0} aria-label={'Conteúdo · '+titulo}>{c.code}</pre>}
   {c.actions.length>0&&<nav aria-label={'Ações de '+titulo}>{c.actions.map((a,i)=><Botao type="button" key={i} aria-label={a.title+' · '+titulo} onClick={async()=>{if(!a.confirm||await pergunta(a))run(a.op,a.extra)}}>{a.title}</Botao>)}</nav>}
-  {c.forms.map((f,i)=><details key={i} className="operacao"><summary>{f.title}</summary><EvoForm f={f} run={run} caminho={caminho}/></details>)}{Object.keys(tecnico).length>0&&<Detalhes itens={tecnico}/>}</article>
+  {c.forms.map((f,i)=><details key={i} className="operacao"><summary>{f.title}</summary><Operacao f={f} run={run} caminho={caminho}/></details>)}{Object.keys(tecnico).length>0&&<Detalhes itens={tecnico}/>}</article>
 }
 function Widget({w,run}){const W=widgets[w.name];return W?<W {...w} run={run}/>:<p>Componente {w.name} indisponível.</p>}
 const limpo=t=>t.replace(/ · \d+$/,'')
@@ -100,11 +110,12 @@ const nomes=t=>{const n=limpo(t).toLowerCase();return [n,n]}
 export default function Evo({data,send}){
  const [result,show]=useState(null),alvo=useRef(null),raiz=useId(),pode=useContext(Permission)
  useEffect(()=>{if(result)alvo.current?.scrollIntoView({block:'nearest'})},[result])
- async function run(op,args={}){
+ async function run(op,args={},quieto=false){
   const r=await send(op,args)
   if(!r)return null
   if(r.content&&r.name)baixar(r.content,r.name)
-  show({op,r});return r
+  if(!quieto)show({op,r})
+  return r
  }
  const vai=(i,form)=>{const s=document.getElementById(raiz+i);if(!s)return;s.open=true;if(form!==undefined){const d=s.querySelectorAll(':scope > .operacao')[form];if(d){d.open=true;d.scrollIntoView({block:'start'});d.querySelector('input,select,textarea,button')?.focus({preventScroll:true});return}}s.scrollIntoView({block:'start'});s.querySelector('summary').focus({preventScroll:true})}
  // Ação principal: o primeiro formulário da tela que grava.

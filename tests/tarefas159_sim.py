@@ -56,6 +56,7 @@ nunca=[dict(texto='contém uva',confere='regra',regra='contem',valor='uva'),dict
 para=equipe('para',[t('ruim',nunca,0,tentativas=1),t('nunca-vem',certo,1,depende=['ruim'])]);segue=equipe('segue',[t('ruim',nunca,1,tentativas=0,se_falhar='continuar'),t('fim',certo,2,contexto=['ruim'])]);pergunta=equipe('pessoa',[t('ruim',nunca,2,tentativas=0,se_falhar='pessoa'),t('fim',certo,3,contexto=['ruim'])])
 gente=equipe('gente',[t('antes',certo,3,pessoa=dict(quando='antes',faz='responder',pergunta='Qual é o público?')),t('meio',certo,0,pessoa=dict(quando='durante',faz='responder',pergunta='O tom está certo?')),t('escolhe',certo,1,pessoa=dict(quando='depois',faz='escolher',pergunta='Qual versão vale?',opcoes=['Curta','Longa'])),t('corrige',certo,2,pessoa=dict(quando='depois',faz='corrigir',horas=1,sem_resposta='substituto'))])
 AP=W(lambda x:partidas.aprovadores(x));assert AP;QUEM=next((p for p in ('Lia','Rui','Carla','Davi') if p not in AP and W(lambda x:x.can('Executar'),p)),None) or 'Lia'
+for i in (para,segue,pergunta,gente,E):em_uso(i)
 go('comecar','Ana',id=para);go('comecar','Ana',id=segue);go('comecar','Ana',id=pergunta);
 P={k:max(r['id'] for r in W(lambda x:partidas.recentes(x,60)) if r['equipe']==v) for k,v in dict(para=para,segue=segue,pergunta=pergunta).items()};G=go('comecar','Ana',id=gente)['id'];M=go('comecar','Ana',id=E,base=base()['version'])['id'];ok('Cinco equipes começaram')
 # 4 · Pessoa antes: quem responde é quem pediu; outra pessoa não vê botão.

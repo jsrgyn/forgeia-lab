@@ -206,3 +206,7 @@ fieldset.grupo{padding:var(--e2) var(--e4) var(--e4);border:1px solid var(--bord
 }
 /* Relógio: uma pendência por vez. */
 .relogio{height:100dvh;overflow:auto;display:grid;align-content:start;gap:var(--e2);padding:var(--e2);font-size:var(--m)}.relogio h1{margin:0;font-size:var(--m)}.relogio p{margin:0}.relogio article{display:grid;gap:var(--e2);justify-items:start}.relogio .cheio{width:100%}.relogio .acoes{display:flex;gap:var(--e2);width:100%}.relogio .acoes button{flex:1;padding-inline:var(--e1);font-size:var(--p)}
+/* O que se vê antes de uma equipe começar. */
+.estimativa{margin-top:var(--e4);padding:var(--e4);border:1px solid var(--borda);border-radius:var(--raio-g)}
+.estimativa dt{font-weight:600}
+.estimativa dd{margin:0 0 var(--e2)}

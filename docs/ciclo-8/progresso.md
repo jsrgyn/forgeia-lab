@@ -21,5 +21,6 @@ Um registro por etapa. O detalhe está no arquivo da etapa.
 | 157 | VALIDADA | 29/12/2026, 22:08 | [Agente em tela e YAML](etapa-157.md) |
 | 158 | VALIDADA | 29/12/2026, 22:45 | [Ferramentas e permissões](etapa-158.md) |
 | 159 | VALIDADA | 29/12/2026, 23:38 | [Tarefas e critério de pronto](etapa-159.md) |
+| 160 | VALIDADA | 30/12/2026, 00:24 | [Equipes e processos](etapa-160.md) |
 
 Fechamento da [fase 1](fase-1.md), da [fase 2](fase-2.md) e da [fase 3](fase-3.md).

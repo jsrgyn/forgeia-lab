@@ -43,6 +43,8 @@ Envie `Authorization: Bearer` com a credencial. Use o endereço exato do ambient
 | `GET /api/v1/{projeto}/resources/{tipo}` | `read` | Lista com `q`, `cursor` e `limit` até 50 |
 | `POST /api/v1/{projeto}/changes` | a do tipo criado | Cria ou propõe |
 | `POST /api/v1/{projeto}/graphql` | a mesma do REST | Campos `resources` e `change` |
+| `POST /api/v1/{projeto}/teams/{equipe}/runs` | `teams-run` | Começa uma equipe ativa, pelo nome dela no arquivo. Corpo: `key` e `inputs` |
+| `GET /api/v1/{projeto}/runs/{codigo}` | `teams-run` | Situação e entregas de uma partida que a mesma pessoa pediu |
 | `POST /mcp/` | `read`, `propose`, `logs` | Ferramentas e recursos MCP |
 
 As permissões `sectors`, `agents`, `skills` e `tasks` criam o cadastro. Agente nasce inativo e habilidade nasce rascunho. `propose` só registra uma proposta. Ela aparece em **Propostas para revisão** e uma pessoa aplica no módulo próprio. `kit-run` só serve ao pacote de exemplo da simulação.

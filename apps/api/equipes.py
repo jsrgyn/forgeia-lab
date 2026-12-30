@@ -1,11 +1,11 @@
 """Equipes de agentes: quem participa, o que cada um entrega e em que ordem. A tela e o arquivo YAML mostram o mesmo registro.
 O agente mora no cadastro de agentes; a equipe só aponta para ele. Importar cria rascunho e nunca concede o que a pessoa não poderia conceder pela tela."""
 import base64,difflib
-import evo,formato,listas,partidas,roster,tarefa
+import evo,formato,listas,modelos_equipe,partidas,roster,tarefa
 from catalog import digest,require
 
 AREA='Equipes de agentes'
-ESTADOS=('Rascunho','Ativa','Pausada','Encerrada')
+ESTADOS=('Rascunho','Em avaliação','Ativa','Pausada','Encerrada')
 # Campo do arquivo → campo do cadastro do agente.
 DIRETO=dict(nome='name',nivel='level',cor='color',apresentacao='intro',papel='role',objetivo='goal',historia='backstory',responsabilidades='duties',instrucoes='instructions',limites='limits',autonomia='autonomy',aprovacoes='approvals',conhecimento='bases',documentos='docs',delega='delegates')
 AJUSTES=('temperatura','saida','voltas','minutos','pedidos_minuto','gasto','memoria','idioma','formato_data','verboso')
@@ -109,7 +109,8 @@ def guarda(x,q,plan,e,como,**mais):
             ids.append(dict(apelido=ap,id=r['id']))
     x._pool=x._mundo=None;spec={k:v for k,v in q.items() if k not in ('agentes','versao','nome')};v=(e or {}).get('version',0)+1
     # Mudou, volta a rascunho: quem está em uso continua com a versão ativa até alguém ativar a nova.
-    out=dict(e or dict(ativa=None,estado='Rascunho',autor=x.actor),nome=q['nome'],spec=spec,agentes=ids,version=v,**mais);out['hash']=digest([spec,ids]);out['autor']=x.actor
+    if e and e['estado']=='Em avaliação':mais=dict(estado='Rascunho',**mais)      # o teste valia para a versão anterior
+    out=dict(e or dict(ativo=None,estado='Rascunho',autor=x.actor),nome=q['nome'],spec=spec,agentes=ids,version=v,**mais);out['hash']=digest([spec,ids]);out['autor']=x.actor
     out['history']=((e or {}).get('history',[])+[dict(version=v,by=x.actor,at=evo.now(),spec=spec,agentes=ids,hash=out['hash'],como=como,texto=formato.texto(q))])[-30:]
     return x.save('equipe',out,como)
 def atual(x):
@@ -149,8 +150,51 @@ def criar(x):
     chefe=x.args.get('gerente') or '';nome=formato.apelido(titulo,[e['nome'] for e in equipes(x).values()])
     q=formato.canonica({k:v for k,v in dict(versao=1,nome=nome,titulo=titulo,objetivo=str(x.args.get('objetivo') or '')[:1000],processo='hierarquico' if chefe else 'sequencial',gerente=used[ids.index(chefe)] if chefe in ids else None,agentes=A).items() if v})
     require(not chefe or chefe in ids,422,'O gerente precisa ser um dos agentes da equipe')
-    s=guarda(x,q,[(ap,P[i],{}) for ap,i in zip(used,ids)],None,'criar equipe');return dict(id=s['id'],equipe=titulo)
+    s=guarda(x,q,[(ap,P[i],{}) for ap,i in zip(used,ids)],None,'criar equipe',**dono(x));return dict(id=s['id'],equipe=titulo)
 
+
+# ---------- Dados, teste e uso ----------
+ENTRADA={'texto':'texto','número':'numero','sim ou não':'sim_nao','data':'data'}
+def setores(x):return [dict(id=str(n['id']),name=n['name']) for n in x.c.execute("SELECT id,name FROM nodes WHERE NOT archived AND kind='Setor' ORDER BY name")]
+def pessoas(x):return [dict(id=p,name=evo.access.people.label(x.project,p)) for p in evo.access.jobs(x.project)]
+def dono(x):
+    """Setor e responsável humano. São da equipe nesta fábrica, e não do arquivo: outra fábrica tem outras pessoas."""
+    out={}
+    for k,L in (('setor',setores(x)),('responsavel',pessoas(x))):
+        if k in x.args:
+            v=str(x.args[k] or '');require(not v or v in [i['id'] for i in L],422,'Escolha o setor ou a pessoa da lista');out[k]=v
+    return out
+def le_entradas(texto,old=()):
+    """Uma por linha: nome, tipo, descrição. O exemplo que já existia é mantido."""
+    out=[];E={e['nome']:e for e in old}
+    for n,l in enumerate(filter(str.strip,texto.split('\n')),1):
+        p=[a.strip() for a in l.split(',',2)];nome=formato.apelido(p[0]).replace('-','_');tipo=listas.folded(p[1]) if len(p)>1 and p[1] else 'texto';t=next((v for k,v in ENTRADA.items() if listas.folded(k)==tipo),None);require(t,422,f'Entrada {n}: use texto, número, sim ou não ou data depois do nome')
+        now=E.get(nome,{});d={k:v for k,v in dict(now,nome=nome,tipo=t,descricao=p[2][:200] if len(p)>2 else now.get('descricao') or p[0][:200]).items() if v not in (None,'')}
+        if t!=now.get('tipo','texto'):d.pop('exemplo',None)
+        out.append(d)
+    return out
+def escreve_entradas(E):return '\n'.join(f"{e['nome']}, {next(k for k,v in ENTRADA.items() if v==e.get('tipo','texto'))}, {e.get('descricao') or e['nome']}" for e in E)
+def ajustar(x):
+    """Dados, entradas e limites da equipe pela tela. Setor e responsável mudam na hora; o resto é uma versão nova."""
+    x.check('Gerenciar modelo');e=atual(x);require(e,404);q=monta(x,e);a=x.args;meta=dono(x);n=dict(q,titulo=x.text('titulo',80,2),objetivo=str(a.get('objetivo') or '')[:1000]);chefe=str(a.get('gerente') or '');n['processo']='hierarquico' if chefe else 'sequencial';n['gerente']=chefe
+    n['entradas']=le_entradas(str(a.get('entradas') or '')[:4000],q.get('entradas',[]));L=dict(q.get('limites',{}))
+    for k,top,tipo in (('gasto',10**5,float),('minutos',10**5,int),('gasto_gerente',10**5,float)):
+        if a.get(k) in (None,''):L.pop(k,None)
+        else:L[k]=x.num(k,0 if tipo is float else 1,top,0,tipo)
+    if not chefe:L.pop('gasto_gerente',None);L.pop('decisoes_gerente',None)
+    n['limites']=L;n=formato.canonica({k:v for k,v in n.items() if v not in ('',[],{})})
+    if n==formato.canonica({k:v for k,v in q.items() if v not in ('',[],{})}):
+        require(any(e.get(k,'')!=v for k,v in meta.items()),409,'Nada mudou');s=x.save('equipe',dict(e,**meta),'mudar dados da equipe')
+    else:P=pool(x);s=guarda(x,n,[(g['apelido'],P[g['id']],{}) for g in e['agentes']],e,'ajustar equipe',**meta)
+    return dict(id=s['id'],versao=s['version'])
+def testada(x,e):return x.c.execute("SELECT code FROM team_runs WHERE equipe=%s AND estado='Concluída' AND fixo->>'teste'='true' AND fixo->>'hash'=%s ORDER BY id DESC LIMIT 1",(e['id'],e['hash'])).fetchone()
+def ativar(x):
+    """Põe em uso a versão testada. Quem já está trabalhando continua na versão com que começou."""
+    x.check('Gerenciar modelo');e=atual(x);require(e,404);require(e['estado']!='Encerrada',409,'Esta equipe foi encerrada');require((e.get('ativo') or {}).get('version')!=e['version'],409,'Esta versão já está em uso');t=testada(x,e);require(t,409,'Faça um teste desta versão até o fim antes de ativar');partidas.combina(x,e)
+    s=x.save('equipe',dict(e,estado='Ativa',ativo={k:e[k] for k in ('version','spec','agentes','hash','nome')}),'ativar equipe');return dict(id=s['id'],versao=s['version'],teste=t['code'],situacao='Em uso')
+def situacao(x):
+    x.check('Gerenciar modelo');e=atual(x);require(e,404);acao=x.pick('acao',('pausar','voltar','encerrar'));de,para=dict(pausar=('Ativa','Pausada'),voltar=('Pausada','Ativa'),encerrar=(e['estado'],'Encerrada'))[acao];require(e['estado']==de!=para,409,f"A equipe está em {e['estado'].lower()}")
+    x.save('equipe',dict(e,estado=para),acao+' equipe');n=x.c.execute("SELECT count(*) n FROM team_runs WHERE equipe=%s AND estado IN ('Executando','Pausada')",(e['id'],)).fetchone()['n'];return dict(situacao=para,partidas_em_curso=f'{n} continuam até o fim' if n else 'Nenhuma')
 
 
 # ---------- Tarefas pela tela ----------
@@ -187,8 +231,9 @@ def campos(x,e,t=None):
         F('tentativas','Correções antes de parar','number',value=t.get('tentativas',3),min=0,max=10,optional=True),F('minutos','Minutos de trabalho','number',value=t.get('minutos',''),min=1,max=600,optional=True),F('gasto','Teto de gasto','number',value=t.get('gasto',''),min=0,optional=True),F('se_falhar','Se a tarefa falhar','text',list(FALHAR),value=rev(FALHAR,t.get('se_falhar'),'Parar a equipe'),optional=True),
         F('quando','Uma pessoa entra','text',list(QUANDO),value=rev(QUANDO,h.get('quando',''),'Não precisa'),optional=True),F('faz','O que a pessoa faz','text',list(FAZ),value=rev(FAZ,h.get('faz'),'Aprovar'),optional=True),F('pergunta','Pergunta para a pessoa',value=h.get('pergunta',''),optional=True),F('opcoes','Opções','textarea',value='\n'.join(h.get('opcoes',[])),optional=True,help='Uma por linha.'),F('funcao','Função de quem responde','text',list(FUNCOES),value=h.get('funcao',''),optional=True,help='Vazio: quem tem Aprovar entrega. Quem pediu não aprova.'),F('horas','Prazo da pessoa, em horas','number',value=h.get('horas',48),min=1,max=720,optional=True),F('sem_resposta','Se ninguém responder no prazo','text',list(CALA),value=rev(CALA,h.get('sem_resposta'),'Continua esperando'),optional=True,help='O prazo nunca aprova sozinho.'),
         F('aviso','Avisar quem pediu ao concluir','checkbox',value=d.get('aviso',False)),F('memoria','Propor como memória ao concluir','checkbox',value=d.get('memoria',False)),*([F('ao_ferramenta','Ferramenta ao concluir','text',mine,value=d.get('ferramenta',''),optional=True,help='Recebe só o texto da entrega.')] if mine else [])]
-def comeca_campos(e):
-    F=evo.field;return [F('e_'+n['nome'],n.get('descricao') or n['nome'].replace('_',' ').capitalize(),{'numero':'number','data':'date','sim_nao':'text'}.get(n.get('tipo'),'textarea'),['sim','não'] if n.get('tipo')=='sim_nao' else None,value=n.get('exemplo','') if n.get('tipo','texto')=='texto' else '',optional=n.get('obrigatoria') is False) for n in e['spec'].get('entradas',[])]
+def comeca_campos(e,livre=False):
+    """As entradas do caso. No teste, o que ficar vazio usa o exemplo."""
+    F=evo.field;return [F('e_'+n['nome'],n.get('descricao') or n['nome'].replace('_',' ').capitalize(),{'numero':'number','data':'date','sim_nao':'text'}.get(n.get('tipo'),'textarea'),['sim','não'] if n.get('tipo')=='sim_nao' else None,value=n.get('exemplo','') if n.get('tipo','texto')=='texto' else '',optional=livre or n.get('obrigatoria') is False) for n in e['spec'].get('entradas',[])]
 
 
 # ---------- Versões do mesmo agente ----------
@@ -232,21 +277,43 @@ def provar(x):
 
 # ---------- Tela ----------
 def view(x):
-    F=evo.field;P=pool(x);E=evo.novos(equipes(x).values());cards=[];gerencia=x.can('Gerenciar modelo')
+    F=evo.field;P=pool(x);E=evo.novos(equipes(x).values());cards=[];gerencia=x.can('Gerenciar modelo');S=setores(x);H=pessoas(x)
     for e in E:
         s=e['spec'];q=formato.texto(monta(x,e)) if all(a['id'] in P for a in e['agentes']) else ''
-        b=dict(id=e['id'],base=e['version']);who=[f"{a['apelido']}: {P[a['id']]['label']}, {P[a['id']]['status'].lower()}" if a['id'] in P else f"{a['apelido']}: fora do seu alcance" for a in e['agentes']]
-        cards.append(evo.card(s.get('titulo') or e['nome'],s.get('objetivo',''),f"Versão {e['version']}, por {evo.access.people.label(x.project,e['autor'])}",'Processo hierárquico, com gerente '+s['gerente'] if s.get('processo')=='hierarquico' else 'Processo em sequência',*who,f"{len(s.get('tarefas',[]))} tarefa(s)",*(['Não veio do projeto de origem: '+'; '.join(f"{f['campo']} ({f['motivo']})" for f in e['fora'])] if e.get('fora') else []),badge=e['estado'],key=e['id'],
-            actions=[evo.action('exportar','Baixar arquivo',id=e['id'])] if q else [],
-            forms=[*([evo.form('comecar','Começar',*comeca_campos(e),extra=b,confirm='A equipe começa a trabalhar agora, com o que está nesta versão.')] if q and s.get('tarefas') and x.can('Executar') else []),*([evo.form('salvar_tarefa','Nova tarefa',*campos(x,e),extra=b),*[evo.form('salvar_tarefa','Mudar tarefa: '+t['nome'],*campos(x,e,t),extra=dict(b,tarefa=t['apelido'])) for t in s.get('tarefas',[])],*([evo.form('tirar_tarefa','Tirar tarefa',F('tarefa','Tarefa','text',[dict(id=t['apelido'],name=t['nome']) for t in s['tarefas']]),extra=b,confirm=True)] if s.get('tarefas') else [])] if q and gerencia else []),*([evo.form('comparar','Comparar versões',F('de','De','number',value=max(1,e['version']-1)),F('ate','Até','number',value=e['version']),extra=dict(id=e['id']))] if e['version']>1 else [])],
-            **(dict(widget=dict(name='ArquivoEquipe',texto=q,extra=b,rotulo='Editar como arquivo')) if q and gerencia else {})))
+        b=dict(id=e['id'],base=e['version']);who=[f"{a['apelido']}: {P[a['id']]['label']}, {P[a['id']]['status'].lower()}" if a['id'] in P else f"{a['apelido']}: fora do seu alcance" for a in e['agentes']];uso=e.get('ativo');T=s.get('tarefas',[]);vale=e['estado']!='Encerrada';dado=lambda k,L:next((i['name'] for i in L if i['id']==e.get(k)),'')
+        crus=[a for a in e['agentes'] if a['id'] in P and not (P[a['id']]['status']=='Ativo' and P[a['id']]['validated'])];L=s.get('limites',{});A=[];forms=[];hier=s.get('processo')=='hierarquico'
+        if q:A.append(evo.action('exportar','Baixar arquivo',id=e['id']))
+        if gerencia and q and vale:
+            if crus:A.insert(0,evo.action('preparar','Preparar agentes',confirm='Cada agente em rascunho passa pelo exercício do cadastro e entra em uso, sem ferramenta nem base nova.',id=e['id']))
+            if not crus and T and (uso or {}).get('version')!=e['version'] and testada(x,e):A.insert(0,evo.action('ativar','Ativar',confirm='Esta versão passa a valer para as próximas partidas.',**b))
+            if e['estado']=='Ativa':A.append(evo.action('situacao','Pausar equipe',confirm='Nenhuma partida nova começa. As que estão em curso terminam.',acao='pausar',**b))
+            if e['estado']=='Pausada':A.append(evo.action('situacao','Voltar a usar',acao='voltar',**b))
+            A.append(evo.action('situacao','Encerrar',confirm='A equipe sai de uso de vez. O histórico e as partidas ficam guardados.',acao='encerrar',**b))
+        if q and x.can('Executar') and vale:
+            estimativa=lambda titulo:dict(op='estimar',titulo='Ver custo e prazo',segue=titulo)
+            if e['estado']=='Ativa' and uso:
+                v=dict(e,**uso);E_=uso['spec'].get('entradas',[]);forms.append(dict(evo.form('comecar','Começar',*comeca_campos(v),extra=b),antes=estimativa('Começar agora')))
+                forms.append(evo.form('da_demanda','Começar de uma demanda',F('demanda','Código da demanda',help='Como D12. O pedido preenche as entradas da equipe.'),extra=b))
+                if E_:forms.append(evo.form('lote','Começar em lote',F('linhas','Um caso por linha','textarea',value=','.join(n['nome'] for n in E_)+'\n',help='A primeira linha traz o nome das entradas. Até 50 casos. Tudo é conferido antes de começar.'),extra=b,confirm='Cada linha vira uma partida, com o teto de gasto da equipe em cada uma.'))
+            if T and gerencia and not crus:forms.append(dict(evo.form('testar','Testar',*comeca_campos(e,True),extra=dict(b,teste=True)),antes=estimativa('Começar o teste')))
+        if q and gerencia and vale:
+            forms+=[evo.form('salvar_tarefa','Nova tarefa',*campos(x,e),extra=b),*[evo.form('salvar_tarefa','Mudar tarefa: '+t['nome'],*campos(x,e,t),extra=dict(b,tarefa=t['apelido'])) for t in T]]
+            if T:forms.append(evo.form('tirar_tarefa','Tirar tarefa',F('tarefa','Tarefa','text',[dict(id=t['apelido'],name=t['nome']) for t in T]),extra=b,confirm=True))
+            forms.append(evo.form('ajustar','Ajustar equipe',F('titulo','Nome da equipe',value=s.get('titulo') or e['nome']),F('objetivo','Objetivo','textarea',value=s.get('objetivo',''),optional=True),F('setor','Setor','text',S,value=e.get('setor',''),optional=True),F('responsavel','Pessoa responsável','text',H,value=e.get('responsavel',''),optional=True,help='Recebe o aviso quando a equipe para e pode conduzir as partidas.'),
+                F('entradas','O que muda a cada caso','textarea',value=escreve_entradas(s.get('entradas',[])),optional=True,help='Uma entrada por linha: nome, tipo, descrição. Tipos: texto, número, sim ou não, data.'),F('gasto','Teto de gasto por partida','number',value=L.get('gasto',''),min=0,optional=True),F('minutos','Minutos de trabalho por partida','number',value=L.get('minutos',''),min=1,optional=True),
+                F('gerente','Gerente','text',[dict(id=a['apelido'],name=P[a['id']]['name']) for a in e['agentes']],value=s.get('gerente',''),optional=True,help='Vazio: as tarefas correm em sequência, que é o recomendado. Com gerente, custa mais e varia mais.'),F('gasto_gerente','Teto de gasto do gerente','number',value=L.get('gasto_gerente',''),min=0,optional=True,help='Obrigatório com gerente.'),extra=b))
+        if e['version']>1:forms.append(evo.form('comparar','Comparar versões',F('de','De','number',value=max(1,e['version']-1)),F('ate','Até','number',value=e['version']),extra=dict(id=e['id'])))
+        cards.append(evo.card(s.get('titulo') or e['nome'],s.get('objetivo',''),f"Versão {e['version']}"+(f" em rascunho. Em uso: versão {uso['version']}" if uso and uso['version']!=e['version'] else '')+f", por {evo.access.people.label(x.project,e['autor'])}",'Setor: '+dado('setor',S) if dado('setor',S) else '','Responsável: '+dado('responsavel',H) if dado('responsavel',H) else '',f"Processo hierárquico, com gerente {s['gerente']}. Custa mais e varia mais" if hier else 'Processo em sequência',*who,f"{len(T)} tarefa(s)",
+            *(['Não veio do projeto de origem: '+'; '.join(f"{f['campo']} ({f['motivo']})" for f in e['fora'])] if e.get('fora') else []),badge=e['estado'],key=e['id'],actions=A,forms=forms,**(dict(widget=dict(name='ArquivoEquipe',texto=q,extra=b,rotulo='Editar como arquivo')) if q and gerencia and vale else {})))
     vivos=[dict(id=r['id'],name=r['label']) for r in P.values() if r['status']!='Inativo']
-    novas=[evo.section('Montar uma equipe','Escolha agentes que já existem. As tarefas entram depois, na própria equipe.',open=not cards,forms=[evo.form('criar','Criar equipe',F('titulo','Nome da equipe'),F('objetivo','Objetivo','textarea',optional=True),F('agentes','Agentes','multi',vivos),F('gerente','Gerente','text',vivos,optional=True,help='Vazio: as tarefas correm em sequência, que é o recomendado. Com gerente, ele distribui o trabalho; custa mais e varia mais.'))] if vivos else [],**({} if vivos else dict(cards=[]))),
+    sn=list(modelos_equipe.SIM);novas=[evo.section('Preciso de uma equipe?','Quatro perguntas curtas. Se nenhuma for sim, um agente só resolve melhor.',open=not cards,forms=[evo.form('precisa','Ver recomendação',F('especialidades','O trabalho pede especialidades diferentes?','text',sn,value='Não'),F('juntas','Há partes que podem correr ao mesmo tempo?','text',sn,value='Não'),F('grande','O material é grande demais para um agente ler de uma vez?','text',sn,value='Não'),F('conferir','Quem confere precisa ser diferente de quem faz?','text',sn,value='Não'))]),
+        evo.section('Montagem rápida','O jeito mais fácil de começar. O resultado é sempre um rascunho, sem ferramenta nem permissão nova.',open=not cards,forms=[evo.form('modelo','Usar modelo pronto',F('modelo','Modelo','text',list(modelos_equipe.MODELOS),help=' '.join(f"{k}: {m['sobre']}" for k,m in modelos_equipe.MODELOS.items())),F('titulo','Nome da equipe',optional=True)),evo.form('sugerir','Descrever o trabalho',F('descricao','O que a equipe precisa fazer','textarea',help='Diga o que entra, o que sai e quem confere.'),F('titulo','Nome da equipe',optional=True))]),
+        evo.section('Montar uma equipe','Escolha agentes que já existem. As tarefas entram depois, na própria equipe.',open=False,forms=[evo.form('criar','Criar equipe',F('titulo','Nome da equipe'),F('objetivo','Objetivo','textarea',optional=True),F('agentes','Agentes','multi',vivos),F('gerente','Gerente','text',vivos,optional=True,help='Vazio: as tarefas correm em sequência, que é o recomendado. Com gerente, ele distribui o trabalho; custa mais e varia mais.'),F('setor','Setor','text',S,optional=True),F('responsavel','Pessoa responsável','text',H,value=x.actor,optional=True))] if vivos else [],**({} if vivos else dict(cards=[]))),
         evo.section('Trazer de um arquivo','Cole ou escolha o arquivo. Nada é gravado antes de você ver a diferença, e tudo entra como rascunho.',open=False,widget=dict(name='ArquivoEquipe',texto='',extra={},rotulo='Conferir arquivo de equipe')),
         evo.section('Trazer de um projeto CrewAI','Use os arquivos agents.yaml e tasks.yaml. O projeto não é executado.',open=False,widget=dict(name='ArquivoEquipe',texto='',extra={},rotulo='Conferir projeto CrewAI',crew=True))] if gerencia else []
     runs=[partidas.cartao(x,r) for r in partidas.recentes(x)]
     return dict(title=AREA,intro='Uma equipe reúne agentes e tarefas para entregar um resultado. Se um agente dá conta sozinho, prefira um agente: custa menos.',sections=[evo.section(f'Equipes · {len(cards)}',cards=cards),*novas,*([evo.section(f'Partidas · {len(runs)}','Cada vez que uma equipe trabalha. O que foi combinado no começo não muda no meio.',cards=runs)] if runs else [])])
 
 
-OPS=dict(conferir=conferir,importar=importar,exportar=exportar,agente=agente,crewai=crewai,comparar=comparar,criar=criar,versoes=versoes,provar=provar,comecar=partidas.comeca,controla=partidas.controla,entrega=partidas.entrega,historia=partidas.historia,salvar_tarefa=salvar_tarefa,tirar_tarefa=tirar_tarefa,conferir_tarefa=conferir_tarefa)
-READS=('conferir','exportar','agente','crewai','comparar','versoes','entrega','historia','conferir_tarefa')
+OPS=dict(conferir=conferir,importar=importar,exportar=exportar,agente=agente,crewai=crewai,comparar=comparar,criar=criar,versoes=versoes,provar=provar,comecar=partidas.comeca,testar=partidas.testa,estimar=partidas.estima,da_demanda=partidas.da_demanda,lote=partidas.lote,repetir=partidas.repete,ativar=ativar,situacao=situacao,ajustar=ajustar,precisa=modelos_equipe.precisa,modelo=modelos_equipe.do_modelo,sugerir=modelos_equipe.sugerir,preparar=modelos_equipe.preparar,controla=partidas.controla,entrega=partidas.entrega,historia=partidas.historia,salvar_tarefa=salvar_tarefa,tirar_tarefa=tirar_tarefa,conferir_tarefa=conferir_tarefa)
+READS=('conferir','exportar','agente','crewai','comparar','versoes','entrega','historia','conferir_tarefa','estimar','precisa')

@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from datetime import datetime,timezone
 from fastapi import HTTPException
 from psycopg.types.json import Jsonb
-import ambiente,backlog,chamada,connections,conversa,escolha,escopos,evo,falhas,fatos,ferramentas,fin112,mem107,pessoal,protecao,providers,tarefa
+import ambiente,backlog,chamada,connections,conversa,escolha,escopos,evo,falhas,fatos,ferramentas,fin112,gerente,mem107,pessoal,protecao,providers,tarefa
 from agents import Contract
 from catalog import NOMES,connect,dict_row,digest
 
@@ -272,9 +272,10 @@ class Conectado:
         out=dict(s.marcas)
         for t in L:out.update((t['guarda'] or {}).get('marcas') or {})
         return out
-    def origem(s,L):return sorted({*s.origens,*protecao.externas(t['guarda'].get('origem','plataforma') for t in L if t['tipo']=='ferramenta')})
+    def origem(s,L):return sorted({*s.origens,*protecao.externas(t['guarda'].get('origem','plataforma') for t in L if t['tipo']=='ferramenta' and not t['guarda'].get('interna'))})
     def olha(s,x,d,L):
         """Achados num texto que o modelo escreveu para alguém ler."""
+        if (tf:=da_equipe(s.job)) and tf['saida'].get('tipo')=='gerente':d=dict(d,entrega=gerente.dita(d['entrega']))
         fora=[m for m in protecao.blocos(s.selo,s.texto)]+[t['guarda']['texto'] for t in L if t['tipo']=='ferramenta' and t['guarda'].get('origem','plataforma') not in protecao.CONFIAVEIS]
         dentro=protecao.sem_blocos(s.selo,s.texto)+'\n'+s.instrucao;fontes={*s.fontes,*[f for t in L if t['tipo']=='ferramenta' for f in t['guarda'].get('fontes',[])]}
         return protecao.saida(x.of(protecao.AREA),d,s.T,REGRAS,dentro,'\n'.join(fora),fontes,s.origem(L))
@@ -383,7 +384,7 @@ class Conectado:
         chave=digest([p['nome'],p['argumentos'],texto])
         if sum(t['chave']==chave for t in feitas)>=2:raise s.para(f'Parou porque repetiu três vezes a mesma ferramenta com o mesmo resultado: {nome}.',L)
         fatos.fase(s.job,'ferramenta','Trabalhando','fato','Usou: '+nome)
-        return dict(tipo='ferramenta',chave=chave,prazo=VERBOSO if s.T['verboso'] else 0,efeito=efeito,info=dict(nome=nome,ferramenta=p['nome'][:80],agente=dono(s.job),argumentos=ferramentas.resumo(p['argumentos'],fora=bool(de),mostra=[] if erro else spec.get('mostra',[])),resumo=texto[:300] if erro else f'{len(texto)} letras',**dados,ms=int((time.monotonic()-t0)*1000),erro=erro,efeito=bool(efeito),**(dict(protecao=achados) if achados else {}),**(dict(conferir=True) if any(a['acao']=='pedir pessoa' for a in achados) else {}),**(dict(bloqueio='Trabalho segurado por conteúdo de ferramenta. '+' '.join(protecao.nota(a)+'.' for a in achados if a['acao']=='bloquear')) if not erro and any(a['acao']=='bloquear' for a in achados) else {})),guarda=dict(id=p['id'],nome=p['nome'],texto=texto,erro=erro,argumentos=p['argumentos'],origem='plataforma' if erro else spec.get('origem','ferramenta'),marcas=novas,fontes=citar))
+        return dict(tipo='ferramenta',chave=chave,prazo=VERBOSO if s.T['verboso'] else 0,efeito=efeito,info=dict(nome=nome,ferramenta=p['nome'][:80],agente=dono(s.job),argumentos=ferramentas.resumo(p['argumentos'],fora=bool(de),mostra=[] if erro else spec.get('mostra',[])),resumo=texto[:300] if erro else f'{len(texto)} letras',**dados,ms=int((time.monotonic()-t0)*1000),erro=erro,efeito=bool(efeito),**(dict(protecao=achados) if achados else {}),**(dict(conferir=True) if any(a['acao']=='pedir pessoa' for a in achados) else {}),**(dict(bloqueio='Trabalho segurado por conteúdo de ferramenta. '+' '.join(protecao.nota(a)+'.' for a in achados if a['acao']=='bloquear')) if not erro and any(a['acao']=='bloquear' for a in achados) else {})),guarda=dict(id=p['id'],nome=p['nome'],texto=texto,erro=erro,argumentos=p['argumentos'],origem='plataforma' if erro else spec.get('origem','ferramenta'),marcas=novas,fontes=citar,**(dict(interna=True) if saiu.get('interna') else {})))
 def parcial(L):
     T=[t for t in L if t['tipo']=='modelo'];texts=[t['guarda']['texto'] for t in T if t['guarda'] and t['guarda'].get('texto')]
     return dict(texto=texts[-1][:4000] if texts else '',ferramentas=[f"{t['info']['nome']}: {'recusada' if t['info']['erro'] else 'feita'}" for t in L if t['tipo']=='ferramenta'],voltas=len(T),custo=somado(T)[0])

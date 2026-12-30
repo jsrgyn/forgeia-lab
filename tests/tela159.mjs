@@ -22,7 +22,7 @@ try{
  await sizes('tarefa');await d.getByRole('button',{name:/Nova tarefa|Salvar|Gravar/}).last().click();await page.locator('.erro,[role=alert],[role=status]').filter({hasText:/não dá para conferir/}).first().waitFor();assert.equal(await d.locator('[name=descricao]').inputValue(),'Levante as regras do cadastro','a recusa não apaga o que foi escrito')
  await d.locator('[name=itens]').fill('contém: prazo\nmínimo de itens: 2');await d.getByRole('button',{name:/Nova tarefa|Salvar|Gravar/}).last().click();await ve('1 tarefa(s)',cartao(nome))
  // 2 · Começar e responder em Minhas atividades.
- d=await op(cartao(nome),'Começar');await d.getByRole('button').last().click();await ve(/Executando/,cartao(new RegExp(`^EQ-\\d+ · ${nome}`)))
+ d=await op(cartao(nome),'Testar');await d.getByRole('button',{name:'Ver custo e prazo'}).click();await d.getByRole('button',{name:'Começar o teste'}).click();await ve(/Executando/,cartao(new RegExp(`^EQ-\\d+ · ${nome}`)))
  const run=(await cartao(new RegExp(`^EQ-\\d+ · ${nome}`)).getByRole('heading').first().innerText()).match(/EQ-(\d+)/)[1],titulo=new RegExp(`^EQ-${run} · `)
  for(let i=0;i<30;i++){if(/Espera uma pessoa/.test(await cartao(titulo).innerText()))break;await page.waitForTimeout(1000);await vai(page,'/trabalho/atividades');await page.waitForTimeout(300);await abrir(page,'Equipes de agentes')}
  await ve(/Espera uma pessoa/,cartao(titulo));await sizes('partida')

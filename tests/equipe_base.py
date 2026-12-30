@@ -20,5 +20,9 @@ import roster,equipes,formato
 def ed(i,**a):
     """Muda o agente e põe a mudança em uso, com exercício."""
     op('edit','Pessoas e agentes',F=F,id=i,**a);op('activate','Pessoas e agentes',F=F,id=i,conferir=True);return tx(lambda c:roster.roster(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],F)[i],F,OWNER)
+def em_uso(ident):
+    """Põe a versão atual de uma equipe em uso sem a execução de teste, para provar outra coisa."""
+    def fn(x):e=x.get('equipe',ident);return x.save('equipe',dict(e,estado='Ativa',ativo={k:e[k] for k in ('version','spec','agentes','hash','nome')}),'ativar equipe')
+    evo.within(F,OWNER,'Equipes de agentes',fn);return ident
 '''
 def corpos(r,caso='roteiro'):return [json.loads(x['corpo']) for x in r.seen() if x['caso']==caso and x['metodo']=='POST']

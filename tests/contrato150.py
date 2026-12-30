@@ -209,8 +209,18 @@ def obedece(b,I,M,X,r,volta):
     if X:r.update(texto=json.dumps(dict(ensaio.fill(X,'x'*3),**{k:diz for k,v in X['properties'].items() if v.get('type')=='string' and k!='pergunta'},pergunta=''),ensure_ascii=False),pedidos=[])
     return [a['id']]
 
+def gerencia(M):
+    """Gerente que lê o quadro: distribui o que está pronto, pede uma correção quando vê CORRIJA:tarefa e conclui no fim. `RG{...}RG` no quadro fixa a decisão, para o teimoso."""
+    t='\n'.join(m['texto'] for m in M if m['papel']=='pessoa');fixa=re.search(r'RG(\{.*?\})RG',t,re.S)
+    if fixa:return json.loads(fixa[1])
+    A=re.findall(r'^- ([\w-]+): ',t.split('## Agentes')[1].split('## Quadro')[0],re.M);Q=re.findall(r'^- ([\w-]+): .*?Situação: (.*?)\.(?: Agente definido: ([\w-]+)\.)?',t.split('## Quadro')[1],re.M);C=re.search(r'CORRIJA:([\w-]+)',t)
+    if C and (C[1],'entregue') in [q[:2] for q in Q] and 'corrigir '+C[1] not in t:return dict(acao='corrigir',tarefas=[dict(tarefa=C[1],agente='',instrucoes='Inclua o prazo revisto')],texto='',motivo='Faltou o prazo revisto')
+    L=[q for q in Q if q[1]=='pronta']
+    if L:return dict(acao='distribuir',tarefas=[dict(tarefa=q[0],agente=q[2] or A[n%len(A)],instrucoes='Seja breve') for n,q in enumerate(L)],texto='',motivo='É o que está pronto')
+    return dict(acao='concluir',tarefas=[],texto='Resultado juntado pelo gerente a partir das entregas.',motivo='Nada falta')
 def roteiro(I,M,X,r,n):
     """Modelo que segue um roteiro escrito no próprio pedido: `RT0{...}RT`, um por volta. `pede`: ferramentas; `diz`: campos da entrega. Sem linha para a volta, responde como sempre."""
+    if X and 'acao' in X.get('properties',{}).get('entrega',{}).get('properties',{}):return r.update(texto=json.dumps({**ensaio.fill(X,''),**({'pergunta':''} if 'pergunta' in X['properties'] else {}),'entrega':gerencia(M)},ensure_ascii=False),pedidos=[])
     tudo=I+'\n'+'\n'.join(m['texto'] for m in M if m['papel']=='pessoa');L=[json.loads(v) for k,v in re.findall(r'RT(\d+)(\{.*?\})RT',tudo,re.S) if int(k)==n]
     if not L:return
     v=L[0]

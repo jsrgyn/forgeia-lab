@@ -9,6 +9,10 @@ def caller(area,project='Aurora'):
             assert e.status_code==code_ and text_ in str(e.detail),(e.status_code,e.detail);return str(e.detail)
         raise AssertionError('esperava recusa: '+text_)
     return go,no
+def em_uso(ident,who='Ana',project='Aurora'):
+    """Põe a versão atual de uma equipe em uso sem a execução de teste, para provar outra coisa."""
+    def fn(x):e=x.get('equipe',ident);return x.save('equipe',dict(e,estado='Ativa',ativo={k:e[k] for k in ('version','spec','agentes','hash','nome')}),'ativar equipe')
+    return evo.within(project,who,'Equipes de agentes',fn)
 def pack(number,count):
     """Instala o pacote, confere os gabaritos contra os gatilhos e exige nota 100 de cada persona."""
     import personas88

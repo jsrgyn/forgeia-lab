@@ -32,9 +32,9 @@ def synchronized(function):
     return guarded
 
 
-scopes={'kit-run':'Executar','logs':'Exportar','read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar'}
+scopes={'kit-run':'Executar','logs':'Exportar','read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar','teams-run':'Executar'}
 # Recurso da matriz que cada escopo ou tipo abre. A leitura depende do tipo pedido.
-places={'kit-run':'ferramentas','logs':'registros','sectors':'estrutura','agents':'agentes','skills':'conhecimento','tasks':'demandas','propose':'ferramentas'}
+places={'kit-run':'ferramentas','logs':'registros','sectors':'estrutura','agents':'agentes','skills':'conhecimento','tasks':'demandas','propose':'ferramentas','teams-run':'agentes'}
 reads={**{k:'estrutura' for k in 'organizations sectors teams supervisors'.split()},**{k:'agentes' for k in 'agents leaders orchestrators kits permissions approved_personas approved_kits'.split()},
     **{k:'demandas' for k in 'tasks activities queues metrics processes'.split()},**{k:'conhecimento' for k in 'skills documents instructions dna rules contracts'.split()},**{k:'ferramentas' for k in 'manifests connections proposals'.split()}}
 kinds='organizations sectors teams agents leaders supervisors orchestrators tasks activities queues processes skills documents instructions dna rules manifests contracts connections metrics proposals kits permissions'.split()
@@ -256,6 +256,36 @@ def resources(project:str,kind:str,request:Request,q:str='',cursor:str='',limit:
 @router.post('/{project}/changes')
 def submit(project:str,cmd:Change,request:Request):
     return change(request,project,cmd)
+
+
+class TeamRun(BaseModel,extra='forbid'):
+    key:str=Field(pattern='^[a-zA-Z0-9_-]{8,64}$')
+    inputs:dict[str,str|int|float|bool|None]=Field(default={},max_length=20)
+
+
+def _equipe(c,org,project,g):
+    import evo,partidas
+    return evo.Ctx(c,org,project,g['actor'],partidas.AREA,{},0,admin.log),partidas
+
+
+@router.post('/{project}/teams/{team}/runs',description='Começa uma equipe ativa. Escopo teams-run. Chave idempotente por cliente. O conteúdo recebido é tratado como dado externo.')
+def team_run(project:str,team:str,cmd:TeamRun,request:Request):
+    with session(request,project,'teams-run') as (c,org,g,_):
+        x,partidas=_equipe(c,org,project,g)
+        found=[e for e in x.items('equipe','Equipes de agentes').values() if team in (e['id'],e['nome']) and e['estado']!='Encerrada']
+        require(len(found)==1,404,'Equipe não encontrada')
+        run,new=partidas.inicia(x,found[0],cmd.inputs,dict(de='api',cliente=g['name'],externo=True),'api|'+digest([g['actor'],g['name'],cmd.key]))
+        if new:admin.log(c,org,g['actor'],AREA,'team-run',dict(client=g['client'],equipe=found[0]['nome'],partida=run['code']))
+        return dict(run=run['code'],state=run['estado'],created=new)
+
+
+@router.get('/{project}/runs/{code}',description='Situação e entregas de uma partida começada por quem emitiu a credencial. Escopo teams-run.')
+def team_state(project:str,code:str,request:Request):
+    with session(request,project,'teams-run') as (c,org,g,_):
+        x,partidas=_equipe(c,org,project,g)
+        run=c.execute('SELECT * FROM team_runs WHERE code=%s AND requested_by=%s',(code[:40],g['actor'])).fetchone();require(run,404,'Partida não encontrada')
+        return dict(run=run['code'],state=run['estado'],reason=run['motivo'],tasks=[dict(name=t['spec']['nome'],state=t['estado'],
+            output=t['entrega']['conteudo'] if t['entrega'] and t['estado']=='Concluída' else None,simulated=bool(t['entrega'] and t['entrega']['simulado'])) for t in partidas.tarefas(x,run['id'])])
 
 
 schema=build_schema("""

@@ -15,7 +15,7 @@ ver=lambda who,k:olha(who,lambda o:atividades.ver(o,k))
 def decide(who,k,d,texto='',versao=None):
     v=versao or ver(who,k)['versao'];return olha(who,lambda o:atividades.decidir(o,dict(id=k,decisao=d,versao=v,texto=texto,chave=uuid.uuid4().hex)))
 def comeca(nome,tarefas,**k):
-    d=formato.canonica(dict(versao=1,nome=nome+'-'+S,agentes=AG,tarefas=tarefas,**k));E=op('importar',EQ,F=F,yaml=formato.texto(d),reusar=True)['id'];return op('comecar',EQ,F=F,id=E)['id']
+    d=formato.canonica(dict(versao=1,nome=nome+'-'+S,agentes=AG,tarefas=tarefas,**k));E=op('importar',EQ,F=F,yaml=formato.texto(d),reusar=True)['id'];em_uso(E);return op('comecar',EQ,F=F,id=E)['id']
 def tf(n,itens,a=0,desc='',**k):
     s=dict(itens=itens,**k.pop('saida',{}));return dict(apelido=n,nome=n.capitalize(),descricao='Escreva '+n+' sobre o prazo do pedido sem estoque. '+desc,agente=AG[a]['apelido'],saida=s,**k)
 contem=lambda v:dict(texto='contém '+v,confere='regra',regra='contem',valor=v)

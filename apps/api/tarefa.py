@@ -1,7 +1,7 @@
 """Uma tarefa de equipe: o que entregar, em que forma e como cada item é conferido. Regra e esquema são conferidos aqui, sem modelo.
 Item que depende de leitura vai para um agente conferente ou para uma pessoa. O que ninguém conferiu nunca conta como cumprido."""
 import csv,io,json,re
-import esquema
+import esquema,gerente
 from catalog import digest
 
 TIPO=dict(texto='string',numero='number',sim_nao='boolean',lista='array');NOME=dict(texto='Texto',markdown='Markdown',json='JSON com campos',tabela='Tabela',arquivo='Arquivo')
@@ -14,13 +14,13 @@ def _campo(c):return dict(type=TIPO[c.get('tipo','texto')],**({'items':dict(type
 def _grupo(C):return dict(type='object',properties={c['nome']:_campo(c) for c in C},required=[c['nome'] for c in C],additionalProperties=False)
 def forma(t):
     """O esquema que o modelo preenche. Os campos da pessoa ficam num grupo à parte, para não brigar com os da plataforma."""
-    s=t['saida'];k=s.get('tipo','texto');v=_grupo(s['campos']) if k=='json' else dict(type='array',items=_grupo(s['campos'])) if k=='tabela' else dict(type='string')
+    s=t['saida'];k=s.get('tipo','texto');v=gerente.FORMA if k=='gerente' else _grupo(s['campos']) if k=='json' else dict(type='array',items=_grupo(s['campos'])) if k=='tabela' else dict(type='string')
     return dict(type='object',properties=dict(entrega=v,pergunta=dict(type='string')),required=['entrega','pergunta'],additionalProperties=False)
 def itens(t):return [dict(i,n=n,confere=i.get('confere','agente')) for n,i in enumerate(t['saida'].get('itens',[]),1)]
 def fora_do_tipo(t,v):
     """Por que a entrega não é do tipo pedido, ou vazio."""
     s=t['saida'];k=s.get('tipo','texto')
-    if k in ('json','tabela'):
+    if k in ('json','tabela','gerente'):
         if E:=esquema.erros(forma(t)['properties']['entrega'],v,'entrega'):return '; '.join(E[:6])
         return 'a tabela veio sem linhas' if k=='tabela' and not v else ''
     if not isinstance(v,str) or not v.strip():return 'a entrega veio vazia'
@@ -37,6 +37,7 @@ def fora_do_tipo(t,v):
 def legivel(t,v):
     """O que uma pessoa e as regras leem."""
     k=t['saida'].get('tipo','texto')
+    if k=='gerente':return v if isinstance(v,str) else v['texto'] or v['motivo']
     if k=='json':return '\n'.join(f"{c}: {', '.join(map(str,x)) if isinstance(x,list) else 'sim' if x is True else 'não' if x is False else x}" for c,x in v.items())
     if k=='tabela':return '\n'.join('; '.join(f"{c}: {', '.join(map(str,x)) if isinstance(x,list) else x}" for c,x in r.items()) for r in v)
     return v
@@ -73,9 +74,11 @@ def motivo(ruim,I):return ('A saída não é do tipo pedido: '+ruim) if ruim els
 # ---------- O que o modelo recebe ----------
 def pedido(tf,limpo,bloco):
     """Textos da parte Tarefa. A saída de outra tarefa entra como dado, em bloco marcado."""
-    s=tf['saida'];k=s.get('tipo','texto');L=[f"## Tarefa\n{limpo(tf['nome'])}",f"## O que fazer\n{limpo(tf['descricao'])}"]
+    s=tf['saida'];k=s.get('tipo','texto');chefe=k=='gerente';L=gerente.pedido(tf,limpo) if chefe else [f"## Tarefa\n{limpo(tf['nome'])}",f"## O que fazer\n{limpo(tf['descricao'])}"]
+    if o:=tf.get('orientacao'):L.append('## Orientação do gerente\n'+bloco('agente',o))
+    if (C:=tf.get('colegas')) and tf.get('delega'):L.append('## Colegas que você pode acionar\n'+'\n'.join(f"- {c['apelido']}: {limpo(c['nome'])}, {limpo(c['papel'])}" for c in C))
     for e in tf.get('entradas',[]):L.append(f"## Saída da tarefa {e['nome']}\n"+(bloco('agente',e['texto']) if e.get('texto') else 'Esta tarefa não foi entregue. Siga sem ela e diga na entrega o que ficou faltando.'))
-    L.append('## O que entregar\nTipo: '+NOME[k]+(f", para o arquivo {s['arquivo']}" if s.get('arquivo') else '')+'. Escreva em “entrega”.\nA entrega só é aceita quando cumpre todos os itens:\n'+'\n'.join(f"{i['n']}. {limpo(i['texto'])}" for i in itens(tf)))
+    if not chefe:L.append('## O que entregar\nTipo: '+NOME[k]+(f", para o arquivo {s['arquivo']}" if s.get('arquivo') else '')+'. Escreva em “entrega”.\nA entrega só é aceita quando cumpre todos os itens:\n'+'\n'.join(f"{i['n']}. {limpo(i['texto'])}" for i in itens(tf)))
     for r in tf.get('respostas',[]):L.append(f"## Resposta de uma pessoa\n{'Pergunta: '+limpo(r['pergunta'])+chr(10) if r.get('pergunta') else ''}{limpo(r['texto'])}")
     if c:=tf.get('correcao'):L.append('## Corrija a entrega anterior\nMotivo: '+limpo(c['motivo'])+('\nEntrega anterior:\n'+bloco('agente',c['anterior']) if c.get('anterior') else ''))
     return L
@@ -93,6 +96,7 @@ def julga(I,quem,ids,resposta):
 # ---------- Simulador ----------
 def simula(tf,n):
     """Entrega de ensaio. Na primeira volta sai sem os trechos exigidos por regra; na seguinte, corrige. Regra impossível continua sem cumprir."""
+    if tf['saida'].get('tipo')=='gerente':return gerente.simula(tf)
     s=tf['saida'];k=s.get('tipo','texto');I=itens(tf);R=[i for i in I if i['confere']=='regra'];base=f"Entrega simulada de {tf['nome']}. "+' '.join(f"Recebeu a saída de {e['nome']}." for e in tf.get('entradas',[]) if e.get('texto'))
     tem=[str(i['valor']) for i in R if i['regra']=='contem']+(['[fonte: Simulador]'] if any(i['regra']=='cita_fonte' for i in R) else []) if n else [];linhas=max([i['valor'] for i in R if i['regra']=='minimo_itens'] or [2]);letras=max([i['valor'] for i in R if i['regra']=='minimo_letras'] or [0]) if n else 0
     frase=(base+' '.join(tem)).strip();frase+=' Texto de ensaio.'*max(0,-(-(letras-len(frase))//17))

@@ -333,6 +333,7 @@ def confere(m,nome,args=None,klass='Interna',origens=(),tarefa=None):
     if not mine:raise nao('agente',f'A ferramenta {t.rotulo} não foi entregue a este agente.' if t.fonte!='Equipe' else 'Este agente não pode delegar nem perguntar a colegas.','Ferramenta não liberada para o agente')
     lista=((m.job or {}).get('payload') or {}).get('tarefa',{}).get('ferramentas') if tarefa is None else tarefa
     if lista is not None and not t.trabalho and t.fonte!='Equipe' and t.chave not in lista:raise nao('tarefa',f'A tarefa não permite a ferramenta {t.rotulo}.','Ferramenta fora da tarefa')
+    if t.fonte=='Equipe' and not ((m.job or {}).get('payload') or {}).get('tarefa',{}).get('colegas'):raise nao('tarefa','Só dá para acionar um colega dentro de uma equipe e até a profundidade combinada.','Pedido a colega fora do combinado')
     fixa=((m.job or {}).get('payload') or {}).get('tarefa',{}).get('versoes') or {}
     if t.chave in fixa and fixa[t.chave]!=t.versao:raise nao('tarefa',f'A ferramenta {t.rotulo} mudou depois que a equipe começou. Só vale na próxima partida.','Ferramenta mudou durante a partida')
     if t.nome=='buscar_conhecimento' and args is None and not (m.agente and bases(x,m.agente,klass)[0]):raise nao('agente','Nenhuma base ligada a este agente.','')
@@ -361,6 +362,7 @@ def lista(x,agente,klass,job=None):
 
 
 # ---------- Uso ----------
+ENSAIO='Nada foi feito: esta é uma execução de teste. Escreva na entrega o que você faria.'
 def externa(x,job,agente,klass,t,args,origens):
     """Ação para fora da fábrica. Passa pelas políticas de autonomia e, com conteúdo externo no contexto, sempre espera uma pessoa."""
     import gov116
@@ -374,11 +376,14 @@ def usa(x,job,agente,klass,nome,args,oferta,origens=(),marcas=None,ref='',ajuste
     `origens`: de onde veio o conteúdo externo que o modelo já leu. `marcas`: dado pessoal que ele só conhece por marcador. `ref`: chave desta chamada."""
     import gov116
     o=next((t for t in oferta if t['nome']==nome),None);m=Mesa(x,agente,job)
+    ensaio=((job.get('payload') or {}).get('tarefa') or {}).get('teste')
+    if o and o.get('acao') and ensaio:return dict(texto=ENSAIO,efeito=None,simulada=True)
     if o and o.get('acao'):access.check(x.c,x.project,x.actor,'Executar');return dict(texto=externa(x,job,agente,klass,o,args,origens),efeito=None)
     t,p=confere(m,nome,args,klass,origens)
     # Quem não apareceu na oferta não vale, mesmo que a permissão tenha chegado depois: o trabalho segue com o que foi combinado no começo.
     if not o:raise Negada('Esta ferramenta não existe ou não está liberada para você.','Ferramenta não liberada para o agente','agente')
     access.check(x.c,x.project,x.actor,'Executar');faz,d=p;info=dict(versao=t.versao,fonte=t.fonte,risco=t.risco,custo=t.custo);u=Uso(x,job,agente,klass,ref,origens,ajustes or {})
+    if ensaio and t.risco!=LEITURA and not t.rascunho:return dict(texto=ENSAIO,efeito=None,simulada=True,**info)
     if faz=='simular':return dict(texto='Nada foi feito. A política só deixa simular: '+'; '.join(d['motivos'])+'. Escreva na entrega o que você faria.',efeito=None,simulada=True,**info)
     if faz=='pedir':
         q=gov116.de_ferramenta(x.of(gov116.AREA),ref,t,args,agente,job,d)
@@ -399,6 +404,7 @@ def usa(x,job,agente,klass,nome,args,oferta,origens=(),marcas=None,ref='',ajuste
     if not t.funcao:raise Negada(f'{t.rotulo} não pode ser usada agora.')
     r=t.funcao(u,args)
     if isinstance(r,dict) and 'espera' in r and set(r)=={'espera'}:return dict(r,**info)
+    if t.fonte=='Equipe':return dict(texto=saida(r['texto'],t.tamanho),efeito=None,interna=r['interna'],**info)
     if callable(r):return dict(rodar=lambda:saida(r(),t.tamanho),fim=lambda y,texto:fecha(y,t,ref,texto),**info)
     r,efeito=r if isinstance(r,tuple) else (r,None);texto_=saida(r,t.tamanho);fecha(x,t,ref,texto_);return dict(texto=texto_,efeito=efeito,fontes=[h['fonte'] for h in r['trechos']] if nome=='buscar_conhecimento' else [],**info)
 def fecha(x,t,ref,texto_):
