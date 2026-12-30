@@ -31,6 +31,7 @@ Pense em uma empresa. Ela tem setores, funcionários, chefes, manuais e aprovaç
 |---|---|
 | Cadastros | Fábricas, escritórios, setores, usuários, perfis, agentes, personas, ferramentas e habilidades |
 | Equipes e fluxos | Montagem rápida, sete jeitos de trabalhar junto, tarefas em paralelo, espera por pessoa, teste antes do uso, história e repetição a partir de um ponto |
+| Trabalho dos setores | O setor recebe, uma equipe ou um fluxo faz, outro agente confere e uma pessoa decide; depois passa ao setor seguinte |
 | Modelos de IA | Dez provedores por chave, modelos neste Mac, teto de gasto, escolha automática e ponte pessoal com o Claude Code |
 | Produção | Dez kits de trabalho por área; imagem, vídeo, fala, transcrição e documentos |
 | Trabalho | Fila de decisões, demandas, conversas e arquivos produzidos com versão e aprovação |

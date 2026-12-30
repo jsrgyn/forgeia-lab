@@ -199,6 +199,8 @@ O caminho de uma demanda:
 
 A lista completa está em [Transições da fila](../tecnica/transicoes.md).
 
+Uma demanda também pode ser levada a um setor. O setor recebe, uma equipe ou um fluxo faz, outro agente confere e uma pessoa decide. O setor seguinte vê só a entrega aceita e pode recusar a passagem. Isso não aprova nenhuma etapa da demanda. Veja [Trabalho dos setores](../manuais/trabalho/demandas.md#trabalho-dos-setores).
+
 **Meu trabalho → Minhas atividades** reúne tudo o que espera ação: demandas, execuções, planos, tarefas, delegações e revisões de arquivo. Ela mostra o que a pessoa pode decidir, o que é dos seus setores e agentes, ou tudo. É possível decidir até 20 itens de uma vez. A decisão fica registrada no item de origem.
 
 Telas: [Demandas](../manuais/trabalho/demandas.md) e [Minhas atividades](../manuais/trabalho/atividades.md).
