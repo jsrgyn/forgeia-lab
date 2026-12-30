@@ -7,6 +7,12 @@ case "${1:-}" in
  build)
   # A primeira construção da máquina baixa os pacotes travados por hash. As seguintes não usam rede.
   case "$#:${2:-}" in 1:) set -- --network none ;; 2:--rede) set -- ;; *) echo 'Uso: sh lab32 build [--rede]' >&2; exit 2 ;; esac
+  # A do banco só é refeita quando a receita muda ou a imagem falta. Isso usa a rede.
+  receita=$(shasum -a 256 apps/db/Dockerfile | cut -c1-64)
+  if [ "${1:-}" != --network ] || ! docker image inspect "$(cat "$dir/db.id" 2>/dev/null || echo falta)" --format '{{index .Config.Labels "forgeia.receita"}}' 2>/dev/null | grep -qx "$receita"; then
+   [ "${1:-}" != --network ] || { echo 'A imagem do banco ainda não existe nesta versão. Rode uma vez, com internet: sh lab32 build --rede' >&2; exit 1; }
+   docker build --label "forgeia.receita=$receita" --iidfile "$dir/db.id" apps/db
+  fi
   docker build "$@" -f apps/api/Dockerfile --iidfile "$dir/python.id" . &&
   docker build "$@" --iidfile "$dir/web.id" apps/web ;;
  *) exec python3 -B profiles32.py "$@";;

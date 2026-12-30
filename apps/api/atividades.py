@@ -294,7 +294,7 @@ def ver(o,key):
     c=o.c;n=o.name;line=more['linha'];done=more['feito'];code=x.get('demanda')
     def entrega(j):
         s=(j['result'] or {}).get('saida') or {};src=s.get('fontes',[]);who=s.get('agente')
-        more['resultados'].append(dict(titulo=f"{j['specialty']} · versão {j['version']}",conteudo=providers.corpo(s),execucao=j['id']));more['fontes']+=[dict(titulo=f.get('titulo') or str(f.get('fonte','')).removeprefix('md:'),versao=f.get('versao'),trecho=str(f.get('trecho',''))[:600],obrigatoria=bool(f.get('obrigatoria'))) for f in src if isinstance(f,dict)]
+        more['resultados'].append(dict(titulo=f"{j['specialty']} · versão {j['version']}",conteudo=providers.corpo(s),execucao=j['id']));more['fontes']+=[dict(titulo=f.get('titulo') or str(f.get('fonte','')).removeprefix('md:'),versao=f.get('versao'),trecho=str(f.get('trecho',''))[:600],obrigatoria=bool(f.get('obrigatoria'))) for f in src if isinstance(f,dict)]+[dict(titulo='Memória: '+m['assunto']+('' if m.get('citada') else ' (enviada, não citada)'),versao=None,trecho=m.get('trecho',''),obrigatoria=False) for m in s.get('memorias',[])]
         more['quem'].append(dict(nome=(who or {}).get('nome') or next((a['author'] for a in reversed(j['audit']) if 'author' in a),j['specialty']),codigo=(who or {}).get('codigo',''),versao=(who or {}).get('versao'),papel=j['specialty'],execucao=j['id']))
     def ask(j):
         last=j['audit'][-1] if j['audit'] else {};return (last.get('saida') or {}).get('pergunta','') if j['state']=='aguardando' else ''

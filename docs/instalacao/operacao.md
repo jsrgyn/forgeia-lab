@@ -47,7 +47,7 @@ Um serviço que cai por erro ou falta de memória volta sozinho, até dez vezes.
 ## Atualizar
 
 1. Copie: `sh recovery38 backup`, depois `sh recovery38 test REF`.
-2. Construa: `sh lab32 build`.
+2. Construa: `sh lab32 build`. Se aparecer `A imagem do banco ainda não existe nesta versão`, rode uma vez, com internet: `sh lab32 build --rede`.
 3. Suba na ordem simulação, homologação e produção, conferindo cada uma: `sh lab32 up && sh lab32 health`.
 4. Feche e abra o portal de cada ambiente.
 
@@ -95,6 +95,8 @@ A tela **Sistema → Cópia e recuperação** mostra a data da última cópia e 
 | `Configuração ambígua` | Outra variável `FORGEIA_…` ou `DEBUG` no terminal | Abra um terminal limpo |
 | `Perfil não preparado` | Primeira vez deste ambiente | `sh lab32 prepare` |
 | `Imagem inválida` ou arquivo `python.id` ausente | Imagens não construídas | `sh lab32 build` |
+| `A imagem do banco ainda não existe nesta versão` | A versão nova usa outra imagem do banco | Uma vez, com internet: `sh lab32 build --rede` |
+| `Falta construir a imagem` | A imagem ainda não foi construída neste Mac | Uma vez, com internet: `sh lab32 build --rede` |
 | O endereço não abre | Portal fechado | `sh lab32 portal` em um terminal próprio |
 | A tela fica em “Carregando…” depois de atualizar | Portal aberto com o programa anterior | Ctrl+C no portal e `sh lab32 portal` |
 | Página de status com alerta | Banco parado ou executor sem sinal | `sh lab32 health` e depois `sh lab32 up` |

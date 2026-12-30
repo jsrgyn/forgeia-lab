@@ -58,6 +58,8 @@ A conexão mostra os passos que faltam.
 3. Em **Liberar modelo**, busque o modelo e marque os tipos de trabalho.
 4. Confira o preço de entrada e o de saída, com a página e a data. Sem preço, o custo é desconhecido e agentes não usam o modelo.
 5. Escolha **Liberar**.
+
+O tipo **Embeddings** serve à [busca por significado](../conhecimento/bases.md#buscar-por-significado) e fica sozinho no modelo. OpenAI, Mistral, Cohere e os programas deste Mac têm esse caminho. Se a conexão é de antes dele, use **Trocar a chave** e cadastre a chave de novo.
 6. Use **Conferir resposta**. É um pedido curto, com custo. A tela mostra o preço antes de confirmar.
 
 Cohere não oferece a lista de modelos por este caminho. Escreva o nome do modelo como está na documentação dela e use **Conferir resposta**.

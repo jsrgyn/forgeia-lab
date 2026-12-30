@@ -56,7 +56,7 @@ def capaz(x,r,p):
     m=next((m for m in connections.models(x.c,r['id']) if m['model']==p.modelo),None);C=(m or {}).get('capacidades') or {};no=lambda k:C.get(k,{}).get('tem') is False
     if p.ferramentas and no('ferramentas'):raise Recusa('Este modelo não usa ferramentas. Escolha outro.')
     if any(i.get('imagens') for i in p.mensagens) and no('imagem'):raise Recusa('Este modelo não entende imagem. Escolha outro.')
-    if p.vetores and not r['caminhos'].get('vetores'):raise Recusa('Esta conexão não faz busca por significado.')
+    if p.vetores and r['provider']!=connections.SIMULADOR and not r['caminhos'].get('vetores'):raise Recusa('Esta conexão não faz busca por significado.')
 def abrir(x,item,p,refs,klass,feature,provando=False,partes=False,volta=1):
     """Tudo o que pode impedir vem antes de reservar. Devolve o que é preciso para enviar depois."""
     r=connections.get(x.c,item);why=connections.blocked(x,r,refs.get('agente',''),provando)
@@ -94,8 +94,8 @@ def uma(o,mostra=None,parada=None):
     """Um envio. Devolve a resposta no formato comum ou levanta Falha, com o que já tinha chegado em `montagem`."""
     p,f=o['pedido'],o['ficha'];m=conversa.Montagem()
     if o['simulado']:
-        if p.vetores:raise Falha('formato','O Simulador não faz busca por significado.')
         if o['ensaio']:raise Falha(o['ensaio'],espera=0)
+        if p.vetores:return ensaio.vetores(p.vetores)
         r=ensaio.responde(p.mensagens,p.ferramentas,p.escolha,p.esquema,p.instrucao)
         if mostra:
             for i in range(0,len(r['texto']),24):

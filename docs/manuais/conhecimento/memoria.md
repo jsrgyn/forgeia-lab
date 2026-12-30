@@ -2,7 +2,7 @@
 
 Guarda o que a fábrica aprendeu, por quanto tempo vale e o que deve ser esquecido. Guarda também respostas com a prova da fonte.
 
-Menu: **Conhecimento → Memória**. Situação: abas Memórias e Respostas com prova reais. Na aba Avançado, o índice vetorial é um ensaio.
+Menu: **Conhecimento → Memória**. Situação: abas Memórias, Por agente e Respostas com prova reais. Na aba Documentos da fábrica, o índice é um ensaio.
 
 ## Quem pode
 
@@ -20,10 +20,22 @@ Menu: **Conhecimento → Memória**. Situação: abas Memórias e Respostas com 
 1. Abra **Conhecimento → Memória → Memórias** e escolha **Propor memória**.
 2. Escreva o **Assunto** e **O que se aprendeu**.
 3. Diga de onde veio. Em **Quem escreveu o texto**, marque se foi uma pessoa, um documento, página ou e-mail, ou um agente. Texto que não é de pessoa chega aos agentes marcado como conteúdo externo.
-4. Escolha o tipo e para quem vale: pessoal, equipe ou fábrica.
-5. Em **Quem confere**, escolha outra pessoa. Ela precisa ter perfil Administrador ou Curador de conhecimento.
-6. Se a memória é de um setor, escolha **Setor de origem**. Agentes de outros setores não a consultam sem um [compartilhamento](../cadastros/estrutura.md#compartilhamento) aprovado.
-7. Envie.
+4. Escolha o tipo e para quem vale: só você, sua função ou os agentes.
+5. Para agentes, escolha o **Alcance**: fábrica, setor, equipe, orquestrador ou agente. Os de fora não leem a memória. A de um setor pode ser aberta a outro com um [compartilhamento](../cadastros/estrutura.md#compartilhamento) aprovado.
+6. Se o texto saiu de um documento, escolha em **Documento de onde saiu**. Se ele sair da base, a memória é apagada junto. Se ele mudar de versão, ela volta para revisão.
+7. Em **Quem confere**, escolha outra pessoa. A lista só mostra quem pode decidir.
+8. Envie.
+
+| Tipo | Guarda |
+|---|---|
+| Decisão | o que foi decidido e por quê |
+| Preferência confirmada | como alguém confirmou que prefere |
+| Erro e solução | o que falhou e como se resolveu |
+| Fato do cliente | um fato que vale para um cliente |
+| Limite descoberto | algo que não funciona ou não pode |
+| Curta e Sessão | anotação sua, que some sozinha |
+
+Conversa inteira não vira memória. Escreva só o que muda uma decisão futura.
 
 | Campo | Regra |
 |---|---|
@@ -40,12 +52,37 @@ Menu: **Conhecimento → Memória**. Situação: abas Memórias e Respostas com 
 2. Abra a proposta e compare com memórias do mesmo assunto.
 3. Aceite ou recuse. Se ela troca outra memória, marque a substituição.
 
-### Contestar ou esquecer
+### Contestar, corrigir, vencer ou esquecer
 
-- **Contestar** registra que a memória pode estar errada.
+- **Contestar** tira a memória de uso e a devolve para revisão.
+- **Corrigir** envia outro texto. O de hoje vale até a correção ser aprovada.
+- **Valer para mais gente** pede um alcance maior. Sempre passa por outra pessoa.
+- **Vencer agora** encerra o prazo e apaga o texto.
 - **Esquecer** apaga o texto, o índice e as provas. Não há retorno. Podem usar o titular da memória ou uma pessoa com função Operações.
 
 Para ver o que um trabalho receberia, use **O que seria lembrado**. A busca é por palavras.
+
+### Quando o agente guarda
+
+O agente também propõe memórias durante o trabalho, até cinco por vez.
+
+- Entra direto só erro com solução ou limite descoberto, para ele mesmo, sem conteúdo de fora e sem contrariar outra memória. Vale por 30 dias.
+- O resto espera uma pessoa. Tudo o que ele escreve depois de ler um documento ou uma página também espera.
+- Memória igual a outra não se repete: a que já existe ganha mais uma origem.
+- Memória contrária abre um conflito, e quem confere escolhe qual vale.
+
+Para que nada entre sem conferência, desligue **Memória sem conferência** na [configuração efetiva](../cadastros/estrutura.md#configuração-efetiva).
+
+A entrega mostra as memórias que o agente recebeu e quais ele citou.
+
+## Aba Por agente
+
+1. Abra **Conhecimento → Memória → Por agente** e escolha o agente.
+2. Em **O que ele lembra**, veja cada memória, de onde veio, quem confirmou e quando vence.
+3. Em **O que ele consulta**, veja as bases ao alcance dele.
+4. Use **Corrigir**, **Vencer agora** ou **Esquecer** ali mesmo.
+
+A lista é lida com o alcance do agente e só mostra o que você também pode ver.
 
 ## Aba Respostas com prova
 
@@ -60,11 +97,11 @@ Para assunto regulado, em que é preciso mostrar a fonte exata usada.
 
 Sem fonte, a resposta é bloqueada e vai para revisão humana.
 
-## Aba Avançado
+## Aba Documentos da fábrica
 
 Trata a busca sobre as [regras aprovadas](regras.md), não sobre as bases.
 
-1. Abra **Conhecimento → Memória → Avançado**.
+1. Abra **Conhecimento → Memória → Documentos da fábrica**.
 2. Defina a política: desativada, textual ou híbrida.
 3. Para o modo híbrido, prepare o índice e depois ative.
 
@@ -78,7 +115,7 @@ A memória aceita aparece como **Vigente**. A resposta com prova mostra a seçã
 
 | Mensagem ou sintoma | Causa | O que fazer |
 |---|---|---|
-| A proposta não sai de **Proposta** | a pessoa indicada não pode gravar | proponha de novo e indique alguém com o perfil certo |
+| A proposta não sai de **Proposta** | a pessoa indicada ainda não decidiu ou perdeu a permissão | proponha de novo e indique alguém com o perfil certo |
 | Memória desativada | algum escopo está desativado | mude a política desse escopo |
 | Resposta **Bloqueada** | não há fonte vigente | revise o manual ou trate a revisão humana |
 | Seu perfil só consulta este módulo. | perfil sem permissão de gravar | peça a [quem administra](../papeis/administrador.md) |

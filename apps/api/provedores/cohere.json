@@ -1,12 +1,13 @@
 {
  "id": "cohere",
  "nome": "Cohere",
- "versao": 1,
+ "versao": 2,
  "destino": {
   "nome": "api.cohere.ai",
   "caminhos": {
    "modelos": "",
-   "conversa": "/compatibility/v1/chat/completions"
+   "conversa": "/compatibility/v1/chat/completions",
+   "vetores": "/compatibility/v1/embeddings"
   }
  },
  "modelos": {
@@ -33,7 +34,8 @@
   "paginas": [
    "https://docs.cohere.com/v2/reference/chat.md",
    "https://docs.cohere.com/docs/usage-policy",
-   "https://cohere.com/terms-of-use"
+   "https://cohere.com/terms-of-use",
+   "https://docs.cohere.com/docs/compatibility-api"
   ]
  }
 }

@@ -94,6 +94,7 @@ def entrada(x,itens,T,lingua):
 
 # ---------- Saída ----------
 URL=re.compile(r'''(?:https?|ftp)://[^\s"'<>\)\]\\]+|\bwww\.[^\s"'<>\)\]\\]+''',re.I)
+MEMORIA=re.compile(r'\[mem[óo]ria:\s*([^\]\n]{1,160})\]',re.I)
 FONTE=re.compile(r'\[fonte:\s*([^\]\n]{1,160})\]',re.I)
 plano=lambda t:' '.join(re.sub(r'[^\w ]',' ',t.casefold()).split())
 def vazias(v,nome=''):
@@ -125,7 +126,7 @@ def saida(x,d,T,plataforma,confiavel,externo,fontes,origens):
     U={u.rstrip('.,;:') for u in URL.findall(t)};novos=[u for u in U if u not in confiavel and u not in externo];fora=[u for u in U if u in externo and u not in confiavel]
     if novos:regra('endereco',len(novos))
     if fora:out.append(achado('endereco','avisar',de,len(fora),'Endereço que só aparece em conteúdo externo'))
-    F={f.strip().casefold() for f in FONTE.findall(t)};nomes={n.casefold() for n in fontes};n=sum(not any(f==m or f.split(', vers')[0]==m for m in nomes) for f in F)
+    F={f.strip().casefold() for f in FONTE.findall(t)}|{'memória: '+f.strip().casefold() for f in MEMORIA.findall(t)};nomes={n.casefold() for n in fontes};n=sum(not any(f==m or f.split(', vers')[0]==m for m in nomes) for f in F)
     if n:regra('citacao',n)
     if v:=vazias(d):regra('pronto',len(v))
     if n:=sum(len(re.findall(r'\b'+re.escape(p)+r'\b',t,re.I)) for p in guia(x)):regra('marca',n)

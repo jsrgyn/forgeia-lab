@@ -94,11 +94,7 @@ Na primeira vez, com rede:
 sh lab32 build --rede
 ```
 
-Baixe também a imagem do banco, fixada por código de conferência. O `up` não usa rede e falha com `No such image` se ela faltar:
-
-```sh
-(. ./engine.sh && docker pull "$(grep -ohE 'postgres:[^ ]+@sha256:[0-9a-f]{64}' compose.yaml | head -1)")
-```
+Este comando também monta a imagem do banco, com a busca por significado. O código-fonte é conferido antes de compilar.
 
 Nas seguintes, sem rede:
 
@@ -106,8 +102,9 @@ Nas seguintes, sem rede:
 sh lab32 build
 ```
 
-Para confirmar: `cat .local/share/33/python.id .local/share/33/web.id` mostra dois códigos que começam com `sha256:`.
+Para confirmar: `cat .local/share/33/python.id .local/share/33/web.id .local/share/33/db.id` mostra três códigos que começam com `sha256:`.
 Se falhar em `COPY .local/deps…`: falta um pacote do passo 6.
+Se aparecer `A imagem do banco ainda não existe nesta versão`: rode uma vez com `--rede`.
 Se falhar em `pip` ou `npm` sem rede: rode uma vez com `--rede`.
 
 Os três ambientes usam as mesmas imagens. Construir não altera nenhum ambiente no ar: a versão só entra quando você roda `sh lab32 up`.

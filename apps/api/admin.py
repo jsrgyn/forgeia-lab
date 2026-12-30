@@ -369,7 +369,8 @@ def admin(project:str,command:Operation,request:Request):
         require(command.area=='Runtimes e formatos')
     pesada=command.area in HISTORIA and command.op in ('list','colecao','quality','ver')
     try:
-        with access.vez(pesada,True),connect() as db:
+        import significado
+        with significado.da_tela(request,project,person,command),access.vez(pesada,True),connect() as db:
             c=db.cursor(row_factory=dict_row);access.reading(command.op in ('list','lista','ver','opcoes','historico','theme','modules','colecao'))
             catalog.authorize(c,request,project,person,'Ler')
             pede=None
@@ -384,6 +385,7 @@ def admin(project:str,command:Operation,request:Request):
         import evo
         if command.area in evo.MODULES or command.area==connections.AREA:return evo.finish(result)
         import rag81
+        if command.area==rag81.AREA and isinstance(result,dict) and result.get('preparar'):significado.agenda(project,result['runner'],result['alias'],result['preparar'])
         if command.area in (rag81.AREA,'Biblioteca editorial','Conhecimento e RAG') and isinstance(result,dict) and result.get("ticket"):
             for job in (result,*result.get('outros',[])):rag81.schedule(project,job.get("runner",person),job)
         import webhooks41

@@ -118,6 +118,8 @@ sh lab32 build
 sh lab32 validate && sh lab32 up && sh lab32 health
 ```
 
+Se aparecer `A imagem do banco ainda não existe nesta versão`, rode uma vez, com internet: `sh lab32 build --rede`.
+
 1. Anote o `ref` que `backup` mostra e confira a cópia: `sh recovery38 test REF`.
 2. Depois do `up`, feche o portal com Ctrl+C e abra de novo.
 3. Entre com a sua conta. Usuários, fábricas e demandas continuam lá. Se a versão antiga não pedia senha, veja [criar a senha depois de atualizar](#criar-a-senha-depois-de-atualizar).

@@ -61,10 +61,18 @@ def created(s):
     return s.get('created') or s.get('generation',{}).get('at') or 1.0
 
 
+def lidos(s,actor,pool,agent=''):
+    """Documentos vigentes que o agente, ou a pessoa, pode ler. `acesso` é a permissão do documento: lista de agentes por título, que continua nas próximas versões. Sem ela, vale a da base."""
+    A=s.get('acesso') or {};ok=lambda t:t not in A or (agent in A[t] if agent else actor==s['owner'] or any(pool.get(k,{}).get('human')==actor for k in A[t]))
+    return {k:d for k,d in current(s).items() if ok(k)}
+
+
 def store(c,org,project,s):
     c.execute("""INSERT INTO rag81(org,project,env,alias,state) VALUES(%s,%s,%s,%s,%s)
         ON CONFLICT(org,project,env,alias) DO UPDATE SET state=excluded.state""",
         (org,project,ENV,s['alias'],Jsonb(s)))
+    import mem107,significado
+    significado.alinha(c,org,project,s);mem107.origem_mudou(c,org,project,s)
 
 
 def secrecy(s):return s.get('sensitivity') or 'Restrita'
@@ -124,7 +132,10 @@ def search(c,org,project,actor,s,a):
     qv=model.encode(q)
     qt=set(terms(q))
     hits=[]
-    for name,d in current(s).items():
+    import significado
+    # Sinônimo não tem palavra em comum: a semelhança do modelo soma aos termos, nunca os substitui.
+    perto,piso,aviso=significado.notas(c,org,project,s) if mode!='Textual' else ({},0,'')
+    for name,d in lidos(s,actor,agents(c,org,project) if agent or s.get('acesso') else {},agent or '').items():
         if a.get('category') and d['category']!=a['category']:continue
         stored=s['generation']['items'].get(name)
         if not stored or stored['hash']!=d['hash'] or stored['version']!=d['version']:continue
@@ -135,7 +146,9 @@ def search(c,org,project,actor,s,a):
             vector=model.score(qv,part['vector'])
             score={'Textual':lexical,'Vetorial':vector,'Híbrida':(lexical+vector)/2}[mode]
             if s['rerank'] and q.casefold() in text.casefold():score=min(1,score+.1)
-            if score<=0 or score<s['minimum']:continue
+            sense=perto.get((name,n),0);sense=sense if sense>=piso else 0
+            if (score<=0 or score<s['minimum']) and not sense:continue
+            score=max(score,sense)
             snippet=part['text']
             if a.get('related'):
                 snippet='\n'.join(x['text'] for x in stored['parts'][max(n-1,0):n+2] if x['section']==part['section'])
@@ -150,7 +163,7 @@ def search(c,org,project,actor,s,a):
         remaining-=len(hit['text'])
         result.append(hit)
     return dict(hits=result,ms=round((time.monotonic()-start)*1000,2),characters=s['context']-remaining,
-                gap='' if result else 'Nenhum trecho autorizado acima do limite',mode=mode,query=digest(q))
+                gap='' if result else 'Nenhum trecho autorizado acima do limite',mode=mode,query=digest(q),aviso=aviso)
 
 
 def build(s,model):
@@ -212,7 +225,11 @@ def finish(project,actor,alias,ticket):
                 job.update(status='Falha' if attempt==2 else 'Na fila',error=str(e.detail)[:100])
             store(c,org,project,s)
             log(c,org,actor,AREA,'index',dict(alias=alias,id=ticket,status=job['status'],attempt=attempt))
-            if job['status']!='Na fila':return
+            import significado
+            sentidos=[i['id'] for i in significado.indices(s)] if job['status']=='Concluído' else []
+        # Documento novo entra também no índice de significado, já fora da transação.
+        for i in sentidos:significado.construir(project,actor,alias,i)
+        if job['status']!='Na fila':return
         time.sleep(.3)
 
 
@@ -258,6 +275,9 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(version=version,audit=audit,configs=rows,agents={k:v['label'] for k,v in pool.items() if v['human']==actor or manager},scopes=SCOPES,categories=CATEGORIES,formats=FORMATS,modes=MODES,env=ENV)
     alias=cmd.args.get('alias')
     s=all_states.get(alias)
+    import significado
+    if op in significado.OPS:
+        access.check(c,project,actor,'Gerenciar modelo');require(s and s['owner']==actor,403,'Só quem responde pela base muda a busca dela');return significado.opera(c,org,project,actor,op,s,saberes.seen(cmd,version,s),log)
     a=saberes.seen(cmd,version,s,op in ('search','rate') or op=='wizard' and bool(cmd.args.get('chave')))
     if op=='wizard':
         chave=str(a.pop('chave','') or '');done=listas.repetido(c,AREA,actor,chave)
@@ -306,9 +326,18 @@ def manage(c,org,project,actor,cmd,version,log):
         elif op=='remove':
             title=a['title']
             require(title in s['docs'],404)
-            s['docs'].pop(title)
+            s['docs'].pop(title);(s.get('acesso') or {}).pop(title,None)
             for gen in (s['generation'],s['previous']):gen.get('items',{}).pop(title,None)
             s['active']=bool(s['active'] and current(s))
+        elif op=='permitir':
+            require(a.get('title') in s['docs'],404);L=a.get('agentes') or [];require(isinstance(L,list) and len(L)<=50 and all(k in pool and serves(s,k,pool) for k in L),422,'Escolha agentes que usam esta base')
+            s['acesso']={**(s.get('acesso') or {}),a['title']:L}
+            if not L:s['acesso'].pop(a['title'])
+        elif op=='pagina':
+            from urllib.parse import urlsplit
+            u=urlsplit(str(a.get('url') or '').strip());require(u.scheme=='https' and u.hostname and not u.username and len(u.geturl())<=300,422,'Informe o endereço da página, com https');title=clean(a['title']);require(len(title)<=100 and a.get('rights') is True,422,'Confira o título e a autorização')
+            # A página é conteúdo de fora: fica à espera, com o endereço, até outra pessoa aprovar.
+            s.setdefault('proposals',[]).append(dict(id=uuid.uuid4().hex,author=actor,kind='Página',title=title,text=extract('html',a['body']),url=u.geturl(),published=False))
         elif op=='rollback':
             require(s['previous'] and s['previous']['dimension']==s['dimension'],409)
             require(all(k in current(s) and s['docs'][k]['version']==v['version'] for k,v in s['previous']['items'].items()),409,'Fontes mudaram')

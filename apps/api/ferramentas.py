@@ -76,7 +76,7 @@ def texto(args,k,top):
 def _conhecimento(u,a):
     x=u.x;q=texto(a,'pergunta',400);ok,fora=bases(x,u.agente,u.klass);hits=[]
     for s in ok:hits+=[dict(fonte=h['source'],versao=h['version'],texto=h['text'],nota=h['score']) for h in rag81.search(x.c,x.org,x.project,x.actor,s,dict(agent=u.agente,question=rag81.gateway61.consulta(q)))['hits']]
-    hits=sorted(hits,key=lambda h:-h.pop('nota'))[:6];return dict(trechos=hits,**({'aviso':f'{fora} base(s) com dado mais reservado não foram consultadas.'} if fora else {}))
+    hits=sorted(hits,key=lambda h:-h.pop('nota'))[:6];A=[*([] if hits else ['Nada encontrado nas suas bases. Diga isso na entrega, sem supor.']),*([f'{fora} base(s) com dado mais reservado não foram consultadas.'] if fora else [])];return dict(trechos=hits,**({'aviso':' '.join(A)} if A else {}))
 def _demanda(u,a):
     H=backlog.history(u.x.c)
     if u.job['code'] not in H:return dict(codigo=u.job['code'],aviso='Este trabalho não nasceu de uma demanda.')
@@ -88,7 +88,14 @@ def _alcance(u):
     return escopos.como_agente(u.x.c,u.agente) if u.agente else contextlib.nullcontext()
 def _memoria(u,a):
     import motor
-    return dict(memorias=[dict(assunto=s,texto=t) for s,t,_ in motor.lembra(u.x,u.job,u.klass,texto(a,'assunto',300))])
+    if not u.ajustes.get('memoria',True):raise Negada('A memória está desligada para este agente.')
+    L=motor.lembra(u.x,u.job,u.klass,texto(a,'assunto',300));return dict(memorias=[dict(id=i,assunto=s,texto=t) for s,t,_,i in L],**({} if L else {'aviso':'Nada em memória sobre isso.'}))
+def _guardar(u,a):
+    import mem107
+    if u.tarefa.get('teste'):return ENSAIO
+    if not u.ajustes.get('memoria',True):raise Negada('A memória está desligada para este agente.')
+    r=mem107.do_agente(u.x,u.job,u.agente,a,u.origens,u.ref,u.ajustes.get('memoria_direta',True))
+    return 'Já existia uma memória igual. Esta origem foi somada a ela.' if r.get('unida') else 'Guardada. Vale para você nos próximos trabalhos.' if r['situacao']=='Aprovada' else 'Proposta registrada. Uma pessoa confere antes de valer.'+(' Ela contraria outra que já vale.' if r.get('conflitos') else '')
 def _registros(u,a):
     q=texto(a,'texto',120).casefold();out=[]
     with _alcance(u):H=backlog.history(u.x.c)
@@ -244,6 +251,7 @@ KIT={'interno':'Funciona na tela do kit. Ainda não roda dentro do trabalho de u
 TRABALHO=(
     Ferramenta('buscar_conhecimento','Buscar nas bases do agente','Procura trechos nas bases de conhecimento ligadas a você. Use uma pergunta curta.',_obj(pergunta=dict(type='string',description='O que procurar')),_conhecimento,origem='documento',trabalho=True,escopos=('bases ligadas ao agente',)),
     Ferramenta('anotar','Deixar uma nota para quem revisa','Registra uma nota curta para a pessoa que vai revisar a entrega. Use para risco, dúvida ou suposição.',_obj(nota=dict(type='string',description='A nota, em uma ou duas frases')),_nota,risco=LOCAL,origem='plataforma',trabalho=True,rascunho=True,escopos=('este trabalho',)),
+    Ferramenta('guardar_memoria','Guardar na memória','Guarda uma lição curta que muda decisão futura. Nunca a conversa nem o resultado do trabalho. Uma pessoa confere quando a regra pede.',_op(('especie','assunto','texto'),especie=dict(type='string',enum=['decisão','preferência confirmada','erro e solução','fato do cliente','limite descoberto'],description='O tipo'),assunto=dict(type='string',minLength=3,maxLength=120,description='Do que trata, em poucas palavras'),texto=dict(type='string',minLength=10,maxLength=600,description='A lição, em uma ou duas frases'),confianca=dict(type='string',enum=['Alta','Média','Baixa']),alcance=dict(type='string',enum=['Agente','Orquestrador','Equipe','Setor','Fábrica'],description='Para quem vale. Sem isto, só para você'),fonte=_s('Documento de onde saiu, se houver',160)),_guardar,risco=LOCAL,origem='plataforma',trabalho=True,rascunho=True,escopos=('a memória do agente',)),
     Ferramenta('ler_demanda','Ler a demanda e o que ela depende','Mostra a demanda deste trabalho e a situação das demandas de que ela depende.',_obj(),_demanda,origem='pessoa',trabalho=True,escopos=('a demanda',)),
 )
 PRONTAS=(
@@ -320,7 +328,7 @@ class Mesa:
         import escopos
         m.x,m.agente,m.job=x,agente,job;m.R=registro(x,agente);m.L=liberacoes(x);m.ficha=(job or {}).get('ficha') or roster.roster(x.c,x.org,x.project).get(agente) if agente else None
         m.niveis=[n for n in escopos.effective(x.c,x.org,x.project,access.aberta(x.c,lambda:escopos.chain(x.c,x.org,x.project,'agente',agente)),('ferramentas',))['ferramentas']['niveis'] if n['nivel']!='Agente' and n['ativo'] and n['valor'] is not None] if m.ficha else []
-        m.kits=kits57.effective(kits57.state(x.c,x.project),agente,roster.roster(x.c,x.org,x.project)) if agente else dict(tools=[],skills=[]);m.delega=escopos.execucao(x.c,x.org,x.project,agente,m.ficha)[0]['delega'] if m.ficha else False
+        m.kits=kits57.effective(kits57.state(x.c,x.project),agente,roster.roster(x.c,x.org,x.project)) if agente else dict(tools=[],skills=[]);E=escopos.execucao(x.c,x.org,x.project,agente,m.ficha)[0] if m.ficha else {};m.delega=E.get('delega',False);m.memoria=E.get('memoria',False) and ((job or {}).get('payload') or {}).get('tarefa',{}).get('memoria',True)
 def confere(m,nome,args=None,klass='Interna',origens=(),tarefa=None):
     """Confere as camadas na ordem e para na primeira que nega. Sem `args`, só diz se pode ser oferecida. Devolve (ferramenta, o que a política manda)."""
     x=m.x;t=m.R.get(nome);nao=lambda camada,frase,regra:Negada(frase,regra,camada)
@@ -337,6 +345,7 @@ def confere(m,nome,args=None,klass='Interna',origens=(),tarefa=None):
     fixa=((m.job or {}).get('payload') or {}).get('tarefa',{}).get('versoes') or {}
     if t.chave in fixa and fixa[t.chave]!=t.versao:raise nao('tarefa',f'A ferramenta {t.rotulo} mudou depois que a equipe começou. Só vale na próxima partida.','Ferramenta mudou durante a partida')
     if t.nome=='buscar_conhecimento' and args is None and not (m.agente and bases(x,m.agente,klass)[0]):raise nao('agente','Nenhuma base ligada a este agente.','')
+    if t.nome=='guardar_memoria' and args is None and not (m.ficha and m.memoria):raise nao('agente','A memória está desligada para este agente.','')
     if args is None:return t,None
     if '_invalido' in args:raise nao('argumentos','Os dados da ferramenta não são um objeto JSON válido.','')
     if E:=esquema.erros(t.entrada,args) if t.fonte not in ('Habilidade','Kit') else []:raise nao('argumentos','Confira os campos. '+'; '.join(E[:4])+'.','')
@@ -406,7 +415,7 @@ def usa(x,job,agente,klass,nome,args,oferta,origens=(),marcas=None,ref='',ajuste
     if isinstance(r,dict) and 'espera' in r and set(r)=={'espera'}:return dict(r,**info)
     if t.fonte=='Equipe':return dict(texto=saida(r['texto'],t.tamanho),efeito=None,interna=r['interna'],**info)
     if callable(r):return dict(rodar=lambda:saida(r(),t.tamanho),fim=lambda y,texto:fecha(y,t,ref,texto),**info)
-    r,efeito=r if isinstance(r,tuple) else (r,None);texto_=saida(r,t.tamanho);fecha(x,t,ref,texto_);return dict(texto=texto_,efeito=efeito,fontes=[h['fonte'] for h in r['trechos']] if nome=='buscar_conhecimento' else [],**info)
+    r,efeito=r if isinstance(r,tuple) else (r,None);texto_=saida(r,t.tamanho);fecha(x,t,ref,texto_);return dict(texto=texto_,efeito=efeito,fontes=[h['fonte'] for h in r['trechos']] if nome=='buscar_conhecimento' else [],memorias=[dict(id=m_['id'],assunto=m_['assunto'],trecho=m_['texto'][:300]) for m_ in r['memorias']] if nome=='buscar_memoria' else [],**info)
 def fecha(x,t,ref,texto_):
     if t.risco!=LEITURA and not t.repetivel:x.save('chamada',dict(x.items('chamada',AREA)[ref],state='Feita',texto=evo.mask(texto_[:2000])),'concluir ferramenta',area=AREA)
 def resumo(args,top=400,fora=False,mostra=()):

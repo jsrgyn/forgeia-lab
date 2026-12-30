@@ -132,7 +132,7 @@ A separação vale para agentes. Pessoas continuam vendo o que o [perfil](perfis
 
 ### Dizer de que setor é um item
 
-- Memória: escolha **Setor de origem** ao [propor](../conhecimento/memoria.md).
+- Memória: escolha o **Alcance** Setor ao [propor](../conhecimento/memoria.md).
 - Base criada já com um agente: nasce no setor dele.
 - Entrega: é do lugar em que o trabalho foi feito.
 - O que já existia: abra o setor, a aba **Compartilhamento** e **Incluir item no setor**.

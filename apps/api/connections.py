@@ -180,10 +180,13 @@ def prove(x,r,model):
         text=f'Conferindo {model}. Pode levar alguns minutos: o servidor abre o modelo na memória. O resultado aparece aqui.';x.log(x.c,x.org,x.actor,AREA,'conferir',dict(item=dict(r,last=text)));return dict(ok=True,texto=text,_after=[lambda:local_ai.comeca(x.project,x.actor,r,model,before)])
     def run():
         p=conversa.Pedido(model,'Responda em uma palavra.',[dict(papel='pessoa',texto='Diga OK')],teto=min(PROVA,limite(r,'saida')))
+        if m['embeddings']:p=conversa.Pedido(model,vetores=['Diga OK'])
         try:a=chamada.chamar(x.project,x.actor,r['id'],p,{},'Pública','conferência',True)
         except chamada.Recusa as e:out.update(ok=False,texto=str(e));return
         except conversa.Falha as e:verdict(x.project,x.actor,r['id'],before,e.tipo,False,e.texto);out.update(ok=False,texto=e.texto,fazer=e.fazer);return
-        u=a['consumo'];good=bool(a['texto'].strip()) or a['parada']=='teto';text=f"{'Simulado: ' if a['simulado'] else ''}{model} respondeu em {tempo(a['segundos'])}, com {u['entrada']} tokens de entrada e {u['saida']} de saída." if good else 'O modelo respondeu sem texto.'
+        u=a['consumo']
+        if m['embeddings']:text=f"{'Simulado: ' if a['simulado'] else ''}{model} transformou um texto em {len(a['vetores'][0])} números em {tempo(a['segundos'])}.";verdict(x.project,x.actor,r['id'],before,'',True,text);out.update(ok=True,texto=text);return
+        good=bool(a['texto'].strip()) or a['parada']=='teto';text=f"{'Simulado: ' if a['simulado'] else ''}{model} respondeu em {tempo(a['segundos'])}, com {u['entrada']} tokens de entrada e {u['saida']} de saída." if good else 'O modelo respondeu sem texto.'
         verdict(x.project,x.actor,r['id'],before,'' if good else 'formato',good,text);out.update(ok=good,texto=text,resposta=a['texto'][:200])
     out['_after']=[run];return out
 def tempo(s):return f'{s:.1f} s'.replace('.',',') if s>=.1 else 'menos de 0,1 s'
@@ -200,6 +203,7 @@ def release(x,r,d):
     require(set(d)<={'id','modelo','trabalhos','contexto','saida','preco_entrada','preco_saida','preco_cache','fonte','imagem','origem','licenca','lido','risco','preco_peca'},422,'Verifique os campos do modelo');name=str(d.get('modelo') or '').strip();require(1<=len(name)<=120 and name.isprintable(),422,'Informe o modelo como o provedor escreve')
     cat=catalogs(x.c,r['id']).get(r['id']);seen=next((m for m in cat['modelos'] if m['id']==name),None) if cat else None;require(not cat or seen,422,'Este modelo não está na lista do provedor. Confira o nome ou use Conferir chave para atualizar a lista')
     end=geradores.desliga(ficha(r),name,(seen or {}).get('desliga') or '');require(not end or end>date.today().isoformat(),409,'O provedor já desligou este modelo');jobs=d.get('trabalhos') or [];jobs=[jobs] if isinstance(jobs,str) else jobs;require(jobs and set(jobs)<={*TRABALHOS,*MIDIA},422,'Escolha ao menos um tipo de trabalho');know=geradores.sabe(ficha(r),name);require(set(jobs)<=set(MIDIA) or not set(jobs)&set(MIDIA) and not know,422,'Modelo de mídia só faz trabalho de mídia. Libere os outros trabalhos com outro modelo');require('Embeddings' not in jobs or len(jobs)==1,422,'Modelo de busca por significado não faz outro trabalho')
+    require('Embeddings' not in jobs or r['provider']==SIMULADOR or r['caminhos'].get('vetores'),409,'Este provedor não faz busca por significado aqui' if not ficha(r)['destino']['caminhos'].get('vetores') else 'Esta conexão é de antes da busca por significado. Use Trocar a chave e cadastre a chave de novo para liberar o caminho novo')
     def num(k,top,kind=int):
         v=d.get(k)
         if v in (None,''):return None

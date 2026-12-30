@@ -8,7 +8,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import alvo
 from alvo import docker
 
-PG='postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
+PG=os.getenv('BANCO_IMAGEM') or 'postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
 
 def sql(name,query):
     text='BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;'+query+';COMMIT'

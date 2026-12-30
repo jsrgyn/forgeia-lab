@@ -8,7 +8,7 @@ export const sem=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').to
 // Página que não é módulo da API e a permissão de página que a abre.
 export const PAGINA={'Fábrica ao vivo':'Operação','Regras':'Conhecimento'}
 // Página que conversa com um módulo da API: abre para quem pode ler esse módulo.
-const DO_MODULO={'Conteúdo das bases':'Conhecimento · RAG','Testar conhecimento':'Conhecimento e RAG','Memória':'Memória e provas','Organograma':'Pessoas e agentes','Profissões':'Pessoas e agentes'}
+const DO_MODULO={'Conteúdo das bases':'Conhecimento · RAG','Testar conhecimento':'Conhecimento e RAG','Memória':'Memória e provas','Memória por agente':'Memória e provas','Organograma':'Pessoas e agentes','Profissões':'Pessoas e agentes'}
 
 export function podeParte(p,rights,session){
   const modulo=p.modulo||DO_MODULO[p.pagina]

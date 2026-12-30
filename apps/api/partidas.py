@@ -80,7 +80,9 @@ def argumentos(f,nome,conteudo):
     if len(R)==1 and P[R[0]].get('type')=='string' and 'enum' not in P[R[0]] and R[0] not in ('codigo','conta','arquivo'):return {R[0]:conteudo[:P[R[0]].get('maxLength',10**6)]}
 def aprovadores(x,menos=()):
     """Quem tem Aprovar entrega e não está entre os impedidos."""
-    return [p for p in access.jobs(x.project) if p not in menos and _aprova(x,p)]
+    # A conta é feita como cada pessoa; quem age volta antes de qualquer gravação.
+    me=x.c.execute("SELECT coalesce(current_setting('lab.person',true),'') p").fetchone()['p'];out=[p for p in access.jobs(x.project) if p not in menos and _aprova(x,p)]
+    x.c.execute("SELECT set_config('lab.person',%s,true)",(me,));return out
 def _aprova(x,p):
     try:return 'Aprovar entrega' in access.effective(x.c,access.row(x.c,x.project,p),'Restrita','demandas')
     except HTTPException:return False
@@ -321,7 +323,7 @@ def recebe(x,run,t,j):
     """O agente terminou. O que regra, esquema e conferente aprovaram segue; o que é de pessoa espera."""
     import protecao
     o=j['result']['saida'];m=o['metricas'];rot={v:k for k,v in protecao.ORIGENS.items()};s=t['spec'];h=s.get('pessoa') or {};a=o.get('agente') or {}
-    e=nova(x,run,t,o['entrega'],o['itens'],dict(agente={k:a.get(k) for k in ('id','nome','versao')},modelo=m['modelo'],conexao=m['conexao'],custo=m['custo'],fontes=[dict(fonte=f['fonte'],versao=f['versao']) for f in o.get('fontes',[])],origens=[rot[k] for k in m.get('origens',[]) if k in rot],classe=m.get('classe','Interna'),simulado=bool(m.get('simulado')),trabalho=j['id'],voltas=m.get('voltas')))
+    e=nova(x,run,t,o['entrega'],o['itens'],dict(agente={k:a.get(k) for k in ('id','nome','versao')},modelo=m['modelo'],conexao=m['conexao'],custo=m['custo'],fontes=[dict(fonte=f['fonte'],versao=f['versao']) for f in o.get('fontes',[])]+[dict(fonte='Memória: '+m_['assunto'],versao=None) for m_ in o.get('memorias',[]) if m_['citada']],origens=[rot[k] for k in m.get('origens',[]) if k in rot],classe=m.get('classe','Interna'),simulado=bool(m.get('simulado')),trabalho=j['id'],voltas=m.get('voltas')))
     muda(x,t,'Trabalhando',entrega=e,info={k:v for k,v in dict(t['info'],entregas=e['versao']).items() if k!='correcao'})
     if h.get('quando')=='depois':pede(x,run,t,h['faz'],'depois',h.get('pergunta',''),h.get('opcoes',[]))
     elif any(i['ok'] is None for i in e['itens']):pede(x,run,t,'aprovar','depois')
@@ -343,7 +345,10 @@ def lembra(x,run,t):
     muda(x,t,t['estado'],info={k:v for k,v in t['info'].items() if k!='memoria'});e,s=t['entrega'],t['spec'];rev=aprovadores(x,(run['requested_by'],))
     try:
         require(rev,409,'Ninguém pode revisar a memória');require(e['classe'] in ('Pública','Interna'),409,'O conteúdo é reservado demais para virar memória')
-        with x.c.connection.transaction():m=evo.delegate(x,mem107.AREA,'propose',dict(kind='projeto',scope='Projeto',**{'class':e['classe']},text=tarefa.legivel(s,e['conteudo'])[:2000],subject=(s['nome']+' · '+run['fixo']['titulo'])[:120],origin=f"{run['code']}, tarefa {s['nome']}",reviewer=rev[0],fonte=mem107.FONTES[2],chave=f"{run['code']}.{t['tarefa']}"[:60]))
+        import escopos
+        # A lição fica no setor de quem trabalhou. Valer para mais gente é outra decisão.
+        setor=evo.access.aberta(x.c,lambda:escopos.sector(escopos.tree(x.c),run['setor']))
+        with x.c.connection.transaction():m=evo.delegate(x,mem107.AREA,'propose',dict(kind='decisão',scope='Projeto',**(dict(setor=setor) if setor else {}),**{'class':e['classe']},text=tarefa.legivel(s,e['conteudo'])[:2000],subject=(s['nome']+' · '+run['fixo']['titulo'])[:120],origin=f"{run['code']}, tarefa {s['nome']}",reviewer=rev[0],fonte=mem107.FONTES[2],chave=f"{run['code']}.{t['tarefa']}"[:60]))
         evento(x,run,'memória proposta','Plataforma',t['tarefa'],memoria=m.get('id'),revisa=rev[0])
     except HTTPException as err:evento(x,run,'memória não gravada','Plataforma',t['tarefa'],motivo=str(err.detail)[:300])
 def depois(x,run,t):

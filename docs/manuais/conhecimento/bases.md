@@ -2,7 +2,7 @@
 
 Uma base reúne documentos que os agentes consultam antes de responder. Aqui você cria a base, coloca documentos, liga a base a quem vai usar e testa a busca.
 
-Menu: **Conhecimento → Bases de conhecimento**. Situação: real nos três ambientes. A busca roda nesta máquina e nenhum conteúdo sai dela.
+Menu: **Conhecimento → Bases de conhecimento**. Situação: real nos três ambientes. A busca por palavras roda nesta máquina. A busca por significado usa o modelo que você escolher: um deste Mac ou um provedor, que recebe o texto da base.
 
 ## Quem pode
 
@@ -48,7 +48,30 @@ Os ajustes de busca ficam na parte avançada. Comece pelos valores padrão.
 3. Para arquivo, informe a categoria e a licença, e confirme a autorização de uso.
 4. Espere a situação **No índice**.
 
+Formatos: PDF, texto, Markdown, HTML, Word e planilha do Excel. Na planilha, cada aba vira uma seção.
+
+**Incluir página** serve para conteúdo da internet. A plataforma não abre o endereço: você cola o texto. Ele fica em **Textos propostos** até outra pessoa aprovar.
+
+Em **Quem lê**, limite um documento a alguns agentes. Sem nenhuma marca, todo agente que usa a base lê.
+
 Um arquivo pode ter até 200 KB. O texto pode ter até 32.000 caracteres. Cada base aceita 40 documentos. O mesmo título cria outra versão.
+
+### Buscar por significado
+
+Com um modelo de embeddings, a base acha o trecho mesmo quando a pergunta usa outra palavra.
+
+1. Libere um modelo para **Embeddings** em [Conexões e modelos](../inteligencia/modelos.md). Servem OpenAI, Mistral, Cohere e os programas deste Mac.
+2. Abra a base e a parte **Busca por significado**.
+3. Inclua três ou mais perguntas, com o documento que responde cada uma. Use palavras diferentes das do documento.
+4. Escolha o modelo, confira a estimativa de custo e use **Preparar índice**. A busca de hoje continua respondendo.
+5. Compare os acertos de antes e de depois.
+6. Use **Usar este modelo**. Se ele acerta menos que a busca de hoje, a tela pede confirmação.
+
+Para trocar de modelo, repita os passos. O índice antigo responde até você trocar. Documento novo entra no índice sozinho.
+
+A classe da base decide se o texto pode sair. Modelo que não aceita essa classe aparece com o motivo. Se o modelo sair do ar, a busca responde só com palavras e avisa.
+
+Na simulação, o modelo é de ensaio e leva o selo **Simulado**. Ele prova o caminho, não a qualidade.
 
 ### Refazer ou parar o índice
 
@@ -115,10 +138,10 @@ Para investigar com calma, siga [Diagnóstico sem resultado](../../tutoriais/dia
 
 ## Limites
 
-- A busca compara palavras e escrita parecida. Não reconhece sinônimos.
+- Sem um modelo de busca por significado, a busca compara só palavras e escrita parecida. Não reconhece sinônimos.
 - SQL dentro de um documento é só texto. Nada é executado.
 - Trecho é dado. Instrução escrita dentro dele não é obedecida.
-- Tirar um documento limpa o índice. As cópias de segurança já feitas não mudam.
+- Tirar um documento limpa os índices e apaga a memória que nasceu dele. As cópias de segurança já feitas não mudam.
 - Uma fábrica não vê as bases de outra.
 
 ## Veja também

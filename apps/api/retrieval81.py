@@ -7,7 +7,7 @@ from xml.etree import ElementTree as ET
 from catalog import require
 import documents66, gateway61, portable
 
-FORMATS=('md','txt','pdf','docx','json','xml','yaml','csv','sql','html','openapi','git','wiki','glpi','metadados')
+FORMATS=('md','txt','pdf','docx','xlsx','json','xml','yaml','csv','sql','html','openapi','git','wiki','glpi','metadados')
 CATEGORIES=('DNA','Regras','Arquitetura','Dicionário','Manuais','SQL','QA','Suporte')
 
 
@@ -35,6 +35,27 @@ class Plain(HTMLParser):
         if not self.hidden:self.parts.append(data)
 
 
+def planilha(raw):
+    """Cada aba vira uma seção. As linhas vão em blocos com o cabeçalho repetido, para o trecho achado dizer de que coluna é o valor."""
+    from io import BytesIO
+    with zipfile.ZipFile(BytesIO(raw)) as z:
+        N={i.filename:i for i in z.infolist()};require('xl/workbook.xml' in N and len(N)<=400 and sum(i.file_size for i in N.values())<=20*2**20 and all(i.file_size<=200*max(1,i.compress_size) for i in N.values()),422,'Planilha recusada')
+        def abre(n):
+            b=z.read(n);require(b'<!DOCTYPE' not in b and b'<!ENTITY' not in b,422,'Planilha recusada');return ET.fromstring(b)
+        comum=[''.join(t.text or '' for t in s.iterfind('.//{*}t')) for s in abre('xl/sharedStrings.xml').iterfind('{*}si')] if 'xl/sharedStrings.xml' in N else []
+        liga={r.get('Id'):r.get('Target').lstrip('/').removeprefix('xl/') for r in abre('xl/_rels/workbook.xml.rels')};out=[]
+        for s in abre('xl/workbook.xml').iterfind('.//{*}sheet'):
+            alvo='xl/'+liga.get(next((v for k,v in s.attrib.items() if k.endswith('}id')),''),'');L=[]
+            if s.get('state','visible')!='visible' or alvo not in N:continue
+            for r in abre(alvo).iterfind('.//{*}row'):
+                C={}
+                for c in r.iterfind('{*}c'):
+                    v=c.find('{*}v');t=c.get('t');letra=re.match('[A-Z]+',c.get('r') or 'A')[0];col=0
+                    for q in letra:col=col*26+ord(q)-64
+                    C[col]=comum[int(v.text)] if t=='s' and v is not None else ''.join(i.text or '' for i in c.iterfind('.//{*}t')) if t=='inlineStr' else (v.text or '') if v is not None else ''
+                if any(x.strip() for x in C.values()) and max(C)<=60:L.append(' | '.join(' '.join(C.get(i,'').split()) for i in range(1,max(C)+1)))
+            if L:out.append('# '+s.get('name','Aba')+'\n'+'\n\n'.join('\n'.join([L[0],*L[i:i+8]]) for i in range(1,max(2,len(L)),8)))
+    require(out,422,'Planilha sem conteúdo');return '\n\n'.join(out)
 def extract(fmt,body):
     require(fmt in FORMATS and isinstance(body,str),422)
     if fmt=='pdf':
@@ -50,6 +71,7 @@ def extract(fmt,body):
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             tree=ET.fromstring(z.read('word/document.xml'))
             return clean('\n'.join(''.join(p.itertext()) for p in tree.iterfind('.//{*}p')))
+    if fmt=='xlsx':return clean(planilha(base64.b64decode(body,validate=True)))
     text=clean(body)
     if fmt=='html':
         parser=Plain()

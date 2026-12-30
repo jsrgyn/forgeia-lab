@@ -70,7 +70,7 @@ job('Autoria','solicitar',specialty='Analista');print('DADOS',json.dumps(dict(F=
     def teto(code,param,valor,frase):
         fixa(param,valor);pede(code);j=ate(code,fim);fixa(param,None);e=j['audit'][-1];assert j['state']=='falhas' and frase in e['erro'] and j['attempts']==1,(j['state'],e['erro']);p=e['saida']['parcial'];st,v,*_=api('Autoria',code=code);k=v['jobs'][0];assert k['erro']==e['erro'] and k['parcial']==p and not j['result'];return p,e['erro']
     p,e=teto('D02','voltas',1,'limite de 1 volta(s)');assert len(p['ferramentas'])==2 and p['voltas']==1;ok('Voltas: '+e)
-    p,e=teto('D03','gasto',.0051,'teto de USD');assert p['voltas']==1 and p['custo'].startswith('USD');ok('Dinheiro: '+e)
+    p,e=teto('D03','gasto',.0055,'teto de USD');assert p['voltas']==1 and p['custo'].startswith('USD');ok('Dinheiro: '+e)
     p,e=teto('D04','chamadas',1,'limite de 1 ferramenta(s)');assert len(p['ferramentas'])==1;ok('Ferramentas: '+e)
     p,e=teto('D05','tokens',1000,'limite de 1000 tokens');ok('Tokens: '+e)
     extra=json.loads(dentro("print('X',json.dumps(dict(dev=ligada('OpenAI','devagar',['Análise'],9),tei=ligada('OpenAI','teimoso',['Análise'],9),cal=ligada('OpenAI','calmo',['Análise'],9),M=modelos())))").split('X ')[1]);M=extra['M'];mod=lambda i,p='Análise':M[i+'|'+p]

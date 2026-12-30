@@ -1,9 +1,14 @@
 {
  "id": "mistral",
  "nome": "Mistral",
- "versao": 1,
+ "versao": 2,
  "destino": {
-  "nome": "api.mistral.ai"
+  "nome": "api.mistral.ai",
+  "caminhos": {
+   "modelos": "/v1/models",
+   "conversa": "/v1/chat/completions",
+   "vetores": "/v1/embeddings"
+  }
  },
  "modelos": {
   "contexto": "max_context_length",
@@ -33,7 +38,8 @@
   "paginas": [
    "https://docs.mistral.ai/resources/error-glossary.md",
    "https://docs.mistral.ai/resources/faq.md",
-   "https://docs.mistral.ai/admin/monitor-comply/zero-data-retention.md"
+   "https://docs.mistral.ai/admin/monitor-comply/zero-data-retention.md",
+   "https://docs.mistral.ai/api/endpoint/embeddings"
   ]
  }
 }

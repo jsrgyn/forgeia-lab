@@ -10,7 +10,7 @@ try{
  await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption('Ana')
  const click=(name,o=page)=>o.getByRole('button',{name,exact:true}).click(),fill=(l,v)=>page.getByLabel(l,{exact:true}).fill(v),name='jardim-'+Date.now().toString(36)
  await abrir(page,'Conhecimento · RAG');await click('Nova base');await click('Criar base');await page.getByText('Preencha este campo').first().waitFor()
- await fill('Nome',name);await fill('O que esta base contém','Prazos das mudas.');await page.locator('summary',{hasText:'Avançado'}).click();await page.getByText('Ela não reconhece sinônimos',{exact:false}).first().waitFor();await page.getByText('Mudar refaz o índice.',{exact:false}).first().waitFor();await click('Criar base')
+ await fill('Nome',name);await fill('O que esta base contém','Prazos das mudas.');await page.locator('summary',{hasText:'Avançado'}).click();await page.getByText('compara só palavras',{exact:false}).first().waitFor();await page.getByText('Mudar refaz o índice.',{exact:false}).first().waitFor();await click('Criar base')
  await page.getByRole('heading',{level:2,name}).waitFor();await page.locator('.registro .selo').getByText('Sem documento').waitFor()
  await page.getByRole('tab',{name:'Conteúdo'}).click();await click('Incluir arquivo ou texto');await fill('Título','Mudas');await fill('Ou cole o texto','O prazo de revisão das mudas é de quarenta dias.');await page.getByLabel('Tenho autorização para usar este material').check();await click('Incluir e indexar')
  await page.locator('.registro-topo .selo').getByText('Ativa',{exact:true}).waitFor({timeout:40000});await page.locator('[data-documento=Mudas]').getByText('No índice').waitFor()

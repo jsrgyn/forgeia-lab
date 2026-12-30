@@ -1,13 +1,17 @@
 """Etapa 107 · memória com titular, escopo, prazo, revisão e esquecimento real; respostas reguladas com prova restrita por afirmação.
 O texto fica em conteudo107 e pode ser apagado. O diário guarda metadados e hash. Hash comprova integridade, não anonimiza."""
 import re,time
+from fastapi import HTTPException
 from psycopg.types.json import Jsonb
 import evo,listas,obs103,sec97,motor103 as motor
 from catalog import digest,require
 import ambiente
 
-AREA='Memória e provas';KINDS=['curta','sessão','longo prazo','episódio','projeto','equipe','decisão','erro e solução'];SCOPES=['Pessoal','Equipe','Projeto'];CLASSES=obs103.CLASSES;TEAMS=['Produto','Autoria','Engenharia','QA','Operações']
+AREA='Memória e provas';KINDS=['curta','sessão','longo prazo','episódio','projeto','equipe','decisão','erro e solução','preferência confirmada','fato do cliente','limite descoberto'];SCOPES=['Pessoal','Equipe','Projeto'];CLASSES=obs103.CLASSES;TEAMS=['Produto','Autoria','Engenharia','QA','Operações']
 OPEN=('Proposta','Em revisão','Contestada');SHORT=('curta','sessão');FONTES=['Pessoa','Documento, página ou e-mail','Entrega de agente'];LIMIT={'curta':60,'sessão':1440};INDEX='radicais/1';CACHE={}
+# O que muda decisão futura. É só isto que um agente pode propor e o que a tela oferece; os outros tipos valem para o que já estava guardado.
+ESPECIES={'decisão':'O que foi decidido e por quê.','preferência confirmada':'Como alguém confirmou que prefere.','erro e solução':'O que falhou e como se resolveu.','fato do cliente':'Um fato que vale para um cliente.','limite descoberto':'Algo que não funciona ou não pode.'}
+BAIXO_RISCO=('erro e solução','limite descoberto');NIVEIS=['Fábrica','Setor','Equipe','Orquestrador','Agente'];CONFIANCA=['Alta','Média','Baixa'];FALA=re.compile(r'(?im)^\s*(?:pessoa|usu[áa]rio|cliente|agente|assistente|modelo|user|assistant|system)\s*:')
 
 
 # ---------- Conteúdo que pode ser apagado ----------
@@ -33,33 +37,131 @@ def sees(x,m):
     if m['kind_']in SHORT:return m['holder']==x.actor
     if m['state'] in OPEN and m['reviewer']==x.actor:return True
     return m['scope']=='Projeto' or m['scope']=='Equipe' and m['team']==x.job or m['scope']=='Pessoal' and m['holder']==x.actor
-def overlap(a,b):return a['scope']==b['scope'] and a['team']==b['team'] and (a['scope']!='Pessoal' or a['holder']==b['holder'])
+def overlap(x,a,b):return onde(x,a)==onde(x,b) and a['scope']==b['scope'] and a['team']==b['team'] and (a['scope']!='Pessoal' or a['holder']==b['holder'])
+def onde(x,m):
+    """(nível, alvo) em que a memória vale. As antigas guardavam só o setor de origem."""
+    if m.get('nivel'):return m['nivel'],m.get('alvo','')
+    if not hasattr(x,'_setores'):x._setores={r['item']:str(r['node']) for r in x.c.execute("SELECT item,node FROM item_homes WHERE kind='memoria'")}
+    return ('Setor',x._setores[m['id']]) if m['id'] in x._setores else ('Fábrica','')
+def nomes(x):
+    """Nome de cada lugar e agente, para a tela não mostrar código."""
+    import roster
+    if not hasattr(x,'_nomes'):x._nomes={**{str(r['id']):r['name'] for r in evo.access.aberta(x.c,lambda:x.c.execute('SELECT id,name FROM nodes').fetchall())},**{k:r['label'] for k,r in roster.roster(x.c,x.org,x.project).items()}}
+    return x._nomes
+def alcance(x,nivel,alvo):
+    """Confere que o alvo existe e está em uso nesta fábrica."""
+    import roster
+    if nivel=='Fábrica':return ''
+    if nivel in ('Setor','Equipe'):ok=x.c.execute('SELECT 1 FROM nodes WHERE id::text=%s AND kind=%s AND NOT archived',(alvo,nivel)).fetchone()
+    else:r=roster.roster(x.c,x.org,x.project).get(alvo);ok=r and r['status']!='Inativo' and (nivel=='Agente' or r['level']=='Orquestrador')
+    require(ok,422,'Escolha um setor ativo' if nivel=='Setor' else f'Escolha {dict(Equipe="uma equipe ativa",Orquestrador="um orquestrador",Agente="um agente")[nivel]} desta fábrica');return alvo
+def manda(x,m):
+    """Quem vence e esquece: o titular, Operações e quem responde pelo agente dono da memória."""
+    import roster
+    n,a=onde(x,m);return x.actor==m['holder'] or x.job=='Operações' or n in ('Agente','Orquestrador') and (roster.roster(x.c,x.org,x.project).get(a) or {}).get('human')==x.actor
+def revisores(x,menos=()):
+    """Quem pode mesmo decidir: precisa gravar em Conhecimento, senão a porta recusa a decisão."""
+    import matriz
+    ac=evo.access;out=[]
+    for p in ac.jobs(x.project):
+        if p in menos or p=='Agente':continue
+        try:ok=set(ac.effective(x.c,ac.row(x.c,x.project,p),resource='conhecimento'))&set(matriz.WRITE)
+        except HTTPException:continue
+        if ok:out.append(p)
+    # A conta é feita como cada pessoa; quem age volta antes de qualquer gravação.
+    x.c.execute("SELECT set_config('lab.person',%s,true)",(x.actor,));return out
+def parecida(x,m,texto):
+    """Uma vigente no mesmo alcance que já diz isto. Número, código ou negação diferente não é repetição: é contrário ou outro assunto."""
+    T=motor.STEM(m['subject']+' '+texto);num=lambda t:sorted(re.findall(r'\d+',t));nega=lambda t:len(re.findall(r'(?i)\b(?:não|nunca|sem|jamais|nenhum\w*)\b',t))
+    for o in x.items('memoria',AREA).values():
+        if o['state']!='Aprovada' or o['kind_'] in SHORT or o.get('klass')!=m['klass'] or not overlap(x,o,m) or not sees(x,o):continue
+        t=(body(x,o['id']) or {}).get('text')
+        if t and num(t)==num(texto) and nega(t)==nega(texto):
+            O=motor.STEM(o['subject']+' '+t)
+            if len(T&O)>=.8*max(1,len(T|O)):return o
 def rivals(x,m):
-    """Mesmo assunto e mesmo escopo, com texto diferente. A decisão entre elas é humana."""
-    return [o for o in x.items('memoria',AREA).values() if o['id']!=m['id'] and o['state']=='Aprovada' and o['kind_'] not in SHORT and o['subject'].casefold()==m['subject'].casefold() and overlap(o,m) and o['hash']!=m['hash']]
+    """Mesmo assunto e mesmo alcance, com texto diferente. A decisão entre elas é humana."""
+    same=lambda a,b:a.casefold()==b.casefold() or bool(motor.STEM(a)) and motor.STEM(a)==motor.STEM(b) and motor.CODES(a)==motor.CODES(b)
+    return [o for o in x.items('memoria',AREA).values() if o['id']!=m['id'] and o['state']=='Aprovada' and o['kind_'] not in SHORT and same(o['subject'],m['subject']) and overlap(x,o,m) and o['hash']!=m['hash']]
 def propose(x):
     import protecao,responsaveis
     x.check('Editar');chave=str(x.args.get('chave') or '')[:60]
     for o in x.items('memoria').values():
         if chave and o.get('chave')==chave and o['author']==x.actor:return dict(id=o['id'],situacao=o['state'])
-    k=x.pick('kind',KINDS);short=k in SHORT;s='Pessoal' if short else 'Equipe' if k=='equipe' else x.pick('scope',SCOPES,'Projeto');c=x.pick('class',CLASSES,'Interna');t=x.text('text',2000,10)
+    k=x.pick('kind',KINDS);short=k in SHORT;setor=str(x.args.get('setor') or '');nivel=x.pick('nivel',NIVEIS,'Setor' if setor else 'Fábrica');alvo=str(x.args.get('alvo') or setor)
+    require(nivel=='Fábrica' or not short and x.args.get('scope','Projeto')=='Projeto',422,'Memória pessoal não pertence a um setor nem a um agente');s='Projeto' if nivel!='Fábrica' else 'Pessoal' if short else 'Equipe' if k=='equipe' else x.pick('scope',SCOPES,'Projeto');c=x.pick('class',CLASSES,'Interna');t=x.text('text',2000,10)
     require(not motor.INJECT.search(t),422,'Memória não pode conter instrução para ignorar regras ou revelar segredo')
+    require(len(FALA.findall(t))<2,422,'Conversa inteira não vira memória. Escreva só o que muda uma decisão futura')
     require(c!='Sensível',403,'Dado sensível não entra em memória');clean,found=sec97.minimize(x.of(sec97.AREA),t);basis=str(x.args.get('basis') or '').strip()[:200]
     require(c!='Pessoal' or len(basis)>=5,422,'Informe a base ou o consentimento para dado pessoal')
     team=x.job if s=='Equipe' else '';rev=str(x.args.get('reviewer') or '')
     if not short:require(rev in evo.access.jobs(x.project) and rev not in (x.actor,'Agente'),422,'Escolha outra pessoa para revisar')
     m=x.num('minutes',-1 if ambiente.trial() else 1,525600,LIMIT.get(k,129600));require(m<=LIMIT.get(k,525600),422,f'Prazo máximo para {k}: {LIMIT.get(k)} minutos')
-    r=x.save('memoria',dict(kind_=k,scope=s,team=team,subject=sec97.minimize(x.of(sec97.AREA),x.text('subject',120,3))[0],holder=x.actor,reviewer=rev,klass=c,basis=basis,origin=x.text('origin',200,3),session=x.text('session',60,1) if short else '',hash=digest(clean),externa=x.pick('fonte',FONTES,FONTES[0])!=FONTES[0] or bool(protecao.sinais(t)),state='Ativa na sessão' if short else 'Proposta',minutes=m,removed=found,**(dict(chave=chave) if chave else {})),'propor memória')
-    if (setor:=str(x.args.get('setor') or '')) and not short:
-        import escopos
-        require(s!='Pessoal',422,'Memória pessoal não pertence a um setor');require(escopos.born(x.c,x.org,x.actor,'memoria',r['id'],node=setor),422,'Escolha um setor ativo')
-    put(x,r['id'],'memoria',dict(text=clean),minutes=m);put(x,evo.new(),'indice',dict(terms=sorted(motor.STEM(r['subject']+' '+clean)),version=INDEX),r['id'],m);CACHE.clear()
+    alcance(x,nivel,alvo) if not short else None;origem=x.text('origin',200,3);doc=str(x.args.get('documento') or '');deriva=[]
+    if doc:
+        import rag81,saberes
+        S=rag81.states(x.c,x.org,x.project);base,_,titulo=doc.partition('/');b=S.get(base);require(b and saberes.reads(x.actor,b,rag81.agents(x.c,x.org,x.project)) and titulo in rag81.current(b),422,'Escolha um documento que você pode ler');deriva=[dict(base=base,titulo=titulo,versao=b['docs'][titulo]['version'])]
+    volta={k_:str(x.args[k_]) for k_ in ('corrige','subiu') if x.args.get(k_)}
+    if not short and not volta and (o:=parecida(x,dict(id='',subject=x.text('subject',120,3),scope=s,team=team,holder=x.actor,klass=c,nivel=nivel,alvo=alvo),clean)):return une(x,o,origem,x.actor)
+    r=x.save('memoria',dict(kind_=k,scope=s,team=team,subject=sec97.minimize(x.of(sec97.AREA),x.text('subject',120,3))[0],holder=x.actor,reviewer=rev,klass=c,basis=basis,nivel=nivel,alvo=alvo,confianca=x.pick('confianca',CONFIANCA,'Alta'),origens=[dict(origem=origem,quem=x.actor,em=evo.now())],**(dict(derivada=deriva) if deriva else {}),**volta,origin=origem,session=x.text('session',60,1) if short else '',hash=digest(clean),externa=x.pick('fonte',FONTES,FONTES[0])!=FONTES[0] or bool(deriva) or bool(protecao.sinais(t)),state='Ativa na sessão' if short else 'Proposta',minutes=m,removed=found,**(dict(chave=chave) if chave else {})),'propor memória')
+    nasce(x,r,clean)
     if x.args.get('responsavel') and not short and s!='Pessoal':responsaveis.assign(x.c,x.org,x.project,x.actor,'Memórias',r['id'],str(x.args['responsavel']))
     return dict(id=r['id'],situacao=r['state'],conflitos=[o['id'] for o in rivals(x,r)] or 'nenhum',removidos=found or 'nada')
+def nasce(x,r,clean):
+    """Grava o texto, o índice e o alcance, que o banco aplica quando quem lê é um agente."""
+    import escopos
+    if r['nivel'] in ('Setor','Equipe'):require(escopos.born(x.c,x.org,x.actor,'memoria',r['id'],node=r['alvo']) or r['nivel']!='Setor',422,'Escolha um setor ativo')
+    elif r['nivel']!='Fábrica':escopos.born(x.c,x.org,x.actor,'memoria',r['id'],agent=r['alvo'])
+    if r['nivel'] in ('Equipe','Orquestrador','Agente'):x.c.execute('INSERT INTO memory_reach(org,item,nivel,alvo,changed_by) VALUES(%s,%s,%s,%s,%s)',(x.org,r['id'],r['nivel'],r['alvo'],x.actor))
+    gente=[p for p in (r['holder'],r['reviewer']) if p];put(x,r['id'],'memoria',dict(text=clean,gente=gente),minutes=r['minutes']);put(x,evo.new(),'indice',dict(terms=sorted(motor.STEM(r['subject']+' '+clean)),version=INDEX,gente=gente),r['id'],r['minutes']);CACHE.clear()
+def une(x,o,origem,quem,**mais):
+    """Repetido não vira outro registro: a que já vale ganha mais uma origem."""
+    L=o.get('origens') or [dict(origem=o['origin'],quem=o['author'],em=o['created'])]
+    if not any(i['origem']==origem and i['quem']==quem for i in L):x.save('memoria',dict(o,origens=[*L,dict(origem=origem,quem=quem,em=evo.now(),**mais)][-20:],**(dict(derivada=[*o.get('derivada',[]),*[d for d in mais.get('derivada',[]) if d not in o.get('derivada',[])]]) if mais.get('derivada') else {})),'unir memória',AREA)
+    return dict(id=o['id'],situacao=o['state'],unida=True,conflitos='nenhum',removidos='nada')
+def do_agente(x,job,agente,a,origens,ref,direta):
+    """O agente propõe; a regra da fábrica diz o que entra direto. Só entra o que é de baixo risco, no alcance dele, sem conteúdo de fora e sem contrariar outra. O resto espera uma pessoa."""
+    import protecao,rag81,roster
+    x=x.of(AREA);M=x.items('memoria');feita=next((m for m in M.values() if m.get('chave')==ref),None)
+    if feita:return dict(id=feita['id'],situacao=feita['state'])
+    require(sum(m.get('execucao')==job['id'] for m in M.values())<5,409,'Este trabalho já guardou 5 memórias');especie,t,assunto=a['especie'],a['texto'].strip(),a['assunto'].strip()
+    require(especie in ESPECIES,422,'Só entra: '+', '.join(ESPECIES));require(not motor.INJECT.search(t),422,'Memória não pode conter instrução');require(len(FALA.findall(t))<2,422,'Conversa inteira não vira memória')
+    s_=x.of(sec97.AREA);clean,found=sec97.minimize(s_,t);assunto=sec97.minimize(s_,assunto)[0];r=roster.roster(x.c,x.org,x.project)[agente];nivel=a.get('alcance') or 'Agente';alvo=agente
+    if nivel!='Agente':
+        import escopos
+        E=escopos.chain(x.c,x.org,x.project,'agente',agente);alvo=next((e['alvo'] for e in reversed(E) if (e['tipo'] if e['nivel']=='Lugar' else e['nivel'])==nivel),None);require(alvo is not None,422,f'Este agente não tem {nivel.lower()}')
+    # De que documento isto saiu: se ele sair da base, a memória sai junto.
+    T=motor.STEM(clean);deriva=[]
+    import escopos
+    with escopos.como_agente(x.c,agente):
+        pool=rag81.agents(x.c,x.org,x.project)
+        for b in rag81.states(x.c,x.org,x.project).values():
+            if b['active'] and rag81.serves(b,agente,pool):deriva+=[dict(base=b['alias'],titulo=n,versao=d['version']) for n,d in rag81.lidos(b,x.actor,pool,agente).items() if n.removeprefix('md:').casefold()==str(a.get('fonte') or '').strip().removeprefix('md:').casefold() or T and len(T&motor.STEM(d['text']))>=.8*len(T)]
+    fora=bool(origens or deriva or protecao.sinais(t));m=dict(id='',kind_=especie,scope='Projeto',team='',subject=assunto,holder=x.actor,klass='Interna',nivel=nivel,alvo=alvo,hash=digest(clean));origem=f"{job['code']}, trabalho {job['id']}"
+    if o:=parecida(x,m,clean):return une(x,o,origem,r['label'],execucao=job['id'],derivada=deriva)
+    R=rivals(x,m);livre=direta and nivel=='Agente' and especie in BAIXO_RISCO and not fora and not R and not found;rev=''
+    if not livre:
+        A=revisores(x,(x.actor,));rev=r['human'] if r['human'] in A else next(iter(A),'');require(rev,409,'Ninguém pode conferir esta memória')
+    dias=30 if livre else 90;m=x.save('memoria',dict(m,team='',reviewer=rev,basis='',confianca=a.get('confianca') or 'Média',origin=origem,origens=[dict(origem=origem,quem=r['label'],em=evo.now(),execucao=job['id'])],session='',externa=fora,state='Aprovada' if livre else 'Proposta',minutes=dias*1440,removed=found,chave=ref,execucao=job['id'],agente=agente,author='Agente',id=evo.new(),**(dict(derivada=deriva) if deriva else {}),**(dict(note='Entrou direto pela regra da fábrica: baixo risco e só para o próprio agente') if livre else {})),'guardar memória' if livre else 'propor memória')
+    nasce(x,m,clean);return dict(id=m['id'],situacao=m['state'],conflitos=len(R))
+def origem_mudou(c,org,project,s):
+    """Documento que saiu da base leva junto a memória que nasceu dele. Documento que mudou de versão põe a memória em dúvida."""
+    import admin
+    def go():
+        L=c.execute("""SELECT i FROM (SELECT DISTINCT ON(registro) registro,info i FROM admin_log WHERE area=%s AND tipo='memoria' AND registro IS NOT NULL AND info->>'project'=%s AND info->>'env'=%s ORDER BY registro,seq DESC) v WHERE i->'derivada' @> %s""",(AREA,project,evo.ENV,Jsonb([dict(base=s['alias'])]))).fetchall()
+        if not L:return
+        x=evo.Ctx(c,org,project,c.execute('SELECT lab_person() p').fetchone()['p'],AREA,{},0,admin.log)
+        for m in (r['i'] for r in L):
+            if m['state'] in ('Esquecida','Expirada','Revogada'):continue
+            D=[d for d in m['derivada'] if d['base']==s['alias']];saiu=[d for d in D if d['titulo'] not in s['docs']]
+            if saiu:erase(x,m['id']);x.save('memoria',{**m,**APAGADA,'note':'O documento de origem saiu da base'},'esquecer memória')
+            elif m['state']=='Aprovada' and any(s['docs'][d['titulo']]['version']!=d['versao'] for d in D):x.save('memoria',dict(m,state='Contestada',reviewer=m['reviewer'] or next(iter(revisores(x)),''),contest=dict(by='Plataforma',why='O documento de origem tem versão nova'),derivada=[dict(d,versao=s['docs'][d['titulo']]['version']) if d in D else d for d in m['derivada']]),'contestar memória');CACHE.clear()
+    evo.access.aberta(c,go)
+APAGADA=dict(state='Esquecida',subject='assunto apagado',origin='',basis='',removed={},origens=[])
 def review(x):
     m=x.get('memoria',x.text('id',20));require(m['reviewer']==x.actor,403,'Só a pessoa indicada revisa');x.independent(m);require(m['state'] in OPEN,409,'Nada a decidir');require(body(x,m['id']),409,'Memória vencida')
     if x.pick('result',['aprovar','recusar'])=='recusar':x.save('memoria',dict(m,state='Revogada',note=x.text('note',300,3)),'recusar memória');CACHE.clear();return dict(situacao='Revogada')
-    R=rivals(x,m);require(not R or x.args.get('replace') is True,409,'Conflito com '+', '.join(o['id'] for o in R)+'. Compare e marque a substituição ou recuse')
+    velha=m.get('corrige') or m.get('subiu');V=[o for o in [x.items('memoria').get(velha)] if o and o['state'] in ('Aprovada','Contestada')];R=[o for o in rivals(x,m) if o['id']!=velha];require(not R or x.args.get('replace') is True,409,'Conflito com '+', '.join(o['id'] for o in R)+'. Compare e marque a substituição ou recuse');R+=V
     for o in R:x.save('memoria',dict(o,state='Revogada',note='Substituída por '+m['id'],replaced=m['id']),'resolver conflito')
     x.save('memoria',dict(m,state='Aprovada',note=x.text('note',300,3),replaces=[o['id'] for o in R]),'aprovar memória');CACHE.clear();return dict(situacao='Aprovada',substituiu=[o['id'] for o in R] or 'nenhuma')
 def assume(x):
@@ -68,10 +170,22 @@ def assume(x):
 def conflict(x):
     m=x.get('memoria',x.text('id',20));require(sees(x,m),404,'Memória indisponível');R=[o for o in rivals(x,m) if sees(x,o) or m['reviewer']==x.actor];return dict(proposta=(body(x,m['id']) or {}).get('text','apagada'),vigentes=[dict(id=o['id'],texto=(body(x,o['id']) or {}).get('text','apagada'),origem=o['origin'],desde=o['at'][:10]) for o in R] or 'nenhuma')
 def contest(x):
-    m=x.get('memoria',x.text('id',20));require(sees(x,m),404,'Memória indisponível');require(m['state']=='Aprovada',409);x.save('memoria',dict(m,state='Contestada',contest=dict(by=x.actor,why=x.text('note',300,5))),'contestar memória');CACHE.clear();return dict(situacao='Contestada: fora de uso até nova revisão')
+    m=x.get('memoria',x.text('id',20));require(sees(x,m),404,'Memória indisponível');require(m['state']=='Aprovada',409);x.save('memoria',dict(m,state='Contestada',reviewer=m['reviewer'] or next(iter(revisores(x,(x.actor,))),''),contest=dict(by=x.actor,why=x.text('note',300,5))),'contestar memória');CACHE.clear();return dict(situacao='Contestada: fora de uso até nova revisão')
 def forget(x):
-    m=x.get('memoria',x.text('id',20));require(sees(x,m) or x.job=='Operações',404,'Memória indisponível');require(x.actor==m['holder'] or x.job=='Operações',403,'Só o titular ou Operações apaga');require(m['state']!='Esquecida',409);n=erase(x,m['id'])
-    x.save('memoria',{**m,'state':'Esquecida','subject':'assunto apagado','origin':'','basis':'','removed':{},'note':x.text('note',100,3)},'esquecer memória');return dict(situacao='Esquecida',registros_apagados=n)
+    m=x.get('memoria',x.text('id',20));require(sees(x,m) or x.job=='Operações',404,'Memória indisponível');require(manda(x,m),403,'Só o titular ou Operações apaga');require(m['state']!='Esquecida',409);n=erase(x,m['id'])
+    x.save('memoria',{**m,**APAGADA,'note':x.text('note',100,3)},'esquecer memória');return dict(situacao='Esquecida',registros_apagados=n)
+def vence(x):
+    """Encerra o prazo agora: o texto é apagado e o registro diz que venceu."""
+    m=x.get('memoria',x.text('id',20));require(sees(x,m),404,'Memória indisponível');require(manda(x,m),403,'Só o titular ou Operações encerra');require(m['state'] in ('Aprovada','Contestada'),409,'Esta memória não está em uso');why=x.text('note',300,3);erase(x,m['id']);x.save('memoria',dict(m,state='Expirada',note=why),'expirar memória');return dict(situacao='Expirada')
+def _outra(x,m,texto,**k):
+    b=body(x,m['id']);require(b,409,'Memória vencida');require(sees(x,m),404,'Memória indisponível');n,a=onde(x,m)
+    return propose(x.of(AREA,{**dict(kind=m['kind_'],scope=m['scope'],nivel=n,alvo=a,subject=m['subject'],text=texto or b['text'],origin=m['origin'] or 'Memória anterior',reviewer=x.args.get('reviewer'),basis=m['basis'],confianca=m.get('confianca','Alta'),fonte=FONTES[1] if m.get('externa') else FONTES[0],**{'class':m['klass']}),**k}))
+def corrigir(x):
+    """A correção é outra proposta: outra pessoa confere e, aprovada, ela toma o lugar da errada."""
+    m=x.get('memoria',x.text('id',20));require(m['state'] in ('Aprovada','Contestada') and m['kind_'] not in SHORT,409,'Só a memória em vigor é corrigida');return _outra(x,m,x.text('text',2000,10),corrige=m['id'])
+def subir(x):
+    """Valer para mais gente é decisão de pessoa, mesmo quando a memória entrou direto."""
+    m=x.get('memoria',x.text('id',20));n=x.pick('nivel',NIVEIS);require(m['state']=='Aprovada' and m['scope']=='Projeto',409,'Só a memória em vigor sobe de alcance');require(NIVEIS.index(n)<NIVEIS.index(onde(x,m)[0]),422,'Escolha um alcance maior que o de hoje');return _outra(x,m,'',nivel=n,alvo=x.args.get('alvo') or '',subiu=m['id'])
 def usable(x,session=''):
     return [m for m in x.items('memoria',AREA).values() if sees(x,m) and (m['state']=='Aprovada' or m['state']=='Ativa na sessão' and m['session']==session)]
 def find(x,q,session='',top=5):
@@ -187,6 +301,25 @@ def view(x):
 
 
 # ---------- Tela da memória ----------
+def vale(x,m):
+    """Para quem a memória vale, em palavras."""
+    if m['kind_'] in SHORT or m['scope']=='Pessoal':return 'Pessoal'
+    if m['scope']=='Equipe':return 'Função '+m['team']
+    n,a=onde(x,m);return 'Fábrica' if n=='Fábrica' else f"{n} {nomes(x).get(a,'fora de uso')}"
+def do_alcance(x):
+    """O que um agente lembra e consulta agora, lido como ele leria: a origem, o prazo e por que ele alcança."""
+    import escopos,rag81,roster
+    x.check('Ler');k=x.text('agente',80);P=roster.roster(x.c,x.org,x.project);require(k in P,404,'Agente indisponível');usa=escopos.execucao(x.c,x.org,x.project,k)[0]['memoria'];S={}
+    # Só depois de juntar o que a pessoa vê com o que o agente vê: um não amplia o outro.
+    with escopos.como_agente(x.c,k):
+        y=evo.Ctx(x.c,x.org,x.project,x.actor,AREA,{},x.version,x.log);T=texts(y);L=[dict(id=m['id'],assunto=m['subject'],texto=T[m['id']]['body']['text'][:300],tipo=m['kind_'],vale=vale(x,m),nivel=onde(y,m)[0],origem=m['origin'],confianca=m.get('confianca','Alta'),confirmou=person(x,m['reviewer']) or 'Regra da fábrica',vence=T[m['id']]['expires'].isoformat() if T[m['id']]['expires'] else '',esquece=manda(x,m)) for m in y.items('memoria').values() if m['state']=='Aprovada' and m['id'] in T and m['scope']!='Pessoal' and sees(x,m)]
+        S=rag81.states(x.c,x.org,x.project)
+    pool=rag81.agents(x.c,x.org,x.project);B=[]
+    for s in S.values():
+        if not rag81.serves(s,k,pool):continue
+        import saberes,significado
+        ve=saberes.reads(x.actor,s,pool);D=rag81.lidos(s,x.actor,pool,k);B.append(dict(id=s['alias'],nome=s['name'],situacao=saberes.state(s),busca='Por palavras e por significado' if significado.estado(s)['ativo'] else 'Por palavras',documentos=[dict(titulo=t.removeprefix('md:'),versao=d['version'],vence=d['expires']) for t,d in D.items()] if ve else [],quantos=len(D)))
+    return dict(agente=P[k]['label'],usa=usa,memorias=sorted(L,key=lambda m:(-NIVEIS.index(m['nivel']),m['assunto'].casefold())),bases=B)
 NAMES={'Aprovada':'Vigente','Expirada':'Vencida','Revogada':'Recusada ou substituída','Ativa na sessão':'Só nesta sessão'}
 SITUATIONS=('Proposta','Em revisão','Vigente','Contestada','Vencida','Esquecida','Recusada ou substituída','Só nesta sessão')
 def mark(m):return digest([m['id'],m['state'],m['at']])[:20]
@@ -205,19 +338,19 @@ def lista(x):
     T=texts(x);rows=[]
     for m in x.items('memoria').values():
         if not sees(x,m):continue
-        t=T.get(m['id']);s=shown(x,m,T);rows.append(dict(id=m['id'],assunto=m['subject'],texto=(t['body']['text'][:160] if t else ''),tipo=m['kind_'],escopo=m['scope']+(' '+m['team'] if m['team'] else ''),alcance=m['scope'],situacao=s,origem=m['origin'],titular=person(x,m['holder']),confirmou=person(x,m['reviewer']) if m['state'] in ('Aprovada','Expirada') and m['reviewer'] else '',vence=t['expires'].isoformat() if t and t['expires'] else '',criada=m['created'],minha=m['reviewer']==x.actor and m['state'] in OPEN))
+        t=T.get(m['id']);s=shown(x,m,T);rows.append(dict(id=m['id'],assunto=m['subject'],texto=(t['body']['text'][:160] if t else ''),tipo=m['kind_'],escopo=vale(x,m),alcance=vale(x,m) if m['kind_'] in SHORT or m['scope']=='Pessoal' else 'Função' if m['scope']=='Equipe' else onde(x,m)[0],situacao=s,origem=m['origin'],titular=person(x,m['holder']),confirmou=person(x,m['reviewer']) if m['state'] in ('Aprovada','Expirada') and m['reviewer'] else '',vence=t['expires'].isoformat() if t and t['expires'] else '',criada=m['created'],minha=m['reviewer']==x.actor and m['state'] in OPEN))
     orders=dict(assunto='assunto',situacao=lambda r:SITUATIONS.index(r['situacao']),criada='criada',vence='vence');same=lambda k:lambda r,v:r[k]==v
-    p=listas.Pedido(x.args,orders,dict(situacao=SITUATIONS,tipo=tuple(KINDS),alcance=tuple(SCOPES)),'situacao');return dict(listas.recorte(p,rows,'id',orders,('assunto','texto','origem'),{k:same(k) for k in ('situacao','tipo','alcance')}),opcoes=dict(situacao=list(SITUATIONS),tipo=KINDS,alcance=SCOPES))
+    p=listas.Pedido(x.args,orders,dict(situacao=SITUATIONS,tipo=tuple(KINDS),alcance=(*NIVEIS,'Função','Pessoal')),'situacao');return dict(listas.recorte(p,rows,'id',orders,('assunto','texto','origem'),{k:same(k) for k in ('situacao','tipo','alcance')}),opcoes=dict(situacao=list(SITUATIONS),tipo=KINDS,alcance=[*NIVEIS,'Função','Pessoal']))
 def ver(x):
     m=x.get('memoria',x.text('id',20));require(sees(x,m) or x.job=='Operações' and m['state']!='Esquecida',404,'Memória indisponível');T=texts(x);t=T.get(m['id']) if sees(x,m) else None;s=shown(x,m,T);R=[o for o in rivals(x,m) if m['state'] in OPEN and (sees(x,o) or m['reviewer']==x.actor)]
-    return dict(id=m['id'],versao=mark(m),assunto=m['subject'],texto=t['body']['text'] if t else '',tipo=m['kind_'],escopo=m['scope'],equipe=m['team'],situacao=s,origem=m['origin'],titular=person(x,m['holder']),autor=person(x,m['author']),revisor=person(x,m['reviewer']),classe=m['klass'],base=m['basis'],criada=m['created'],vence=t['expires'].isoformat() if t and t['expires'] else '',nota=m.get('note',''),
+    return dict(id=m['id'],versao=mark(m),assunto=m['subject'],texto=t['body']['text'] if t else '',tipo=m['kind_'],escopo=m['scope'],equipe=m['team'],vale=vale(x,m),nivel=onde(x,m)[0],confianca=m.get('confianca','Alta'),execucao=str(m.get('execucao') or ''),origens=[dict(i,quem=person(x,i['quem'])) for i in m.get('origens') or []],documentos=[f"{d['titulo'].removeprefix('md:')}, versão {d['versao']}" for d in m.get('derivada',[])],situacao=s,origem=m['origin'],titular=person(x,m['holder']),autor=person(x,m['author']),revisor=person(x,m['reviewer']),classe=m['klass'],base=m['basis'],criada=m['created'],vence=t['expires'].isoformat() if t and t['expires'] else '',nota=m.get('note',''),
         contestacao=dict(quem=person(x,m['contest']['by']),motivo=m['contest']['why']) if m.get('contest') else None,conflitos=[dict(id=o['id'],assunto=o['subject'],texto=(T.get(o['id']) or {}).get('body',{}).get('text','apagada'),origem=o['origin']) for o in R],removidos=[str(k) for k in (m['removed'] or [])],
-        pode=dict(comecar=m['state']=='Proposta' and m['reviewer']==x.actor and bool(t),decidir=m['state'] in OPEN and m['reviewer']==x.actor and bool(t),contestar=s=='Vigente' and sees(x,m),esquecer=m['state']!='Esquecida' and (m['holder']==x.actor or x.job=='Operações')),responde=m['kind_'] not in SHORT and m['scope']!='Pessoal' and m['state']!='Esquecida')
+        pode=dict(comecar=m['state']=='Proposta' and m['reviewer']==x.actor and bool(t),decidir=m['state'] in OPEN and m['reviewer']==x.actor and bool(t),contestar=s=='Vigente' and sees(x,m),esquecer=m['state']!='Esquecida' and manda(x,m),vencer=s in ('Vigente','Contestada') and manda(x,m),corrigir=s in ('Vigente','Contestada') and bool(t) and m['kind_'] not in SHORT,subir=s=='Vigente' and m['scope']=='Projeto' and onde(x,m)[0]!='Fábrica'),responde=m['kind_'] not in SHORT and m['scope']!='Pessoal' and m['state']!='Esquecida')
 def opcoes(x):
-    import responsaveis
-    able=responsaveis.able(x.c,x.project,'Memórias');return dict(tipos=[dict(id=k,nome=k.capitalize()) for k in KINDS],escopos=[dict(id='Pessoal',nome='Pessoal',sobre='Só você vê'),dict(id='Equipe',nome='Equipe',sobre='Quem tem a sua função'),dict(id='Projeto',nome='Fábrica',sobre='Todos da fábrica')],fontes=FONTES,classes=[k for k in CLASSES if k!='Sensível'],pessoas=able,revisores=[p for p in able if p['id']!=x.actor],limites={k:LIMIT.get(k,525600) for k in KINDS},eu=x.actor,
-        setores=[dict(id=str(r['id']),nome=r['name']) for r in x.c.execute("SELECT id,name FROM nodes WHERE kind='Setor' AND NOT archived ORDER BY name")])
+    import rag81,responsaveis,roster,saberes
+    pool=rag81.agents(x.c,x.org,x.project);N=x.c.execute("SELECT id,name,kind FROM nodes WHERE kind IN ('Setor','Equipe') AND NOT archived ORDER BY name").fetchall();P=roster.roster(x.c,x.org,x.project).values();able=responsaveis.able(x.c,x.project,'Memórias');quem=revisores(x,(x.actor,));return dict(tipos=[dict(id=k,nome=k.capitalize(),sobre=v) for k,v in {**ESPECIES,'curta':'Some em minutos.','sessão':'Vale até o fim do assunto.'}.items()],escopos=[dict(id='Pessoal',nome='Pessoal',sobre='Só você vê'),dict(id='Equipe',nome='Minha função',sobre='Quem tem a sua função'),dict(id='Projeto',nome='Fábrica, setor ou agente',sobre='Escolha a seguir')],niveis=NIVEIS,confiancas=CONFIANCA,alvos=dict(Setor=[dict(id=str(r['id']),nome=r['name']) for r in N if r['kind']=='Setor'],Equipe=[dict(id=str(r['id']),nome=r['name']) for r in N if r['kind']=='Equipe'],Orquestrador=[dict(id=r['id'],nome=r['label']) for r in P if r['level']=='Orquestrador' and r['status']!='Inativo'],Agente=[dict(id=r['id'],nome=r['label'],sobre=r['function']) for r in P if r['status']!='Inativo']),documentos=[dict(id=s['alias']+'/'+t,nome=t.removeprefix('md:'),sobre=s['name']) for s in rag81.states(x.c,x.org,x.project).values() if saberes.reads(x.actor,s,pool) for t in rag81.lidos(s,x.actor,pool)],fontes=FONTES,classes=[k for k in CLASSES if k!='Sensível'],pessoas=able,revisores=[p for p in able if p['id'] in quem],limites={k:LIMIT.get(k,525600) for k in KINDS},eu=x.actor,
+        setores=[dict(id=str(r['id']),nome=r['name']) for r in N if r['kind']=='Setor'])
 
 
-OPS={k:globals()[k] for k in ('lista','ver','opcoes','assume','propose','review','conflict','contest','forget','recall','manual','manual_review','readers','manual_erase','regime','ask','reopen','settle')}
-READS=('conflict','recall','lista','ver','opcoes')
+OPS={k:globals()[k] for k in ('lista','ver','opcoes','assume','propose','review','conflict','contest','forget','vence','corrigir','subir','do_alcance','recall','manual','manual_review','readers','manual_erase','regime','ask','reopen','settle')}
+READS=('do_alcance','conflict','recall','lista','ver','opcoes')

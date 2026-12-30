@@ -1784,9 +1784,9 @@
   "para_que": "Lembrar fatos e decisões sem repetir a conversa, e poder contestar ou esquecer.",
   "quando": "Quando algo descoberto em um caso servir para os próximos.",
   "como": [
-   "Proponha com assunto, texto e origem.",
+   "Proponha com assunto, texto, origem e para quem vale.",
    "Outra pessoa confere e aprova.",
-   "Conteste se estiver errada. Ela sai de uso na hora.",
+   "Se estiver errada, use Corrigir ou Contestar.",
    "Use Esquecer para apagar o texto."
   ],
   "exemplo": {
@@ -1794,6 +1794,22 @@
    "O que se aprendeu": "A cliente da Rua das Flores só responde à tarde",
    "Origem": "Chamado de exemplo",
    "Vale para": "Fábrica"
+  }
+ },
+ "Memória por agente": {
+  "o_que": "O que um agente lembra e consulta hoje, lido com o alcance dele.",
+  "para_que": "Entender por que ele respondeu de um jeito e corrigir a memória errada.",
+  "quando": "Quando uma entrega citar uma memória ou parecer desatualizada.",
+  "como": [
+   "Escolha o agente.",
+   "Veja de onde veio cada memória e quando vence.",
+   "Use Corrigir, Vencer agora ou Esquecer."
+  ],
+  "exemplo": {
+   "Agente": "Analista da casa",
+   "Lembra": "O prazo sem estoque é de dois dias úteis",
+   "Veio de": "Demanda D12",
+   "Vence em": "30 dias"
   }
  },
  "Organograma": {

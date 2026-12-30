@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 sys.path.insert(0,'/contrato')
 import ensaio
 CASOS=json.loads(os.environ['CASOS']);SEEN=[];COUNT={}
+VETORES={'api.openai.com':'/v1/embeddings','api.mistral.ai':'/v1/embeddings','api.cohere.ai':'/compatibility/v1/embeddings'}
 # nome → cabeçalho da chave, rota de modelos, rota de conversa, família
 P={'api.openai.com':('bearer','/v1/models','/v1/responses','responses'),'api.anthropic.com':('x-api-key','/v1/models','/v1/messages','anthropic'),'generativelanguage.googleapis.com':('x-goog-api-key','/v1beta/models','/v1beta/interactions','interactions'),'api.deepseek.com':('bearer','/models','/chat/completions','chat'),
     'api.groq.com':('bearer','/openai/v1/models','/openai/v1/chat/completions','chat'),'openrouter.ai':('bearer','/api/v1/models','/api/v1/chat/completions','chat'),'api.mistral.ai':('bearer','/v1/models','/v1/chat/completions','chat'),'api.grok.com':('bearer','/v1/models','/v1/responses','responses'),
@@ -222,6 +223,10 @@ def roteiro(I,M,X,r,n):
     """Modelo que segue um roteiro escrito no próprio pedido: `RT0{...}RT`, um por volta. `pede`: ferramentas; `diz`: campos da entrega. Sem linha para a volta, responde como sempre."""
     if X and 'acao' in X.get('properties',{}).get('entrega',{}).get('properties',{}):return r.update(texto=json.dumps({**ensaio.fill(X,''),**({'pergunta':''} if 'pergunta' in X['properties'] else {}),'entrega':gerencia(M)},ensure_ascii=False),pedidos=[])
     tudo=I+'\n'+'\n'.join(m['texto'] for m in M if m['papel']=='pessoa');L=[json.loads(v) for k,v in re.findall(r'RT(\d+)(\{.*?\})RT',tudo,re.S) if int(k)==n]
+    if 'USE-A-MEMORIA' in tudo and X and not L:
+        # Decide pelo que recebeu: sem memória no contexto, a entrega sai diferente.
+        g=re.search(r'Memória “([^”]+)”: ([^\n]+)',tudo);d=f'Segui o que já se sabia: {g[2]} [memória: {g[1]}]' if g else 'Sem memória sobre isto: usei o padrão.'
+        P=X.get('properties',{});return r.update(texto=json.dumps({**ensaio.fill(X,d),**({'pergunta':''} if 'pergunta' in P else {})},ensure_ascii=False),pedidos=[])
     if not L:return
     v=L[0]
     if 'pede' in v:r.update(texto='',pedidos=[dict(id=f'rt_{n}_{i}',nome=q[0],argumentos=q[1]) for i,q in enumerate(v['pede'])])
@@ -261,6 +266,11 @@ class H(BaseHTTPRequestHandler):
             except (ValueError,KeyError,TypeError,IndexError,StopIteration) as e:mine['recusa']=repr(e);return s.out(400,dict(error=dict(message='x',type='invalid_request_error')))
             except OSError:mine['cortado']=True;s.close_connection=True;return
         if s.command=='GET' and s.path==lista:return s.out(200,LISTA[host])
+        if s.command=='POST' and s.path==VETORES.get(host):
+            # Busca por significado: só modelo e textos, até 64 por pedido. Os números vêm do mesmo ensaio do Simulador.
+            try:b=json.loads(body);need(set(b)=={'model','input'} and isinstance(b['input'],list) and 0<len(b['input'])<=64 and all(isinstance(t,str) and t.strip() for t in b['input']),'campos')
+            except (ValueError,KeyError,TypeError) as e:mine['recusa']=repr(e);return s.out(400,dict(error=dict(message='x',type='invalid_request_error')))
+            V=ensaio.vetores(b['input'])['vetores'];n=sum(map(len,b['input']))//4;return s.out(200,dict(id='e1',object='list',model=b['model'],data=[dict(object='embedding',index=i,embedding=v) for i,v in reversed(list(enumerate(V)))],usage=dict(prompt_tokens=n,total_tokens=n)))
         if s.command!='POST' or s.path!=conversa:return s.out(404,dict(error=dict(message='rota')))
         try:b=json.loads(body);I,M,T,C,X=D[family](b,host)
         except (ValueError,KeyError,TypeError,IndexError) as e:mine['recusa']=repr(e);return s.out(400,dict(error=dict(message='x',type='invalid_request_error')))

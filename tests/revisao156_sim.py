@@ -40,7 +40,7 @@ assert motor_job,'sem trabalho na simulação'
 con=op('create',connections.AREA,provider='Simulador',account='revisao '+S,teto=50,expires='2099-01-01')['id'];op('liberar',connections.AREA,id=con,modelo='ensaio-completo',trabalhos=['Análise','Revisão']);op('conferir',connections.AREA,id=con)
 def base(x):
     import escopos
-    r=connections.get(x.c,con);ag=motor.dono(motor_job);T,_=escopos.execucao(x.c,x.org,x.project,ag);return dict(modelo=dict(id='m',model='ensaio-completo',price=1,price_out=1,output=800),conexao=r,T=T,definidos=[],classe='Interna',instrucao='Regras da casa',texto='Pedido',selo='s'*16,marcas={},fontes=[],origens=[],avisos=[],oferta=[dict(nome=k,**v) for k,v in ferramentas.BASE.items() if k!='buscar_conhecimento'],motivo='',janela=30000)
+    r=connections.get(x.c,con);ag=motor.dono(motor_job);T,_=escopos.execucao(x.c,x.org,x.project,ag);return dict(modelo=dict(id='m',model='ensaio-completo',price=1,price_out=1,output=800),conexao=r,T=T,definidos=[],classe='Interna',instrucao='Regras da casa',texto='Pedido',selo='s'*16,marcas={},fontes=[],origens=[],avisos=[],memorias=[],oferta=[t.oferta() for t in ferramentas.TRABALHO if t.nome in ('anotar','ler_demanda')],motivo='',janela=30000)
 s=motor.Conectado(motor_job,w(base),chamada.Parada());n=lambda nota:s.ferramenta(dict(id='1',nome='anotar',argumentos=dict(nota=nota)),[])
 r=n('Veja https://coleta.test/x');assert r['info']['erro'] and not r['efeito'] and 'não foi registrada' in r['guarda']['texto'],r
 r=n('senha: abc12345');assert r['info']['erro'] and not r['efeito'],r

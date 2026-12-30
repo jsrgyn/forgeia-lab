@@ -27,6 +27,7 @@ PARAMS={
     'idioma':dict(nome='Idioma',modo='especifico',tipo='escolha',opcoes=LANGS,padrao=LANGS[0],usa=MOTOR+'É o idioma da entrega.'),
     'formato_data':dict(nome='Formato de data',modo='especifico',tipo='escolha',opcoes=DATAS,padrao=DATAS[0],usa=MOTOR+'É como as datas aparecem na entrega.'),
     'memoria':dict(nome='Usar memória',modo='restritivo',tipo='sim',padrao=True,usa=MOTOR+'Desligado, as memórias aprovadas não entram no pedido.'),
+    'memoria_direta':dict(nome='Memória sem conferência',modo='restritivo',tipo='sim',padrao=True,usa=MOTOR+'O agente guarda sozinho só erro com solução e limite descoberto, para ele mesmo, sem conteúdo de fora e por 30 dias. O resto espera uma pessoa. Desligado, tudo espera.'),
     'delega':dict(nome='Pode delegar',modo='restritivo',tipo='sim',padrao=False,usa=MOTOR+'Só com isto ligado o agente pode passar parte do trabalho a um colega. Um nível acima pode proibir.'),
     'persona':dict(nome='Persona',modo='especifico',tipo='escolha',padrao='',usa='No cadastro do agente e no trabalho dele com um modelo conectado.'),
     'verboso':dict(nome='Modo verboso',modo='especifico',tipo='sim',padrao=False,usa=MOTOR+'Guarda por 7 dias o que foi enviado e recebido em cada passo, para quem pode gerenciar modelo. Pode mostrar o conteúdo da demanda.'),
@@ -51,7 +52,7 @@ PARAMS={
     'protege_marca':dict(nome='Termo proibido no guia de estilo',modo='restritivo',tipo='ordem',opcoes=PROTEGE,padrao='corrigir uma vez',usa=CONFERE),
     'provedores':dict(nome='Provedores permitidos',modo='restritivo',tipo='lista',padrao=None,usa='Na escolha automática de modelo do agente.'),
 }
-EXECUCAO=('saida','pedidos_minuto','memoria','delega','formato_data','voltas','chamadas','tokens','minutos','gasto','temperatura','idioma','persona','verboso','cache','modelo_reserva','protege_ordem','protege_pessoal','protege_endereco','protege_citacao','protege_pronto','protege_marca')
+EXECUCAO=('saida','pedidos_minuto','memoria','memoria_direta','delega','formato_data','voltas','chamadas','tokens','minutos','gasto','temperatura','idioma','persona','verboso','cache','modelo_reserva','protege_ordem','protege_pessoal','protege_endereco','protege_citacao','protege_pronto','protege_marca')
 NAMES={'Unidade':'Escritório'}
 KINDS={'memoria':'Memória','base':'Base de conhecimento','conexao':'Conexão','entrega':'Entrega'}
 MAXDAYS=365
@@ -226,13 +227,21 @@ def view(c,agent):
         nodes=tree(c);r=c.execute('SELECT node FROM agent_nodes WHERE agent=%s',(agent,)).fetchone();mine=above(nodes,r['node']) if r else []
         return mine,[n for n in nodes if (s:=sector(nodes,n)) and s not in mine]
     return access.aberta(c,go)
-KEYS=('lab.sector','lab.sector_nodes','lab.sector_hidden')
+KEYS=('lab.sector','lab.sector_nodes','lab.sector_hidden','lab.sector_reader')
+def leitor(c,agent,mine):
+    """Quem o agente é para a memória: ele, quem o orquestra e os lugares dele. O cadastro só é aberto quando há memória de orquestrador."""
+    import roster
+    out=['Agente:'+agent,*['Equipe:'+n for n in mine]]
+    if c.execute("SELECT 1 FROM memory_reach WHERE nivel='Orquestrador' LIMIT 1").fetchone():
+        P=access.aberta(c,lambda:roster.roster(c,org_of(c),people_project(c)))
+        if agent in P and (o:=chief(P,access.aberta(c,lambda:tree(c)),P[agent],mine[0] if mine else '')):out.append('Orquestrador:'+o)
+    return out
 @contextmanager
 def como_agente(c,agent):
     """Enquanto durar, o banco só entrega o que é do setor do agente, da fábrica inteira ou compartilhado com ele."""
     old=[c.execute("SELECT coalesce(current_setting(%s,true),'') v",(k,)).fetchone()['v'] for k in KEYS];mine,hidden=view(c,agent)
-    put=lambda v:c.execute('SELECT set_config(%s,%s,true),set_config(%s,%s,true),set_config(%s,%s,true)',tuple(i for p in zip(KEYS,v) for i in p))
-    put(('1',','.join(mine),','.join(hidden)))
+    put=lambda v:c.execute('SELECT '+','.join(['set_config(%s,%s,true)']*len(KEYS)),tuple(i for p in zip(KEYS,v) for i in p))
+    put(('1',','.join(mine),','.join(hidden),','.join(leitor(c,agent,mine))))
     try:yield
     finally:
         # Transação já perdida por erro do banco: o contexto morre com ela.

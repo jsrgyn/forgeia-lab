@@ -148,11 +148,12 @@ for service, spec in services.items():
     spec.update(mem_limit='384m',cpus=0.75,pids_limit=96,stop_grace_period='30s',
                 security_opt=['no-new-privileges:true'],cap_drop=['ALL'])
     spec['pull_policy'] = 'never'
-    if service != 'db':
-        image = (root/('web.id' if service=='web' else 'python.id')).read_text().strip()
-        if not re.fullmatch('sha256:[a-f0-9]{64}', image):
-            sys.exit('Imagem inválida')
-        spec.update(image=image, environment=env)
+    receita = root/{'web':'web.id','db':'db.id'}.get(service,'python.id')
+    image = receita.read_text().strip() if receita.is_file() else ''
+    if not re.fullmatch('sha256:[a-f0-9]{64}', image):
+        sys.exit('Falta construir a imagem '+receita.name+'. Rode uma vez, com internet: sh lab32 build --rede')
+    spec['image'] = image
+    if service != 'db':spec['environment'] = env
 # Conferir senha é pesado de propósito. Com menos de um processador, seis pessoas entrando juntas deixavam a API cinco segundos parada à espera da própria cota.
 services['api']['cpus']=1.5
 services['api']['environment']={**services['api']['environment'],'MALLOC_ARENA_MAX':'2'}

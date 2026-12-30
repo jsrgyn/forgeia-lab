@@ -89,6 +89,8 @@ sh lab32 build
 FORGEIA_ENV=simulation sh lab32 up
 ```
 
+Se aparecer `A imagem do banco ainda não existe nesta versão`, rode uma vez, com internet: `sh lab32 build --rede`.
+
 Feche e abra o portal. Os registros que você criou permanecem.
 
 ## Se algo falhar

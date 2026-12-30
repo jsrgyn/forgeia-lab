@@ -4,7 +4,7 @@ set -eu
 prefix=forgeia-ciclo
 out="$root/.local/ciclo"
 mkdir -p "$out"
-pg='postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
+pg="${BANCO_IMAGEM:-postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67}"
 stack(){
   case "$1" in src|restore[0-9]*) project="$prefix-$1";; *) exit 1;; esac
   shift

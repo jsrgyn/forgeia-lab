@@ -62,7 +62,7 @@ Sem ligação em vigor, o agente não recebe trechos da base.
 
 ### Descobrir por que a busca não encontra
 
-Siga o exercício [diagnóstico sem resultado](../../tutoriais/diagnostico-sem-resultado.md). A busca compara palavras e termos próximos. Ela não reconhece sinônimos.
+Siga o exercício [diagnóstico sem resultado](../../tutoriais/diagnostico-sem-resultado.md). Sem um modelo de [busca por significado](../conhecimento/bases.md#buscar-por-significado), a busca compara só palavras e não reconhece sinônimos.
 
 ## Cuidados
 

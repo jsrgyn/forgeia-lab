@@ -115,7 +115,7 @@ def _resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake',
             warnings.append('Acesso negado')
             continue
         if mode!='fake' or s['privacy']!='Somente local':block('Provedor sem autorização')
-        docs=rag81.current(s)
+        docs=rag81.lidos(s,actor,pool,agent)
         if not s['active'] and must:block('Base desativada')
         remaining=p['budget']
         for title,pin in must.items():
@@ -139,7 +139,8 @@ def _resolve(c,org,project,actor,agent,question,activity,extra=None,mode='fake',
             hits=[dict(source=k,version=docs[k]['version'],text=docs[k]['text']) for k in p['optional'] if k in docs]
         else:
             try:
-                hits=rag81.search(c,org,project,actor,s,dict(agent=agent,question=rag81.gateway61.consulta(question),mode=p['strategy'],process=ctx['Processo']))['hits']
+                got=rag81.search(c,org,project,actor,s,dict(agent=agent,question=rag81.gateway61.consulta(question),mode=p['strategy'],process=ctx['Processo']));hits=got['hits']
+                if got['aviso']:warnings.append(got['aviso'])
             except HTTPException:
                 if p['mode']=='Obrigatório':block('Recuperação indisponível')
                 warnings.append('Recuperação indisponível')
@@ -199,8 +200,11 @@ def process_of(c,project,code):
 
 
 def worker(job,mode,conta=None):
+    import significado
     agent=roster.owner(job)
     if not agent:return None
+    with significado.perguntando(job['project'],job['requested_by'],rag81.gateway61.consulta(job['payload']['entrada']['objetivo']),agent):return _worker(job,mode,agent,conta)
+def _worker(job,mode,agent,conta):
     project=job['project']
     actor=job['requested_by']
     with connect() as db:
@@ -283,7 +287,7 @@ def manage(c,org,project,actor,cmd,version,log,session):
         require(saberes.decides(c,project,actor),403,'Publicar pede outra pessoa com permissão para aprovar')
         p=next((x for x in s.get('proposals',[]) if x['id']==a['id']),None)
         require(p and not p['published'] and p['author']!=actor,403)
-        rag81.put(s,p['title'],p['text'],{'Regra':'Regras','DNA':'DNA'}.get(p['kind'],'Manuais'),'md','Própria',p['author'],'Proposta aprovada',actor)
+        rag81.put(s,p['title'],p['text'],{'Regra':'Regras','DNA':'DNA'}.get(p['kind'],'Manuais'),'md','Própria',p['author'],'Página '+p['url'] if p.get('url') else 'Proposta aprovada',actor)
         p.update(published=True,reviewer=actor)
         # O texto aprovado já entra no índice, em nome de quem responde pela base.
         s['job']=dict(id=uuid.uuid4().hex,status='Na fila',full=False,wizard=False);result=dict(alias=s['alias'],ticket=s['job']['id'],runner=s['owner'])

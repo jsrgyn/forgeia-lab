@@ -18,7 +18,7 @@ NAMES=dict(size='Tamanho do trecho',overlap='Sobreposição',dimension='Dimensã
 
 def mark(s):
     """Impressão do que a pessoa viu. O andamento da indexação fica fora: ele muda sozinho."""
-    return digest([{k:v for k,v in s.items() if k not in ('docs','versions','generation','previous','job','active')},s['versions'],sorted(s['docs'])])[:20]
+    return digest([{k:v for k,v in s.items() if k not in ('docs','versions','generation','previous','job','active','sentido')},s['versions'],sorted(s['docs'])])[:20]
 def who(project,p):return people.label(project,p) if p else ''
 def alias(name,states):
     """Endereço curto a partir do nome. Repetido ganha número."""
@@ -57,7 +57,7 @@ def document(project,s,d,docs):
     x=docs.get(d['title']);late=d['title'] in lacking(s);job=s['job']['status']
     return dict(id=s['alias']+'/'+d['title'],titulo=d['title'],nome=x['title'] if x else d['title'].removeprefix('md:'),base=s['alias'],base_nome=s['name'],origem=origin(d,docs),versao=d['version'],categoria=d['category'],formato=d['format'],licenca=d['license'],validade=d['expires'],em=d.get('at'),
         aprovacao='Aprovado por '+who(project,x['reviewer']) if x and x.get('reviewer') else 'Aprovado por '+who(project,d['reviewer']) if d.get('reviewer') else 'Sem revisão de outra pessoa',autor=who(project,x['owner'] if x else d.get('by','')),
-        indexacao='No índice' if not late else {'Na fila':'Na fila','Falha':'Falhou'}.get(job,'Fora do índice'),documento=x['id'] if x else '')
+        so_para=(s.get('acesso') or {}).get(d['title'],[]),indexacao='No índice' if not late else {'Na fila':'Na fila','Falha':'Falhou'}.get(job,'Fora do índice'),documento=x['id'] if x else '')
 
 
 def targets(c,org,project):
@@ -92,10 +92,15 @@ def record(c,org,project,actor,alias,pool,states):
     import rag81
     s=states.get(alias);require(s and reads(actor,s,pool),404,'Base indisponível para você');docs=titles(c);names=targets(c,org,project);mine=keeps(c,project,actor,s);gen=s['generation'] or {}
     return dict(id=alias,versao=mark(s),nome=s['name'],descricao=s['description'],sensibilidade=rag81.secrecy(s),responsavel=s['owner'],responsavel_nome=who(project,s['owner']),autor_nome=who(project,s.get('author') or s['owner']),criada=rag81.created(s),situacao=state(s),
-        agente=s['agent'],documentos=[document(project,s,d,docs) for d in rag81.current(s).values()],trechos=sum(len(x['parts']) for x in gen.get('items',{}).values()),indexada=gen.get('at'),andamento=s['job']['status'],erro=s['job'].get('error',''),anterior=bool(s['previous']),
+        agente=s['agent'],documentos=[document(project,s,d,docs) for d in rag81.lidos(s,actor,pool).values()],sentido=sentido(c,org,project,actor,s,mine),trechos=sum(len(x['parts']) for x in gen.get('items',{}).values()),indexada=gen.get('at'),andamento=s['job']['status'],erro=s['job'].get('error',''),anterior=bool(s['previous']),
         disponivel=s['online'],ativa=s['active'],cuida=mine,parametros={k:s[k] for k in PARAMS},colecao=s['collection'],tecnico=dict(provedor=s['provider'],modelo=s['model'],privacidade=s['privacy'],tamanho=len(str(s)),identificador=s['id']),
-        ligacoes=[link_row(project,s,b,names) for b in s.get('bindings',[])],propostas=[dict(id=x['id'],tipo=x['kind'],titulo=x['title'],texto=x['text'],autor=who(project,x['author']),publicada=x['published'],decide=not x['published'] and x['author']!=actor and decides(c,project,actor)) for x in s.get('proposals',[])][-100:],
+        ligacoes=[link_row(project,s,b,names) for b in s.get('bindings',[])],propostas=[dict(id=x['id'],tipo=x['kind'],titulo=x['title'],endereco=x.get('url',''),texto=x['text'],autor=who(project,x['author']),publicada=x['published'],decide=not x['published'] and x['author']!=actor and decides(c,project,actor)) for x in s.get('proposals',[])][-100:],
         agentes=[dict(id=k,nome=r['label']) for k,r in pool.items() if rag81.allowed(actor,s,k,pool)])
+
+
+def sentido(c,org,project,actor,s,mine):
+    import evo,rag81,significado
+    return significado.mostra(evo.Ctx(c,org,project,actor,rag81.AREA,{},0,None),s,mine)
 
 
 def options(c,org,project,actor,pool,states):
@@ -107,7 +112,7 @@ def options(c,org,project,actor,pool,states):
 
 def content(c,project,actor,args,pool,states):
     docs=titles(c);import rag81
-    rows=[document(project,s,d,docs) for s in states.values() if reads(actor,s,pool) for d in rag81.current(s).values()]
+    rows=[document(project,s,d,docs) for s in states.values() if reads(actor,s,pool) for d in rag81.lidos(s,actor,pool).values()]
     orders=dict(nome='nome',base='base_nome',origem='origem',indexacao='indexacao',validade='validade');same=lambda k:lambda x,v:x[k]==v
     p=listas.Pedido(args,orders,dict(base=None,origem=None,indexacao=None),'nome');out=listas.recorte(p,rows,'id',orders,('nome','base_nome','autor'),{k:same(k) for k in ('base','origem','indexacao')});seen=lambda k:list(dict.fromkeys(r[k] for r in rows))
     return dict(out,opcoes=dict(base=[dict(id=s['alias'],nome=s['name']) for s in states.values() if reads(actor,s,pool)],origem=seen('origem'),indexacao=seen('indexacao')))
@@ -193,7 +198,7 @@ def links(c,org,project,actor,op,args,pool,states):
         docs=titles(c);called=lambda t:docs[t]['title'] if t in docs else t.removeprefix('md:')
         return dict(tipos=[dict(id='Agente',nome='Um agente'),dict(id='Setor',nome='Um setor',sobre='Vale para todos os agentes que trabalham nele'),dict(id='Processo',nome='Um processo',sobre='Vale para qualquer agente que trabalhe nele')],
             alvos=dict(Agente=[dict(id=k,nome=r['label'],sobre=r['function']) for k,r in pool.items()],Setor=[dict(id=k,nome=names['Setor'][k]) for k in names['vivos']],Processo=[dict(id=k,nome=x['name']) for k,x in designer.rows(c,project).items() if 'done' not in x and x['status']!='Arquivado']),
-            bases=[dict(id=s['alias'],nome=s['name'],sobre=state(s),documentos=[dict(id=t,nome=called(t)) for t in rag81.current(s)] if reads(actor,s,pool) else []) for s in seen_],modos=rag81.MODES,tipos_texto=['Documento','Correção','Regra','DNA','Skill'])
+            bases=[dict(id=s['alias'],nome=s['name'],sobre=state(s),documentos=[dict(id=t,nome=called(t)) for t in rag81.lidos(s,actor,pool)] if reads(actor,s,pool) else []) for s in seen_],modos=rag81.MODES,tipos_texto=['Documento','Correção','Regra','DNA','Skill'])
     docs=titles(c);s,b=next(((s,b) for s in seen_ for b in s.get('bindings',[]) if b['id']==args.get('id')),(None,None));require(b and set(args)=={'id'},404,'Ligação indisponível')
     return dict(link_row(project,s,b,names),versao=mark(s),limite=b['budget'],estrategia=b['strategy'],termo=b['condition'],citar=b['citations'],sugerir=b['suggest'],opcionais=b['optional'],documentos={t:docs[t]['title'] if t in docs else t.removeprefix('md:') for t in s['docs']} if reads(actor,s,pool) else {},
         aprova=not b['approved'] and not b.get('revoked') and can_approve(c,project,actor,s,b),encerra=not b.get('revoked') and can_close(c,project,actor,s,b,pool),espera=who(project,s['owner']) if b.get('wide') and b['author']!=s['owner'] else 'outra pessoa com permissão para aprovar')

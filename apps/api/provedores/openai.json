@@ -2,7 +2,7 @@
  "id": "openai",
  "nome": "OpenAI",
  "familia": "responses",
- "versao": 2,
+ "versao": 3,
  "destino": {
   "nome": "api.openai.com",
   "caminhos": {
@@ -10,7 +10,8 @@
    "conversa": "/v1/responses",
    "imagem": "/v1/images/generations",
    "edicao": "/v1/images/edits",
-   "transcricao": "/v1/audio/transcriptions"
+   "transcricao": "/v1/audio/transcriptions",
+   "vetores": "/v1/embeddings"
   }
  },
  "modelos": {
@@ -66,7 +67,8 @@
    "https://developers.openai.com/api/docs/deprecations",
    "https://developers.openai.com/api/docs/guides/your-data",
    "https://developers.openai.com/api/docs/guides/image-generation",
-   "https://developers.openai.com/api/docs/guides/video-generation"
+   "https://developers.openai.com/api/docs/guides/video-generation",
+   "https://developers.openai.com/api/docs/guides/embeddings"
   ]
  },
  "midia": {

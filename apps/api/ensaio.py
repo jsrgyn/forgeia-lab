@@ -23,3 +23,19 @@ def responde(mensagens,ferramentas,escolha,esquema,instrucao=''):
         base='Resposta de ensaio para: '+ask[:200]+(' · com '+', '.join(f"{r['nome']}: {r['texto'][:80]}" for r in done) if done else '');text=json.dumps(fill(esquema,base),ensure_ascii=False) if esquema else base
     out=text or json.dumps(calls,ensure_ascii=False)
     return dict(texto=text,pedidos=calls,parada='ferramenta' if calls else 'fim',consumo=dict(entrada=math.ceil(entrada/4),saida=math.ceil(len(out)/4),cache=0,gravado=0,raciocinio=0,medido=True),id='ensaio',bruto=None,estruturado=None,avisos=[])
+
+
+# Sinônimos que o ensaio conhece: bastam para provar o mecanismo da busca por significado. Não medem a qualidade de modelo nenhum.
+GRUPOS=[('prazo','tempo','demora','quando','dias'),('troca','devolver','devolucao','trocar'),('preco','valor','custo','quanto','tarifa'),('entrega','envio','frete','chegar','despacho'),('senha','acesso','entrar','login'),('muda','planta','plantas','mudas'),('garantia','cobertura','defeito','quebrou'),('nota','fiscal','recibo','comprovante')]
+def vetores(textos,dim=64):
+    """Um vetor por texto. Cada grupo de sinônimos tem o próprio eixo; as outras palavras se espalham com menos peso."""
+    import hashlib,re,unicodedata
+    out=[]
+    for t in textos:
+        v=[0.]*dim
+        for w in re.findall(r'[a-z0-9]{3,}',unicodedata.normalize('NFKD',t.casefold()).encode('ascii','ignore').decode()):
+            g=next((n for n,G in enumerate(GRUPOS) if w in G),None)
+            if g is None:v[len(GRUPOS)+int(hashlib.sha256(w.encode()).hexdigest()[:8],16)%(dim-len(GRUPOS))]+=.15
+            else:v[g]=1.
+        n=math.sqrt(sum(i*i for i in v)) or 1;out.append([round(i/n,6) for i in v] if any(v) else [1/math.sqrt(dim)]*dim)
+    e=math.ceil(sum(map(len,textos))/4);return dict(texto='',pedidos=[],parada='fim',consumo=dict(entrada=e,saida=0,cache=0,gravado=0,raciocinio=0,medido=True),id='ensaio',bruto=None,estruturado=None,avisos=[],vetores=out)
