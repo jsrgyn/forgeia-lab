@@ -33,6 +33,9 @@ class Espera(Exception):
 class Falhou(Exception):
     """Repetir daria o mesmo resultado. `parcial`: o que já tinha sido produzido."""
     def __init__(e,motivo,parcial=None,protegido=()):super().__init__(motivo);e.parcial,e.protegido=parcial,list(protegido)
+class Pausa(Exception):
+    """Uma pessoa precisa decidir antes da próxima linha. `dados`: ref, pedido, tipo e texto. A resposta devolve o trabalho à fila."""
+    def __init__(e,dados):super().__init__(dados['texto']);e.dados=dados
 class Vez(Exception):
     """O provedor já atende o número de trabalhos combinado. Volta à fila em instantes, sem gastar tentativa."""
 
@@ -133,10 +136,10 @@ def persona(x,ident,ficha=None):
     if ident not in s['profile']:return ''
     p=profiles83.effective(s,ident);tem=[k for k in ('role',*NO_LUGAR) if (ficha or {}).get(k)];p={k:v for k,v in p.items() if not any(k in NO_LUGAR.get(t,()) for t in tem)};say=lambda v:'; '.join(v) if isinstance(v,list) else v
     return '\n'.join([*([] if 'role' in tem else [f"Persona: {s['profile'][ident]['name']}"]),*[f'{n}: {say(p[k])}' for k,n in (('objective','Objetivo'),('communication','Comunicação'),('methodology','Método'),('responsibilities','Responsabilidades'),('behaviors','Comportamento'),('quality','Qualidade'),('instructions','Instruções'),('limits','Limites')) if p.get(k)]])
-def lembra(x,job,klass):
+def lembra(x,job,klass,assunto=None):
     """Memórias aprovadas do projeto e da equipe sobre o assunto, até a classe combinada. Memória pessoal não entra em trabalho de agente."""
     import sec97
-    top=sec97.CLASSES.index(klass);ler=lambda:mem107.find(evo.Ctx(x.c,x.org,x.project,x.actor,mem107.AREA,{},x.version,x.log),job['payload']['entrada']['objetivo'])[0]
+    top=sec97.CLASSES.index(klass);ler=lambda:mem107.find(evo.Ctx(x.c,x.org,x.project,x.actor,mem107.AREA,{},x.version,x.log),assunto or job['payload']['entrada']['objetivo'])[0]
     # O agente só lembra o que o setor dele alcança, mesmo que quem pediu veja mais.
     if ag:=dono(job):
         with escopos.como_agente(x.c,ag):found=ler()
@@ -323,21 +326,30 @@ class Conectado:
                 # A nota vai junto da entrega e passa pela mesma conferência.
                 p['argumentos']=dict(p['argumentos'],nota=protecao.sem_marcas(s.selo,str(p['argumentos'].get('nota') or '')));A=[a for a in s.olha(x,dict(nota=p['argumentos']['nota']),L) if a['chave']!='pronto'];achados.extend(dict(a,acao='avisar') for a in A)
                 if ruim:=[a['regra'] for a in A if a['acao']!='avisar']:raise ferramentas.Negada('A nota não foi registrada: '+'; '.join(ruim)+'. Escreva outra sem isso.')
-            texto,efeito=ferramentas.usa(x,s.job,dono(s.job),s.classe,p['nome'],p['argumentos'],s.oferta,de,velhas)
-            if p['nome']=='buscar_conhecimento':citar.extend(t['fonte'] for t in json.loads(texto)['trechos'])
+            r=ferramentas.usa(x,s.job,dono(s.job),s.classe,p['nome'],p['argumentos'],s.oferta,de,velhas,ref,s.T);dados.update({k:r.pop(k) for k in ('versao','fonte','risco','custo','aprovou','simulada','repetida') if k in r});saiu.update(r);citar.extend(r.get('fontes') or [])
+            return trata(x,r['texto']) if 'texto' in r else None
+        def trata(x,texto):
             M=dict(velhas);texto=protecao.marca(x,texto,M);novas.update({k:v for k,v in M.items() if k not in velhas})
             if spec.get('origem','ferramenta') not in protecao.CONFIAVEIS:achados.extend(protecao.entrada(x.of(protecao.AREA),[(spec.get('origem','ferramenta'),texto)],s.T,'')[0])
-            return texto,efeito
-        try:texto,efeito=evo.within(s.job['project'],s.job['requested_by'],AREA,usa)
+            return texto
+        # Uma chave por chamada: mesmo passo, mesma ferramenta e mesmos argumentos. Quem retoma depois de queda ou de aprovação acha o que já existe.
+        ref=digest([s.job['id'],rodada(s.job),len(L),p['nome'],p['argumentos']])[:40];dados,saiu={},{};dentro=lambda fn:evo.within(s.job['project'],s.job['requested_by'],AREA,fn)
+        try:
+            texto=dentro(usa);efeito=saiu.get('efeito')
+            if saiu.get('espera'):raise Pausa(saiu['espera'])
+            if saiu.get('rodar'):
+                bruto=saiu['rodar']()
+                def fim(x):saiu['fim'](x,bruto);return trata(x,bruto)
+                texto=dentro(fim)
         except ferramentas.Negada as e:
             texto,erro=str(e),True
-            if e.regra:achados.append(protecao.achado('ferramenta','bloquear',[protecao.ORIGENS[o] for o in de] or ['Modelo'],1,e.regra))
+            if e.regra:achados.append(protecao.achado('ferramenta','bloquear',[protecao.ORIGENS[o] for o in de] or ['Modelo'],1,e.regra));dados['camada']=e.camada
         except HTTPException as e:texto,erro='A plataforma não permitiu: '+str(e.detail),True
         if len(texto)>ferramentas.TEXTO:texto=texto[:ferramentas.TEXTO]+'\n[cortado: o resultado era maior]'
         chave=digest([p['nome'],p['argumentos'],texto])
         if sum(t['chave']==chave for t in feitas)>=2:raise s.para(f'Parou porque repetiu três vezes a mesma ferramenta com o mesmo resultado: {nome}.',L)
         fatos.fase(s.job,'ferramenta','Trabalhando','fato','Usou: '+nome)
-        return dict(tipo='ferramenta',chave=chave,prazo=VERBOSO if s.T['verboso'] else 0,efeito=efeito,info=dict(nome=nome,ferramenta=p['nome'][:80],ms=int((time.monotonic()-t0)*1000),erro=erro,efeito=bool(efeito),**(dict(protecao=achados) if achados else {}),**(dict(conferir=True) if any(a['acao']=='pedir pessoa' for a in achados) else {}),**(dict(bloqueio='Trabalho segurado por conteúdo de ferramenta. '+' '.join(protecao.nota(a)+'.' for a in achados if a['acao']=='bloquear')) if not erro and any(a['acao']=='bloquear' for a in achados) else {})),guarda=dict(id=p['id'],nome=p['nome'],texto=texto,erro=erro,argumentos=p['argumentos'],origem='plataforma' if erro else spec.get('origem','ferramenta'),marcas=novas,fontes=citar))
+        return dict(tipo='ferramenta',chave=chave,prazo=VERBOSO if s.T['verboso'] else 0,efeito=efeito,info=dict(nome=nome,ferramenta=p['nome'][:80],agente=dono(s.job),argumentos=ferramentas.resumo(p['argumentos'],fora=bool(de),mostra=[] if erro else spec.get('mostra',[])),resumo=texto[:300] if erro else f'{len(texto)} letras',**dados,ms=int((time.monotonic()-t0)*1000),erro=erro,efeito=bool(efeito),**(dict(protecao=achados) if achados else {}),**(dict(conferir=True) if any(a['acao']=='pedir pessoa' for a in achados) else {}),**(dict(bloqueio='Trabalho segurado por conteúdo de ferramenta. '+' '.join(protecao.nota(a)+'.' for a in achados if a['acao']=='bloquear')) if not erro and any(a['acao']=='bloquear' for a in achados) else {})),guarda=dict(id=p['id'],nome=p['nome'],texto=texto,erro=erro,argumentos=p['argumentos'],origem='plataforma' if erro else spec.get('origem','ferramenta'),marcas=novas,fontes=citar))
 def parcial(L):
     T=[t for t in L if t['tipo']=='modelo'];texts=[t['guarda']['texto'] for t in T if t['guarda'] and t['guarda'].get('texto')]
     return dict(texto=texts[-1][:4000] if texts else '',ferramentas=[f"{t['info']['nome']}: {'recusada' if t['info']['erro'] else 'feita'}" for t in L if t['tipo']=='ferramenta'],voltas=len(T),custo=somado(T)[0])
@@ -373,7 +385,7 @@ def prepara(job,knowledge,L):
             if got:troca=got
         out=dict(r,classe=k,T=T,definidos=definidos,reserva=troca,avisos=[],cortes=[],partes=[]);m=r['modelo'] or troca and troca[0]
         if not m:return out
-        out['oferta']=[dict(t,descricao=sec97.minimize(x,t['descricao'])[0],**(dict(origem=ferramentas.origem_demanda(x.c,job['code'])) if t['nome']=='ler_demanda' else {})) for t in ferramentas.lista(x,ag,k)]
+        out['oferta']=[dict(t,descricao=sec97.minimize(x,t['descricao'])[0],**(dict(origem=ferramentas.origem_demanda(x.c,job['code'])) if t['nome']=='ler_demanda' else {})) for t in ferramentas.lista(x,ag,k,job)]
         # Resposta guardada só serve enquanto as regras forem as mesmas.
         y=x.of(protecao.AREA);out['regras']=[T,protecao.proprias(y),protecao.guia(y)]
         out['janela']=max(3000,(m['context']-min(m['output'],T['saida']))*3-6000)
@@ -460,6 +472,17 @@ def espera(c,job,e):
     n=sum(isinstance(a,dict) and 'volta' in a for a in job['audit'])
     c.execute("""UPDATE jobs SET state='aguardando',slot=NULL,token=NULL,lease=NULL,attempts=greatest(attempts-1,0),available=clock_timestamp()+make_interval(secs=>%s),
         audit=audit||%s WHERE id=%s AND token=%s""",(min(1800,15*2**min(n,7)),Jsonb([dict(provedor=e.provedor,motivo=e.motivo,volta=e.volta,utc=datetime.now(timezone.utc).isoformat())]),job['id'],job['token']))
+def pausa(c,job,e):
+    """O trabalho espera uma pessoa. Não gasta tentativa e não volta sozinho por tempo."""
+    c.execute("UPDATE jobs SET state='aguardando',slot=NULL,token=NULL,lease=NULL,attempts=greatest(attempts-1,0),available=clock_timestamp(),audit=audit||%s WHERE id=%s AND token=%s",(Jsonb([dict(pausa=e.dados,utc=datetime.now(timezone.utc).isoformat())]),job['id'],job['token']))
+def libera(c,project,job,ref,actor):
+    """A pessoa decidiu: o trabalho volta à fila. Quem decide pode não alcançar o trabalho; nesse caso a conferência do executor o devolve."""
+    return c.execute("UPDATE jobs SET state='fila',available=clock_timestamp(),audit=audit||%s WHERE project=%s AND id=%s AND state='aguardando' AND audit->-1->'pausa'->>'ref'=%s",(Jsonb([dict(continua=ref,ator=actor,utc=datetime.now(timezone.utc).isoformat())]),project,job,ref)).rowcount
+def respondida(x,p):
+    """A espera desta pausa já acabou?"""
+    import gov116
+    if p['tipo']=='aprovar':return next((q['state'] for q in x.of(gov116.AREA).items('pedido').values() if q['key']==p['ref']),'')!='Aguardando aprovação'
+    return False
 def vez(c,job):
     """O provedor está cheio: volta à fila sem gastar tentativa."""
     c.execute("UPDATE jobs SET state='fila',slot=NULL,token=NULL,lease=NULL,attempts=greatest(attempts-1,0),available=clock_timestamp()+interval '3 seconds' WHERE id=%s AND token=%s",(job['id'],job['token']))
@@ -469,6 +492,12 @@ def retoma():
     def world(fn):
         with connect() as db:c=db.cursor(row_factory=dict_row);scheduler.scheduler(c);return fn(c)
     rows=world(lambda c:c.execute("SELECT * FROM jobs WHERE state='aguardando' AND available<=clock_timestamp() AND (audit->-1->>'volta')='true' ORDER BY available LIMIT 20").fetchall());live={}
+    # Decisão que chegou enquanto o trabalho ainda parava, ou de quem não alcança o trabalho.
+    for j in world(lambda c:c.execute("SELECT * FROM jobs WHERE state='aguardando' AND audit->-1 ? 'pausa' ORDER BY available LIMIT 50").fetchall()):
+        try:
+            p=j['audit'][-1]['pausa']
+            if evo.within(j['project'],j['requested_by'],AREA,lambda x:respondida(x,p)):world(lambda c:libera(c,j['project'],j['id'],p['ref'],'Plataforma'))
+        except Exception as x:print('Espera por pessoa:',type(x).__name__,flush=True)
     for j in rows:
         try:
             r=decide(j);k=r['conexao'];good=bool(k) or not r['existe']

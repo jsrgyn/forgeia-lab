@@ -16,7 +16,7 @@ def mundo(x):
     """O que um nome escrito no arquivo pode significar aqui."""
     if getattr(x,'_mundo',None):return x._mundo
     import connections,gov116,library,profiles83,profissoes,rag81,skills
-    P=profiles83.state(x.c,x.project)['profile'].values();have=skills.records(x.c);T=[t for t in library.items(x.c).values() if t['tab']=='Ferramentas'];M=roster.modelos(x.c)
+    P=profiles83.state(x.c,x.project)['profile'].values();have=skills.records(x.c);T=[t for t in library.tools(x.c).values() if t['tab']=='Ferramentas'];M=roster.modelos(x.c)
     x._mundo=dict(profissoes=profissoes.all_(x.c),personas={p['id']:p['name'] for p in P if p['type']=='Personalidade' and p['state']=='Ativo'},especialidades={p['id']:p['name'] for p in P if p['type']=='Especialização' and p['state']=='Ativo'},habilidades={k:s['name'] for k,s in have.items() if s['status']=='Ativa'},
         ferramentas={t['id']:t['name'] for t in T if t['status']=='Publicado'},modelos=M,conexoes=connections.records(x.c),bases={k for k,s in rag81.states(x.c,x.org,x.project).items() if s['active']},documentos=set(roster.readable(x.c)),acoes=set(gov116.ACTIONS),nomes={**{p['id']:p['name'] for p in P},**{k:s['name'] for k,s in have.items()},**{t['id']:t['name'] for t in T}})
     return x._mundo

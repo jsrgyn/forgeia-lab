@@ -178,7 +178,7 @@ def started(job):
 def card(c,r):
     """Quem fez o trabalho, como estava quando começou. Vai junto do resultado."""
     import skills
-    have,tools=skills.records(c),library.items(c)
+    have,tools=skills.records(c),library.tools(c)
     return dict(id=r['id'],nome=r['name'],codigo=r['code'],versao=r['version'],profissao=profissoes.all_(c).get(r['profession'],{}).get('nome',''),nivel=r['level'],responsabilidades=r['duties'],instrucoes=digest(r['instructions'])[:16] if r['instructions'] else '',limites=r['limits'],
         habilidades=[f"{x['name']} v{x['version']}" for i in r['skill_ids'] if (x:=skills.serving(have,i))],ferramentas=[tools[i]['name'] for i in r['tools'] if i in tools])
 def ticket(r,**more):return dict(agent=r['id'],author=r['name'],code=r['code'],version=r['version'],service=r['service'],**more)
@@ -204,7 +204,7 @@ def dispatch(c,project,kind,code=''):
     return [ticket(r)]
 def serves(c,r):
     if r['tools']:
-        items=library.items(c)
+        items=library.tools(c)
         for t in r['tools']:library.serves(items,t,r['function'])
         import escopos
         out=escopos.allows_tools(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],r['scope'],r['id'],r['tools'])
@@ -278,7 +278,7 @@ def exercise(c,project,r,node,records,bosses):
     gone=lacks(c,project,r,node,records,bosses);case('Cadastro completo',not gone,' '.join(x['texto'] for x in gone))
     try:serves(c,r);case('Ferramentas escolhidas liberadas',True,f"{len(r['tools'])} ferramenta(s)." if r['tools'] else 'Ele não usa ferramenta.')
     except HTTPException as e:case('Ferramentas escolhidas liberadas',False,str(e.detail))
-    other=next((x for x in library.items(c).values() if x['tab']=='Ferramentas' and x['status']=='Publicado' and x['id'] not in r['tools']),None)
+    other=next((x for x in library.tools(c).values() if x['tab']=='Ferramentas' and x['status']=='Publicado' and x['id'] not in r['tools']),None)
     case('Ferramenta não escolhida é recusada',not permits(r,other['id'] if other else 'nao-concedida'),(other['name'] if other else 'Uma ferramenta fora do cadastro')+' foi pedida e recusada.')
     have=skills.records(c);off=[s for s in r['skill_ids'] if not skills.serving(have,s)];case('Habilidades em uso',not off,'Sem versão ativa: '+', '.join(have[s]['name'] if s in have else s for s in off) if off else f"{len(r['skill_ids'])} habilidade(s).")
     wrong=[m.group(0) for f in ('instructions','duties','limits','intro','role','goal','backstory') for m in [skills.UNSAFE.search(r[f])] if m];case('Instruções sem trecho perigoso',not wrong,'Retire: '+', '.join(wrong) if wrong else 'Nenhum pedido para pular aprovação, nem código.')
@@ -313,12 +313,12 @@ def options(c,org,project):
     """O que os campos de escolha oferecem. Só registros em uso. Chefia: só quem está ativo e acima do nível escolhido."""
     import editor47,gov116,model_profiles,profiles83,providers,rag81,saberes,skills
     where,nodes=places(c),sectors(c);P=profiles83.state(c,project)['profile'].values();e=providers.engine()
-    parent=lambda n:nodes.get(str(n['parent'] or ''),{}).get('name','');import react136;have,tools=skills.records(c),library.items(c)
-    return dict(funcoes=[dict(id=k,nome=k,setor=v) for k,v in SPECIALTIES.items()],niveis=LEVELS,cores=COLORS,autonomias=AUTONOMY,acoes=[dict(id=a,nome=a[0].upper()+a[1:],risco=v[2]) for a,v in gov116.ACTIONS.items()],
+    parent=lambda n:nodes.get(str(n['parent'] or ''),{}).get('name','');import react136;have,tools=skills.records(c),library.tools(c)
+    return dict(funcoes=[dict(id=k,nome=k,setor=v) for k,v in SPECIALTIES.items()],niveis=LEVELS,cores=COLORS,autonomias=AUTONOMY,acoes=[dict(id=a,nome=a[0].upper()+a[1:],risco=v[2]) for a,v in gov116.ACTIONS.items() if a!=gov116.LER],
         profissoes=[react136.sugere(c,p,have,tools) for p in profissoes.all_(c).values() if p['ativa']],pessoas=[dict(id=p,nome=named(project,p),funcao=j) for p,j in access.jobs(project).items() if j in access.SECTOR],
         chefes=[dict(id=r['id'],nome=r['label'],nivel=r['level'],lugar=where.get(r['id'],'')) for r in chiefs(c,org,project).values()],
         lugares=[dict(id=k,nome=n['name'],tipo=n['kind'],escritorio=parent(n)) for k,n in nodes.items() if not n['archived'] and n['kind']!='Unidade'],
-        ferramentas=[dict(id=x['id'],nome=x['name'],sobre=x['about'],efeito=library.effect(x),funcoes=x['functions']) for x in library.items(c).values() if x['tab']=='Ferramentas' and x['status']=='Publicado'],
+        ferramentas=[dict(id=x['id'],nome=x['name'],sobre=x['about'],efeito=library.effect(x),funcoes=x['functions']) for x in library.tools(c).values() if x['tab']=='Ferramentas' and x['status']=='Publicado'],
         habilidades=[dict(id=x['id'],nome=x['name'],sobre=x['purpose'][:160]) for x in skills.records(c).values() if x['status']=='Ativa'],
         personas=[dict(id=x['id'],nome=x['name'],sobre=x.get('description','')[:160]) for x in P if x['type']=='Personalidade' and x['state']=='Ativo'],especialidades=[dict(id=x['id'],nome=x['name'],sobre=x.get('description','')[:160]) for x in P if x['type']=='Especialização' and x['state']=='Ativo'],
         bases=[dict(id=s['alias'],nome=s['name'],sobre=s['description'][:160],sensibilidade=rag81.secrecy(s)) for s in rag81.states(c,org,project).values() if s['active']],
@@ -354,7 +354,7 @@ NAMES={v:k for k,v in FIELDS.items()}
 def record(c,org,project,key):
     import profiles83,skills,model_profiles
     pool=roster(c,org,project);r=pool.get(key);require(r,404,'Agente indisponível');where=placed(c,pool);nodes=sectors(c);node=where.get(key,'');n=nodes.get(node);busy=[j for j in work(c) if owner(j)==key];bosses=chiefs(c,org,project)
-    seen=mark(r,node);s=profiles83.state(c,project);tied=s['assignment'].get(key,{});jobs=profissoes.all_(c);tools=library.items(c);have=skills.records(c);docs=readable(c);engines=model_profiles.available(c);M=modelos(c)
+    seen=mark(r,node);s=profiles83.state(c,project);tied=s['assignment'].get(key,{});jobs=profissoes.all_(c);tools=library.tools(c);have=skills.records(c);docs=readable(c);engines=model_profiles.available(c);M=modelos(c)
     # Persona atribuída pela tela de origem, antes deste cadastro, continua valendo.
     r['persona']=r['persona'] or tied.get('principal','');r['specialties']=r['specialties'] or tied.get('specializations',[])
     def shown(x):
@@ -376,7 +376,7 @@ def record(c,org,project,key):
 def reach(c,org,project,key):
     """Acesso efetivo: o que ele alcança agora e o que a profissão ou a persona só sugerem."""
     import dependencias,kits57,rag81,skills,providers
-    pool=roster(c,org,project);r=pool.get(key);require(r,404,'Agente indisponível');T=library.items(c);p=profissoes.all_(c).get(r['profession'],{});tool=lambda i:dict(id=i,nome=T.get(i,{}).get('name','Fora de uso'),efeito=library.effect(T[i]) if i in T else '',situacao=T.get(i,{}).get('status',''))
+    pool=roster(c,org,project);r=pool.get(key);require(r,404,'Agente indisponível');T=library.tools(c);p=profissoes.all_(c).get(r['profession'],{});tool=lambda i:dict(id=i,nome=T.get(i,{}).get('name','Fora de uso'),efeito=library.effect(T[i]) if i in T else '',situacao=T.get(i,{}).get('status',''))
     own=rag81.agents(c,org,project);live=[];asked=[]
     for s in rag81.states(c,org,project).values():
         links=[b for b in s.get('bindings',[]) if b.get('wide') and b['scope']=='Agente' and b['target']==key and not b.get('revoked')]
@@ -421,7 +421,7 @@ def described(c,org,project,records,bosses,r,changed):
                 seen.add(x['id']);x=pool.get(x['superior'])
     if on('level') and any(x['superior']==r['id'] and not above(r['level'],x['level']) for x in records.values()):bad['level']='Há agentes que respondem a ele e precisam de uma chefia de nível acima'
     if on('tools') and fresh_('tools'):
-        T=library.items(c)
+        T=library.tools(c)
         for t in fresh_('tools'):
             if T.get(t,{}).get('tab')!='Ferramentas':bad['tools']='Escolha ferramentas da lista'
             else:library.serves(T,t,r['function'])
@@ -498,7 +498,7 @@ def manage(c,org,project,actor,cmd,version,log):
         return dict(version=version,records=list(records.values()),people=[p for p,j in access.jobs(project).items() if j in access.SECTOR],levels=LEVELS,functions=list(SPECIALTIES),
             jobs=[dict(id=j['id'],code=j['code'],state=j['state'],agent=owner(j)) for j in jobs],
             places=places(c),lugares=[dict(id=str(n['id']),name=n['kind']+' · '+n['name']) for n in c.execute('SELECT id,name,kind FROM nodes WHERE NOT archived ORDER BY kind,name')],
-            tools=[r for r in library.items(c).values() if r['tab']=='Ferramentas' and r['status']=='Publicado'],
+            tools=[r for r in library.tools(c).values() if r['tab']=='Ferramentas' and r['status']=='Publicado'],
             audit=c.execute('SELECT seq,actor,action,created FROM admin_log WHERE area=%s ORDER BY seq DESC LIMIT 30',(AREA,)).fetchall())
     access.check(c,project,actor,'Gerenciar modelo')
     # Quem informa a versão do agente, ou a chave de um envio novo, não depende do que mudou no resto da fábrica.

@@ -498,6 +498,21 @@
    "Quem pode usar": "Analista"
   }
  },
+ "Ferramentas dos agentes": {
+  "o_que": "A lista única do que um agente pode usar no trabalho, com o que a fábrica liberou.",
+  "para_que": "Dar ao agente só o necessário, com limite de pasta, destino ou valor.",
+  "quando": "Antes de entregar uma ferramenta a um agente.",
+  "como": [
+   "Libere a ferramenta e ponha os limites.",
+   "Marque a ferramenta no cadastro do agente, passo O que usa.",
+   "Use Conferir permissão para ver o que aconteceria."
+  ],
+  "exemplo": {
+   "Ferramenta": "Gravar arquivo",
+   "Limite": "Só na pasta relatorios",
+   "Sempre pedir uma pessoa": "Não"
+  }
+ },
  "Skills": {
   "o_que": "Instruções reutilizáveis, em texto formatado, que ensinam uma tarefa ao agente.",
   "para_que": "Escrever uma vez e usar em vários agentes, com exemplo, teste e versão.",

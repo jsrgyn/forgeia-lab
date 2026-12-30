@@ -309,7 +309,7 @@ def options(c,param):
     if param in ('modelo','modelo_reserva'):return [dict(id=k,nome=f"{m['model']} · {m['profile']}") for k,m in model_profiles.records(c).items() if not m['embeddings']]
     if param=='persona':
         return [dict(id=x['id'],nome=x['name']) for x in profiles83.state(c,people_project(c))['profile'].values() if x['type']=='Personalidade' and x['state']=='Ativo']
-    if param=='ferramentas':return [dict(id=k,nome=t['name']) for k,t in library.items(c).items() if t['tab']=='Ferramentas' and t['status']=='Publicado']
+    if param=='ferramentas':return [dict(id=k,nome=t['name']) for k,t in library.tools(c).items() if t['tab']=='Ferramentas' and t['status']=='Publicado']
     if param=='provedores':return [dict(id=k,nome=k) for k in ('Simulador','Modelo local',*fichas.FICHAS)]
     return [dict(id=k,nome=k) for k in PARAMS[param].get('opcoes',[])]
 def people_project(c):return c.execute("SELECT current_setting('lab.project',true) p").fetchone()['p']

@@ -112,6 +112,8 @@ def main():
                                 raise
                             except motor.Espera as exc:
                                 motor.espera(c,job,exc)
+                            except motor.Pausa as exc:
+                                motor.pausa(c,job,exc)
                             except motor.Vez:
                                 motor.vez(c,job)
                             except motor.Falhou as exc:

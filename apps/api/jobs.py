@@ -112,7 +112,8 @@ def equipe(jobs,version):
 def reason(job):
     """Motivo da espera por provedor, ou vazio. Só vale o último registro do trabalho."""
     last=job['audit'][-1] if job['audit'] else {}
-    return last.get('motivo','') if job['state']=='aguardando' and isinstance(last,dict) and 'provedor' in last else ''
+    if job['state']!='aguardando' or not isinstance(last,dict):return ''
+    return last.get('motivo','') if 'provedor' in last else 'Espera uma pessoa: '+last['pausa']['texto'] if 'pausa' in last else ''
 
 
 def waits(c,project,ident):
@@ -183,7 +184,7 @@ def manage(c,project,person,order,origem=''):
         # Trabalho que aguarda provedor volta à fila por decisão de uma pessoa, depois que houver um apto.
         if order.action=='retomar' and waits(c,project,order.id):
             held=c.execute('SELECT specialty,audit FROM jobs WHERE project=%s AND id=%s',(project,order.id)).fetchone();e=motor.atende(c,project,person,held['specialty'],motor.dono(held))
-            require(e['apt'],409,e['reason'])
+            require(e['apt'],409,e['reason']);require('pausa' not in held['audit'][-1],409,'Este trabalho espera a decisão de uma pessoa')
             # Ponte fechada: retomar é a escolha da pessoa por outro modelo.
             if motor.fixado(held)==pessoal.ID and not pessoal.estado(project,person)['trabalhos']:c.execute('UPDATE jobs SET audit=audit||%s WHERE project=%s AND id=%s',(Jsonb([dict(modelo_escolhido='',motivo_troca='Ponte pessoal fechada: a pessoa escolheu seguir com o modelo da fábrica',ator=person)]),project,order.id))
         states,target={'pausar':(['fila','executando'],'pausado'),'retomar':(['pausado','aguardando'] if waits(c,project,order.id) else ['pausado'],'fila'),

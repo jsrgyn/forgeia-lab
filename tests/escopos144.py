@@ -140,12 +140,14 @@ tx(lambda c:(limited(c),people.enter(c,A,OWNER)),A,OWNER,keep=False);ok('Definir
 
 # 3 · Módulos ligados: sem configuração, nada muda; com ela, o resultado é o da regra equivalente que já existia.
 def gov(c):
-    x=evo.Ctx(c,org(c),A,OWNER,gov116.AREA,{},0,admin.log);grid=[(a,k,g) for a in gov116.ACTIONS for k in gov116.CLASSES for g in ('',ana,bia)];base={q:gov116.decide(x,*q)['nivel'] for q in grid};n=0
+    x=evo.Ctx(c,org(c),A,OWNER,gov116.AREA,{},0,admin.log);grid=[(a,k,g) for a in gov116.ACTIONS if a!=gov116.LER for k in gov116.CLASSES for g in ('',ana,bia)];base={q:gov116.decide(x,*q)['nivel'] for q in grid};n=0
     for L in gov116.LEVELS:
         # Ação sem política nenhuma continua negada: a configuração só restringe, não abre.
         c.execute('DELETE FROM scope_settings');rule=dict({f:'*' for f in gov116.FIELDS},id='r',name='Regra',level=L,daily=None);want={q:gov116.decide(x,*q,extra=[rule])['nivel'] if base[q]!='observar' else 'observar' for q in grid}
         c.execute('DELETE FROM scope_settings');c.execute("INSERT INTO scope_settings(org,level,target,param,value,changed_by) VALUES(%s,'Fábrica','','autonomia',%s,%s)",(org(c),Jsonb(L),OWNER));got={q:gov116.decide(x,*q)['nivel'] for q in grid};assert got==want,[(q,got[q],want[q]) for q in grid if got[q]!=want[q]][:5];n+=len(grid)
         c.execute('DELETE FROM scope_settings');c.execute("INSERT INTO scope_settings(org,level,target,param,value,changed_by) VALUES(%s,'Lugar',%s,'autonomia',%s,%s)",(org(c),S1,Jsonb(L),OWNER));got={q:gov116.decide(x,*q)['nivel'] for q in grid};assert all(got[q]==(want if q[2]==ana else base)[q] for q in grid)
+    # Ler com ferramenta liberada não é agir: a autonomia baixa não o impede, e uma política própria ainda o impede.
+    c.execute('DELETE FROM scope_settings');c.execute("INSERT INTO scope_settings(org,level,target,param,value,changed_by) VALUES(%s,'Fábrica','','autonomia','\"observar\"',%s)",(org(c),OWNER));assert gov116.decide(x,gov116.LER,'Interna',ana)['nivel']==gov116.LEVELS[3] and gov116.decide(x,gov116.LER,'Interna',ana,extra=[dict({f:'*' for f in gov116.FIELDS},id='r',name='Regra',level='observar',daily=None)])['nivel']=='observar'
     c.execute('DELETE FROM scope_settings');assert {q:gov116.decide(x,*q)['nivel'] for q in grid}==base
     c.execute("INSERT INTO scope_settings(org,level,target,param,value,changed_by) VALUES(%s,'Lugar',%s,'classe','\"Interna\"',%s)",(org(c),S1,OWNER));a=next(k for k in gov116.ACTIONS);assert gov116.decide(x,a,'Pessoal',ana)['nivel']==gov116.LEVELS[0] and gov116.decide(x,a,'Interna',ana)['nivel']==base[a,'Interna',ana] and gov116.decide(x,a,'Pessoal',bia)['nivel']==base[a,'Pessoal',bia]
     return n

@@ -143,8 +143,8 @@ W_=lambda who,fn:E.within(F,who,gov116.AREA,fn);W_(OWNER,lambda x:x.save('politi
 def usa(n,origens):
     antes=set(W_(OWNER,lambda x:list(x.items('pedido'))));
     try:out=W_(OWNER,lambda x:ferramentas.usa(x,job(n),'','Interna','abrir_chamado',dict(title='Item faltando '+n,description='Falta um item no pedido',impact='Médio',urgency='Média'),[spec],origens))
-    except HTTPException as e:out=(str(e.detail),None)
-    novos=W_(OWNER,lambda x:[p for k,p in x.items('pedido').items() if k not in antes]);return out[0],novos
+    except HTTPException as e:out=dict(texto=str(e.detail))
+    novos=W_(OWNER,lambda x:[p for k,p in x.items('pedido').items() if k not in antes]);return out['texto'],novos
 text,novos=usa('job-com-externo',['documento']);assert 'espera a aprovação de uma pessoa' in text and novos[0]['state']=='Aguardando aprovação' and not novos[0]['auto'] and 'conteúdo externo' in novos[0]['why'][0],(text,novos)
 r_=W_(OWNER,lambda x:gov116.decide(x,'abrir chamado','Interna'));assert r_['nivel']==gov116.LEVELS[3],r_
 ok('Ação externa: a mesma política executa sozinha sem conteúdo externo e espera uma pessoa com ele')

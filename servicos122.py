@@ -28,6 +28,8 @@ def configure(config,name,project,root,action):
         volume=config['volumes'][key]={}
         # O canal é montado mesmo sem o serviço: assim ligá-lo depois não recria a API.
         services['api']['volumes'].append(f"{key}:{s['path']}:ro")
+        # O executor também roda código de agente no contêiner isolado.
+        if key=='tools67':services['worker']['volumes']=[*services['worker'].get('volumes',[]),f"{key}:{s['path']}:ro"]
         if not re.fullmatch('sha256:[a-f0-9]{64}',image):
             if not optional:sys.exit(f"Imagem de {s['label']} inválida")
             if action=='up':print(f"Serviço de {s['label']} fora do ar: imagem ausente. Rode {s['prepare']} e suba de novo.")

@@ -69,7 +69,7 @@ def manage(c,org,project,actor,op,a,log):
         if a.get('funcao') not in SPECIALTIES:bad['funcao']='Escolha um tipo de execução'
         if a.get('nivel') not in ('Executor','Líder','Orquestrador'):bad['nivel']='Escolha um nível'
         if not 10<=len(a.get('sobre','').strip())<=300:bad['sobre']='Escreva de 10 a 300 caracteres'
-        S={r['info']['item']['id'] for r in c.execute("SELECT info FROM admin_log WHERE area=%s AND info ? 'item'",(skills.AREA,))};T=library.items(c);P=profiles83.state(c,project)['profile']
+        S={r['info']['item']['id'] for r in c.execute("SELECT info FROM admin_log WHERE area=%s AND info ? 'item'",(skills.AREA,))};T=library.tools(c);P=profiles83.state(c,project)['profile']
         if set(a.get('habilidades',[]))-S:bad['habilidades']='Escolha habilidades da lista'
         if set(a.get('ferramentas',[]))-set(T):bad['ferramentas']='Escolha ferramentas da lista'
         if a.get('persona') and a['persona'] not in P:bad['persona']='Escolha uma persona da lista'

@@ -3,7 +3,7 @@
 Protocolo: uma linha JSON {"tool": ..., "source": ...} por conexão no socket /tools/service.sock; resposta em uma linha JSON.
 Cada pedido usa diretório temporário próprio, ambiente limpo, limites por processo e grupo encerrado no fim.
 """
-import json,os,re,resource,shlex,signal,socketserver,subprocess,tempfile,time
+import ctypes,json,os,re,resource,shlex,signal,socketserver,struct,subprocess,tempfile,time
 from pathlib import Path
 
 PATH='/tools/service.sock'
@@ -346,7 +346,53 @@ def react(src,d):
     return dict(json.loads(r['stdout'].strip().splitlines()[-1]),ok=True,findings=[],formatted='')
 
 
-TOOLS={'react':react,'HTML5':html,'CSS':css,'Markdown':markdown,'YAML':yaml,'Equipe':equipe,'Compose':yaml,'SQL':sql,'Dockerfile':dockerfile,
+# Código escrito por um agente ou por uma ferramenta da casa. O kernel nega o que ele não pode, sem depender de filtro de texto.
+LIBC=ctypes.CDLL(None,use_errno=True)
+def cerca(folder,seconds,memory=0):
+    """Depois do fork e antes do programa: só lê o sistema, só escreve na pasta dele, sem rede, sem outro processo e sem sinal para os vizinhos."""
+    libc=LIBC;arm=os.uname().machine=='aarch64';pid=os.getpid()
+    limits(seconds+1,0,1<<20)();resource.setrlimit(resource.RLIMIT_NOFILE,(64,64))
+    def must(r):
+        if r<0:raise OSError(ctypes.get_errno(),'isolamento indisponível')
+        return r
+    call=lambda *a:must(libc.syscall(*[ctypes.c_long(i) if isinstance(i,int) else i for i in a]));must(libc.prctl(38,1,0,0,0))   # sem ganhar privilégio
+    # Landlock: tudo o que mexe em arquivo é negado, menos o que está liberado aqui.
+    TUDO,LE=(1<<15)-1,(1<<0)|(1<<2)|(1<<3);attr=ctypes.create_string_buffer(struct.pack('<Q',TUDO));rules=call(444,attr,8,0)
+    for path,may in ((p,LE) for p in ('/usr','/lib','/lib64','/bin','/etc/ld.so.cache','/etc/ssl','/proc/self','/dev/null','/dev/urandom')):
+        if os.path.exists(path):
+            fd=os.open(path,os.O_PATH);file=not os.path.isdir(path);call(445,rules,1,ctypes.create_string_buffer(struct.pack('<Qi',may&~(1<<3) if file else may,fd)),0);os.close(fd)
+    fd=os.open(folder,os.O_PATH);call(445,rules,1,ctypes.create_string_buffer(struct.pack('<Qi',TUDO&~(1<<0)&~(1<<6)&~(1<<9)&~(1<<10)&~(1<<11),fd)),0);os.close(fd);call(446,rules,0);os.close(rules)
+    # Seccomp: sem soquete, sem processo novo, sem ler outro processo; sinal só para si mesmo.
+    nr=dict(socket=198,socketpair=199,kill=129,tkill=130,tgkill=131,clone=220,clone3=435,ptrace=117,pidfd=434,pvm=270,pvmw=271,uring=425) if arm else dict(socket=41,socketpair=53,kill=62,tkill=200,tgkill=234,clone=56,clone3=435,ptrace=101,pidfd=434,pvm=310,pvmw=311,uring=425,fork=57,vfork=58)
+    LD,JEQ,JSET,RET=0x20,0x15,0x45,0x06;NO,NOSYS,OK,MATA=0x50000|1,0x50000|38,0x7fff0000,0x80000000;prog=[(LD,0,0,4),(JEQ,1,0,0xC00000B7 if arm else 0xC000003E),(RET,0,0,MATA),(LD,0,0,0)]
+    for k,n in nr.items():
+        if k in ('kill','tgkill'):prog+=[(JEQ,0,5,n),(LD,0,0,16),(JEQ,0,1,pid),(RET,0,0,OK),(RET,0,0,NO),(LD,0,0,0)]
+        elif k=='clone':prog+=[(JEQ,0,5,n),(LD,0,0,16),(JSET,0,1,0x10000),(RET,0,0,OK),(RET,0,0,NO),(LD,0,0,0)]   # linha de execução sim, processo não
+        else:prog+=[(JEQ,0,1,n),(RET,0,0,NOSYS if k=='clone3' else NO)]
+    if not arm:prog.insert(4,(0x35,0,1,0x40000000));prog.insert(5,(RET,0,0,NO))
+    prog.append((RET,0,0,OK));raw=ctypes.create_string_buffer(b''.join(struct.pack('<HBBI',*i) for i in prog));fprog=ctypes.create_string_buffer(struct.pack('<HxxxxxxQ',len(prog),ctypes.addressof(raw)));must(libc.prctl(22,2,ctypes.cast(fprog,ctypes.c_void_p),0,0))
+    if memory:resource.setrlimit(resource.RLIMIT_AS,(memory,memory))   # por último: o que veio antes ainda usa a memória do serviço
+def codigo(src,d):
+    """source: JSON {linguagem, codigo, entrada, segundos}. A entrada chega pelo arquivo padrão de entrada. Saída grande é cortada pelo sistema, não pela memória."""
+    spec=json.loads(src);lang=spec.get('linguagem');text=spec.get('codigo');seconds=spec.get('segundos',5)
+    if lang not in ('python','javascript') or not isinstance(text,str) or not text.strip() or type(seconds) is not int or not 1<=seconds<=20:raise ValueError('pedido inválido')
+    work=d/'area';work.mkdir();name='codigo.py' if lang=='python' else 'codigo.js';(work/name).write_text(text)
+    cmd=['/usr/bin/python3','-I','-B',name] if lang=='python' else ['node','--max-old-space-size=128','--v8-pool-size=1',name];start=time.monotonic()
+    with open(d/'entrada','w+') as i,open(d/'saida','wb') as o,open(d/'erro','wb') as e:
+        i.write(json.dumps(spec.get('entrada'),ensure_ascii=False));i.flush();i.seek(0)
+        p=subprocess.Popen(cmd,cwd=work,env=dict(BASE_ENV,HOME=str(work),TMPDIR=str(work),UV_THREADPOOL_SIZE='1'),stdin=i,stdout=o,stderr=e,start_new_session=True,preexec_fn=lambda:cerca(str(work),seconds,256<<20 if lang=='python' else 0),close_fds=True)
+        try:code=p.wait(seconds)
+        except subprocess.TimeoutExpired:code=124
+        finally:
+            try:os.killpg(p.pid,signal.SIGKILL)
+            except ProcessLookupError:pass
+            p.wait()
+    out,err=(d/'saida').read_bytes(),(d/'erro').read_bytes();big=max(len(out),len(err))>=1<<20
+    why='tempo' if code in (124,-signal.SIGXCPU) else 'saida' if big or code==-signal.SIGXFSZ else 'erro' if code else ''
+    return dict(ok=not why,motivo=why,exit=code,stdout=out[:60000].decode(errors='replace'),cortado=len(out)>60000,stderr=err[-3000:].decode(errors='replace'),seconds=round(time.monotonic()-start,3),findings=[],formatted='')
+
+
+TOOLS={'react':react,'codigo':codigo,'HTML5':html,'CSS':css,'Markdown':markdown,'YAML':yaml,'Equipe':equipe,'Compose':yaml,'SQL':sql,'Dockerfile':dockerfile,
        'tdd':tdd,'webtest':webtest,'shell':lambda s,d:shell(s,d,'sh'),'bash':lambda s,d:shell(s,d,'bash'),'PowerShell':powershell,'Git':git,'SSH':ssh}
 
 
@@ -359,7 +405,7 @@ class Handler(socketserver.StreamRequestHandler):
                 d=Path(folder)
                 if tool=='versions':out=versions(d)
                 else:
-                    if tool not in TOOLS or not isinstance(src,str) or len(src)>(120000 if tool=='react' else 60000 if tool in ('tdd','webtest','Equipe') else 16000):raise ValueError('pedido inválido')
+                    if tool not in TOOLS or not isinstance(src,str) or len(src)>(120000 if tool=='react' else 60000 if tool in ('tdd','webtest','Equipe','codigo') else 16000):raise ValueError('pedido inválido')
                     out=TOOLS[tool](src,d)
             out['cleaned']=not Path(folder).exists()
         except Exception as e:  # o chamador recebe apenas a classe do erro

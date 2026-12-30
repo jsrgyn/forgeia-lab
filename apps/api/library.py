@@ -44,6 +44,12 @@ def items(c):
         "SELECT info FROM admin_log WHERE area=%s AND info ? 'item' ORDER BY seq",(AREA,))}
 
 
+def tools(c):
+    """As ferramentas que um agente pode receber: as da Biblioteca e as do registro único."""
+    import ferramentas
+    return {**ferramentas.do_cadastro(c),**items(c)}
+
+
 def available(records,key,existing=False):
     seen=set()
     while key:
@@ -167,7 +173,7 @@ def manage(c,org,project,actor,cmd,version,log):
 # ---------- Tela ----------
 SITUATIONS=('Rascunho','Validado','Revisado','Publicado','Suspenso','Depreciado','Revogado')
 def mark(item):return digest(item)[:20]
-def effect(item):return EFFECTS.get(item['adapter'],'Lê')
+def effect(item):return item.get('efeito') or EFFECTS.get(item['adapter'],'Lê')
 def tela(c,org,project,actor,op,d,records):
     import responsaveis,roster
     from agents import SPECIALTIES

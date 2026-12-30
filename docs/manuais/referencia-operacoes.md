@@ -151,8 +151,8 @@ Seções: Pipelines, Novo pipeline, Tipos de etapa.
 | Simular commit | todos | — | consulta |
 | Baixar YAML | todos | — | consulta |
 | Editar YAML | todos | YAML*<br>Projeto* (lista) | grava |
-| Comparar versões | todos | De* (padrão 1)<br>Até* (padrão 2) | consulta |
-| Restaurar versão | todos | Versão* (padrão 1) | grava |
+| Comparar versões | todos | De* (padrão 6)<br>Até* (padrão 7) | consulta |
+| Restaurar versão | todos | Versão* (padrão 6) | grava |
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `normalize`, `publish`, `visual`.
 
@@ -480,7 +480,7 @@ Seções: Planos, Artefatos.
 
 O que se escreve aqui não aprova nada. Aprovações usam decisão formal ou a fila de demandas.
 
-Seções: Chamaram você, Salas, Histórico de decisões, Salas, Salas, Salas.
+Seções: Chamaram você, Salas, Histórico de decisões, Salas, Salas, Salas, Salas.
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
@@ -583,9 +583,9 @@ Seções: Pedir, Minhas solicitações, Novidades, Minhas solicitações, Para a
 |---|---|---|---|
 | Procurar solução pronta | todos | O que você precisa* | consulta |
 | Nova solicitação | todos | Tipo* (Serviço / Problema / Demanda)<br>Serviço* (lista)<br>Assunto*<br>Detalhes*<br>Resultado esperado, para demanda<br>Impacto* (Baixa / Média / Alta)<br>Urgência* (Baixa / Média / Alta) | grava |
+| Marcar como lido | Autoria | — | grava |
 | Enviar mensagem | Autoria, QA | Mensagem* | grava |
 | Anexar evidência | Autoria, Engenharia, QA, Operações | Arquivo* (arquivo) | grava |
-| Marcar como lido | Autoria | — | grava |
 | Baixar tela.txt | Autoria, Engenharia, Operações | — | consulta |
 | Reabrir | Autoria | O que ainda falta* | grava |
 | Avaliar | Autoria | Nota de 1 a 5* (padrão 5)<br>Comentário<br>Autorizo o uso desta resposta para melhorar o atendimento* (marcar) | grava |
@@ -624,11 +624,12 @@ Seções: Emergência, Alvos disponíveis, Pedidos de ação, Políticas de auto
 | Parar tudo neste projeto | Produto, Operações | Modo* (interromper / drenar)<br>Motivo*<br>Escopo* (Global / Setor / Agente / Fornecedor / Ferramenta)<br>Alvo (vazio no global) | grava, pede confirmação |
 | Ver alcance | Produto, Operações | Escopo* (Global / Setor / Agente / Fornecedor / Ferramenta)<br>Alvo (vazio no global) | consulta |
 | Pedir ação | todos | Ação* (abrir chamado / comentar chamado externo / delegar a agente externo / gerar arquivo de relatório / publicar relatório / promover prompt / ativar recurso do catálogo)<br>Classe dos dados* (Pública / Interna / Pessoal / Sensível)<br>Agente<br>Detalhes em JSON* (padrão {})<br>Chave para não repetir* | grava |
-| Propor política | todos | Nome*<br>Ação* (* / responder pergunta / abrir chamado / comentar chamado externo / delegar a agente externo / gerar arquivo de relatório / publicar relatório / promover prompt / ativar recurso do catálogo)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (observar / sugerir / executar após aprovação / executar automaticamente)<br>Limite diário automático | grava |
-| Simular política | todos | Ação* (* / responder pergunta / abrir chamado / comentar chamado externo / delegar a agente externo / gerar arquivo de relatório / publicar relatório / promover prompt / ativar recurso do catálogo)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (observar / sugerir / executar após aprovação / executar automaticamente) | consulta |
-| Pedir exceção | todos | Ação* (* / responder pergunta / abrir chamado / comentar chamado externo / delegar a agente externo / gerar arquivo de relatório / publicar relatório / promover prompt / ativar recurso do catálogo)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (sugerir / executar após aprovação / executar automaticamente)<br>Duração em horas* (padrão 24)<br>Motivo* | grava |
+| Propor política | todos | Nome*<br>Ação* (lista)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (observar / sugerir / executar após aprovação / executar automaticamente)<br>Limite diário automático | grava |
+| Simular política | todos | Ação* (lista)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (observar / sugerir / executar após aprovação / executar automaticamente) | consulta |
+| Pedir exceção | todos | Ação* (lista)<br>Risco* (* / Baixo / Médio / Alto)<br>Ambiente* (* / simulation / staging / production)<br>Classe* (* / Pública / Interna / Pessoal / Sensível)<br>Agente (* para todos)* (padrão *)<br>Setor* (* / Produto / Autoria / Engenharia / QA / Operações)<br>Nível* (sugerir / executar após aprovação / executar automaticamente)<br>Duração em horas* (padrão 24)<br>Motivo* | grava |
+| Decidir | QA, Operações | Decisão* (aprovar / recusar)<br>Motivo* | grava |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `approve`, `except_decide`, `policy_decide`, `reconcile`, `resume`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `except_decide`, `policy_decide`, `reconcile`, `resume`.
 
 ## Trilha de registros
 
@@ -668,3 +669,18 @@ Seções: Equipes, Montar uma equipe, Trazer de um arquivo, Trazer de um projeto
 | Criar equipe | Produto | Nome da equipe*<br>Objetivo<br>Agentes* (lista)<br>Gerente (lista) | grava |
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `agente`, `conferir`, `crewai`, `importar`, `provar`, `versoes`.
+
+## Ferramentas dos agentes
+
+A mesma regra vale para toda ferramenta: a fábrica libera, o setor pode bloquear, o agente recebe, a tarefa permite e a política decide se faz, pede uma pessoa ou só simula. O que o modelo escreve não muda nada disso.
+
+Seções: Esperam uma pessoa, Prontas, Próprias, De outras telas, Conferir permissão.
+
+| Operação | Quem vê | Campos | Efeito |
+|---|---|---|---|
+| Mudar liberação | Produto | Só nestas pastas · Pasta da área da tarefa. Vazio mostra tudo<br>Sempre pedir uma pessoa antes de usar* (marcar)<br>Só nestas pastas · Caminho na área da tarefa ou fabrica:identificador<br>Só nestas pastas · Caminho na área da tarefa, como relatorio/resumo.md (padrão relatorios, notas) | grava |
+| Suspender | Produto | Motivo*<br>Ferramenta* (lista) | grava, pede confirmação |
+| Testar | todos | — | grava |
+| Conferir | todos | Agente* (lista)<br>Ferramenta* (lista)<br>Argumentos em JSON (padrão {}) | consulta |
+
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `decidir`, `enviar`, `reativar`.
