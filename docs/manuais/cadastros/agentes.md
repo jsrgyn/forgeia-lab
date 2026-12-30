@@ -118,7 +118,7 @@ A aba mostra quem responde a quem. Abra um ramo pelo sinal de mais. Clique no no
 
 ## Profissões
 
-A profissão diz quem o agente é. O tipo de execução diz que trabalho a fila entrega a ele. As profissões da plataforma não mudam.
+A profissão diz quem o agente é. O tipo de execução diz que trabalho a fila entrega a ele. A demanda alocada a um setor vai só para agente desse setor. Se nele não houver agente do tipo pedido, vale a fábrica inteira. As profissões da plataforma não mudam.
 
 Para mídia há Ilustrador, Diretor de vídeo, Locutor, Editor de vídeo e Revisor de marca. Ilustrador, Diretor de vídeo e Locutor só ativam com um modelo liberado para o trabalho deles. A ficha diz o que falta.
 

@@ -34,8 +34,8 @@ try{
    assert.deepEqual(await intro.locator('h2').allTextContents(),['O que é','Para que serve','Quando usar','Como configurar','Exemplo preenchido'],'ajuda')
    // Só o que está à vista: o conteúdo técnico fica fechado em Detalhes técnicos.
    const texto=await page.locator('#rolagem').innerText(),solto=texto.match(/.{0,40}(\[object Object\]|\bundefined\b|\bNaN\b|\{"[a-z]|\[\{).{0,40}/);if(solto)nota('conteúdo cru: '+solto[0])
-   // As peças mostram um erro de exemplo; a cópia avisa quando está atrasada.
-   for(const a of await page.locator('#rolagem [role=alert]').allInnerTexts())if(a.trim()&&!['Peças da interface','Recuperação'].includes(n))nota('alerta: '+a.slice(0,120))
+   // As peças mostram um erro de exemplo; a cópia avisa quando está atrasada. Falhas recentes é aviso verdadeiro da base de ensaio, onde as provas provocam falhas.
+   for(const a of await page.locator('#rolagem [role=alert]').allInnerTexts())if(a.trim()&&!a.trim().startsWith('Falhas recentes')&&!['Peças da interface','Recuperação'].includes(n))nota('alerta: '+a.slice(0,120))
    if(texto.replace(await intro.innerText(),'').trim().length<15)nota('tela em branco')
    for(const [modo,w,h] of [['escuro',390,850],['escuro',850,390],['claro',800,850],['claro',1920,1080],['claro',1280,850]]){
     await page.evaluate(m=>{document.documentElement.dataset.modo=m},modo);await page.setViewportSize({width:w,height:h});const x=await sobra(page);if(x>0)nota(`rolagem de ${x}px em ${w}`)

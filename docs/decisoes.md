@@ -61,6 +61,7 @@ Limites que permanecem:
 - Commits só locais até a etapa 171. Implantação exige outra autorização.
 - Exceção pedida pelo usuário em 29/12/2026: enviar uma vez a branch `forgeia/ciclo-8-143-171` ao repositório `jsrgyn/forgeia-lab`, para continuar em outro dispositivo. Não inclui a `main` nem envios seguintes.
 - Exceção pedida pelo usuário em 30/12/2026: antecipar, uma vez, a integração da decisão 7. Depois da etapa 167 validada, a `main` local e a do repositório `jsrgyn/forgeia-lab` avançam sem força até a documentação que a acompanha. O ensaio completo e a auditoria do ciclo ainda não foram feitos. A decisão 7 continua valendo para as etapas 168 a 171. Não inclui implantação.
+- Fila por setor, pedida pelo usuário em 30/12/2026: a demanda alocada a um setor vai só para agente desse setor ou de lugar abaixo dele. Sem agente da função ali, vale a fábrica inteira, para o trabalho não ficar preso.
 - Os dados existentes são preservados. Só `sh lab32 up --zerar`, digitado pelo usuário, apaga a base da homologação. Agente usa `--zerar` apenas na instância descartável.
 - Pacote novo, só os da [lista única](ciclo-8/etapa-143.md#lista-única-de-pacotes) que o usuário aprovar. Em 29/12/2026 ele aprovou os dez, sem recusa. Fora dela, é preciso pedir, com nome, versão, licença e motivo.
 - Agente não instala programa no Mac, não baixa modelo, não cria conta e não gera gasto. Quando for preciso, escreve o passo para o usuário.

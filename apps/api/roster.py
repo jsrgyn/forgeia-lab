@@ -185,6 +185,11 @@ def card(c,r):
 def ticket(r,**more):return dict(agent=r['id'],author=r['name'],code=r['code'],version=r['version'],service=r['service'],**more)
 
 
+def do_setor(nodes,where,node,pool):
+    """Quem trabalha no lugar da demanda ou abaixo dele: é quem o banco deixa ler e corrigir o que ela produz.
+    Lugar sem agente da função não segura o trabalho: aí vale a fábrica inteira."""
+    import escopos
+    return [r for r in pool if r['status']!='Inativo' and str(node) in escopos.above(nodes,where.get(r['id']))] or pool
 def dispatch(c,project,kind,code=''):
     org=c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id']
     c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(str(org),))
@@ -194,9 +199,16 @@ def dispatch(c,project,kind,code=''):
     if kind=='Programador' and code:
         import react136
         pool=react136.escolhe(c,project,code,pool)
+    local=pool
+    if code:
+        # Quem pede pode ter alcance limitado: a escolha olha a fábrica inteira e não mostra nada dela.
+        def lugares():
+            import escopos
+            r=c.execute('SELECT node FROM assignments WHERE code=%s',(code,)).fetchone();return r and (escopos.tree(c),places(c),r['node'])
+        if achou:=access.aberta(c,lugares):local=do_setor(*achou,pool)
     assigned=[owner(j) for j in work(c)]
-    choices=[r for r in pool if r['status']=='Ativo' and r['validated'] and assigned.count(r['id'])<r['capacity']]
-    require(choices,409,'Sem executor disponível')
+    choices=[r for r in local if r['status']=='Ativo' and r['validated'] and assigned.count(r['id'])<r['capacity']]
+    require(choices,409,'Sem executor disponível'+(' no setor da demanda. Espere um terminar ou ative outro agente nele' if len(local)<len(pool) else ''))
     # Quem perdeu uma ferramenta pela configuração não trava a fila: o trabalho vai para o próximo apto.
     import escopos
     choices=[r for r in choices if not escopos.allows_tools(c,org,project,r['id'],r['tools'])] or choices

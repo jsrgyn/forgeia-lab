@@ -152,7 +152,7 @@ export async function telas(I,B,S){
  for(const tema of ['light','dark']){
   await p.emulateMedia({colorScheme:tema,reducedMotion:'reduce'});await p.evaluate(m=>{document.documentElement.dataset.modo=m},tema==='dark'?'escuro':'claro')
   for(const u of lista){
-   await vai(p,u);await p.locator('#rolagem h1,#rolagem h2').first().waitFor();await p.waitForFunction(()=>!document.querySelector('#rolagem [data-tipo=carregando],#rolagem .modulo:not([data-pronto=true])'),null,{timeout:9000}).catch(()=>ruins.push([u,'não terminou de carregar']))
+   await vai(p,u);await p.locator('main h1').first().waitFor();await p.waitForFunction(()=>!document.querySelector('#rolagem [data-tipo=carregando],#rolagem .modulo:not([data-pronto=true])'),null,{timeout:9000}).catch(()=>ruins.push([u,'não terminou de carregar']))
    for(const [width,height] of SIZES){await p.setViewportSize({width,height});const x=await sobra(p);if(x>0)ruins.push([u,tema,width,'rolagem '+x]);if(width===390||width===1280){const a=await acessivel(p);if(a.length)ruins.push([u,tema,width,...a.slice(0,3)])}}
    const anda=await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getComputedTiming().activeDuration>50).length);if(anda)ruins.push([u,'movimento ligado: '+anda])
   }
