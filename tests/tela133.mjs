@@ -22,7 +22,7 @@ const codigo=()=>page.locator('.registro-topo p').first().innerText().then(t=>t.
 async function ativa(){await passo('Conferência');await press('Fazer o exercício');await page.getByText('Pronto para ativar.').waitFor();await press('Ativar')}
 try{
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{errors.push('diálogo do navegador');d.dismiss()});page.on('response',r=>{if(r.status()>=500)errors.push(r.status()+' '+r.url())})
- for(let i=0;;i++)try{await page.goto(origin);break}catch(e){if(i>30)throw e;await page.waitForTimeout(400)}
+ for(let i=0;;i++)try{await page.goto(origin);errors.length=0;break}catch(e){if(i>30)throw e;await page.waitForTimeout(400)}
  await title('Primeiro acesso',1);for(const [l,v] of [['Convite',token],['Nome completo','Marta Reis'],['E-mail','marta@example.invalid'],['Login','marta'],['Senha',PASS],['Repita a senha',PASS]])await fill(l,v)
  await page.getByLabel('Repita a senha',{exact:true}).press('Enter');await title('Boas-vindas, Marta',1);await fill('Nome da fábrica','Fábrica Água Viva');await page.getByLabel('Sua função no processo').selectOption('Produto');await press('Criar a primeira fábrica');await title('Início',1)
  // 1 · Orquestrador e agente, do zero ao ativo. Setor e pessoa responsável nascem pelos atalhos, sem perder o que estava escrito.

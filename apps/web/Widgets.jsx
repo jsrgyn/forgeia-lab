@@ -1,7 +1,23 @@
 // Componentes visuais acionados por nome a partir da descrição do servidor.
 import React,{useEffect,useId,useMemo,useRef,useState} from 'react'
-import {Botao,Caixa,Selecao} from './componentes/base.jsx'
+import {AreaTexto,Botao,Caixa,Selecao} from './componentes/base.jsx'
+import {Tabela as TabelaDados} from './Pecas.jsx'
 import {confirmar} from './Dialogo.jsx'
+
+// ---------- Arquivo de equipe: cola ou escolhe, vê a diferença e só então grava ----------
+function ArquivoEquipe({texto,extra,rotulo,crew,run}){
+ const id=useId(),[v,set]=useState(texto),[t,setT]=useState(''),[d,ver]=useState(null),[reusar,usa]=useState(true),[ocupado,wait]=useState(false),lido=useRef('')
+ useEffect(()=>{set(texto);ver(null)},[texto])
+ const base={yaml:v,...extra,...(extra.id?{}:{reusar})},faz=async(op,a)=>{wait(true);try{return await run(op,a)}finally{wait(false)}}
+ const confere=async()=>{ver(null);const r=await faz('conferir',base);if(r){lido.current=v;ver(r)}}
+ const traduz=async()=>{const r=await faz('crewai',{agentes:v,tarefas:t});if(r){set(r.texto);ver({traduzido:r.nao_traduzido,aviso:r.aviso,diferencas:[]})}}
+ const novo=crew&&!d?.traduzido&&!v.startsWith('versao:')
+ const area=(rot,val,mudar,n)=><div className="campo"><label htmlFor={id+n}>{rot}</label><AreaTexto id={id+n} rows={12} spellCheck={false} className="codigo" value={val} onChange={e=>{mudar(e.target.value);if(!d?.traduzido)ver(null)}}/><Caixa type="file" accept=".yaml,.yml,.txt" aria-label={'Escolher arquivo · '+rot} onChange={async e=>{const f=e.target.files[0];if(f){mudar(await f.text());ver(null)}}}/></div>
+ return <details className="operacao"><summary>{rotulo}</summary>{area(novo?'agents.yaml':'Arquivo da equipe',v,set,'a')}{novo&&area('tasks.yaml',t,setT,'t')}
+  {!extra.id&&!novo&&<div className="campo marcar"><label><Caixa type="checkbox" checked={reusar} onChange={e=>{usa(e.target.checked);ver(null)}}/> Usar o agente que já existe com o mesmo nome</label><p className="ajuda">Desmarcado, todos entram como agentes novos.</p></div>}
+  <div className="acoes"><Botao type="button" disabled={ocupado||!v.trim()} onClick={novo?traduz:confere}>{novo?'Traduzir':'Ver o que muda'}</Botao>{d&&!d.traduzido&&!d.igual&&lido.current===v&&<Botao type="button" className="principal" disabled={ocupado} onClick={()=>faz('importar',base)}>Gravar como rascunho</Botao>}</div>
+  {d&&<div role="status">{d.aviso&&<p className="atencao">{d.aviso}</p>}{d.igual&&<p>O arquivo é igual ao que está gravado.</p>}{d.diferencas.length>0&&<TabelaDados titulo="O que muda" colunas={['Onde','Campo','Antes','Depois']} linhas={d.diferencas.map(x=>[x.onde,x.campo,x.antes||'—',x.depois||'—'])}/>}{d.traduzido?.length>0&&<TabelaDados titulo="O que não foi traduzido" colunas={['Arquivo','Linha','Campo','Motivo']} linhas={d.traduzido.map(x=>[x.arquivo,x.linha,x.campo,x.motivo])}/>}{d.traduzido&&<p>O texto acima já está no formato desta plataforma. Confira o que muda antes de gravar.</p>}</div>}</details>
+}
 
 // ---------- Kanban: arrastar com o mouse ou usar os botões; a regra de limite fica no servidor ----------
 function Kanban({columns,lanes,cards,can,run,op='move'}){
@@ -169,4 +185,4 @@ function Construtor({sources:S,ops,charts,grains,reports,run}){
   <fieldset><legend>Aparência</legend><label>Gráfico<Selecao value={b.chart} onChange={e=>put({chart:e.target.value})}>{charts.map(k=><option key={k}>{k}</option>)}</Selecao></label><label><Caixa type="checkbox" checked={b.total} onChange={e=>put({total:e.target.checked})}/> Mostrar total</label></fieldset>
   <nav><Botao type="button" onClick={()=>run('preview',{definition:d})}>Ver prévia</Botao><Botao type="button" onClick={async()=>{const r=await run('save_report',{definition:d,...(id?{id}:{})});if(r)pick(r.id)}}>{id?'Gravar nova versão':'Gravar relatório'}</Botao></nav></div>
 }
-export const widgets={Painel,NovoPainel,Construtor,Kanban,Gantt,Fluxo,Cascata,Grafo,Conversa}
+export const widgets={ArquivoEquipe,Painel,NovoPainel,Construtor,Kanban,Gantt,Fluxo,Cascata,Grafo,Conversa}

@@ -70,7 +70,7 @@ Seções: Registrar evento, Eventos, Quem pode o quê.
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Registrar evento | todos | Evento* (Certificado vencendo ou vencido / Serviço degradado / Dependência vulnerável / Capacidade no limite / Falha de backup / Regressão em recurso de IA)<br>O que foi observado* | grava |
-| Propor plano | todos | Passos*<br>Retorno*<br>Ambiente* (simulation / staging / production)<br>O plano cobre* (novo certificado gerado fora do ForgeIA / cadeia e nome conferidos / retorno ao anterior enquanto válido) | grava |
+| Propor plano | todos | Passos*<br>Retorno*<br>Ambiente* (simulation / staging / production)<br>O plano cobre* (impacto medido / contenção reversível / critério de retorno) | grava |
 | Verificar capacidade | todos | Capacidade* (ler:metadados de trace / investigar:fonte restrita / ler:configuração / propor:configuração / aprovar:fornecedor / alterar:orçamento / acessar:host / implantar:produção)<br>Agente (vazio para mim) (lista)<br>Ambiente* (simulation / staging / production) | consulta |
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `authorize`, `result`, `review`.
@@ -603,9 +603,9 @@ Seções: Procurar, Recursos, Ativações, Publicar, Pacote.
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Buscar recurso | todos | Texto<br>Tipo (Processo / Modelo de fábrica / Agente / Persona / Skill / Ferramenta / Prompt / Relatório) | consulta |
-| Ativar versão 2 | Produto | Escopo* (Projeto / Produto / Autoria / Engenharia / QA / Operações)<br>Pessoa para QA* (Carla)<br>Ferramenta para Solta …* (lista)<br>Pessoa para Produto* (Ana)<br>Pessoa para Operações* (Davi)<br>Suíte de avaliação* (lista) | grava, pede confirmação |
+| Ativar versão 1 | Produto | Escopo* (Projeto / Produto / Autoria / Engenharia / QA / Operações)<br>Pessoa para QA* (Carla)<br>Pessoa para Produto* (Ana)<br>Ferramenta para Solta 782545* (lista)<br>Pessoa para Operações* (Davi)<br>Ferramenta para Solta …* (lista)<br>Suíte de avaliação* (lista) | grava, pede confirmação |
+| Revogar versão 1 | Produto | Motivo* | grava, pede confirmação |
 | Comparar versões | todos | De* (lista)<br>Para* (lista) | consulta |
-| Revogar versão 2 | Produto | Motivo* | grava, pede confirmação |
 | Publicar no catálogo | todos | Recurso aprovado* (lista)<br>Para que serve*<br>Licença* (Uso interno (não exportar) / Uso interno entre organizações / MIT / Apache-2.0 / BSD-3-Clause / CC-BY-4.0)<br>O que mudou* | grava |
 | Exportar pacote | Produto | Recursos* (lista) | consulta |
 | Prévia do pacote | todos | Arquivo ZIP* (arquivo) | consulta |
@@ -638,8 +638,8 @@ Seções: Consultar, Registros, Exportar.
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
-| Filtrar | todos | De* (padrão 2026-11-29)<br>Até* (padrão 2026-12-29)<br>Pessoa (lista)<br>Módulo (lista) | grava |
-| Exportar CSV | todos | De* (padrão 2026-11-29)<br>Até* (padrão 2026-12-29)<br>Pessoa (lista)<br>Módulo (lista) | consulta |
+| Filtrar | todos | De* (padrão 2026-11-30)<br>Até* (padrão 2026-12-30)<br>Pessoa (lista)<br>Módulo (lista) | grava |
+| Exportar CSV | todos | De* (padrão 2026-11-30)<br>Até* (padrão 2026-12-30)<br>Pessoa (lista)<br>Módulo (lista) | consulta |
 
 ## Produção de mídia
 
@@ -649,8 +649,22 @@ Seções: Precisam de você, Pedir uma peça, Vídeo completo, Em andamento, Pro
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
+| Pedir de novo | todos | Pedido (padrão Barraca de frutas) | grava, pede confirmação |
 | Confirmar custo | todos | — | grava |
 | Cancelar | todos | — | grava, pede confirmação |
 | Gerar imagem | todos | Título*<br>O que gerar*<br>Proporção* (16:9 / 9:16 / 1:1)<br>Quantidade* (padrão 1)<br>Pessoa real na imagem* (lista)<br>Autorização da pessoa<br>Demanda<br>Imagem* (lista)<br>Tenho direito de usar este arquivo* (marcar)<br>Segundos* (padrão 3)<br>Voz* (Voz de ensaio)<br>A voz não é clonada nem imita alguém* (marcar) | grava |
 | Produzir vídeo completo | todos | Título*<br>Objetivo*<br>Proporção* (16:9 / 9:16 / 1:1)<br>Número de cenas* (padrão 3)<br>Roteiro pronto<br>Regras da marca<br>Voz* (Voz de ensaio)<br>A voz não é clonada nem imita alguém* (marcar)<br>Cenas em movimento* (lista)<br>Segundos de cada cena em movimento* (padrão 5)<br>Pessoa real na imagem* (lista)<br>Autorização da pessoa<br>Demanda | grava |
-| Pedir de novo | todos | Pedido (padrão Outra cena) | grava, pede confirmação |
+
+## Equipes de agentes
+
+Uma equipe reúne agentes e tarefas para entregar um resultado. Se um agente dá conta sozinho, prefira um agente: custa menos.
+
+Seções: Equipes, Montar uma equipe, Trazer de um arquivo, Trazer de um projeto CrewAI.
+
+| Operação | Quem vê | Campos | Efeito |
+|---|---|---|---|
+| Baixar arquivo | todos | — | consulta |
+| Comparar versões | todos | De* (padrão 1)<br>Até* (padrão 2) | consulta |
+| Criar equipe | Produto | Nome da equipe*<br>Objetivo<br>Agentes* (lista)<br>Gerente (lista) | grava |
+
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `agente`, `conferir`, `crewai`, `importar`, `provar`, `versoes`.

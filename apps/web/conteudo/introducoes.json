@@ -388,6 +388,21 @@
    "Responsável": "Iara Souza"
   }
  },
+ "Equipes de agentes": {
+  "o_que": "Agentes reunidos para entregar um resultado, cada um com a sua tarefa.",
+  "para_que": "Dividir um trabalho que pede especialidades diferentes ou partes ao mesmo tempo.",
+  "quando": "Quando um agente só não dá conta. Se dá, prefira um agente: custa menos.",
+  "como": [
+   "Escolha os agentes e crie a equipe, ou traga um arquivo.",
+   "Descreva cada tarefa e o que a entrega precisa ter.",
+   "Confira a diferença antes de gravar."
+  ],
+  "exemplo": {
+   "Nome da equipe": "Cadastro de clientes",
+   "Agentes": "Íris, analista; Caio, programador",
+   "Processo": "Em sequência"
+  }
+ },
  "Biblioteca de personas": {
   "o_que": "Personas prontas, cada uma com provas do que sabe fazer.",
   "para_que": "Começar com um profissional virtual já testado.",

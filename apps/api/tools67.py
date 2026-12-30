@@ -107,6 +107,43 @@ def yaml(src,d):
     return dict(linter='yamllint',findings=found,ok=not any(f['level']=='error' for f in found),formatted=src,data=data)
 
 
+def equipe(src,d):
+    """Arquivo de equipe: só dado simples. Devolve o conteúdo e a linha de cada campo. Âncora, apelido, etiqueta e chave repetida param antes de montar qualquer coisa."""
+    import yaml as Y
+    stop=lambda mark,text:dict(data=None,linhas={},comentarios=0,erro=dict(linha=(mark.line+1) if mark else 1,texto=text))
+    try:
+        spans=[]
+        for t in Y.scan(src,Loader=Y.SafeLoader):
+            if isinstance(t,(Y.AnchorToken,Y.AliasToken)):return stop(t.start_mark,'âncora e apelido não são aceitos')
+            if isinstance(t,(Y.TagToken,Y.DirectiveToken)):return stop(t.start_mark,'etiqueta e diretiva não são aceitas')
+            if isinstance(t,Y.ScalarToken):spans.append((t.start_mark.index,t.end_mark.index))
+        node=Y.compose(src,Loader=Y.SafeLoader)
+    except Y.YAMLError as e:return stop(getattr(e,'problem_mark',None) or getattr(e,'context_mark',None),'o texto não é um YAML válido')
+    except RecursionError:return stop(None,'há níveis demais')
+    lines={};count=0;bad=[]
+    def walk(n,path,line):
+        nonlocal count
+        count+=1;lines['/'.join(path)]=line
+        if len(path)>12 or count>5000:bad.append((n.start_mark,'há níveis ou campos demais'));return None
+        if isinstance(n,Y.MappingNode):
+            out={}
+            for k,v in n.value:
+                if not isinstance(k,Y.ScalarNode) or k.value=='<<':bad.append((k.start_mark,'o nome do campo precisa ser um texto simples'));continue
+                if k.value in out:bad.append((k.start_mark,f'o campo {k.value} está repetido'));continue
+                out[k.value]=walk(v,[*path,k.value],k.start_mark.line+1)
+            return out
+        if isinstance(n,Y.SequenceNode):return [walk(v,[*path,str(i)],v.start_mark.line+1) for i,v in enumerate(n.value)]
+        kind=n.tag.rsplit(':',1)[1]
+        # Texto que só parece outra coisa, como uma data, continua texto.
+        try:return {'null':lambda:None,'bool':lambda:n.value.lower() in ('true','yes','on'),'int':lambda:int(n.value),'float':lambda:float(n.value)}.get(kind,lambda:n.value)()
+        except ValueError:return n.value
+    data=walk(node,[],1) if node else None
+    if bad:return stop(*bad[0])
+    bare=list(src)
+    for a,b in spans:bare[a:b]=['x' if c not in '\n' else c for c in bare[a:b]]
+    return dict(data=data,linhas=lines,comentarios=len(re.findall(r'(?m)(?:^|\s)#.*$',''.join(bare))),erro=None)
+
+
 def sql(src,d):
     (d/'query.sql').write_text(src.strip()+'\n')
     r=run(['sqlfluff','lint','--dialect','sqlite','--format','json','--disable-progress-bar','--nocolor','query.sql'],d,seconds=30,memory=0)
@@ -309,7 +346,7 @@ def react(src,d):
     return dict(json.loads(r['stdout'].strip().splitlines()[-1]),ok=True,findings=[],formatted='')
 
 
-TOOLS={'react':react,'HTML5':html,'CSS':css,'Markdown':markdown,'YAML':yaml,'Compose':yaml,'SQL':sql,'Dockerfile':dockerfile,
+TOOLS={'react':react,'HTML5':html,'CSS':css,'Markdown':markdown,'YAML':yaml,'Equipe':equipe,'Compose':yaml,'SQL':sql,'Dockerfile':dockerfile,
        'tdd':tdd,'webtest':webtest,'shell':lambda s,d:shell(s,d,'sh'),'bash':lambda s,d:shell(s,d,'bash'),'PowerShell':powershell,'Git':git,'SSH':ssh}
 
 
@@ -322,7 +359,7 @@ class Handler(socketserver.StreamRequestHandler):
                 d=Path(folder)
                 if tool=='versions':out=versions(d)
                 else:
-                    if tool not in TOOLS or not isinstance(src,str) or len(src)>(120000 if tool=='react' else 60000 if tool in ('tdd','webtest') else 16000):raise ValueError('pedido inválido')
+                    if tool not in TOOLS or not isinstance(src,str) or len(src)>(120000 if tool=='react' else 60000 if tool in ('tdd','webtest','Equipe') else 16000):raise ValueError('pedido inválido')
                     out=TOOLS[tool](src,d)
             out['cleaned']=not Path(folder).exists()
         except Exception as e:  # o chamador recebe apenas a classe do erro

@@ -38,10 +38,40 @@ Menu: **Cadastros da fábrica → Agentes**. Situação: o cadastro, o exercíci
 | **A quem responde** | Chefia e pessoa responsável. |
 | **O que sabe** | Persona, habilidades, bases e documentos. |
 | **O que usa** | Ferramentas e motor de IA. |
-| **Como age** | Instruções, limites e autonomia. |
+| **Como age** | Papel, objetivo, história, instruções, limites, autonomia, delegação e ajustes do modelo. |
 | **Conferência** | Resumo, acesso efetivo e exercício. |
 
 A profissão pode sugerir itens. Nada é marcado até você usar **Marcar as sugestões**.
+
+### Descrever papel, objetivo e história
+
+| Campo | O que escrever |
+|---|---|
+| **Papel** | Quem ele é no trabalho. Exemplo: Analista de cadastro. |
+| **Objetivo** | O que ele busca em toda entrega. |
+| **História** | Experiência e jeito de trabalhar. |
+
+Vazios, valem os da [persona](personas.md). Preenchidos, tomam o lugar dela, sem repetir no pedido. **Pode delegar** começa desligado: o agente não passa trabalho, nem que peça.
+
+### Ajustar o modelo
+
+No passo **Como age** ficam temperatura, teto de saída, voltas, minutos, pedidos por minuto, gasto, idioma, formato de data, memória e modo verboso. Vazio usa a [configuração](estrutura.md#configuração-efetiva) da fábrica ou do setor. Um limite do agente só aperta o de cima.
+
+### Ver o que o modelo recebe
+
+A aba **O que o modelo recebe** mostra o texto, por parte e origem, e a diferença para a persona. Com mudança em preparo, compare **Em uso** e **Próxima versão**.
+
+### Comparar versões
+
+1. Abra a aba **Comparar versões**.
+2. Escolha as duas versões e o número de perguntas.
+3. Escolha **Comparar agora**.
+
+O resultado traz acertos, custo e tempo lado a lado. A comparação chama o modelo e gasta dentro do teto da conexão.
+
+### Levar o agente em arquivo
+
+Use **Baixar arquivo** na ficha. Para trazer de volta, use [Equipes de IA](equipes.md#trazer-de-um-arquivo).
 
 ### Escolher a autonomia
 

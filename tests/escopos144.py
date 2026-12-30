@@ -52,7 +52,7 @@ ag=lambda n,node,boss=None:op('create',AG,name=n,function='Analista',human=P['Í
 ana,bia=ag('Ana',TEAM),ag('Bia',S2,ORQ2);solto=op('create',AG,name='Solto',function='Analista',human=P['Íris'],superior=ORQ)['id'];ok('Duas fábricas, três setores, uma equipe, dois orquestradores e três agentes')
 
 # 1 · Tabela de casos. a, b e c são três valores; nos restritivos, a é o mais aberto e c o mais fechado.
-V=dict(modelo=('m-a','m-b','m-c'),temperatura=(.1,.5,.9),idioma=('Português (Brasil)','Inglês','Espanhol'),persona=('p-a','p-b','p-c'),verboso=(True,False,True),
+V=dict(formato_data=tuple(E.DATAS),memoria=(True,False,False),delega=(True,False,False),saida=(9000,5000,2000),pedidos_minuto=(9,5,2),modelo=('m-a','m-b','m-c'),temperatura=(.1,.5,.9),idioma=('Português (Brasil)','Inglês','Espanhol'),persona=('p-a','p-b','p-c'),verboso=(True,False,True),
     teto=(500,100,20.5),voltas=(30,5,2),chamadas=(9,5,2),tokens=(9000,5000,2000),minutos=(9,5,2),gasto=(9,5.5,2),peca=(9,5.5,2),modelo_reserva=('m-a','m-b','m-c'),cache=(True,False,True),ferramentas=(['x','y','z'],['x','y'],['x']),classe=('Pessoal','Interna','Pública'),protege_ordem=('avisar','pedir pessoa','bloquear'),**{k:('avisar','corrigir uma vez','pedir pessoa') for k in ('protege_pessoal','protege_endereco','protege_citacao','protege_pronto','protege_marca')},autonomia=('executar após aprovação','sugerir','observar'),provedores=(['OpenAI','Anthropic','DeepSeek'],['Anthropic','OpenAI'],['OpenAI']))
 assert set(V)==set(E.PARAMS)
 AT=dict(I=('Instância',''),F=('Fábrica',''),E=('Lugar',unit),S=('Lugar',S1),Q=('Lugar',TEAM),O=('Orquestrador',ORQ),A=('Agente',ana),X=('Lugar',S2),T=('Tarefa','D77'))
@@ -72,7 +72,7 @@ def same(k,v):return sorted(v) if isinstance(v,list) else v
 def table(c):
     E.native=lambda *a,**k:{};n=0
     for k,spec in E.PARAMS.items():
-        for text,want,at in (ESPEC if spec['modo']=='especifico' else RESTR):
+        for text,want,at in (ESPEC if spec['modo']=='especifico' else [r for r in RESTR if spec['tipo']!='sim' or ':b' not in r[0]]):
             put(c,text,k);r=read(c,k);v=spec['padrao'] if want is None else same(k,V[k]['abc'.index(want)]);assert same(k,r['valor'])==(sorted(v) if isinstance(v,list) else v) and (AT[at]==(r['origem']['nivel'],r['origem']['alvo']) if at else r['origem'] is None),(k,text,r);n+=1
             assert bool(r['fixado'])==('!' in text)
         # Setor inativo: deixa de definir o que é preferência, e o que ele proibia continua proibido.

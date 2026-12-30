@@ -57,6 +57,7 @@ Mesma ordem do menu lateral.
 | [Usuários](cadastros/usuarios.md) | Pessoas que entram na plataforma, acesso e situação. |
 | [Perfis e permissões](cadastros/perfis.md) | O que cada perfil abre e o que pode fazer. |
 | [Agentes](cadastros/agentes.md) | Profissionais virtuais: profissão, chefe, responsável e situação. |
+| [Equipes de IA](cadastros/equipes.md) | Agentes reunidos para entregar um resultado, com tarefas e critério de pronto. |
 | [Personas e especialidades](cadastros/personas.md) | O modelo de comportamento e competência que um agente segue. |
 | [Orquestradores](cadastros/orquestradores.md) | Quem divide o trabalho entre agentes e como passam tarefas. |
 | [Ferramentas e habilidades](cadastros/ferramentas.md) | O que os agentes usam e sabem fazer. |

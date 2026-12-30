@@ -25,7 +25,7 @@ _by=dict(
     pedidos=['Portal do solicitante'],
     demandas=['Coordenação','Designer','Execução durável','Orquestração','Fábrica de Software','Produto e planejamento','Programação'],
     paineis=['Fábrica ao vivo','Métricas e capacidade','Relatórios e painéis','Custos e orçamento'],
-    agentes=['Pessoas e agentes','Configuração por escopo','Personalidades e especializações','Personas e kits','Biblioteca de personas','IA · Modelos e perfis','IA · Políticas de seleção','IA · Local',
+    agentes=['Pessoas e agentes','Equipes de agentes','Configuração por escopo','Personalidades e especializações','Personas e kits','Biblioteca de personas','IA · Modelos e perfis','IA · Políticas de seleção','IA · Local',
         'Comparação e roteamento','Avaliações de IA','Agentes externos (A2A)'],
     conhecimento=['Biblioteca','Skills','Avaliação de skills','Biblioteca editorial','Memórias','Conhecimento · RAG','Conhecimento e RAG','Transferência de conhecimento','Biblioteca de arquivos',
         'Documentos locais','Memória e provas','Grafo de conhecimento','Engenharia de prompts'],

@@ -15,7 +15,7 @@ AREA='Configuração por escopo'
 DO='Gerenciar modelo'   # a mesma ação que libera os botões da tela
 NIL='00000000-0000-0000-0000-000000000000'
 AUTONOMY=['observar','sugerir','executar após aprovação','executar automaticamente'];CLASSES=['Pública','Interna','Pessoal','Sensível']
-LANGS=['Português (Brasil)','Inglês','Espanhol']
+LANGS=['Português (Brasil)','Inglês','Espanhol'];DATAS=['31/12/2026','2026-12-31','31 de dezembro de 2026']
 MOTOR='No trabalho do agente com um modelo conectado. '
 PROTEGE=['bloquear','pedir pessoa','corrigir uma vez','avisar'];CONFERE=MOTOR+'O que fazer quando a conferência achar o problema. A correção vale uma vez; depois, uma pessoa confere.'
 TETO=MOTOR+'Ao chegar ao limite, o trabalho para com o que já produziu e diz o motivo.'
@@ -25,6 +25,9 @@ PARAMS={
     'modelo_reserva':dict(nome='Modelo reserva',modo='especifico',tipo='escolha',padrao='',usa=MOTOR+'Assume quando o modelo escolhido está sem saldo ou fora do ar, se puder receber os mesmos dados. A troca aparece no resultado.'),
     'temperatura':dict(nome='Temperatura',modo='especifico',tipo='numero',de=0,ate=2,decimal=True,padrao=.2,usa=MOTOR+'Só vai no pedido quando alguém a define aqui e o provedor aceita.'),
     'idioma':dict(nome='Idioma',modo='especifico',tipo='escolha',opcoes=LANGS,padrao=LANGS[0],usa=MOTOR+'É o idioma da entrega.'),
+    'formato_data':dict(nome='Formato de data',modo='especifico',tipo='escolha',opcoes=DATAS,padrao=DATAS[0],usa=MOTOR+'É como as datas aparecem na entrega.'),
+    'memoria':dict(nome='Usar memória',modo='restritivo',tipo='sim',padrao=True,usa=MOTOR+'Desligado, as memórias aprovadas não entram no pedido.'),
+    'delega':dict(nome='Pode delegar',modo='restritivo',tipo='sim',padrao=False,usa=MOTOR+'Só com isto ligado o agente pode passar parte do trabalho a um colega. Um nível acima pode proibir.'),
     'persona':dict(nome='Persona',modo='especifico',tipo='escolha',padrao='',usa='No cadastro do agente e no trabalho dele com um modelo conectado.'),
     'verboso':dict(nome='Modo verboso',modo='especifico',tipo='sim',padrao=False,usa=MOTOR+'Guarda por 7 dias o que foi enviado e recebido em cada passo, para quem pode gerenciar modelo. Pode mostrar o conteúdo da demanda.'),
     'cache':dict(nome='Reaproveitar resposta igual',modo='especifico',tipo='sim',padrao=False,usa=MOTOR+'Pedido idêntico da mesma pessoa, com o mesmo modelo e as mesmas fontes, usa por 24 horas a resposta guardada. O resultado avisa.'),
@@ -32,6 +35,8 @@ PARAMS={
     'voltas':dict(nome='Limite de voltas',modo='restritivo',tipo='numero',de=1,ate=100,padrao=20,usa=TETO+' Cada volta é uma resposta do modelo.'),
     'chamadas':dict(nome='Limite de ferramentas por trabalho',modo='restritivo',tipo='numero',de=0,ate=500,padrao=40,usa=TETO),
     'tokens':dict(nome='Limite de tokens por trabalho',modo='restritivo',tipo='numero',de=1000,ate=10**7,padrao=200000,usa=TETO+' Soma entrada e saída.'),
+    'saida':dict(nome='Teto de saída por resposta',modo='restritivo',tipo='numero',de=100,ate=64000,padrao=4000,usa=MOTOR+'Em tokens. O limite do modelo continua valendo.'),
+    'pedidos_minuto':dict(nome='Pedidos por minuto',modo='restritivo',tipo='numero',de=1,ate=600,padrao=None,usa=MOTOR+'Ao chegar ao limite, o trabalho volta à fila por instantes, sem perder o que já fez.'),
     'minutos':dict(nome='Limite de minutos por trabalho',modo='restritivo',tipo='numero',de=1,ate=600,padrao=30,usa=TETO+' Conta o tempo trabalhando, não a espera.'),
     'gasto':dict(nome='Teto de gasto por trabalho',modo='restritivo',tipo='numero',de=0,ate=10**5,decimal=True,padrao=5,usa=TETO+' O valor é na moeda da conexão.'),
     'peca':dict(nome='Peça de mídia que pede confirmação',modo='restritivo',tipo='numero',de=0,ate=10**5,decimal=True,padrao=1,usa='Em Produção de mídia. Acima deste valor estimado, alguém confirma antes de gerar. Vídeo de provedor sempre pede. O valor é na moeda da conexão.'),
@@ -46,7 +51,7 @@ PARAMS={
     'protege_marca':dict(nome='Termo proibido no guia de estilo',modo='restritivo',tipo='ordem',opcoes=PROTEGE,padrao='corrigir uma vez',usa=CONFERE),
     'provedores':dict(nome='Provedores permitidos',modo='restritivo',tipo='lista',padrao=None,usa='Na escolha automática de modelo do agente.'),
 }
-EXECUCAO=('voltas','chamadas','tokens','minutos','gasto','temperatura','idioma','persona','verboso','cache','modelo_reserva','protege_ordem','protege_pessoal','protege_endereco','protege_citacao','protege_pronto','protege_marca')
+EXECUCAO=('saida','pedidos_minuto','memoria','delega','formato_data','voltas','chamadas','tokens','minutos','gasto','temperatura','idioma','persona','verboso','cache','modelo_reserva','protege_ordem','protege_pessoal','protege_endereco','protege_citacao','protege_pronto','protege_marca')
 NAMES={'Unidade':'Escritório'}
 KINDS={'memoria':'Memória','base':'Base de conhecimento','conexao':'Conexão','entrega':'Entrega'}
 MAXDAYS=365
@@ -92,17 +97,22 @@ def chief(pool,nodes,r,home):
 def stored(c,steps):
     keys=[(s['nivel'],s['alvo']) for s in steps]
     return {(r['level'],r['target'],r['param']):r for r in c.execute('SELECT level,target,param,value,fixed,changed_by,changed FROM scope_settings WHERE (level,target) IN (SELECT * FROM unnest(%s::text[],%s::text[]))',([k[0] for k in keys],[k[1] for k in keys]))}
-def native(c,org,project,steps,only=None):
+CADASTRO=('temperatura','saida','voltas','minutos','pedidos_minuto','gasto','idioma','formato_data','memoria','verboso')   # ajustes do agente que são parâmetros daqui
+def native(c,org,project,steps,only=None,registro=None):
     """O que os módulos já guardavam, no nível a que pertence."""
     import fin112,roster
     from evo import ENV
     out={};agent=next((s['alvo'] for s in steps if s['nivel']=='Agente'),'')
-    if agent and (only is None or set(only)&{'autonomia','ferramentas','persona'}):
-        r=roster.roster(c,org,project).get(agent)
+    if agent and (only is None or set(only)&{'autonomia','ferramentas','persona','modelo','delega',*CADASTRO}):
+        r=registro or roster.roster(c,org,project).get(agent)
         if r:
             out['autonomia',('Agente',agent)]=(r['autonomy'],'Cadastro do agente')
             if r['persona']:out['persona',('Agente',agent)]=(r['persona'],'Cadastro do agente')
             out['ferramentas',('Agente',agent)]=(sorted(r['tools']),'Cadastro do agente')
+            out['delega',('Agente',agent)]=(r['delegates'],'Cadastro do agente')
+            if r['engine'] in roster.modelos(c):out['modelo',('Agente',agent)]=(r['engine'],'Cadastro do agente')
+            for k in CADASTRO:
+                if k in r['settings']:out[k,('Agente',agent)]=(r['settings'][k],'Cadastro do agente')
     if only is None or 'teto' in only:
         for row in c.execute("""SELECT DISTINCT ON(registro) info l FROM admin_log WHERE area=%s AND tipo='limite' AND registro IS NOT NULL AND info->>'project'=%s AND info->>'env'=%s ORDER BY registro,seq DESC""",(fin112.AREA,project,ENV)):
             l=row['l'];level={'Organização':'Fábrica','Agente':'Agente','Tarefa':'Tarefa'}.get(l['scope_'])
@@ -132,10 +142,10 @@ def resolve(spec,entries):
             if new!=value or origin is None:value,origin=new,e
         if fixed and s['ativo'] and not lock:lock=e
     return dict(valor=value,origem=origin,fixado=lock)
-def effective(c,org,project,steps,only=None):
+def effective(c,org,project,steps,only=None,registro=None):
     """Conta única. Lê sem o alcance da pessoa, porque o valor herdado de cima vale para ela, e devolve o alcance em seguida."""
     def go():
-        own,old=stored(c,steps),native(c,org,project,steps,only);out={}
+        own,old=stored(c,steps),native(c,org,project,steps,only,registro);out={}
         for k,spec in PARAMS.items():
             if only is not None and k not in only:continue
             E=[]
@@ -148,11 +158,16 @@ def effective(c,org,project,steps,only=None):
     return access.aberta(c,go)
 def value(c,org,project,agent,param):
     """Atalho dos outros módulos. Sem nada configurado nos níveis, devolve None e quem chamou segue como sempre."""
-    if not access.aberta(c,lambda:c.execute('SELECT 1 FROM scope_settings WHERE param=%s LIMIT 1',(param,)).fetchone()):return None
     import roster
-    if agent and agent not in access.aberta(c,lambda:roster.roster(c,org,project)):agent=''
+    def go():
+        r=roster.roster(c,org,project).get(agent) if agent else None
+        return r,c.execute('SELECT 1 FROM scope_settings WHERE param=%s LIMIT 1',(param,)).fetchone()
+    r,algum=access.aberta(c,go);agent=agent if r else ''
+    # O modelo escolhido no cadastro do agente vale mesmo sem nada configurado nos níveis.
+    escolheu=param=='modelo' and r and r['engine']
+    if not algum and not escolheu:return None
     steps=access.aberta(c,lambda:chain(c,org,project,'agente' if agent else 'fabrica',agent));r=effective(c,org,project,steps,(param,))[param]
-    return r if any(n['fonte']=='Configuração' for n in r['niveis']) else None
+    return r if any(n['fonte']=='Configuração' for n in r['niveis']) or escolheu and r['origem'] else None
 
 
 # ---------- Uso pelos módulos ----------
@@ -224,12 +239,12 @@ def como_agente(c,agent):
         if c.connection.info.transaction_status!=psycopg.pq.TransactionStatus.INERROR:put(old)
 def seen(c,agent,kind,item):
     with como_agente(c,agent):return c.execute('SELECT lab_seen(%s,%s) ok',(kind,item)).fetchone()['ok']
-def execucao(c,org,project,agent):
-    """O que o motor precisa para um trabalho deste agente: (valores, os que alguém definiu)."""
+def execucao(c,org,project,agent,registro=None):
+    """O que o motor precisa para um trabalho deste agente: (valores, os que alguém definiu). `registro`: o cadastro na versão com que o trabalho começou."""
     import roster
     def go():
         k=agent if agent in roster.roster(c,org,project) else '';return chain(c,org,project,'agente' if k else 'fabrica',k)
-    E=effective(c,org,project,access.aberta(c,go),EXECUCAO);return {k:v['valor'] for k,v in E.items()},{k for k,v in E.items() if v['origem']}
+    E=effective(c,org,project,access.aberta(c,go),EXECUCAO,registro);return {k:v['valor'] for k,v in E.items()},{k for k,v in E.items() if v['origem']}
 def capped(c):return bool(c.execute("SELECT 1 FROM scope_settings WHERE param='teto' LIMIT 1").fetchone())
 def born(c,org,actor,kind,item,agent='',node=''):
     """Registra o setor de origem ao criar. Agente sem setor cria item da fábrica inteira."""

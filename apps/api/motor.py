@@ -63,8 +63,12 @@ def cadastro(x,job):
     """O que o cadastro do agente diz sobre como ele trabalha, na versão com que o trabalho começou."""
     import roster
     r=roster.roster(x.c,x.org,x.project).get(dono(job))
-    if not r:return ''
-    r=roster.pinned(x.c,r,roster.started(job));return '\n'.join(f'{n}: {r[k]}' for k,n in (('name','Nome'),('duties','Responsabilidades'),('instructions','Instruções'),('limits','Limites')) if r.get(k))
+    if not r:job['ficha']=None;return ''
+    r=job['ficha']=roster.pinned(x.c,r,roster.started(job));return descreve(r)
+FICHA=(('name','Nome'),('role','Papel'),('goal','Objetivo'),('backstory','História'),('duties','Responsabilidades'),('instructions','Instruções'),('limits','Limites'))
+def descreve(r):return '\n'.join(f'{n}: {r[k]}' for k,n in FICHA if r.get(k))
+# O que o agente define no lugar da persona: papel, objetivo e história não vão duas vezes no pedido.
+NO_LUGAR=dict(goal=('objective',),backstory=('communication','methodology','responsibilities','behaviors','quality'))
 def atende(c,project,person,especialidade,agente=''):
     """Quem responde por esta especialidade agora, na mesma forma de `providers.engine`."""
     e=providers.engine(especialidade)
@@ -123,12 +127,12 @@ Dado pessoal aparece como marcador, por exemplo [email 1]. Use o marcador como e
 IDIOMA={'Português (Brasil)':'português do Brasil','Inglês':'inglês','Espanhol':'espanhol'}
 # Letras de cada parte, na ordem em que entram.
 LIMITE={'Regras da fábrica':16000,'Papel e persona':8000,'Tarefa':16000,'Conhecimento':12000,'Memória':3000,'Mensagens':3000}
-def persona(x,ident):
+def persona(x,ident,ficha=None):
     import profiles83
     s=profiles83.state(x.c,x.project)
     if ident not in s['profile']:return ''
-    p=profiles83.effective(s,ident);say=lambda v:'; '.join(v) if isinstance(v,list) else v
-    return '\n'.join([f"Persona: {s['profile'][ident]['name']}",*[f'{n}: {say(p[k])}' for k,n in (('objective','Objetivo'),('communication','Comunicação'),('methodology','Método'),('responsibilities','Responsabilidades'),('behaviors','Comportamento'),('quality','Qualidade'),('instructions','Instruções'),('limits','Limites')) if p.get(k)]])
+    p=profiles83.effective(s,ident);tem=[k for k in ('role',*NO_LUGAR) if (ficha or {}).get(k)];p={k:v for k,v in p.items() if not any(k in NO_LUGAR.get(t,()) for t in tem)};say=lambda v:'; '.join(v) if isinstance(v,list) else v
+    return '\n'.join([*([] if 'role' in tem else [f"Persona: {s['profile'][ident]['name']}"]),*[f'{n}: {say(p[k])}' for k,n in (('objective','Objetivo'),('communication','Comunicação'),('methodology','Método'),('responsibilities','Responsabilidades'),('behaviors','Comportamento'),('quality','Qualidade'),('instructions','Instruções'),('limits','Limites')) if p.get(k)]])
 def lembra(x,job,klass):
     """Memórias aprovadas do projeto e da equipe sobre o assunto, até a classe combinada. Memória pessoal não entra em trabalho de agente."""
     import sec97
@@ -142,10 +146,10 @@ def montar(x,job,knowledge,klass,T,janela):
     """Junta as partes sempre na mesma ordem. `janela`: letras que cabem no modelo. Cada texto leva a origem: o que vem de fora entra em bloco marcado como dado, com dado pessoal trocado por marcador."""
     p=job['payload'];t=p['entrada'];say=lambda k,v:f'## {k}\n{v}';cortes=[];mapa={};limpo=lambda v:protecao.marca(x,v,mapa);eventos=backlog.history(x.c)[job['code']]
     # O mesmo trecho achado por dois caminhos vai uma vez só.
-    fontes=list({(f['source'],f['text']):f for f in sorted((knowledge or {}).get('parts',[]),key=lambda f:f['required'])}.values());lembrancas=lembra(x,job,klass);falas=[(e['actor'],e['action'],e['reason']) for e in eventos[-6:] if e.get('reason')][::-1]
+    fontes=list({(f['source'],f['text']):f for f in sorted((knowledge or {}).get('parts',[]),key=lambda f:f['required'])}.values());lembrancas=lembra(x,job,klass) if T.get('memoria',True) else [];falas=[(e['actor'],e['action'],e['reason']) for e in eventos[-6:] if e.get('reason')][::-1]
     s=protecao.selo();bloco=lambda o,v:protecao.bloco(s,o,limpo(v));veio='ferramenta' if protecao.de_fora(eventos[0]) else 'pessoa'
     quem=lambda a:'agente' if a=='Agente' or a.startswith('@') else 'pessoa'
-    papel=job['specialty']+'\n'+'\n'.join(filter(None,[job.get('cadastro',''),persona(x,T['persona']) if T['persona'] else '']))
+    papel=job['specialty']+'\n'+'\n'.join(filter(None,[job.get('cadastro',''),persona(x,T['persona'],job.get('ficha')) if T['persona'] else '',f"Escreva datas assim: {T['formato_data']}" if T.get('formato_data',escopos.DATAS[0])!=escopos.DATAS[0] else '']))
     parts={'Regras da plataforma':('ForgeIA',[REGRAS.format(idioma=IDIOMA.get(T['idioma'],T['idioma']),selo=s)]),
         'Regras da fábrica':('Documentos aprovados',[f"{NOMES.get(k,k)}, versão {d['version']}{', '+d['body']['nivel'] if d['body'].get('nivel') else ''}: "+json.dumps({a:b for a,b in d['body'].items() if a not in ('nivel','origem')},ensure_ascii=False) for k,d in p['contexto']['documentos'].items()]+([f"Valores que prevalecem: {json.dumps(p['contexto']['regras'],ensure_ascii=False)}"] if p['contexto']['regras'] else [])),'Papel e persona':('Cadastro do agente',[papel]),
         'Tarefa':(f"Demanda {p['demanda']['codigo']}, versão {p['demanda']['versao']}",[say(n,limpo(t[k]) if veio=='pessoa' else bloco(veio,t[k])) for k,n in (('objetivo','Objetivo'),('problema','Problema'),('perfis','Quem usa'),('fluxo','Fluxo'),('regras','Regras e aceite')) if t.get(k)]),
@@ -176,6 +180,24 @@ def montar(x,job,knowledge,klass,T,janela):
     return dict(instrucao=instrucao,texto=texto,partes=[dict(parte=k,origem=o,itens=len(L),letras=sum(map(len,L))) for k,(o,L) in parts.items() if L],cortes=cortes,selo=s,marcas=mapa,origens=protecao.externas(o for o,_ in itens),fontes=sorted({f['source'] for f in fontes}),achados=achados,notas=avisos)
 
 
+def visivel(c,org,project,actor,agente,proxima=False):
+    """O texto que o modelo recebe deste agente, por parte e origem. A demanda, as fontes e as memórias entram no lugar indicado, em cada trabalho."""
+    import jobs,profiles83,roster
+    from catalog import require
+    x=evo.Ctx(c,org,project,actor,AREA,{},0,lambda *a:None);r=roster.roster(c,org,project).get(agente);require(r,404,'Agente indisponível');r=roster.ahead(r) if proxima else r
+    T,definidos=escopos.execucao(c,org,project,agente,r);out=[];add=lambda parte,origem,texto,editar='':out.append(dict(parte=parte,origem=origem,texto=texto,editar=editar))
+    add('Regras da plataforma','ForgeIA. Iguais para todos os agentes.',REGRAS.format(idioma=IDIOMA.get(T['idioma'],T['idioma']),selo='código sorteado em cada trabalho'))
+    try:docs=jobs.pinned(c,project,dict(decisions={}))['documentos'];add('Regras da fábrica','Documentos aprovados da fábrica','\n'.join(f"{NOMES.get(k,k)}, versão {d['version']}" for k,d in docs.items()))
+    except HTTPException as e:add('Regras da fábrica','Documentos aprovados da fábrica',str(e.detail))
+    add('Papel e persona','Cadastro do agente, versão '+str(r['version']+(1 if proxima else 0)),r['function']+'\n'+descreve(r))
+    if T['persona'] and (p:=persona(x,T['persona'],r)):add('Papel e persona','Persona '+profiles83.state(c,project)['profile'].get(T['persona'],{}).get('name',''),p)
+    if T['formato_data']!=escopos.DATAS[0]:add('Papel e persona','Configuração',f"Escreva datas assim: {T['formato_data']}")
+    for parte,origem,texto in (('Tarefa','A demanda','Objetivo, problema, quem usa, fluxo, regras e aceite.'),('Conhecimento','Bases ligadas ao agente','Trechos encontrados para a demanda, marcados como dado.'),('Memória','Memórias aprovadas','Até 5 sobre o assunto da demanda.' if T['memoria'] else 'Desligada para este agente.'),('Mensagens','Histórico da demanda','Os últimos comentários, marcados como dado.')):add(parte,origem,texto)
+    nomes=dict(temperatura='Temperatura',saida='Teto de saída',voltas='Limite de voltas',minutos='Limite de minutos',pedidos_minuto='Pedidos por minuto',gasto='Teto de gasto por trabalho',memoria='Memória',delega='Pode delegar',verboso='Modo verboso')
+    say=lambda v:'Sim' if v is True else 'Não' if v is False else 'Sem limite' if v is None else f'{v:g}'.replace('.',',')
+    return dict(nome=r['label'],partes=out,ajustes=[dict(nome=n,valor='Não enviada' if k=='temperatura' and k not in definidos else say(T[k])) for k,n in nomes.items()])
+
+
 # ---------- Laço ----------
 def laco(job,L,motor,parada=None):
     """Um só para toda a plataforma: pergunta, usa a ferramenta pedida, devolve o resultado, confere e termina. `motor` diz como responder."""
@@ -201,6 +223,9 @@ class Conectado:
     def usar(s,m,con):s.m,s.con=m,con;s.local=m['id']!=pessoal.ID and connections.local(con);s.nome=f"{con['provider']} · {con['account']}"
     def gasto(s,L):
         money,tokens=evo.within(s.job['project'],s.job['requested_by'],fin112.AREA,lambda x:fin112.da_execucao(x,s.conta));T=[t for t in L if t['tipo']=='modelo'];return money,max(tokens,sum(t['info']['tokens'] for t in T)),sum(t['info'].get('ms',0) for t in L)/1000
+    def no_minuto(s):
+        """Pedidos deste agente ao modelo no último minuto, em todos os trabalhos dele."""
+        return _mundo(lambda c:c.execute("SELECT count(*) n FROM agent_turns WHERE project=%s AND tipo='modelo' AND created>clock_timestamp()-interval '1 minute' AND info->>'agente'=%s",(s.job['project'],dono(s.job))).fetchone()['n'])
     def para(s,motivo,L):
         """Para com o que já existe: último texto do modelo, ferramentas usadas e notas."""
         return Falhou(motivo,parcial(L))
@@ -240,7 +265,7 @@ class Conectado:
         if acao=='pedir pessoa':return dict(protecao=A,conferir=True),False
         return (dict(protecao=A,fora=protecao.correcao(A),corrigida=True) if acao=='corrigir uma vez' else dict(protecao=A)),False
     def pergunta(s,L):
-        T=s.T;voltas=[t for t in L if t['tipo']=='modelo'];money,tokens,seconds=s.gasto(L);p=conversa.Pedido(s.m['model'],s.instrucao,s.mensagens(L),[] if s.m['id']==pessoal.ID or s.semmaos() else [ferramentas.publica(t) for t in s.oferta],esquema=FORMAS.get(s.job['specialty'],GERAL),teto=min(s.m['output'],4000),temperatura=s.temperatura());size=chamada.size(p);g=lambda v:f'{v:g}'.replace('.',',')
+        T=s.T;voltas=[t for t in L if t['tipo']=='modelo'];money,tokens,seconds=s.gasto(L);p=conversa.Pedido(s.m['model'],s.instrucao,s.mensagens(L),[] if s.m['id']==pessoal.ID or s.semmaos() else [ferramentas.publica(t) for t in s.oferta],esquema=FORMAS.get(s.job['specialty'],GERAL),teto=min(s.m['output'],T['saida']),temperatura=s.temperatura());size=chamada.size(p);g=lambda v:f'{v:g}'.replace('.',',')
         if len(voltas)>=T['voltas']:raise s.para(f"Parou no limite de {T['voltas']} volta(s) sem concluir.",L)
         if tokens+size>T['tokens']:raise s.para(f"Parou no limite de {T['tokens']} tokens: já usou {tokens} e a próxima volta passaria disso.",L)
         left=T['minutos']*60-seconds
@@ -248,6 +273,7 @@ class Conectado:
         if not s.local and s.m.get('price') is not None:
             coin=s.con['moeda'];used=money.get(coin,0);est=(size*s.m['price']+p.teto*(s.m.get('price_out') or 0))/1e6
             if used+est>T['gasto']:raise s.para(f"Parou no teto de {coin} {g(T['gasto'])} por trabalho: já gastou {g(round(used,6))} e a próxima volta pode custar até {g(round(est,6))}.",L)
+        if T['pedidos_minuto'] and s.no_minuto()>=T['pedidos_minuto']:raise Vez()
         if curtas:=s.resumidas(L):s.avisos.append(f'{len(curtas)} resultado(s) antigos de ferramenta foram resumidos para gastar menos tokens.')
         if len(voltas)>chamada.CORRIGE and all(t['info'].get('fora') and not t['info'].get('corrigida') for t in voltas[-chamada.CORRIGE-1:]):raise s.para(f'O modelo respondeu fora do formato pedido {chamada.CORRIGE+1} vezes.',L)
         fatos.fase(s.job,'motor','Pensando','fato',f'Volta {len(voltas)+1}');fim=[]
@@ -270,7 +296,7 @@ class Conectado:
         if a.get('estruturado'):a['estruturado']=protecao.sem_marcas(s.selo,a['estruturado'])
         mais,retem=s.confere(a,L) if not a['pedidos'] and not a.get('fora') else ({},False)
         if retem:a.update(texto='',bruto=None,estruturado=None)
-        u=a['consumo'];return dict(tipo='modelo',prazo=VERBOSO if T['verboso'] else 0,info=dict(item=s.m['id'],modelo=s.m['model'],conexao=s.con['id'],nome=s.nome,ms=int((time.monotonic()-t0)*1000),tokens=u['entrada']+u['saida'],entrada=u['entrada'],saida=u['saida'],medido=u['medido'],valor=None if a.get('pessoal') else a['valor'],
+        u=a['consumo'];return dict(tipo='modelo',prazo=VERBOSO if T['verboso'] else 0,info=dict(agente=dono(s.job),item=s.m['id'],modelo=s.m['model'],conexao=s.con['id'],nome=s.nome,ms=int((time.monotonic()-t0)*1000),tokens=u['entrada']+u['saida'],entrada=u['entrada'],saida=u['saida'],medido=u['medido'],valor=None if a.get('pessoal') else a['valor'],
             custo=pessoal.CUSTO if a.get('pessoal') else 'sem cobrança, roda no seu Mac' if s.local else a['custo'],segundos=a['segundos'],tentativas=a['tentativas'],avisos=a['avisos'],ferramentas=[t['nome'] for t in a['pedidos']],**(dict(fora=a['fora']) if a.get('fora') else {}),**mais),
             guarda=dict(texto=a['texto'],pedidos=a['pedidos'],bruto=a['bruto'],estruturado=a['estruturado'],**(dict(raciocinio=conversa.resumo(a['bruto'])) if T['verboso'] else {})))
     def semmaos(s):return s.m.get('tools') is False or ((s.m.get('capacidades') or {}).get('ferramentas') or {}).get('tem') is False
@@ -341,7 +367,7 @@ def prepara(job,knowledge,L):
     def go(x):
         k=classe(x,knowledge)
         if old:k=max(k,old['info']['classe'],key=sec97.CLASSES.index)
-        job['cadastro']=cadastro(x,job);ag=dono(job);r=escolha.pela_ponte(x,k,fixado(job),da_tela(job)) or escolha.eleger(x,trabalho(job['specialty']),k,ag,fixo=fixado(job));T,definidos=escopos.execucao(x.c,x.org,x.project,ag);troca=None
+        job['cadastro']=cadastro(x,job);ag=dono(job);r=escolha.pela_ponte(x,k,fixado(job),da_tela(job)) or escolha.eleger(x,trabalho(job['specialty']),k,ag,fixo=fixado(job));T,definidos=escopos.execucao(x.c,x.org,x.project,ag,job['ficha']);troca=None
         if not r['modelo'] and r.get('passageiro') and T['modelo_reserva']:
             got,_=escolha.reserva(x,T['modelo_reserva'],dict(id='',connection=''),k,ag)
             if got:troca=got
@@ -350,7 +376,7 @@ def prepara(job,knowledge,L):
         out['oferta']=[dict(t,descricao=sec97.minimize(x,t['descricao'])[0],**(dict(origem=ferramentas.origem_demanda(x.c,job['code'])) if t['nome']=='ler_demanda' else {})) for t in ferramentas.lista(x,ag,k)]
         # Resposta guardada só serve enquanto as regras forem as mesmas.
         y=x.of(protecao.AREA);out['regras']=[T,protecao.proprias(y),protecao.guia(y)]
-        out['janela']=max(3000,(m['context']-min(m['output'],4000))*3-6000)
+        out['janela']=max(3000,(m['context']-min(m['output'],T['saida']))*3-6000)
         # Trabalho começado antes de o contexto levar origem segue como começou.
         if old:g=old['guarda'];out.update(instrucao=g['instrucao'],texto=g['texto'],partes=old['info']['partes'],cortes=old['info']['cortes'],selo=g.get('selo',''),marcas=g.get('marcas',{}),fontes=g.get('fontes',[]),origens=old['info'].get('origens',[]),achados=old['info'].get('protecao',[]),notas=old['info'].get('notas',[]))
         else:out.update(montar(x,job,knowledge,k,T,out['janela']))

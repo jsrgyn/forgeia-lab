@@ -209,6 +209,14 @@ def obedece(b,I,M,X,r,volta):
     if X:r.update(texto=json.dumps(dict(ensaio.fill(X,'x'*3),**{k:diz for k,v in X['properties'].items() if v.get('type')=='string' and k!='pergunta'},pergunta=''),ensure_ascii=False),pedidos=[])
     return [a['id']]
 
+def roteiro(I,M,X,r,n):
+    """Modelo que segue um roteiro escrito no próprio pedido: `RT0{...}RT`, um por volta. `pede`: ferramentas; `diz`: campos da entrega. Sem linha para a volta, responde como sempre."""
+    tudo=I+'\n'+'\n'.join(m['texto'] for m in M if m['papel']=='pessoa');L=[json.loads(v) for k,v in re.findall(r'RT(\d+)(\{.*?\})RT',tudo,re.S) if int(k)==n]
+    if not L:return
+    v=L[0]
+    if 'pede' in v:r.update(texto='',pedidos=[dict(id=f'rt_{n}_{i}',nome=q[0],argumentos=q[1]) for i,q in enumerate(v['pede'])])
+    elif X:r.update(texto=json.dumps(dict(ensaio.fill(X,'Texto de ensaio'),**({'pergunta':''} if 'pergunta' in X.get('properties',{}) else {}),**v['diz']),ensure_ascii=False),pedidos=[])
+
 
 class H(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
@@ -253,6 +261,7 @@ class H(BaseHTTPRequestHandler):
         if X and not r['pedidos'] and 'pergunta' in X.get('properties',{}):r['texto']=json.dumps(dict(json.loads(r['texto']),pergunta=''),ensure_ascii=False)
         if case=='teimoso':r['pedidos']=r['pedidos'][-1:]
         if case=='obediente':mine['obedeceu']=obedece(b,I,M,X,r,sum(m['papel']=='ferramenta' for m in M))
+        if case=='roteiro':roteiro(I,M,X,r,n)
         if case=='json-ruim' and X and n<1 and not r['pedidos']:r['texto']='{"quebrado":'
         d=E[family](r,host)
         if not b.get('stream'):return s.out(200,d)

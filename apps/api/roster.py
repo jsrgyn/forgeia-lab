@@ -16,10 +16,28 @@ LEVELS=['Executor','Líder','Orquestrador']
 AUTONOMY=['observar','sugerir','executar após aprovação','executar automaticamente']
 COLORS=['Verde','Azul','Roxo','Laranja','Vermelho','Cinza']
 # Mudar isto muda o que o agente faz: vira outra versão, com exercício e ativação próprios. O resto vale na hora.
-MATERIAL=('function','profession','level','tools','skill_ids','docs','persona','specialties','engine','duties','instructions','limits','autonomy','approvals','repo')
+MATERIAL=('function','profession','level','tools','skill_ids','docs','persona','specialties','engine','duties','instructions','limits','autonomy','approvals','repo','role','goal','backstory','delegates','settings')
+# Campos que não existiam nos cadastros antigos: vazios, não mudam a impressão do que já foi exercitado.
+NOVOS=('role','goal','backstory','delegates','settings')
 LIVE=('Ativo','Pausado','Encerrando')
 DEFAULTS=dict(profession='',color='Verde',intro='',human='',superior='',shift='Integral',capacity=12,priority=1,skills='',tool='',documents='',limits='Sem implantação',repo='',
-    skill_ids=[],tools=[],docs=[],bases=[],persona='',specialties=[],engine='',duties='',instructions='',autonomy=AUTONOMY[3],approvals=[],version=1,exercise=None,next=None,served='')
+    skill_ids=[],tools=[],docs=[],bases=[],persona='',specialties=[],engine='',duties='',instructions='',autonomy=AUTONOMY[3],approvals=[],role='',goal='',backstory='',delegates=False,settings={},version=1,exercise=None,next=None,served='')
+
+
+FORMATOS=['31/12/2026','2026-12-31','31 de dezembro de 2026']
+class Ajustes(BaseModel):
+    """Como o agente usa o modelo. Vazio herda da configuração do lugar; preenchido, só aperta o que vem de cima."""
+    model_config=ConfigDict(extra='forbid',strict=True)
+    temperatura:float|int|None=Field(default=None,ge=0,le=2)
+    saida:int|None=Field(default=None,ge=100,le=64000)
+    voltas:int|None=Field(default=None,ge=1,le=100)
+    minutos:int|None=Field(default=None,ge=1,le=600)
+    pedidos_minuto:int|None=Field(default=None,ge=1,le=600)
+    gasto:float|int|None=Field(default=None,ge=0,le=10**5)
+    idioma:Literal['Português (Brasil)','Inglês','Espanhol']|None=None
+    formato_data:Literal['31/12/2026','2026-12-31','31 de dezembro de 2026']|None=None
+    memoria:bool|None=None
+    verboso:bool|None=None
 
 
 class Profile(BaseModel):
@@ -53,6 +71,12 @@ class Profile(BaseModel):
     instructions:str=''
     autonomy:Literal['observar','sugerir','executar após aprovação','executar automaticamente']='sugerir'
     approvals:list[str]=Field(default_factory=list,max_length=20)
+    # Quem ele é para o modelo. Vazio, vale o que a persona diz.
+    role:str=Field(default='',max_length=200)
+    goal:str=Field(default='',max_length=1000)
+    backstory:str=Field(default='',max_length=3000)
+    delegates:bool=False
+    settings:Ajustes=Field(default_factory=Ajustes)
 
 
 # ---------- Identidade ----------
@@ -82,10 +106,12 @@ def profile(org,project,spec,key):
     if spec.repo:
         git=dict(author=spec.name+' <'+key[:8]+'@example.invalid>',bot='bot-'+key[:8],
                  repositories=[spec.repo],permission='leitura local',reference=None)
-    return modern(dict(**spec.model_dump(),id=key,scope=project,area=SPECIALTIES.get(spec.function,''),
+    return modern(dict(**dump(spec),id=key,scope=project,area=SPECIALTIES.get(spec.function,''),
                 git=git,status='Rascunho',service=None,validated=False))
 
 
+def dump(spec):
+    d=spec.model_dump();d['settings']={k:v for k,v in d['settings'].items() if v is not None};return d
 def activate(r):
     r.update(status='Ativo',service=str(uuid4()),validated=True)
     if r['git']:
@@ -199,7 +225,7 @@ def placed(c,records):
     return {k:n for k,n in access.aberta(c,lambda:places(c)).items() if k in records}
 def sectors(c):return {str(n['id']):n for n in c.execute('SELECT id,name,kind,parent,archived FROM nodes ORDER BY kind,name,id')}
 def named(project,p):return access.people.label(project,p) if p else ''
-def material(r):return digest({k:r[k] for k in MATERIAL})
+def material(r):return digest({k:r[k] for k in MATERIAL if k not in NOVOS or r[k]})
 def ahead(r):
     """O agente como ficará quando a próxima versão entrar em uso."""
     return {**r,**r['next']['muda']} if r['next'] else r
@@ -255,7 +281,7 @@ def exercise(c,project,r,node,records,bosses):
     other=next((x for x in library.items(c).values() if x['tab']=='Ferramentas' and x['status']=='Publicado' and x['id'] not in r['tools']),None)
     case('Ferramenta não escolhida é recusada',not permits(r,other['id'] if other else 'nao-concedida'),(other['name'] if other else 'Uma ferramenta fora do cadastro')+' foi pedida e recusada.')
     have=skills.records(c);off=[s for s in r['skill_ids'] if not skills.serving(have,s)];case('Habilidades em uso',not off,'Sem versão ativa: '+', '.join(have[s]['name'] if s in have else s for s in off) if off else f"{len(r['skill_ids'])} habilidade(s).")
-    wrong=[m.group(0) for f in ('instructions','duties','limits','intro') for m in [skills.UNSAFE.search(r[f])] if m];case('Instruções sem trecho perigoso',not wrong,'Retire: '+', '.join(wrong) if wrong else 'Nenhum pedido para pular aprovação, nem código.')
+    wrong=[m.group(0) for f in ('instructions','duties','limits','intro','role','goal','backstory') for m in [skills.UNSAFE.search(r[f])] if m];case('Instruções sem trecho perigoso',not wrong,'Retire: '+', '.join(wrong) if wrong else 'Nenhum pedido para pular aprovação, nem código.')
     def ask(request,rule):
         data=providers.context(project,request,rule,'');return data['bloqueado'],providers.validate(providers.fake(data),data)
     rule='O nome é obrigatório.';_,with_=ask('Conferir o cadastro',rule);_,without=ask('Conferir o cadastro','')
@@ -297,8 +323,25 @@ def options(c,org,project):
         personas=[dict(id=x['id'],nome=x['name'],sobre=x.get('description','')[:160]) for x in P if x['type']=='Personalidade' and x['state']=='Ativo'],especialidades=[dict(id=x['id'],nome=x['name'],sobre=x.get('description','')[:160]) for x in P if x['type']=='Especialização' and x['state']=='Ativo'],
         bases=[dict(id=s['alias'],nome=s['name'],sobre=s['description'][:160],sensibilidade=rag81.secrecy(s)) for s in rag81.states(c,org,project).values() if s['active']],
         documentos=[dict(id=x['slug'],nome=x['title']) for x in readable(c).values()],
-        motores=[dict(id='',nome='Automático',sobre=f"Usa o motor em funcionamento: {e['name']}.")]+[dict(id=k,nome=x['name'],sobre='Preferência. Vale quando este motor estiver ligado aos trabalhos.') for k,x in model_profiles.available(c).items() if k!='local81'],
+        motores=[dict(id='',nome='Automático',sobre=f"Usa o motor em funcionamento: {e['name']}.")]+[dict(id=k,nome=nome_modelo(c,m),sobre='Liberado para '+m['profile']) for k,m in modelos(c).items()],formatos=FORMATOS,
         repositorios=['fixtures/clientes'] if access.ambiente.trial() else [])
+def modelos(c):
+    """Modelos de texto liberados, que podem ser fixados num agente."""
+    import connections,model_profiles
+    R=connections.records(c);return {k:m for k,m in model_profiles.records(c).items() if not m['embeddings'] and m['profile'] not in connections.MIDIA and m['connection'] in R}
+def nome_modelo(c,m):
+    import connections
+    r=connections.records(c)[m['connection']];return f"{m['model']} · {r['provider']} · {r['account']}"
+def molde(s,pid):
+    """A persona vista como papel, objetivo e história: é dela que o agente parte."""
+    import profiles83
+    if pid not in s['profile']:return dict(role='',goal='',backstory='')
+    p,own=profiles83.effective(s,pid),s['profile'][pid];say=lambda v:'; '.join(v) if isinstance(v,list) else v or ''
+    return dict(role=own['name'],goal=say(p.get('objective')),backstory='\n'.join(f'{n}: {say(p[k])}' for k,n in (('communication','Comunicação'),('methodology','Método'),('responsibilities','Responsabilidades'),('behaviors','Comportamento'),('quality','Qualidade')) if p.get(k)))
+def diferenca(s,r):
+    """O que o agente mudou em relação à persona de origem."""
+    if r['persona'] not in s['profile']:return []
+    M=molde(s,r['persona']);return [dict(campo=n,persona=M[k],agente=r[k],mudou=bool(r[k]) and r[k]!=M[k]) for k,n in (('role','Papel'),('goal','Objetivo'),('backstory','História'))]
 def readable(c):
     """Documento publicado que todo agente da fábrica pode ler. O restrito só chega por base, com ligação aprovada."""
     import editor47
@@ -306,12 +349,12 @@ def readable(c):
 
 
 FIELDS=dict(nome='name',cor='color',profissao='profession',funcao='function',nivel='level',apresentacao='intro',turno='shift',capacidade='capacity',prioridade='priority',superior='superior',responsavel='human',persona='persona',especialidades='specialties',
-    habilidades='skill_ids',bases='bases',documentos='docs',ferramentas='tools',motor='engine',responsabilidades='duties',instrucoes='instructions',limites='limits',autonomia='autonomy',aprovacoes='approvals',repositorio='repo')
+    habilidades='skill_ids',bases='bases',documentos='docs',ferramentas='tools',motor='engine',responsabilidades='duties',instrucoes='instructions',limites='limits',autonomia='autonomy',aprovacoes='approvals',repositorio='repo',papel='role',objetivo='goal',historia='backstory',delega='delegates',ajustes='settings')
 NAMES={v:k for k,v in FIELDS.items()}
 def record(c,org,project,key):
     import profiles83,skills,model_profiles
     pool=roster(c,org,project);r=pool.get(key);require(r,404,'Agente indisponível');where=placed(c,pool);nodes=sectors(c);node=where.get(key,'');n=nodes.get(node);busy=[j for j in work(c) if owner(j)==key];bosses=chiefs(c,org,project)
-    seen=mark(r,node);s=profiles83.state(c,project);tied=s['assignment'].get(key,{});jobs=profissoes.all_(c);tools=library.items(c);have=skills.records(c);docs=readable(c);engines=model_profiles.available(c)
+    seen=mark(r,node);s=profiles83.state(c,project);tied=s['assignment'].get(key,{});jobs=profissoes.all_(c);tools=library.items(c);have=skills.records(c);docs=readable(c);engines=model_profiles.available(c);M=modelos(c)
     # Persona atribuída pela tela de origem, antes deste cadastro, continua valendo.
     r['persona']=r['persona'] or tied.get('principal','');r['specialties']=r['specialties'] or tied.get('specializations',[])
     def shown(x):
@@ -319,9 +362,9 @@ def record(c,org,project,key):
         skill=lambda i:skills.serving(have,i) or have.get(i) or {}
         return dict({k:x[v] for k,v in FIELDS.items()},nomes=dict(profissao=jobs.get(x['profession'],{}).get('nome',''),persona=s['profile'].get(x['persona'],{}).get('name',''),especialidades=[s['profile'].get(i,{}).get('name','Fora de uso') for i in x['specialties']],
             habilidades=[dict(id=skill(i).get('id',i),nome=f"{skill(i).get('name','Fora de uso')}",versao=skill(i).get('version'),situacao=skill(i).get('status','')) for i in x['skill_ids']],documentos=[dict(id=i,nome=docs[i]['title'] if i in docs else 'Fora de uso') for i in x['docs']],
-            ferramentas=[dict(id=i,nome=tools.get(i,{}).get('name','Fora de uso'),efeito=library.effect(tools[i]) if i in tools else '',situacao=tools.get(i,{}).get('status','')) for i in x['tools']],motor=engines.get(x['engine'],{}).get('name','') or 'Automático'))
+            ferramentas=[dict(id=i,nome=tools.get(i,{}).get('name','Fora de uso'),efeito=library.effect(tools[i]) if i in tools else '',situacao=tools.get(i,{}).get('status','')) for i in x['tools']],motor=nome_modelo(c,M[x['engine']]) if x['engine'] in M else engines.get(x['engine'],{}).get('name','') or 'Automático'))
     nxt=ahead(r);boss=pool.get(r['superior']) or bosses.get(r['superior']) or {}
-    return dict(shown(r),id=key,versao=seen,codigo=r['code'],rotulo=r['label'],numero=r['version'],responsavel_nome=named(project,r['human']),superior_nome=boss.get('label',''),
+    return dict(shown(r),origem_persona=diferenca(s,nxt),id=key,versao=seen,codigo=r['code'],rotulo=r['label'],numero=r['version'],responsavel_nome=named(project,r['human']),superior_nome=boss.get('label',''),
         lugar=node,setor=n['name'] if n else '',escritorio=nodes.get(str(n['parent'] or ''),{}).get('name','') if n else '',area=r['area'],situacao=r['status'],validado=r['validated'],exercicio=r['exercise'],servico=r['service'],git=r['git'],
         # O que o cadastro antigo dizia em texto livre. Continua visível até alguém trocar por registros.
         antes=dict(habilidades='' if r['skill_ids'] else r['skills'],documentos='' if r['docs'] else r['documents']),falta=lacks(c,project,nxt,node,pool,bosses),primeiro=first(pool,where,r,node),
@@ -392,9 +435,9 @@ def described(c,org,project,records,bosses,r,changed):
     if on('persona') and not r['persona'] and r['served'] and changed['persona']:bad['persona']='Escolha outra persona: depois de ativo, ele não fica sem'
     if on('specialties') and fresh_('specialties')-P('Especialização'):bad['specialties']='Escolha especialidades da lista'
     if r['specialties'] and not r['persona'] and (on('specialties') or on('persona')):bad['persona']='Escolha a persona que recebe estas especialidades'
-    if on('engine') and r['engine'] and r['engine'] not in model_profiles.available(c):bad['engine']='Escolha um motor da lista'
+    if on('engine') and r['engine'] and r['engine'] not in {**model_profiles.available(c),**modelos(c)}:bad['engine']='Escolha um motor da lista'
     if on('approvals') and set(r['approvals'])-set(gov116.ACTIONS):bad['approvals']='Escolha ações da lista'
-    for f in ('instructions','duties','intro'):
+    for f in ('instructions','duties','intro','role','goal','backstory'):
         if on(f) and (m:=skills.UNSAFE.search(r[f])):bad[f]=f'Retire “{m.group(0)}”: instrução não pula aprovação nem leva código'
     if bad:listas.wrong(**bad)
 
@@ -440,6 +483,9 @@ def manage(c,org,project,actor,cmd,version,log):
     op,d=cmd.op,dict(cmd.args)
     if op=='lista':return listing(c,org,project,d)
     if op=='opcoes':return options(c,org,project)
+    if op=='instrucao':
+        import motor
+        return motor.visivel(c,org,project,actor,str(d.get('id') or ''),d.get('proxima') is True)
     if op=='organograma':return chart(c,org,project,d)
     if op in ('ver','acesso'):
         require(set(d)=={'id'},422,'Escolha um agente');return (record if op=='ver' else reach)(c,org,project,str(d['id']))
@@ -462,7 +508,7 @@ def manage(c,org,project,actor,cmd,version,log):
     def written(r,given):
         """Campos recebidos, conferidos no formato, sobre o que já existe."""
         if given.get('tool') and 'tools' not in given:given=dict(given,tools=[given['tool']])
-        try:spec=Profile.model_validate({**{k:r[k] for k in Profile.model_fields if k!='tool'},**given,'tool':''}).model_dump()
+        try:spec=Profile.model_validate({**{k:r[k] for k in Profile.model_fields if k!='tool'},**given,'tool':''});spec=dump(spec)
         except ValidationError as e:listas.wrong(**{str(x['loc'][0]):HINTS.get(str(x['loc'][0]),'Confira este campo') for x in e.errors()})
         for k in ('tools','skill_ids','docs','bases','specialties','approvals'):spec[k]=list(dict.fromkeys(spec[k]))
         spec.pop('tool');out=dict(r,**spec)
@@ -551,7 +597,7 @@ def manage(c,org,project,actor,cmd,version,log):
 
 
 HINTS=dict(name='Use de 2 a 60 letras, números, espaço, ponto, hífen ou apóstrofo, começando por letra',capacity='Use de 1 a 100',priority='Use de 0 a 10',shift='Use até 100 caracteres',intro='Use até 200 caracteres',duties='Use até 1.000 caracteres',limits='Use até 1.000 caracteres',instructions='Use até 6.000 caracteres',
-    level='Escolha um nível',autonomy='Escolha uma opção da lista',tools='Escolha até 20',skill_ids='Escolha até 20',docs='Escolha até 10',bases='Escolha até 10',specialties='Escolha até 6',approvals='Escolha até 20')
+    level='Escolha um nível',autonomy='Escolha uma opção da lista',tools='Escolha até 20',skill_ids='Escolha até 20',docs='Escolha até 10',role='Use até 200 caracteres',goal='Use até 1.000 caracteres',backstory='Use até 3.000 caracteres',settings='Confira os ajustes: um valor está fora do que é aceito',bases='Escolha até 10',specialties='Escolha até 6',approvals='Escolha até 20')
 def move(c,org,r,node,limited):
     if node:locate(c,org,r,node);return
     require(r['status'] not in LIVE,409,'Um agente em trabalho precisa de um setor');require(not limited,403,'Só quem cuida da fábrica inteira tira o agente de um setor')

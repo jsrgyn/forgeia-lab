@@ -18,5 +18,6 @@ Um registro por etapa. O detalhe está no arquivo da etapa.
 | 154 | VALIDADA | 29/12/2026, 16:50 | [Motor dos agentes](etapa-154.md) |
 | 155 | VALIDADA | 29/12/2026, 17:41 | [Imagem, vídeo e áudio](etapa-155.md) |
 | 156 | VALIDADA | 29/12/2026, 19:25 | [Proteções dos agentes](etapa-156.md) |
+| 157 | VALIDADA | 29/12/2026, 22:08 | [Agente em tela e YAML](etapa-157.md) |
 
 Fechamento da [fase 1](fase-1.md), da [fase 2](fase-2.md) e da [fase 3](fase-3.md).
