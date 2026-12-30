@@ -70,7 +70,7 @@ def avisa(x,run,pessoas,texto,marca,t=None):
 
 
 # ---------- Começar ----------
-def entradas(q,given):
+def entradas(q,given,topo=8000):
     """Entradas do caso, conferidas pelo tipo. O valor é dado: entra na descrição da tarefa, e não nas regras."""
     out={};E=q.get('entradas',[]);require(isinstance(given,dict) and set(given)<={e['nome'] for e in E},422,'Esta equipe não pede alguma das entradas enviadas')
     for e in E:
@@ -85,7 +85,7 @@ def entradas(q,given):
         elif tipo=='data':
             try:v=datetime.strptime(str(v),'%Y-%m-%d').strftime('%d/%m/%Y')
             except ValueError:require(False,422,f'{nome}: use uma data válida')
-        else:require(isinstance(v,str) and len(v)<=8000,422,f'{nome}: use até 8000 letras');require(not evo.SECRET.search(v),422,f'{nome}: há um texto com cara de senha ou chave')
+        else:require(isinstance(v,str) and len(v)<=topo,422,f'{nome}: use até {topo} letras');require(not evo.SECRET.search(v),422,f'{nome}: há um texto com cara de senha ou chave')
         out[k]=v
     return out
 def argumentos(f,nome,conteudo):
@@ -605,7 +605,7 @@ def cartao(x,run):
     A.append(evo.action('historia','Ver histórico',id=run['id']))
     de=run['origem'];veio={'demanda':f"Veio da demanda {de.get('demanda')}",'lote':f"Linha {de.get('linha')} de um lote",'api':f"Veio da API, pelo cliente {de.get('cliente')}",'fluxo':'Veio de um fluxo','teste':'Execução de teste: teto baixo e nada sai da plataforma'}.get(de.get('de'),'')
     if de.get('repete'):veio=f"Repete {de['repete']} a partir de {next((t['spec']['nome'] for t in T if t['tarefa']==de.get('desde')),'')}"
-    V=[dict(id=t['tarefa'],name=t['spec']['nome']) for t in T if not t['mae'] and not gerente.dele(t)] if dono and x.can('Executar') and run['estado'] not in VIVAS else []
+    V=[dict(id=t['tarefa'],name=t['spec']['nome']) for t in T if not t['mae'] and not gerente.dele(t)] if dono and x.can('Executar') and run['estado'] not in VIVAS and not run['equipe'].startswith('fluxo:') else []
     return evo.card(f"{run['code']} · {run['fixo']['titulo']}",run['motivo'],veio,f"Equipe na versão {run['fixo']['versao']}, por {access.people.label(x.project,run['requested_by'])}",'Entradas: '+'; '.join(f'{k}: {str(v)[:80]}' for k,v in run['entradas'].items()) if run['entradas'] else '',f"Custo até agora: {fin112.shown(money)}. {tokens} tokens",badge=run['estado'],key=run['code'],actions=A,forms=[evo.form('repetir','Repetir a partir de uma tarefa',F('tarefa','Tarefa','text',V,help='O que veio antes é aproveitado, sem refazer.'),extra=dict(id=run['id']))] if V else [],table=evo.table(['Tarefa','Quem faz','Situação','Itens','Entrega','Custo'],rows,'Tarefas de '+run['code']))
 def recentes(x,n=20):return x.c.execute('SELECT * FROM team_runs ORDER BY id DESC LIMIT %s',(n,)).fetchall()
 def entrega(x):

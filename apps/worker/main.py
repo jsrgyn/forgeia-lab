@@ -15,6 +15,8 @@ import monitor
 import motor
 import falhas
 import partidas
+import fluxos
+import corridas
 import midia
 from chamada import Parada,Cancelado
 
@@ -76,6 +78,10 @@ def process(job):
     result.duracao_ms=int((time.monotonic()-start)*1000)
     fatos.fase(job,'produção',doing,'fim',ms=result.duracao_ms)
     return checkpoint(job,result.model_dump())
+
+def equipes_e_fluxos():
+    # Os fluxos vêm depois: o que uma equipe acabou de entregar já anda na mesma volta.
+    partidas.tick();fluxos.relogio();corridas.tick()
 
 def main():
     signal.signal(signal.SIGTERM,stop)
@@ -154,7 +160,7 @@ def main():
                     look=time.monotonic();back=side.submit(motor.retoma)
                 # Equipes: o que terminou, o que ficou pronto e o que espera uma pessoa.
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-roda>=2 and (turma is None or turma.done()):
-                    roda=time.monotonic();turma=campo.submit(partidas.tick)
+                    roda=time.monotonic();turma=campo.submit(equipes_e_fluxos)
                 # Peças de mídia: fila própria, duas por vez. Um vídeo demorado não ocupa a vez dos trabalhos.
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-cena>=3:
                     cena=time.monotonic();studio=[f for f in studio if not f.done()]

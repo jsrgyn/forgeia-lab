@@ -3,6 +3,7 @@ import React,{useEffect,useId,useMemo,useRef,useState} from 'react'
 import {AreaTexto,Botao,Caixa,Selecao} from './componentes/base.jsx'
 import {Tabela as TabelaDados} from './Pecas.jsx'
 import {confirmar} from './Dialogo.jsx'
+import {DesenhoFluxo,EscolheCaminho,HistoriaFluxo} from './Fluxos.jsx'
 
 // ---------- Arquivo de equipe: cola ou escolhe, vê a diferença e só então grava ----------
 function ArquivoEquipe({texto,extra,rotulo,crew,run}){
@@ -185,4 +186,4 @@ function Construtor({sources:S,ops,charts,grains,reports,run}){
   <fieldset><legend>Aparência</legend><label>Gráfico<Selecao value={b.chart} onChange={e=>put({chart:e.target.value})}>{charts.map(k=><option key={k}>{k}</option>)}</Selecao></label><label><Caixa type="checkbox" checked={b.total} onChange={e=>put({total:e.target.checked})}/> Mostrar total</label></fieldset>
   <nav><Botao type="button" onClick={()=>run('preview',{definition:d})}>Ver prévia</Botao><Botao type="button" onClick={async()=>{const r=await run('save_report',{definition:d,...(id?{id}:{})});if(r)pick(r.id)}}>{id?'Gravar nova versão':'Gravar relatório'}</Botao></nav></div>
 }
-export const widgets={ArquivoEquipe,Painel,NovoPainel,Construtor,Kanban,Gantt,Fluxo,Cascata,Grafo,Conversa}
+export const widgets={ArquivoEquipe,Painel,NovoPainel,Construtor,Kanban,Gantt,Fluxo,Cascata,Grafo,Conversa,DesenhoFluxo,EscolheCaminho,HistoriaFluxo}

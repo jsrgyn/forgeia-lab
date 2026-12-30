@@ -47,6 +47,12 @@ def checkpoint(job,result):
         return saved(c,job)
 
 
+def ponto(c,project,run,no,volta,resultado):
+    """Ponto de retomada de um fluxo: um por nó e por volta, imutável. Quem chega de novo recebe o que já estava gravado."""
+    c.execute('INSERT INTO flow_points(run,no,volta,project,n,resultado) SELECT %s,%s,%s,%s,coalesce(max(n)+1,0),%s FROM flow_points WHERE run=%s ON CONFLICT(run,no,volta) DO NOTHING',(run,no,volta,project,Jsonb(resultado),run))
+    return c.execute('SELECT resultado FROM flow_points WHERE run=%s AND no=%s AND volta=%s',(run,no,volta)).fetchone()['resultado']
+
+
 def recover(job):
     if job.get('engine')=='durável':
         with connect() as db:

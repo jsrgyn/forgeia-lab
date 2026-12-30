@@ -22,7 +22,7 @@ key=vault/'private.pem'
 cert=vault/'public.pem'
 # A mesma imagem que o ambiente usa: a cópia traz colunas da busca por significado.
 pg=os.getenv('BANCO_IMAGEM') or 'postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67'
-tables='absences activity_notices admin_log affiliations agent_facts agent_nodes agent_turns alembic_version assignments conteudo107 credentials defects demand_events effects event_outbox factories file_blobs file_events file_requests files grants_lab heartbeat instance_log instance_settings invites item_homes jobs knowledge_vectors lab_orgs last_use ledger live_clock live_events login_failures login_tries members memory68 memory_reach modules nodes org_events people principals profiles projects queue_members rag81 recovery_codes scope_settings sector_shares selection_flags sessions stewards team_events team_runs team_tasks vault_keys vault_secrets'.split()
+tables='absences activity_notices admin_log affiliations agent_facts agent_nodes agent_turns alembic_version assignments conteudo107 credentials defects demand_events effects event_outbox factories file_blobs file_events file_requests files flow_events flow_points flow_runs flow_steps grants_lab heartbeat instance_log instance_settings invites item_homes jobs knowledge_vectors lab_orgs last_use ledger live_clock live_events login_failures login_tries members memory68 memory_reach modules nodes org_events people principals profiles projects queue_members rag81 recovery_codes scope_settings sector_shares selection_flags sessions stewards team_events team_runs team_tasks vault_keys vault_secrets'.split()
 def run(*args,data=None):
     return subprocess.run(args,input=data,capture_output=True,check=True,timeout=180).stdout
 
@@ -41,6 +41,7 @@ def validate_source():
     return found
 
 
+NEW34=('flow_events','flow_points','flow_runs','flow_steps')
 NEW33=('knowledge_vectors','memory_reach')
 NEW32=('team_events','team_runs','team_tasks')
 NEW31=('agent_turns',)
@@ -57,7 +58,7 @@ NEW18=('credentials','instance_log','invites')
 def known():
     """Esquema atual e os anteriores. As tabelas são aditivas por etapa: uma cópia antiga só pode faltar as que não existiam."""
     older=(NEW20,NEW20+NEW19,NEW20+NEW19+NEW18,*(NEW20+NEW19+NEW18+('people','factories')+old for old in ((),('conteudo107',),('conteudo107','rag81'),('conteudo107','rag81','memory68'))))
-    return [[t for t in tables if t not in gone] for gone in ((),*(NEW33+j for j in ((),*(NEW32+k for k in ((),*(NEW31+u for u in ((),*(NEW29+v for v in ((),*(NEW28+w for w in ((),*(NEW25+z for z in ((),*(NEW24+y for y in ((),*(NEW23+x for x in ((),NEW22,NEW22+NEW21,*(NEW22+NEW21+x for x in older))))))))))))))))))]
+    return [[t for t in tables if t not in gone] for gone in ((),*(NEW34+i for i in ((),*(NEW33+j for j in ((),*(NEW32+k for k in ((),*(NEW31+u for u in ((),*(NEW29+v for v in ((),*(NEW28+w for w in ((),*(NEW25+z for z in ((),*(NEW24+y for y in ((),*(NEW23+x for x in ((),NEW22,NEW22+NEW21,*(NEW22+NEW21+x for x in older))))))))))))))))))))]
 
 
 def report(state,**details):

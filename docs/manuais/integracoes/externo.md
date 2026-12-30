@@ -45,6 +45,9 @@ Envie `Authorization: Bearer` com a credencial. Use o endereço exato do ambient
 | `POST /api/v1/{projeto}/graphql` | a mesma do REST | Campos `resources` e `change` |
 | `POST /api/v1/{projeto}/teams/{equipe}/runs` | `teams-run` | Começa uma equipe ativa, pelo nome dela no arquivo. Corpo: `key` e `inputs` |
 | `GET /api/v1/{projeto}/runs/{codigo}` | `teams-run` | Situação e entregas de uma partida que a mesma pessoa pediu |
+| `POST /api/v1/{projeto}/flows/{fluxo}/runs` | `flows-run` | Começa um fluxo em uso que aceita a API. Corpo: `key` e `inputs` |
+| `GET /api/v1/{projeto}/flow-runs/{codigo}` | `flows-run` | Situação, dados e caminho de uma corrida que a mesma pessoa pediu |
+| `POST /api/v1/{projeto}/events` | `flows-run` | Avisa um acontecimento. Solta o fluxo que espera por ele e começa os que nascem dele. Corpo: `name`, `key`, `subject` e `data` |
 | `POST /mcp/` | `read`, `propose`, `logs` | Ferramentas e recursos MCP |
 
 As permissões `sectors`, `agents`, `skills` e `tasks` criam o cadastro. Agente nasce inativo e habilidade nasce rascunho. `propose` só registra uma proposta. Ela aparece em **Propostas para revisão** e uma pessoa aplica no módulo próprio. `kit-run` só serve ao pacote de exemplo da simulação.

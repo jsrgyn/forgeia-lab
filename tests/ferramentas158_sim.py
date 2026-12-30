@@ -16,8 +16,8 @@ def nega(camada,texto,m,nome,args=None,**k):
     try:fe.confere(m,nome,args,**k)
     except fe.Negada as e:assert e.camada==camada and texto in str(e),(camada,e.camada,str(e));return str(e)
     raise AssertionError('devia negar em '+camada)
-base=next(r for r in ag('list')['records'] if r['name']=='Caio');[ag('duplicar',id=base['id']) for _ in '12']
-novos=sorted((r for r in ag('list')['records'] if r.get('name','').startswith('Caio') and r['id']!=base['id']),key=lambda r:r['code'])[-2:];U,V=[r['id'] for r in novos]
+antes={r['id'] for r in ag('list')['records']};base=next(r for r in ag('list')['records'] if r['name']=='Caio');[ag('duplicar',id=base['id']) for _ in '12']
+novos=[r for r in ag('list')['records'] if r['id'] not in antes];assert len(novos)==2;U,V=[r['id'] for r in novos]
 job=lambda i=1,agente=None,**tarefa:dict(id=-int(S,16)*100-i,code='EQ-'+S,project='Aurora',requested_by='Ana',payload=dict(entrada=dict(objetivo='x'),**(dict(tarefa=tarefa) if tarefa else {})),audit=[],ficha=None)
 # 1 · Registro: um nome por ferramenta; kits e biblioteca entram com ponteiro para o cadastro deles.
 def reg(x):

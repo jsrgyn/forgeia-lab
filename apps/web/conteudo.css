@@ -82,7 +82,7 @@
  .gantt ol{list-style:none;margin:0;padding:34px 0 0;font:.875rem var(--fonte)}
  .gantt ol li{margin:0;padding-block:0;border:0;height:34px;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
  .gantt svg,.fluxo svg{display:block;max-width:none;margin:0}
- .evo-card:has(.fluxo){grid-column:1/-1}
+ .evo-card:has(.fluxo,.desenho){grid-column:1/-1}
  .gantt svg text{fill:var(--suave);font:12px system-ui}
  .gantt .rest{fill:var(--superficie-2)}
  .gantt .plan{fill:var(--serie-1)}
@@ -106,6 +106,25 @@
  .cascata .trilho{position:relative;height:10px;background:var(--superficie-2);border-radius:4px;overflow:hidden}
  .cascata i{position:absolute;top:0;bottom:0;background:var(--serie-1);border-radius:4px}
  .cascata li[data-fail] i{background:var(--serie-2)}
+ .desenho .node{cursor:pointer;touch-action:auto}
+ .desenho svg .kind{fill:var(--ligacao);font-size:11px}
+ .desenho .node[data-falta] rect,.desenho .node[data-falta] path{stroke-dasharray:4 3;stroke:var(--aviso)}
+ .desenho fieldset{min-width:0;margin:var(--e2) 0;padding:var(--e3);border:1px solid var(--borda);border-radius:10px}
+ .desenho fieldset.inteiro{border:0;padding:0}
+ .desenho .varias label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-right:var(--e3)}
+ .desenho .linha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--e2);align-items:end;padding:var(--e2) 0;border-bottom:1px solid var(--borda)}
+ .desenho .linha>fieldset,.desenho .linha>p{grid-column:1/-1}
+ .desenho .campo{min-width:0}
+ .desenho .etapa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:var(--e2) var(--e4);align-items:start}
+ .desenho .etapa>fieldset,.desenho .etapa>button{grid-column:1/-1;justify-self:start}
+ .desenho .etapa>fieldset{justify-self:stretch}
+ .desenho [aria-pressed=true]{border-color:var(--destaque)}
+ .historia h5{margin:var(--e3) 0 var(--e1);font-size:1rem}
+ .historia li{overflow-wrap:break-word;margin:var(--e1) 0}
+ .historia time{color:var(--suave)}
+ .evo-card:has(.historia [role=region]){grid-column:1/-1}
+ .etapas-lista>li{margin:var(--e2) 0;padding:var(--e2);border:1px solid var(--borda);border-radius:10px}
+ .etapas-lista span{margin-left:var(--e2);color:var(--suave)}
  .grafo .node{cursor:pointer;touch-action:auto}
  .grafo svg .kind{fill:var(--ligacao);font-size:11px}
  .grafo .legend{font-size:.875rem}

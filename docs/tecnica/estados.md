@@ -9,6 +9,8 @@ A seta indica a ordem. O ponto separa resultados possíveis.
 | Demanda | Demandas | veja [Transições da fila](transicoes.md) |
 | Trabalho de agente | Execuções | veja [Trabalhos dos agentes](#trabalhos-dos-agentes) |
 | Agente | Agentes | Rascunho → Em avaliação → Ativo · Pausado · Encerrando · Inativo |
+| Fluxo | Modelos de processo | Rascunho → Em uso · Pausado · Encerrado |
+| Corrida de fluxo | Modelos de processo | Executando · Pausada → Concluída · Recusada · Parada · Cancelada |
 | Arquivo produzido | Arquivos produzidos | Aguardando decisão → Em revisão → Aprovado · Ajustes pedidos · Reprovado · Substituído |
 | Base de conhecimento | Bases de conhecimento | Sem documento → Indexando → Ativa · Precisa indexar · Falha ao indexar · Desativada |
 | Vínculo de conhecimento | Bases de conhecimento | Espera aprovação → Em vigor → Encerrada |

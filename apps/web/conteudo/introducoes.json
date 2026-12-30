@@ -1856,5 +1856,20 @@
    "Setor": "Atendimento",
    "O que falta": "Nada: os modelos atendem todos os agentes"
   }
+ },
+ "Fluxos": {
+  "o_que": "Um caminho com ordem certa: agentes, equipes, contas, decisões e aprovações.",
+  "para_que": "Repetir um trabalho do mesmo jeito e saber depois por onde ele passou e quem decidiu.",
+  "quando": "Quando os passos são conhecidos ou alguém vai auditar. Para experimentar rápido, comece por uma equipe.",
+  "como": [
+   "Use o exemplo pronto ou leve uma equipe para um fluxo.",
+   "Desenhe as etapas e guarde casos de teste.",
+   "Publique e comece."
+  ],
+  "exemplo": {
+   "Nome do fluxo": "Pedido de compra",
+   "Decisão": "total > 500",
+   "Quem aprova": "Davi, em até 48 horas"
+  }
  }
 }

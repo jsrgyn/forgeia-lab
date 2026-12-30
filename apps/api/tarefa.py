@@ -10,7 +10,7 @@ COMO=dict(regra='regra',esquema='esquema',agente='agente conferente',pessoa='pes
 
 
 # ---------- Forma da saída ----------
-def _campo(c):return dict(type=TIPO[c.get('tipo','texto')],**({'items':dict(type='string')} if c.get('tipo')=='lista' else {}),**({'description':c['descricao']} if c.get('descricao') else {}))
+def _campo(c):return dict(type=TIPO[c.get('tipo','texto')],**({'items':dict(type='string')} if c.get('tipo')=='lista' else {}),**({'description':(c.get('descricao','')+(' Uma destas opções: '+', '.join(c['opcoes']) if c.get('opcoes') else '')).strip()} if c.get('descricao') or c.get('opcoes') else {}))
 def _grupo(C):return dict(type='object',properties={c['nome']:_campo(c) for c in C},required=[c['nome'] for c in C],additionalProperties=False)
 def forma(t):
     """O esquema que o modelo preenche. Os campos da pessoa ficam num grupo à parte, para não brigar com os da plataforma."""
@@ -102,8 +102,10 @@ def simula(tf,n):
     tem=[str(i['valor']) for i in R if i['regra']=='contem']+(['[fonte: Simulador]'] if any(i['regra']=='cita_fonte' for i in R) else []) if n else [];linhas=max([i['valor'] for i in R if i['regra']=='minimo_itens'] or [2]);letras=max([i['valor'] for i in R if i['regra']=='minimo_letras'] or [0]) if n else 0
     frase=(base+' '.join(tem)).strip();frase+=' Texto de ensaio.'*max(0,-(-(letras-len(frase))//17))
     if (top:=min([i['valor'] for i in R if i['regra']=='maximo_letras'] or [10**6]))<len(frase):frase=frase[:top]
+    # Com opções fechadas, o ensaio fica com a que aparece no que recebeu; sem nenhuma, com a primeira.
+    escolhe=lambda O:next((o for o in O if any(re.search(r'\b'+re.escape(o)+r'\b',str(d['valor']),re.I) for d in tf.get('dados',[]))),O[0])
     if k in ('json','tabela'):
-        def linha(j):return {c['nome']:{'numero':j+1,'sim_nao':True,'lista':[f'{frase} {m+1}' for m in range(linhas)]}.get(c.get('tipo','texto'),f'{frase} {j+1}' if k=='tabela' else frase) for c in s['campos']}
+        def linha(j):return {c['nome']:escolhe(c['opcoes']) if c.get('opcoes') else {'numero':j+1,'sim_nao':True,'lista':[f'{frase} {m+1}' for m in range(linhas)]}.get(c.get('tipo','texto'),f'{frase} {j+1}' if k=='tabela' else frase) for c in s['campos']}
         return linha(0) if k=='json' else [linha(j) for j in range(linhas)]
     ext=s.get('arquivo','').rpartition('.')[2]
     if ext=='json':return json.dumps(dict(resumo=frase),ensure_ascii=False)

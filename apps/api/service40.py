@@ -32,9 +32,9 @@ def synchronized(function):
     return guarded
 
 
-scopes={'kit-run':'Executar','logs':'Exportar','read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar','teams-run':'Executar'}
+scopes={'kit-run':'Executar','logs':'Exportar','read':'Ler','sectors':'Estrutura','agents':'Gerenciar modelo','skills':'Editar skill','tasks':'Editar','propose':'Editar','teams-run':'Executar','flows-run':'Executar'}
 # Recurso da matriz que cada escopo ou tipo abre. A leitura depende do tipo pedido.
-places={'kit-run':'ferramentas','logs':'registros','sectors':'estrutura','agents':'agentes','skills':'conhecimento','tasks':'demandas','propose':'ferramentas','teams-run':'agentes'}
+places={'kit-run':'ferramentas','logs':'registros','sectors':'estrutura','agents':'agentes','skills':'conhecimento','tasks':'demandas','propose':'ferramentas','teams-run':'agentes','flows-run':'agentes'}
 reads={**{k:'estrutura' for k in 'organizations sectors teams supervisors'.split()},**{k:'agentes' for k in 'agents leaders orchestrators kits permissions approved_personas approved_kits'.split()},
     **{k:'demandas' for k in 'tasks activities queues metrics processes'.split()},**{k:'conhecimento' for k in 'skills documents instructions dna rules contracts'.split()},**{k:'ferramentas' for k in 'manifests connections proposals'.split()}}
 kinds='organizations sectors teams agents leaders supervisors orchestrators tasks activities queues processes skills documents instructions dna rules manifests contracts connections metrics proposals kits permissions'.split()
@@ -286,6 +286,49 @@ def team_state(project:str,code:str,request:Request):
         run=c.execute('SELECT * FROM team_runs WHERE code=%s AND requested_by=%s',(code[:40],g['actor'])).fetchone();require(run,404,'Partida não encontrada')
         return dict(run=run['code'],state=run['estado'],reason=run['motivo'],tasks=[dict(name=t['spec']['nome'],state=t['estado'],
             output=t['entrega']['conteudo'] if t['entrega'] and t['estado']=='Concluída' else None,simulated=bool(t['entrega'] and t['entrega']['simulado'])) for t in partidas.tarefas(x,run['id'])])
+
+
+def _fluxos(c,org,project,g):
+    import evo,fluxos
+    return evo.Ctx(c,org,project,g['actor'],fluxos.AREA,{},0,admin.log),fluxos
+
+
+@router.post('/{project}/flows/{flow}/runs',description='Começa um fluxo em uso que aceita a API. Escopo flows-run. Chave idempotente por cliente. O conteúdo recebido é tratado como dado externo.')
+def flow_run(project:str,flow:str,cmd:TeamRun,request:Request):
+    with session(request,project,'flows-run') as (c,org,g,_):
+        x,fluxos=_fluxos(c,org,project,g)
+        found=[f for f in fluxos.fluxos(x).values() if flow in (f['id'],f['nome']) and f['estado']!='Encerrado']
+        require(len(found)==1,404,'Fluxo não encontrado')
+        require('api' in fluxos.inicio(fluxos.corridas.valida(found[0])['spec']).get('gatilhos',[]),409,'Este fluxo não começa pela API')
+        run,new=fluxos.corridas.inicia(x,found[0],cmd.inputs,dict(de='api',cliente=g['name'],externo=True),'api|'+digest([g['actor'],g['name'],cmd.key]))
+        if new:admin.log(c,org,g['actor'],AREA,'flow-run',dict(client=g['client'],fluxo=found[0]['nome'],corrida=run['code']))
+        return dict(run=run['code'],state=run['estado'],created=new)
+
+
+@router.get('/{project}/flow-runs/{code}',description='Situação e caminho de uma corrida começada por quem emitiu a credencial. Escopo flows-run.')
+def flow_state(project:str,code:str,request:Request):
+    with session(request,project,'flows-run') as (c,org,g,_):
+        x,fluxos=_fluxos(c,org,project,g)
+        run=c.execute('SELECT * FROM flow_runs WHERE code=%s AND requested_by=%s',(code[:40],g['actor'])).fetchone();require(run,404,'Corrida não encontrada')
+        names=fluxos.corridas.nos(run)
+        return dict(run=run['code'],state=run['estado'],reason=run['motivo'],data={k:v['valor'] for k,v in run['dados'].items()},steps=[dict(id=s['no'],name=names[s['no']]['nome'],state=s['estado'],route=s['rota']) for s in fluxos.corridas.etapas(x,run['id'])])
+
+
+class Event(BaseModel,extra='forbid'):
+    name:str=Field(pattern='^[A-Za-zÀ-ÿ0-9 ._-]{1,60}$')
+    key:str=Field(pattern='^[a-zA-Z0-9_-]{8,64}$')
+    subject:str=Field(default='',max_length=120)
+    data:dict[str,str|int|float|bool|None]=Field(default={},max_length=20)
+
+
+@router.post('/{project}/events',description='Avisa um acontecimento. Solta quem espera por ele e começa os fluxos que nascem dele. Escopo flows-run. Chave idempotente por cliente.')
+def flow_event(project:str,cmd:Event,request:Request):
+    with session(request,project,'flows-run') as (c,org,g,_):
+        x,fluxos=_fluxos(c,org,project,g);key=digest([g['actor'],g['name'],cmd.key]);sign=digest(cmd.model_dump())
+        old=c.execute("SELECT info FROM admin_log WHERE area=%s AND action='flow-event' AND info->>'request'=%s",(AREA,key)).fetchone()
+        if old:require(old['info']['hash']==sign,409,'Esta chave já foi usada com outros dados');return dict(old['info']['result'],created=False)
+        r=fluxos.recebe(x,cmd.name,cmd.subject,cmd.data);result=dict(event=r['evento'],started=r['comecaram'])
+        admin.log(c,org,g['actor'],AREA,'flow-event',dict(client=g['client'],request=key,hash=sign,result=result));return dict(result,created=True)
 
 
 schema=build_schema("""
