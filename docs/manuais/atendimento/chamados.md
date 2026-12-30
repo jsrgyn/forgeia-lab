@@ -76,7 +76,11 @@ Recebe avisos de erro de outro sistema.
 
 Só mensagens no formato `ERR_NOME` abrem demanda. Outro texto fica retido para triagem humana.
 
-A origem assina cada envio. A tela não mostra o segredo da assinatura, então um sistema de fora ainda não consegue enviar. O contrato está em [Contratos](../../tecnica/contratos.md).
+Ao registrar, a tela mostra o **Endereço** e o **Segredo da assinatura**. O segredo aparece uma vez só. Cadastre os dois no sistema que envia os avisos.
+
+- Perdeu o segredo, ou alguém viu? Use **Trocar segredo**. O anterior deixa de valer na hora.
+- A origem assina cada envio no padrão Standard Webhooks. O contrato está em [Contratos](../../tecnica/contratos.md).
+- O endereço atende só no computador do ForgeIA. Um sistema em outra máquina não chega até ele.
 
 ## Erros comuns
 

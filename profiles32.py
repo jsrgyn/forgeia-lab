@@ -169,15 +169,15 @@ import servicos122
 servicos122.configure(config,name,project,root,action)
 servicos122.studio(config)
 servicos122.outbound(config,name,folder,place,action)
-if name == 'simulation':
-    config['volumes']['mcp60'] = {}
-    services['mcp60'] = dict(image=services['api']['image'], command=['python','-B','bridge60.py'],
-        network_mode='none', read_only=True, tmpfs=['/tmp:rw,noexec,nosuid,size=16m'],
-        volumes=['mcp60:/channel'], cap_drop=['ALL'], security_opt=['no-new-privileges:true'],
-        mem_limit='384m', cpus=0.75, pids_limit=32, pull_policy='never',
-        healthcheck=dict(test=['CMD','python','-c','from pathlib import Path; assert Path("/channel/mcp.sock").is_socket()'], interval='5s'))
-    services['api']['volumes'].append('mcp60:/channel:ro')
-    services['api']['depends_on']['mcp60'] = {'condition':'service_healthy'}
+# Servidor MCP local: sem rede, sem banco e sem segredo. Na simulação também faz os exercícios de mídia, que pedem mais memória.
+config['volumes']['mcp60'] = {}
+services['mcp60'] = dict(image=services['api']['image'], command=['python','-B','bridge60.py'],
+    network_mode='none', read_only=True, tmpfs=['/tmp:rw,noexec,nosuid,size=16m'],
+    volumes=['mcp60:/channel'], cap_drop=['ALL'], security_opt=['no-new-privileges:true'],
+    mem_limit='384m' if name=='simulation' else '256m', cpus=0.75, pids_limit=32, pull_policy='never',
+    healthcheck=dict(test=['CMD','python','-c','from pathlib import Path; assert Path("/channel/mcp.sock").is_socket()'], interval='5s'))
+for key in ('api','worker'):services[key]['volumes']=[*services[key].get('volumes',[]),'mcp60:/channel:ro']
+if name=='simulation':services['api']['depends_on']['mcp60'] = {'condition':'service_healthy'}
 import data48
 data48.configure(config,folder,name,action)
 import data52

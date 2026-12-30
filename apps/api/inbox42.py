@@ -2,6 +2,7 @@
 from collections import deque
 from typing import Literal
 import hmac, os, re, secrets, time, uuid
+from base64 import b64encode
 from fastapi import Request, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field
 from psycopg import Error
@@ -180,9 +181,13 @@ def manage(c,org,project,actor,cmd,version,log):
             require(item and item['source']==source['id'] and not item['code'],409)
             route(c,project,actor,org,source,item,log,True)
             return {}
-        require(cmd.op in ('queue','revoke','manual'),422)
+        require(cmd.op in ('queue','revoke','manual','secret'),422)
         if cmd.op=='queue':source['available']=not source['available']
         elif cmd.op=='manual':source.update(agent='',auto=False)
+        # O segredo sai da referência: trocar a referência derruba o anterior na hora.
+        elif cmd.op=='secret':source['reference']=secrets.token_hex(16)
         else:source['active']=False
     log(c,org,actor,AREA,cmd.op,source)
+    # Mostrado só a quem cadastrou ou trocou, nesta resposta. Não vai para a lista nem para o registro.
+    if cmd.op in ('register','secret'):return dict(id=source['id'],endereco=f"/api/inbox/v1/{source['id']}/events",segredo='whsec_'+b64encode(secret(org,project,source)).decode())
     return dict(id=source['id'])

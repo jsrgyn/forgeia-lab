@@ -63,7 +63,7 @@ def ask(message,body=b'',stream=False,wait=15):
         sock.connect(ambiente.SERVICES['saida'][0]);sock.sendall(canon(message).encode()+b'\n'+body);file=sock.makefile('rb');head=json.loads(file.readline(64000) or 'null')
     except (OSError,ValueError) as e:sock.close();raise Refused(ambiente.SERVICES['saida'][1],isinstance(e,(TimeoutError,ValueError))) from None
     if not head:sock.close();raise Refused(ambiente.SERVICES['saida'][1])
-    if not head.get('ok'):sock.close();raise Refused(head.get('motivo') or 'Pedido recusado pelo serviço de saída',bool(head.get('enviados')))
+    if not head.get('ok'):sock.close();raise Refused(head.get('motivo') or 'Pedido recusado pelo serviço de saída',bool(head.get('saiu',head.get('enviados'))))
     if not stream:sock.close();return head
     answer=Answer(sock,head);answer.file=file;return answer
 
@@ -99,6 +99,7 @@ def store(c,org,actor,item,value,destination,purpose,until,scope='conexao'):
     """Cifra no serviço de saída e grava uma versão nova. O valor não volta, não é registrado e não fica em mensagem de erro."""
     ready();why=destinos.wrong(destination);require(not why,422,why);require(destination['cabecalho'],422,'Este destino não usa chave')
     require(isinstance(value,str) and re.fullmatch(r'[!-~]{8,4096}',value),422,'A chave precisa ter de 8 a 4096 caracteres, sem espaço nem quebra de linha')
+    require(not destinos.pair(destination['cabecalho']) or re.fullmatch('[^:]+:.+',value),422,'Informe as duas partes separadas por dois-pontos, como usuario:senha')
     require(until>=date.today(),422,'A validade já passou');old=row(c,item,scope);version=(old['version'] if old else 0)+1;now=master()
     # A chave de dados vigente é a da mestra em uso; de outra instância, nasce uma nova.
     key=c.execute('SELECT id,wrapped cifra,master mestra FROM vault_keys WHERE master=%s ORDER BY created DESC LIMIT 1',(now,)).fetchone()
@@ -108,7 +109,7 @@ def store(c,org,actor,item,value,destination,purpose,until,scope='conexao'):
     if not key or key['id']!=k['id']:c.execute('INSERT INTO vault_keys(org,id,wrapped,master,created_by) VALUES(%s,%s,%s,%s,%s)',(org,k['id'],k['cifra'],k['mestra'],actor))
     if old and old['state']=='Ativa':end(c,old,actor,'Trocada')
     c.execute("INSERT INTO vault_secrets(org,id,scope,item,version,key,cipher,tail,destination,purpose,until,state,created_by) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'Ativa',%s)",
-        (org,uuid4(),scope,item,version,k['id'],r['cifra'],value[-4:] if len(value)>=16 else '',Jsonb(destination),purpose,until,actor))
+        (org,uuid4(),scope,item,version,k['id'],r['cifra'],value[-4:] if len(value)>=16 and not destinos.pair(destination['cabecalho']) else '',Jsonb(destination),purpose,until,actor))
     return version
 def end(c,r,actor,state):c.execute('UPDATE vault_secrets SET state=%s,cipher=NULL,ended_by=%s,ended=now() WHERE org=%s AND id=%s',(state,actor,r['org'],r['id']))
 def revoke(c,item,actor,scope='conexao'):
@@ -127,12 +128,12 @@ def signed(kind,**k):
 def ticket(c,org,envio,content,labels):
     """Só `sec97.egress` chama, depois de permitir a saída. Junta destino, credencial e conteúdo em um recibo de uso único."""
     ready();d=envio['destino'];why=destinos.wrong(d);require(not why,422,why);require(destinos.fits(d,envio['caminho']),422,'Caminho fora da lista deste destino')
-    body=b'' if envio.get('metodo')=='GET' else content if isinstance(content,bytes) else content.encode();cred=key=cipher=None
+    body=b'' if envio.get('metodo') in ('GET','DELETE') else content if isinstance(content,bytes) else content.encode();cred=key=cipher=None
     if d['cabecalho']:
         r=row(c,envio['item']);now=master();state=situation(r,now);require(state=='Credencial guardada',409,state);require(r['destination']==d,409,AGAIN)
         cred=dict(org=str(r['org']),escopo=r['scope'],item=r['item'],versao=r['version'],destino=d);key=dict(id=r['key'],cifra=r['wrapped'],mestra=r['master']);cipher=r['cipher']
         c.execute('UPDATE vault_secrets SET last_used=now() WHERE org=%s AND id=%s',(r['org'],r['id']))
-    return dict(op='enviar',chave=key,cifra=cipher,**signed('enviar',org=str(org),destino=d,caminho=envio['caminho'],metodo=envio.get('metodo','POST'),cabecalhos=envio.get('cabecalhos') or {},tipo_corpo=envio.get('tipo') or '',
+    return dict(op='enviar',chave=key,cifra=cipher,**signed('enviar',org=str(org),destino=d,caminho=envio['caminho'],metodo=envio.get('metodo','POST'),consulta=envio.get('consulta') or '',cabecalhos=envio.get('cabecalhos') or {},tipo_corpo=envio.get('tipo') or '',
         credencial=cred,hash=hashlib.sha256(body).hexdigest(),tamanho=len(body),segundos=envio.get('segundos',60),etiquetas={k:str(v) for k,v in labels.items() if v})),body
 
 

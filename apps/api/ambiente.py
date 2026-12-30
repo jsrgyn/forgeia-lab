@@ -45,9 +45,9 @@ MODULES={
         'Ambientes temporários','Central de qualidade','Segurança e privacidade','Proteções dos agentes','Artefatos e versões','Infraestrutura','Publicações','Incidentes e problemas',
         'Prazos, serviços e mudanças','Observabilidade de IA','Avaliações de IA','Engenharia de prompts','Comparação e roteamento','Memória e provas','Grafo de conhecimento',
         'Impacto no ERP','Conversas','Agentes externos (A2A)','Custos e orçamento','Métricas e capacidade','Relatórios e painéis','Portal do solicitante','Catálogo de recursos',
-        'Governança e emergência','Trilha de registros','Produção de mídia','Equipes de agentes','Fluxos','Ferramentas dos agentes','Kits de trabalho')},
+        'Governança e emergência','Trilha de registros','Produção de mídia','Equipes de agentes','Fluxos','Ferramentas dos agentes','Kits de trabalho','Sistemas externos')},
     # Cadastro e revisão funcionam; a chamada externa continua barrada pela rede sem saída.
-    'Central de APIs':FREE,'Integrações · Google Workspace':FREE,
+    'Integrações · Google Workspace':FREE,
     # Dependem de um serviço à parte.
     'Documentos locais':Module(service='documentos'),
     'Ferramentas técnicas':Module(service='ferramentas'),
@@ -60,10 +60,11 @@ MODULES={
     'Gateway de IA':_generator('O gateway'),'Revisão de texto':_generator('A revisão de texto'),'Estúdio de imagem':_generator('O estúdio de imagem'),
     'Vídeo local':_generator('O vídeo local'),'Áudio local':_generator('O áudio local'),
     # Servidores de contrato e base de exemplo.
-    'Central MCP':_contract('A Central MCP','É preciso autorizar um servidor MCP e o controle de saída de rede.'),
-    'Central de integrações':_contract('A Central de integrações','Use a Central de APIs para cadastrar um contrato. A chamada real exige controle de saída de rede.'),
+    'Central de APIs':_contract('O ensaio de APIs','Cadastre a API em Sistemas externos.'),
+    'Central MCP':_contract('A Central MCP','Cadastre o servidor em Sistemas externos.'),
+    'Central de integrações':_contract('A Central de integrações','Cadastre o sistema em Sistemas externos.'),
     'Serviços e Git':_contract('Serviços e Git','É preciso autorizar o serviço de origem e o controle de saída de rede.'),
-    'Bancos de dados':Module((SIM,),'','Este módulo consulta uma base de exemplo, que só existe na simulação.','É preciso autorizar uma réplica somente leitura e o usuário de acesso.'),
+    'Bancos de dados':Module((SIM,),'','Este módulo consulta uma base de exemplo, que só existe na simulação.','Cadastre o banco em Sistemas externos, com uma conta que só lê.'),
     'Analistas e BI':Module((SIM,),'','Este módulo analisa uma base de exemplo, que só existe na simulação.','Use Relatórios e painéis para os dados desta fábrica. Uma base própria exige réplica somente leitura.'),
     'Programação':Module((SIM,),'','Este módulo mostra a evidência do agente de código sobre um repositório de exemplo, que só existe na simulação.','É preciso autorizar um repositório e um executor isolado.'),
     # Canais interceptados e troca entre simulação e homologação.
@@ -72,7 +73,7 @@ MODULES={
 }
 # Operações de ensaio dos módulos abertos: fora da simulação não aparecem nem respondem.
 TRIALS={('Ambientes temporários','expire'),('Publicações','traffic'),('Integração e entrega contínuas','fixture'),
-    ('Integração e entrega contínuas','sign'),('Comparação e roteamento','outage'),('Observabilidade de IA','collector'),('Incidentes e problemas','sign_event'),
+    ('Integração e entrega contínuas','sign'),('Comparação e roteamento','outage'),('Observabilidade de IA','collector'),('Sistemas externos','ensaio'),('Incidentes e problemas','sign_event'),
     ('Incidentes e problemas','simulate'),('Suporte e logs','inject'),('Suporte e logs','otlp'),('IA · Conexões','ensaio'),('Conhecimento · RAG','provider'),
     ('Personalidades e especializações','evaluate'),('IA · Modelos e perfis','compare'),('IA · Modelos e perfis','check')}
 # Campos de ensaio: relógio adiantado, falha provocada e afins.

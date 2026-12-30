@@ -16,6 +16,13 @@ AREA='Assistentes MCP'
 Action=Literal['atribuir_trabalho','propor_agente','criar_setor','alterar_fluxo','montar_fila']
 View=Literal['agentes','setores','ocupacao','volumetria','entregas','qualidade','criticos','favoraveis','filas','falhas','sugestoes','permissoes','personas','kits']
 
+Entradas=dict[str,str|int|float|bool|None]
+
+
+def pedido(**k):
+    try:return api.TeamRun(**k)
+    except ValueError:raise HTTPException(422,'Confira a chave, as entradas, o prazo e a prioridade')
+
 
 def report(c,org,project,g,version,view,cursor,limit):
     require(1<=limit<=40 and len(cursor)<=100,422)
@@ -114,6 +121,47 @@ def server(request,project,grant,trace,pending):
                 r=support51.search(c,project,g['actor'],dict(trace=trace,start=time.time()-3600,end=time.time()))
                 admin.log(c,org,g['actor'],support51.AREA,'query',dict(env=support51.ENV,channel='MCP',count=len(r['rows'])))
                 return output({k:r[k] for k in ('rows','groups','incidents')})
+
+    # Equipes e fluxos: a mesma função da API REST, com o mesmo escopo, a mesma chave idempotente e a mesma conferência da pessoa.
+    if 'teams-run' in grant['scopes']:
+        @m.tool()
+        def listar_equipes(cursor:str='',limit:int=20)->str:
+            """Equipes em uso e o que cada uma pede para começar."""
+            with session('teams-run') as (c,org,g,_):
+                return output(api.pode_comecar(c,org,project,g,'equipe',cursor,limit))
+
+        @m.tool()
+        def comecar_equipe(equipe:str,key:str,inputs:Entradas={},deadline:str='',priority:Literal['Alta','Média','Baixa']='Média')->str:
+            """Comece uma equipe em uso. Em equipe, o nome ou o código. A mesma key com os mesmos dados não começa outra vez."""
+            cmd=pedido(key=key,inputs=inputs,deadline=deadline,priority=priority)
+            with session('teams-run') as (c,org,g,_):
+                return output(api.comeca_equipe(c,org,project,g,equipe,cmd))
+
+        @m.tool()
+        def acompanhar_equipe(run:str)->str:
+            """Situação e entregas de uma partida pedida pela pessoa desta credencial."""
+            with session('teams-run') as (c,org,g,_):
+                return output(api.ve_partida(c,org,project,g,run))
+
+    if 'flows-run' in grant['scopes']:
+        @m.tool()
+        def listar_fluxos(cursor:str='',limit:int=20)->str:
+            """Fluxos em uso que aceitam a API e o que cada um pede para começar."""
+            with session('flows-run') as (c,org,g,_):
+                return output(api.pode_comecar(c,org,project,g,'fluxo',cursor,limit))
+
+        @m.tool()
+        def comecar_fluxo(fluxo:str,key:str,inputs:Entradas={})->str:
+            """Comece um fluxo em uso. Aprovação de pessoa continua no portal. A mesma key com os mesmos dados não começa outra vez."""
+            cmd=pedido(key=key,inputs=inputs)
+            with session('flows-run') as (c,org,g,_):
+                return output(api.comeca_fluxo(c,org,project,g,fluxo,cmd))
+
+        @m.tool()
+        def acompanhar_fluxo(run:str)->str:
+            """Situação, dados e caminho de uma corrida pedida pela pessoa desta credencial."""
+            with session('flows-run') as (c,org,g,_):
+                return output(api.ve_corrida(c,org,project,g,run))
 
     if 'propose' in grant['scopes']:
         def previous(c,key):

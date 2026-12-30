@@ -1,0 +1,25 @@
+// Etapa 165 na tela, na simulação: cadastrar um sistema, liberar uma leitura e uma escrita, experimentar, ligar, desligar com motivo e revogar; o segredo da entrada assinada aparece uma vez.
+// Uso: node tests/tela165.mjs
+import assert from 'node:assert/strict'
+import {chromium} from '../.local/browser/node_modules/playwright/index.mjs'
+import {abrir,acessivel,aceita,escolhe,origin,sobra} from './ui.mjs'
+const tag=Date.now().toString(36).slice(-5),erros=[],browser=await chromium.launch({executablePath:'.local/chrome06/chrome-mac/headless_shell'}),page=await (await browser.newContext({viewport:{width:1280,height:850}})).newPage()
+await aceita(page);page.setDefaultTimeout(9000);page.on('pageerror',e=>erros.push(e.message));page.on('response',r=>{if(r.status()>=500)erros.push(r.status()+' '+r.url())})
+const TAM=[[200,240],[390,850],[850,390],[800,1100],[1920,1080],[3840,2160],[1280,850]],nome='Loja da tela '+tag,cartao=()=>page.locator('article.evo-card').filter({has:page.getByRole('heading',{name:new RegExp('^'+nome)})}).last(),ve=(t,w=cartao())=>w.getByText(t).first().waitFor()
+const op=async(c,t)=>{const d=c.locator('details.operacao').filter({has:page.locator('summary').getByText(t,{exact:true})}).first();await d.evaluate(e=>{for(let p=e;p;p=p.parentElement?.closest('details'))p.open=true});return d}
+async function sizes(n){for(const [width,height] of TAM){await page.setViewportSize({width,height});await page.waitForTimeout(80);const x=await sobra(page);await page.screenshot({path:`.local/tmp/tela165-${n}-${width}.png`});assert.ok(x<=0,`${n}: rolagem de ${x} em ${width}`)}assert.deepEqual(await acessivel(page),[],n)}
+const pessoa=async(p,tela)=>{await page.goto(origin);await page.getByLabel(/SIMULAÇÃO · PERFIL LOCAL/).selectOption(p);await page.locator('#rolagem').waitFor();await abrir(page,tela)},vai=async(d,t)=>d.getByRole('button',{name:t}).click()
+try{
+ await pessoa('Ana','Sistemas externos');let d=await op(page,'Cadastrar sistema de exemplo');await d.getByLabel('Nome do sistema').fill(nome);await d.getByLabel(/^Para que serve/).fill('Consultar produtos da loja');await vai(d,'Cadastrar sistema de exemplo');await cartao().waitFor();await ve('Desligado');await ve(/Falta fazer: operação liberada, conferido/)
+ d=await op(cartao(),'Liberar leitura');await escolhe(d,'Operação',/^listarProdutos/,'listarProdutos');await d.getByLabel(/^Campos da resposta/).fill('items.nome');await vai(d,'Liberar leitura');await ve('Liberada')
+ d=await op(cartao(),'Liberar escrita');await escolhe(d,'Operação',/^criarPedido/,'criarPedido');await d.getByLabel(/^Campos da resposta/).fill('id, situacao');await d.getByLabel(/Entendi que esta operação/).check();await vai(d,'Liberar escrita');await ve('Grava, com pessoa')
+ d=await op(cartao(),'Experimentar leitura');await escolhe(d,'Operação',/^listarProdutos/,'listarProdutos');await vai(d,'Experimentar leitura');await page.getByText(/Produto fictício 1/).first().waitFor();await sizes('experimentar')
+ await cartao().getByRole('button',{name:/^Ligar/}).click();await ve('Ligado');await cartao().scrollIntoViewIfNeeded();await sizes('ligado')
+ d=await op(cartao(),'Desligar para os agentes');await d.getByLabel('Motivo').fill('Contrato em revisão');await vai(d,'Desligar para os agentes');await ve(/Desligado: Contrato em revisão/)
+ await pessoa('Lia','Sistemas externos');await cartao().waitFor();assert.equal(await cartao().locator('summary').getByText('Liberar escrita',{exact:true}).count(),0,'quem não autoriza não vê a liberação')
+ await pessoa('Ana','Sistemas externos');d=await op(cartao(),'Revogar sistema');await d.getByLabel('Motivo').fill('Fim do ensaio');await vai(d,'Revogar sistema');await page.waitForFunction(n=>![...document.querySelectorAll('article.evo-card')].some(a=>a.innerText.startsWith(n)&&a.innerText.includes('Desligado')),nome)
+ // Entrada assinada: o segredo aparece uma vez e some.
+ await pessoa('Lia','Entrada de incidentes');await page.getByRole('button',{name:'Registrar origem',exact:true}).click();const s=page.getByRole('status').filter({hasText:'Guarde agora'}),campo=s.getByLabel('Segredo da assinatura'),um=await campo.inputValue();assert.match(um,/^whsec_.{40,}/);assert.match(await s.getByLabel('Endereço').inputValue(),/\/api\/inbox\/v1\/Aurora-[0-9a-f]{32}\/events$/);await sizes('segredo')
+ await s.getByRole('button',{name:'Já guardei, ocultar'}).click();assert.equal(await campo.count(),0);await page.getByRole('button',{name:'Trocar segredo'}).first().click();await campo.waitFor();assert.notEqual(await campo.inputValue(),um);await s.getByRole('button',{name:'Já guardei, ocultar'}).click();await page.getByRole('button',{name:'Revogar origem'}).first().click();await page.waitForTimeout(800)
+ assert.deepEqual(erros,[]);console.log('tela165 OK')
+}catch(e){await page.screenshot({path:'.local/tmp/tela165-falha.png',fullPage:true}).catch(()=>{});console.log(page.url(),erros,await page.locator('.erro,[role=alert],[role=status]').allInnerTexts());throw e}finally{await browser.close()}

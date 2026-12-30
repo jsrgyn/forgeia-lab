@@ -1,64 +1,93 @@
 # Sistemas e APIs
 
-Cadastra serviços de fora para uso dos agentes, com operações limitadas e aprovadas.
+Liga os agentes a APIs, bancos de dados e servidores MCP. Você escolhe cada operação, e nada nasce ligado.
 
-Menu: **Integrações → Sistemas e APIs**. Situação: simulado. Nenhum serviço externo é chamado. A aba **APIs** conversa só com uma loja fictícia local. **Conectores** e **Serviços e Git** só existem na simulação. **Google Workspace** nunca foi usado com uma conta real.
+Menu: **Integrações → Sistemas e APIs**. Situação:
+
+| Aba | Situação |
+|---|---|
+| **Sistemas** | Real na homologação e na produção. Na simulação só respondem sistemas de exemplo |
+| **Google Workspace** | Nunca foi usada com uma conta real |
+| **Serviços e Git**, **Ensaio de APIs**, **Ensaio de conectores** | Só ensaio, na simulação |
+
+A aba **Sistemas** foi provada contra servidores de teste. Ainda não foi usada com um serviço de verdade.
 
 ## Quem pode
 
 | Ação | Quem |
 |---|---|
 | Ver | Perfis Administrador, Operador, Suporte e Auditor |
-| Testar e usar uma conexão | Administrador e Operador |
-| Cadastrar, ativar, suspender e revogar | Administrador |
-| Ligar ou desligar a central | Administrador |
-
-Quem criou uma conexão não ativa a própria.
+| Conferir e experimentar uma leitura | Administrador e Operador |
+| Cadastrar, guardar credencial, liberar, ligar, desligar e revogar | Administrador |
+| Aprovar o fornecedor | Quem pode decidir em **Segurança e privacidade** e não fez o cadastro |
+| Aprovar uma consulta escrita | Função Engenharia, por quem não a escreveu |
 
 ## Antes de começar
 
-A senha ou a chave nunca entra nesta tela. A conexão guarda só o nome de uma referência do cofre.
+- O sistema precisa ter nome público e HTTPS válido. Endereço da rede interna é recusado.
+- Peça uma credencial própria para o ForgeIA, com o mínimo de acesso.
+- Só você digita a credencial, na tela. Ela vai para o cofre e não volta a aparecer.
+- A chave não pode ir no endereço. O sistema precisa aceitar cabeçalho.
 
-## APIs
+## Ligar um sistema
 
-### Conectar um serviço
+1. Cadastre com **Cadastrar API**, **Cadastrar banco PostgreSQL** ou **Cadastrar servidor MCP**.
+2. Use **Guardar credencial**, se não informou no cadastro.
+3. Outra pessoa usa **Decidir sobre o fornecedor**.
+4. Use **Liberar leitura** nas operações que o agente vai consultar.
+5. Use **Experimentar leitura** ou o botão que confere o banco ou busca as ferramentas. Você vê o mesmo que o agente veria.
+6. Use **Ligar para os agentes**.
+7. No cadastro do agente, passo **O que usa**, marque as operações.
 
-1. Se o serviço pede credencial, use **Criar referência**. Escreva só o nome.
-2. Abra **Nova conexão**.
-3. Marque **Autorizar rede local** e escreva **Motivo do acesso local**.
-4. Em **O que a conexão pode fazer**, marque leitura, escrita ou as duas.
-5. Use **Criar conexão** e depois **Testar conexão**.
-6. Abra **Importar operações**. Cole o contrato OpenAPI ou a coleção Postman 2.1. Vazio usa o contrato da loja fictícia.
-7. Outra pessoa usa **Ativar como revisor**.
+O cartão do sistema diz o que ainda falta fazer.
 
-### Entregar uma operação a um agente
+### API REST e GraphQL
 
-1. Na conexão, marque as operações e use **Gerar ferramentas em rascunho**.
-2. Aprove a ferramenta e atribua o pacote em **Cadastros da fábrica → Personas e especialidades → Pacotes**.
-3. Teste em **Usar uma ferramenta**. A leitura roda na hora.
-4. A escrita mostra antes a prévia. Nada é enviado até **Confirmar escrita**.
+- Cole o contrato OpenAPI 3 ou a coleção Postman 2.1. Sem contrato, use **Escrever operação à mão**.
+- Em **Campos da resposta que o agente recebe**, liste só o necessário. O resto é cortado antes de chegar ao agente.
+- Trocar o contrato ou acrescentar um caminho exige guardar a credencial de novo.
 
-### Mudar ou encerrar
-
-- **Editar conexão** cria outra versão e volta a conexão para rascunho.
-- **Suspender, retomar ou revogar** pede motivo e vale na hora para todos os agentes.
-- Em **Manutenção**, o botão de desativar desliga todas as conexões da fábrica.
-
-| Campo | Regra |
+| Autenticação | O que digitar na credencial |
 |---|---|
-| **Chamadas por minuto** | De 1 a 600 |
-| **Tentativas adicionais** | Até 5. Vale só para chamada que pode repetir |
-| **Não repetir a mesma escrita** | Envia uma chave de idempotência |
-| **Cabeçalhos públicos (JSON)** | Não aceita credencial |
+| **Bearer** | Só a chave, sem a palavra Bearer |
+| **Usuário e senha** | `usuario:senha` |
+| **Chave em cabeçalho** | A chave. Informe o nome do cabeçalho |
+| **OAuth de cliente** | `id:segredo`. Informe o endereço do token |
 
-## Conectores
+### Banco PostgreSQL
 
-1. Use **Instalar integração** e escolha **Modelo pronto**.
-2. Confirme em **Instalar desativada**.
-3. Use **Testar conexão** e **Publicar leitura**.
-4. Use **Consultar por alias**.
+1. Crie no banco uma conta que **só lê**. Conta que grava ou administra é recusada.
+2. Cadastre com `usuario:senha` e use **Conferir conta e tabelas**.
+3. Em **Escolher tabelas e colunas**, liste o que pode ser lido.
+4. Crie a operação de uma destas formas:
 
-São modelos locais e só de leitura.
+| Forma | Quando usar |
+|---|---|
+| **Criar visão** | O agente só preenche os filtros. É a mais segura |
+| **Escrever consulta com parâmetros** | A consulta é fixa e outra pessoa a aprova |
+| **Permitir consulta escrita pelo agente** | O agente escreve o SELECT. Cada consulta espera uma pessoa, a menos que você dispense |
+
+Toda leitura para em 15 segundos e em 200 linhas. MySQL e SQL Server ainda não funcionam.
+
+### Servidor MCP
+
+- Use **Buscar ferramentas do servidor** e libere uma por uma.
+- Descreva a ferramenta com as suas palavras. O texto do servidor aparece só para você.
+- Se o servidor mudar uma ferramenta, o sistema se desliga sozinho. Leia o motivo, busque de novo e libere outra vez.
+- O **servidor MCP local** roda sem rede, sem banco e sem segredo.
+
+## Quando o agente grava
+
+- Escrita pede **Liberar escrita**, separada da leitura.
+- Cada gravação espera uma pessoa, que vê os dados exatos.
+- Uma gravação aprovada sai uma vez, mesmo que o trabalho caia e recomece.
+- Se a conexão cair depois do envio, a tarefa avisa que a gravação **pode ter acontecido**. Confira no outro sistema antes de pedir de novo.
+
+## Desligar
+
+- **Desligar para os agentes** vale na hora, inclusive para a chamada em curso. O motivo aparece na tarefa.
+- **Revogar sistema** encerra de vez.
+- **Chamadas recentes** mostra quem chamou, quando e o resultado, sem o conteúdo.
 
 ## Serviços e Git
 
@@ -78,25 +107,64 @@ São modelos locais e só de leitura.
 
 Na simulação, um servidor simulado local responde no lugar do Google. A opção **Conta de serviço** aparece no cadastro, mas segue o mesmo consentimento de usuário. Um uso real ainda depende de levar esta tela ao serviço de saída, de fornecedor aprovado e conta autorizada.
 
-## Resultado
+## Ensaio de APIs
 
-A conexão ativa mostra a versão e a situação. Cada chamada fica no **Histórico do módulo**, sem a credencial.
+Exercício da simulação com uma loja fictícia. Para uso de verdade, prefira a aba **Sistemas**.
+
+### Conectar um serviço
+
+1. Se o serviço pede credencial, use **Criar referência**. Escreva só o nome.
+2. Abra **Nova conexão**.
+3. Marque **Autorizar rede local** e escreva **Motivo do acesso local**.
+4. Em **O que a conexão pode fazer**, marque leitura, escrita ou as duas.
+5. Use **Criar conexão** e depois **Testar conexão**.
+6. Abra **Importar operações**. Cole o contrato OpenAPI ou a coleção Postman 2.1. Vazio usa o contrato da loja fictícia.
+7. Outra pessoa usa **Ativar como revisor**.
+
+### Gerar uma ferramenta de ensaio
+
+1. Na conexão, marque as operações e use **Gerar ferramentas em rascunho**.
+2. Aprove a ferramenta e atribua o pacote em **Cadastros da fábrica → Personas e especialidades → Pacotes**.
+3. Teste em **Usar uma ferramenta**. A leitura roda na hora.
+4. A escrita mostra antes a prévia. Nada é enviado até **Confirmar escrita**.
+
+### Mudar ou encerrar
+
+- **Editar conexão** cria outra versão e volta a conexão para rascunho.
+- **Suspender, retomar ou revogar** pede motivo e vale na hora para todos os agentes.
+- Em **Manutenção**, o botão de desativar desliga todas as conexões da fábrica.
+
+| Campo | Regra |
+|---|---|
+| **Chamadas por minuto** | De 1 a 600 |
+| **Tentativas adicionais** | Até 5. Vale só para chamada que pode repetir |
+| **Não repetir a mesma escrita** | Envia uma chave de idempotência |
+| **Cabeçalhos públicos (JSON)** | Não aceita credencial |
+
+## Ensaio de conectores
+
+1. Use **Instalar integração** e escolha **Modelo pronto**.
+2. Confirme em **Instalar desativada**.
+3. Use **Testar conexão** e **Publicar leitura**.
+4. Use **Consultar por alias**.
+
+São modelos locais e só de leitura.
 
 ## Erros comuns
 
 | Mensagem | Causa | O que fazer |
 |---|---|---|
-| `Servidor fictício só existe na simulação` | Conexão criada na homologação ou na produção | Use a simulação para o ensaio |
-| `Autoaprovação recusada: ative com outra pessoa` | Quem criou tentou ativar | Peça a outra pessoa |
-| `Escolha a referência do cofre` | A autenticação pede credencial | Crie e escolha a referência |
-| `Operação alterada. Gere e aprove outra ferramenta` | O contrato mudou | Gere a ferramenta outra vez |
+| `Libere pelo menos uma operação antes` | Nada foi liberado | Use **Liberar leitura** |
+| `Confira o sistema antes de ligar` | Falta a conferência, ou a credencial mudou | Use **Experimentar leitura**, **Conferir conta e tabelas** ou **Buscar ferramentas do servidor** |
+| `Na simulação só há sistemas de exemplo` | Sistema real na simulação | Cadastre na homologação |
+| `Esta operação mudou. Ela precisa ser liberada outra vez.` | O contrato ou o servidor mudou | Confira e libere de novo |
 | `Ativação exige teste e outra pessoa` | O Google não foi testado ou é a mesma pessoa | Teste e peça a outra pessoa |
 
 ## Limites
 
-- A opção de OAuth 2.0 com consentimento em **APIs** não tem como ser concluída pela tela.
-- Certificado de cliente não é aceito.
-- O contrato pode ter até 50 operações.
+- Cada sistema tem até 50 operações.
+- Certificado de cliente e OAuth com consentimento de pessoa não são aceitos na aba **Sistemas**.
+- Um servidor MCP que exija parâmetro em cabeçalho próprio não é atendido.
 
 ## Veja também
 

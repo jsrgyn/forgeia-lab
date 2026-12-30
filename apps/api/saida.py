@@ -2,6 +2,7 @@
 Cifra a credencial que a API recebe da tela, e só ele decifra, na hora de montar o cabeçalho de um pedido com recibo válido.
 Não tem banco nem porta: atende por arquivo de canal. Escreve no registro só destino, tamanho, tempo, situação e hash."""
 import base64,hashlib,hmac,http.client,ipaddress,json,os,re,secrets,socket,socketserver,ssl,struct,sys,threading,time
+from urllib.parse import quote_plus,urlencode
 from pathlib import Path
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -14,7 +15,7 @@ RECEIPT=Path('/run/secrets/saida_recibo')
 MAC_ADDRESS='192.168.5.2'
 LINE=200_000;BODY=8*2**20;ANSWER=32*2**20;CONNECT=10;SILENCE=120;SECONDS=600;LIFE=60
 PER_DESTINATION=4;TOTAL=12;CLIENTS=24;HELD=40*2**20   # soma dos conteúdos em memória ao mesmo tempo
-METHODS=('GET','POST');EXTRA={'anthropic-version'};BACK=('content-type','retry-after','x-request-id','request-id')
+METHODS=('GET','POST','PUT','PATCH','DELETE');EXTRA={'anthropic-version','accept','idempotency-key','mcp-protocol-version','mcp-method','mcp-name','mcp-session-id'};BACK=('mcp-session-id','content-type','retry-after','x-request-id','request-id')
 # Corpo que não é JSON: só formulário com arquivo, com a divisória que a própria plataforma sorteia.
 TYPE=re.compile('multipart/form-data; boundary=forgeia[0-9a-f]{32}')
 BORN=time.time()
@@ -22,6 +23,10 @@ BORN=time.time()
 
 class No(Exception):
     """Recusa com frase própria. Nunca leva conteúdo, cabeçalho ou credencial."""
+
+
+class Feito(Exception):
+    """A resposta do banco já foi entregue inteira."""
 
 
 NOTES=threading.Lock()
@@ -164,6 +169,30 @@ class Board:
         return len(found)
 
 
+def basic(user,password):return 'Basic '+b64(f'{user}:{password}'.encode())
+class Tokens:
+    """Token curto do OAuth de cliente. Vive só na memória deste serviço e nunca volta para a API."""
+    def __init__(s):s.have={};s.lock=threading.Lock()
+    def drop(s,name):
+        with s.lock:s.have.pop(name,None)
+    def get(s,name,t,secret,call):
+        now=time.time()
+        with s.lock:
+            s.have={k:v for k,v in s.have.items() if v[1]>now}
+            if name in s.have:return s.have[name][0]
+        # RFC 6749, 2.3.1 e 4.4.2: id e segredo codificados como formulário no Basic; o corpo leva o tipo e o escopo.
+        d=dict(esquema='https',nome=t['nome'],porta=t['porta']);user,_,password=secret.partition(':');body=urlencode(dict(grant_type='client_credentials',**({'scope':t['escopo']} if t['escopo'] else {}))).encode()
+        conn=http.client.HTTPConnection(d['nome'],d['porta']);conn.sock=link(d,call);conn.sock.settimeout(20)
+        conn.request('POST',t['caminho'],body,{'Host':d['nome'] if d['porta']==443 else f"{d['nome']}:{d['porta']}",'Authorization':basic(quote_plus(user),quote_plus(password)),'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json','Accept-Encoding':'identity','Connection':'close'})
+        r=conn.getresponse();raw=r.read(65537);conn.close()
+        try:
+            v=json.loads(raw) if r.status==200 and len(raw)<=65536 else {};token=v['access_token'];last=float(v.get('expires_in') or 300)
+            if v.get('token_type','').lower()!='bearer' or not re.fullmatch('[!-~]{4,8000}',token):raise ValueError
+        except (ValueError,KeyError,TypeError,AttributeError):raise No('O sistema não aceitou a credencial do OAuth') from None
+        with s.lock:s.have[name]=(token,now+max(5,min(last,3600)-15))
+        return token
+
+
 def hide(chunks,key):
     """Repassa os pedaços trocando a credencial por [oculto], mesmo partida entre dois pedaços. Só segura o fim que pode ser o começo dela."""
     if not key:yield from chunks;return
@@ -179,7 +208,7 @@ def hide(chunks,key):
 class Server(socketserver.ThreadingUnixStreamServer):
     daemon_threads=True;request_queue_size=64
     def __init__(s,path,master,receipt):
-        s.vault=Vault(master);s.receipts=Receipts(receipt);s.board=Board();s.gate=threading.BoundedSemaphore(CLIENTS);super().__init__(path,Handler)
+        s.vault=Vault(master);s.receipts=Receipts(receipt);s.board=Board();s.tokens=Tokens();s.gate=threading.BoundedSemaphore(CLIENTS);super().__init__(path,Handler)
     def handle_error(s,request,client):
         # O rastro de um erro poderia trazer o pedido. Fica só o tipo.
         note(falha=type(sys.exc_info()[1]).__name__)
@@ -213,36 +242,50 @@ class Handler(socketserver.StreamRequestHandler):
             if held:s.server.gate.release()
 
     def send(s,m):
-        start=time.monotonic();r=None;call=None;status=0;size=0;seen=hashlib.sha256();why='';sent=0;said=False;timer=None
+        start=time.monotonic();r=None;call=None;token=None;gone=False;status=0;size=0;seen=hashlib.sha256();why='';sent=0;said=False;timer=None
         try:
             r=s.server.receipts.read(m,'enviar');d=r['destino'];cred=r.get('credencial')
             if bad:=destinos.wrong(d):raise No(bad)
             if not destinos.fits(d,r['caminho']) or r['metodo'] not in METHODS:raise No('Caminho fora da lista deste destino')
-            if set(r['cabecalhos'])-EXTRA:raise No('Cabeçalho não permitido')
+            if set(r['cabecalhos'])-EXTRA or not all(isinstance(v,str) and re.fullmatch('[ -~]{1,300}',v) for v in r['cabecalhos'].values()):raise No('Cabeçalho não permitido')
+            if not destinos.QUERY.fullmatch(r.get('consulta') or ''):raise No('Parâmetro de consulta inválido')
             if r.get('tipo_corpo') and not TYPE.fullmatch(r['tipo_corpo']):raise No('Tipo de conteúdo não permitido')
             sent=r['tamanho']
             if type(sent) is not int or not 0<=sent<=BODY:raise No('Conteúdo maior que o limite de 8 MB')
             # A vaga vem antes do conteúdo: o que passa do teto nem chega a ocupar memória.
             call=s.server.board.enter(r);body=s.rfile.read(sent)
             if len(body)!=sent or hashlib.sha256(body).hexdigest()!=r['hash']:raise No('O conteúdo não é o que a porta de saída autorizou')
-            key='';head={'Host':d['nome'] if d['porta']==443 else f"{d['nome']}:{d['porta']}",'Accept-Encoding':'identity','Connection':'close',**r['cabecalhos']}
+            key='';hid=[];head={'Host':d['nome'] if d['porta']==443 else f"{d['nome']}:{d['porta']}",'Accept-Encoding':'identity','Connection':'close',**r['cabecalhos']}
             if d['nome']==destinos.MAC:head['Host']=f"localhost:{d['porta']}"
             if sent:head.update({'Content-Type':r.get('tipo_corpo') or 'application/json','Content-Length':str(sent)})
             if cred:
                 if cred['org']!=r['org']:raise No('Recibo de outra fábrica')
                 if cred['destino']!=d or not d['cabecalho']:raise No('Credencial cadastrada para outro destino')
-                key=s.server.vault.open(cred,m.get('chave'),m.get('cifra'));name,prefix=destinos.AUTH[d['cabecalho']];head[name]=prefix+key
+                key=s.server.vault.open(cred,m.get('chave'),m.get('cifra'));kind=d['cabecalho'];hid=[key,quote_plus(key)]
+                if destinos.pair(kind):user,_,password=key.partition(':');hid=[x for x in {password,quote_plus(password),basic(user,password)[6:]} if len(x)>=4]
+                if kind=='basic':head['Authorization']=basic(user,password)
+                elif kind not in ('oauth','senha'):name,prefix=destinos.auth(kind);head[name]=prefix+key
             elif d['cabecalho']:raise No('Falta a credencial desta conexão')
             timer=threading.Timer(min(SECONDS,max(1,r['segundos'])),call.cut,('O destino passou do tempo limite',));timer.daemon=True;timer.start()
+            if d['esquema']=='postgresql':
+                import banco
+                found=resolve(d);out=json.dumps(banco.pelo_servico(d,[w[1][0] for w in found],key,json.loads(body),call,No),ensure_ascii=False).encode();status=200
+                s.say(dict(ok=True,status=200,cabecalhos={'content-type':'application/json'}));said=True
+                for i in range(0,len(out),65536):part=out[i:i+65536];size+=len(part);seen.update(part);s.wfile.write(struct.pack('>I',len(part))+part)
+                raise Feito
+            if d['cabecalho']=='oauth':token=(cred['org'],cred['escopo'],cred['item'],cred['versao'],canon(d['token']));bearer=s.server.tokens.get(token,d['token'],key,call);head['Authorization']='Bearer '+bearer;hid.append(bearer)
             conn=http.client.HTTPConnection(d['nome'],d['porta']);conn.sock=link(d,call)
             # Modelo local pode levar minutos para abrir e só então escrever. Vale o prazo do pedido.
             conn.sock.settimeout(SECONDS if d['nome']==destinos.MAC else SILENCE)
-            conn.putrequest(r['metodo'],r['caminho'],skip_host=True,skip_accept_encoding=True)
+            gone=True;conn.putrequest(r['metodo'],r['caminho']+('?'+r['consulta'] if r.get('consulta') else ''),skip_host=True,skip_accept_encoding=True)
             for k,v in head.items():conn.putheader(k,v)
             conn.endheaders(body or None);answer=conn.getresponse();status=answer.status
+            if token and status==401:s.server.tokens.drop(token)
             if 300<=status<400:raise No('O destino tentou redirecionar o pedido')
             if (answer.getheader('content-encoding') or 'identity')!='identity':raise No('O destino respondeu em formato comprimido')
-            clear=lambda v:(v.replace(key,'[oculto]') if key else v)[:200]
+            def clear(v):
+                for k in hid:v=v.replace(k,'[oculto]')
+                return v[:200]
             s.say(dict(ok=True,status=status,cabecalhos={k:clear(answer.getheader(k)) for k in BACK if answer.getheader(k)}));said=True
             def parts():
                 nonlocal size
@@ -253,7 +296,10 @@ class Handler(socketserver.StreamRequestHandler):
                 call.alive()
                 if answer.length:raise No('A resposta do destino veio pela metade')
             # O texto em JSON pode trazer a barra escapada: a forma escapada também é trocada.
-            for part in hide(hide(parts(),key),key.replace('/','\\/') if '/' in key else ''):seen.update(part);s.wfile.write(struct.pack('>I',len(part))+part)
+            flow=parts()
+            for k in dict.fromkeys(k_ for h in hid for k_ in (h,h.replace('/','\\/'))):flow=hide(flow,k)
+            for part in flow:seen.update(part);s.wfile.write(struct.pack('>I',len(part))+part)
+        except Feito:pass
         except No as e:why=str(e)
         except TimeoutError:why='O destino não respondeu a tempo'
         except (OSError,http.client.HTTPException) as e:
@@ -265,7 +311,7 @@ class Handler(socketserver.StreamRequestHandler):
                 call.cut('fim');s.server.board.leave(call)
                 if call.sock:call.sock.close()
         took=round((time.monotonic()-start)*1000)
-        end=dict(ok=not why,motivo=why,status=status,enviados=sent,recebidos=size,ms=took,hash=seen.hexdigest())
+        end=dict(ok=not why,motivo=why,status=status,enviados=sent,recebidos=size,ms=took,hash=seen.hexdigest(),saiu=gone)
         note(**dict(recibo=r and r['id'],destino=r and destinos.address(r['destino']) if r and not destinos.wrong(r.get('destino')) else '',**{k:end[k] for k in ('status','motivo','enviados','recebidos','ms')},pedido=r and r.get('hash'),resposta=end['hash']))
         if said:s.wfile.write(struct.pack('>I',0))
         s.say(end)

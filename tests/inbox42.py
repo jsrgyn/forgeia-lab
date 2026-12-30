@@ -35,7 +35,16 @@ def poll(t):
         time.sleep(.15)
     raise AssertionError(result)
 
-source=send('register',auto=True,agent='')['id']
+novo=send('register',auto=True,agent='');source=novo['id'];usado=[novo['segredo']]
+def de_fora(segredo,status=202):
+    # Quem envia só conhece o que a tela mostrou: o endereço e o segredo.
+    import base64
+    raw=json.dumps(dict(category='unknown',component='externo',message='Aviso de fora')).encode();h=webhooks41.headers(base64.b64decode(segredo.removeprefix('whsec_')),uuid.uuid4().hex,raw);h.update({'Host':'127.0.0.1:4232','Content-Type':'application/json'});c=HTTPConnection('web',4173,timeout=9);c.request('POST',novo['endereco'],raw,h);r=c.getresponse();r.read();assert r.status==status,r.status
+de_fora(usado[0]);usado.append(send('secret',id=source)['segredo']);assert len(set(usado))==2;de_fora(usado[0],401);de_fora(usado[1])
+lista=json.dumps(send(),default=str)
+with connect() as db:
+    c=db.cursor(row_factory=dict_row);w.context(c,'Aurora','Lia');rastro=lista+json.dumps([r['info'] for r in c.execute('SELECT info FROM admin_log WHERE area=%s',(w.AREA,))],default=str);assert not any(k[6:] in rastro for k in usado)
+print('Segredo mostrado uma vez, troca derruba o anterior e nada fica na lista nem no registro OK')
 body=dict(category='error',component='painel',message='ERR_LOCAL')
 try:
     ident=uuid.uuid4().hex

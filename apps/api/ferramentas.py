@@ -42,6 +42,7 @@ class Ferramenta:
     id:str=''                 # como o cadastro do agente a guarda; vazio é o próprio nome
     trabalho:bool=False       # parte de todo trabalho: não precisa ser entregue ao agente
     rascunho:bool=False       # grava só na área da tarefa, como sugestão para uma pessoa
+    pessoa:bool=False         # toda chamada espera uma pessoa, seja qual for a política
     limites:dict=field(default_factory=dict)   # argumento → tipo de limite que a fábrica pode pôr
     falta:str=''              # por que ainda não pode ser usada
     @property
@@ -252,7 +253,7 @@ def _imagem(u,a):
     import midia
     if u.tarefa.get('teste'):return ENSAIO
     y=u.x.of(midia.AREA,dict(faz='imagem',titulo=texto(a,'titulo',80),texto=texto(a,'descricao',2000),proporcao=a.get('proporcao') or '1:1',pessoa='nao',direitos=True,confirma=True));r=midia.pedir(y);return dict(pedido=r['identificadores'][0],situacao='Espera uma pessoa conferir o custo e confirmar. A imagem ainda não existe: não diga que ela foi feita.'),dict(midia=r['identificadores'])
-KIT={'interno':'Funciona na tela do kit. Ainda não roda dentro do trabalho de um agente.','runner isolado':'Funciona na tela do kit. Ainda não roda dentro do trabalho de um agente.','API (59)':'Chamada de API pelo agente ainda não está disponível.','MCP (60)':'Ferramenta de MCP pelo agente ainda não está disponível.','gateway (61)':'O modelo é chamado pelo próprio motor.'}
+KIT={'interno':'Funciona na tela do kit. Ainda não roda dentro do trabalho de um agente.','runner isolado':'Funciona na tela do kit. Ainda não roda dentro do trabalho de um agente.','API (59)':'Exercício da simulação. Cadastre a API em Sistemas externos.','MCP (60)':'Exercício da simulação. Cadastre o servidor em Sistemas externos.','gateway (61)':'O modelo é chamado pelo próprio motor.'}
 TRABALHO=(
     Ferramenta('buscar_conhecimento','Buscar nas bases do agente','Procura trechos nas bases de conhecimento ligadas a você. Use uma pergunta curta.',_obj(pergunta=dict(type='string',description='O que procurar')),_conhecimento,origem='documento',trabalho=True,escopos=('bases ligadas ao agente',)),
     Ferramenta('anotar','Deixar uma nota para quem revisa','Registra uma nota curta para a pessoa que vai revisar a entrega. Use para risco, dúvida ou suposição.',_obj(nota=dict(type='string',description='A nota, em uma ou duas frases')),_nota,risco=LOCAL,origem='plataforma',trabalho=True,rascunho=True,escopos=('este trabalho',)),
@@ -272,9 +273,6 @@ PRONTAS=(
     Ferramenta('validar_dados','Validar dados','Confere um valor contra um esquema JSON e diz o que está errado.',_obj(esquema=dict(type='object',description='O esquema'),valor=dict(description='O valor a conferir')),_validar,origem='plataforma',escopos=('nenhum dado',)),
 )
 ADIANTE=tuple(Ferramenta(n,r,d,_obj(),risco=k,falta=f) for n,r,d,k,f in (
-    ('chamar_mcp','Ferramenta de MCP','Usa a ferramenta de um servidor MCP.',FORA,'A ligação de servidores MCP ao trabalho do agente ainda não está disponível.'),
-    ('chamar_api','Chamada de API','Chama uma operação cadastrada na Central de APIs.',FORA,'A chamada de API pelo agente ainda não está disponível.'),
-    ('consultar_banco','Consulta a banco de dados','Consulta uma tabela permitida.',LEITURA,'A consulta a banco pelo agente ainda não está disponível.'),
     ('navegar','Navegador','Abre uma página de um domínio permitido.',FORA,'O navegador do agente ainda não está disponível.'),
     ('enviar_mensagem','Mensagem','Envia uma mensagem a um destinatário permitido.',FORA,'O envio de mensagem pelo agente ainda não está disponível.')))
 EQUIPE=[]   # delegar e perguntar a um colega: quem põe é o módulo de partidas, que sabe quem são os colegas
@@ -292,6 +290,8 @@ def registro(x,agente=''):
         if i['tab']=='Ferramentas':poe(Ferramenta('biblioteca_'+slug(i['name']),i['name'],(i['about'] or library.SOBRE.get(i['adapter'],i['name']))[:600],_obj(valor=_s('O texto a usar',80)),_biblioteca(i),risco=LEITURA if library.effect(i)=='Lê' else FORA,repetivel=library.effect(i)=='Lê',fonte='Biblioteca',versao=str(i.get('version','')),id=i['id'],origem='ferramenta',escopos=('catálogo da fábrica',),falta='' if i['status']=='Publicado' else 'Está como '+i['status']+' na Biblioteca.'))
     s=kits57.state(x.c,x.project)
     for i in s['items']['tool'].values():poe(Ferramenta('kit_'+slug(i['name']),i['name'],f"{i['name']}. Ferramenta de kit.",i['input'],_tecnica(i) if i.get('tech') else None,saida=i['output'],risco=i['risk'],repetivel=i['risk']!=FORA,escopos=tuple(i['scopes']),tempo=i['limits']['timeout_s'],custo=i['cost'],fonte='Kit',versao=str(i['version']),id=i['id'],falta='' if i.get('tech') and i['status']=='Ativo' else 'Está como '+i['status']+' em Personas e kits.' if i['status']!='Ativo' else KIT[i['executor']]))
+    import sistemas
+    for t in sistemas.ferramentas_de(x):poe(t)
     for n,i in (habilidades(x,agente) if agente else {}).items():out[n]=Ferramenta(n,i['name'],f"{i['name']}. {i['instructions']}"[:900],dict(type='object',properties={k:{} for k in i.get('inputs') or []},additionalProperties=True),_habilidade(i),fonte='Habilidade',versao=str(i.get('version','')),id=i['id'],escopos=('nenhum dado',))
     return out
 
@@ -303,7 +303,7 @@ def situacao(x,t,L=None):
     """(liberada, frase). Biblioteca e kit já têm a aprovação deles; as prontas e as próprias são liberadas aqui."""
     r=(liberacoes(x) if L is None else L).get(t.chave)
     if r and r['state']=='Suspensa':return False,f'A fábrica suspendeu a ferramenta {t.rotulo}.'
-    if t.trabalho or t.fonte in ('Biblioteca','Kit','Habilidade','Equipe'):return True,'Faz parte de todo trabalho' if t.trabalho else 'Liberada em '+dict(Biblioteca='Ferramentas',Kit='Personas e kits',Habilidade='Personas e kits',Equipe='Pode delegar').get(t.fonte,'')
+    if t.trabalho or t.fonte in ('Biblioteca','Kit','Habilidade','Equipe','Sistema'):return True,'Faz parte de todo trabalho' if t.trabalho else 'Liberada em '+dict(Biblioteca='Ferramentas',Kit='Personas e kits',Habilidade='Personas e kits',Equipe='Pode delegar',Sistema='Sistemas externos').get(t.fonte,'')
     if t.fonte=='Própria':
         v=x.items('propria',AREA).get(t.nome)
         if not v or v['state']!='Revisada':return False,f'A ferramenta {t.rotulo} ainda não foi revisada.'
@@ -366,7 +366,7 @@ def politica(m,t,klass,origens):
     if w:=gov116.blocked(m.x.c,m.x.project,m.x.actor,agent=m.agente,tool=AREA):raise Negada(w,'Parada de emergência','autonomia')
     d=gov116.decide(m.x.of(gov116.AREA),ACAO[t.risco],klass,m.agente,externo=bool(origens));n=gov116.LEVELS.index(d['nivel']);r=m.L.get(t.chave) or {}
     if n>=1 and t.rascunho and n!=2:n=3   # gravar na área da tarefa já é sugerir
-    if n==3 and r.get('pessoa'):n=2;d=dict(d,motivos=['A fábrica pede uma pessoa nesta ferramenta'])
+    if n==3 and (t.pessoa or r.get('pessoa')):n=2;d=dict(d,motivos=['Esta operação sempre espera uma pessoa' if t.pessoa else 'A fábrica pede uma pessoa nesta ferramenta'])
     return ('simular','simular','pedir','fazer')[n],d
 def publica(t):return dict(nome=t['nome'],descricao=t['descricao'],parametros=t['parametros'])
 def lista(x,agente,klass,job=None):
@@ -446,4 +446,9 @@ def do_cadastro(c):
     project=c.execute("SELECT current_setting('lab.project',true) p").fetchone()['p'];x=evo.Ctx.__new__(evo.Ctx);x.c,x.project,x.area,x._cache=c,project,AREA,{};L=liberacoes(x);out={}
     for t in (*PRONTAS,*(t for t,*_ in proprias().values() if t)):
         ok,why=situacao(x,t,L);out[t.nome]=dict(id=t.nome,name=t.rotulo,tab='Ferramentas',status='Publicado' if ok else 'Não liberada',about=t.descricao,functions=[],adapter='agente:'+t.nome,dependency='',efeito='Lê' if t.risco==LEITURA else 'Grava na área da tarefa' if t.rascunho else 'Grava',permission='Executar',version=t.versao)
+    import sistemas
+    # Sistema desligado continua no cadastro do agente: quem diz por que ele não responde é a chamada.
+    for s in sistemas.todos(x).values():
+        for o in s['ops'].values():
+            if s['estado']!='Revogado' and o['liberada']:k=sistemas.chave(s,o);out[k]=dict(id=k,name=f"{s['nome']}: {o['rotulo']}"[:120],tab='Ferramentas',status='Publicado',about=sistemas.frase(s,o)[:300],functions=[],adapter='agente:'+k,dependency='',efeito='Lê' if o['le'] else 'Grava',permission='Executar',version=o['hash'])
     return out

@@ -2,8 +2,8 @@ import React,{useState} from 'react'
 import {Botao,Caixa} from './componentes/base.jsx'
 import {Field,Form,Marcas} from './campos.jsx'
 import {Ato,Colecao,Item,Operacao,dataHora} from './Colecao.jsx'
-const DESTINOS=[{id:'forgeia-v1',name:'API REST e GraphQL'},{id:'forgeia-mcp',name:'MCP · leitura e, se marcar, propostas e registros'}]
-const ESCOPOS={read:'Ler dados',propose:'Enviar propostas',logs:'Enviar registros'}
+const DESTINOS=[{id:'forgeia-v1',name:'API REST e GraphQL'},{id:'forgeia-mcp',name:'MCP · leitura e, se marcar, equipes, fluxos, propostas e registros'}]
+const ESCOPOS={read:'Ler dados',propose:'Enviar propostas',logs:'Enviar registros','teams-run':'Começar e acompanhar equipes','flows-run':'Começar e acompanhar fluxos'}
 export default function Clients({data,send}){
  const [value,show]=useState('')
  return <section><h2>Clientes da API</h2>

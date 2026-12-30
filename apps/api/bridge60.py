@@ -116,6 +116,14 @@ async def transport(req):
             await task
 
 
+@asynccontextmanager
+async def local(name):
+    """Servidor próprio da pasta mcp_locais, por entrada e saída padrão, sem variável de ambiente."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mcp_locais', name+'.py')
+    async with stdio_client(StdioServerParameters(command=sys.executable, args=['-B', path], env={}, cwd='/tmp')) as streams:
+        yield streams
+
+
 async def execute(req):
     if req.get("service")=="audio65":
         from sound65 import render
@@ -129,11 +137,18 @@ async def execute(req):
     if req.get("service")=="check62":
         from check62 import check
         return {"suggestions":check(req["text"],req["guide"])}
-    async with transport(req) as streams:
+    if 'local' in req:
+        import re
+        name = str(req['local'])
+        assert re.fullmatch('[a-z][a-z0-9_]{1,40}', name)
+        way = local(name)
+    else:
+        way = transport(req)
+    async with way as streams:
         async with ClientSession(*streams) as client:
             info = await client.initialize()
             tools = {t.name:t.model_dump(mode='json', exclude_none=True) for t in (await client.list_tools()).tools}
-            result = dict(protocol=info.protocol_version, tools=tools,
+            result = dict(protocol=info.protocol_version, tools=tools, impressoes={k:fingerprint(v) for k,v in tools.items()},
                           resources=[str(x.uri) for x in (await client.list_resources()).resources],
                           prompts=[x.name for x in (await client.list_prompts()).prompts])
             if 'call' in req:
@@ -142,6 +157,8 @@ async def execute(req):
                     return {'changed':True}
                 response = await client.call_tool(name, req['args'])
                 if response.is_error:
+                    if 'local' in req:
+                        return dict(result, data={'erro':True,'resultado':response.content[0].text[:2000] if response.content else ''})
                     raise ValueError('Falha na ferramenta')
                 result['data'] = response.structured_content or json.loads(response.content[0].text)
             return result
@@ -151,7 +168,7 @@ class Handler(socketserver.StreamRequestHandler):
     def handle(self):
         self.request.settimeout(15)
         try:
-            req = json.loads(self.rfile.readline(32768))
+            req = json.loads(self.rfile.readline(262144))
             async def bounded():
                 return await asyncio.wait_for(execute(req), timeout=12)
             out = asyncio.run(bounded())

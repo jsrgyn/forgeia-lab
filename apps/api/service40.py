@@ -68,7 +68,7 @@ def clients(c,org,project,actor,cmd,version,log):
     require(re.fullmatch('[a-z][a-z0-9-]{1,32}',d['name']) and type(d['ttl']) is int and 1<=d['ttl']<=600,422)
     require(isinstance(d['scopes'],list) and d['scopes'] and set(d['scopes'])<=set(permitted))
     aud=d.get('aud',AUD)
-    require(aud==AUD or (aud==MCP and 'read' in d['scopes'] and set(d['scopes'])<={'read','propose','logs','kit-run'}))
+    require(aud==AUD or (aud==MCP and 'read' in d['scopes'] and set(d['scopes'])<={'read','propose','logs','kit-run','teams-run','flows-run'}))
     raw=secrets.token_urlsafe(40)
     grant=dict(client=secrets.token_hex(12),name=d['name'],scopes=d['scopes'],exp=now+d['ttl'],
         actor=actor,generation=account['generation'],org=str(org),project=project,env=ENV,
@@ -271,24 +271,32 @@ def _equipe(c,org,project,g):
     return evo.Ctx(c,org,project,g['actor'],partidas.AREA,{},0,admin.log),partidas
 
 
+def comeca_equipe(c,org,project,g,team,cmd):
+    x,partidas=_equipe(c,org,project,g)
+    found=[e for e in x.items('equipe','Equipes de agentes').values() if team in (e['id'],e['nome']) and e['estado']!='Encerrada']
+    require(len(found)==1,404,'Equipe não encontrada')
+    run,new=partidas.inicia(x,found[0],cmd.inputs,dict(de='api',cliente=g['name'],externo=True),'api|'+digest([g['actor'],g['name'],cmd.key]),vez=partidas.vez(x.of(partidas.AREA,dict(prazo=cmd.deadline,prioridade=cmd.priority))))
+    if new:admin.log(c,org,g['actor'],AREA,'team-run',dict(client=g['client'],equipe=found[0]['nome'],partida=run['code']))
+    return dict(run=run['code'],state=run['estado'],created=new)
+
+
 @router.post('/{project}/teams/{team}/runs',description='Começa uma equipe ativa. Escopo teams-run. Chave idempotente por cliente. O conteúdo recebido é tratado como dado externo.')
 def team_run(project:str,team:str,cmd:TeamRun,request:Request):
     with session(request,project,'teams-run') as (c,org,g,_):
-        x,partidas=_equipe(c,org,project,g)
-        found=[e for e in x.items('equipe','Equipes de agentes').values() if team in (e['id'],e['nome']) and e['estado']!='Encerrada']
-        require(len(found)==1,404,'Equipe não encontrada')
-        run,new=partidas.inicia(x,found[0],cmd.inputs,dict(de='api',cliente=g['name'],externo=True),'api|'+digest([g['actor'],g['name'],cmd.key]),vez=partidas.vez(x.of(partidas.AREA,dict(prazo=cmd.deadline,prioridade=cmd.priority))))
-        if new:admin.log(c,org,g['actor'],AREA,'team-run',dict(client=g['client'],equipe=found[0]['nome'],partida=run['code']))
-        return dict(run=run['code'],state=run['estado'],created=new)
+        return comeca_equipe(c,org,project,g,team,cmd)
+
+
+def ve_partida(c,org,project,g,code):
+    x,partidas=_equipe(c,org,project,g)
+    run=c.execute('SELECT * FROM team_runs WHERE code=%s AND requested_by=%s',(code[:40],g['actor'])).fetchone();require(run,404,'Partida não encontrada')
+    return dict(run=run['code'],state=run['estado'],reason=run['motivo'],tasks=[dict(name=t['spec']['nome'],state=t['estado'],
+        output=t['entrega']['conteudo'] if t['entrega'] and t['estado']=='Concluída' else None,simulated=bool(t['entrega'] and t['entrega']['simulado'])) for t in partidas.tarefas(x,run['id'])])
 
 
 @router.get('/{project}/runs/{code}',description='Situação e entregas de uma partida começada por quem emitiu a credencial. Escopo teams-run.')
 def team_state(project:str,code:str,request:Request):
     with session(request,project,'teams-run') as (c,org,g,_):
-        x,partidas=_equipe(c,org,project,g)
-        run=c.execute('SELECT * FROM team_runs WHERE code=%s AND requested_by=%s',(code[:40],g['actor'])).fetchone();require(run,404,'Partida não encontrada')
-        return dict(run=run['code'],state=run['estado'],reason=run['motivo'],tasks=[dict(name=t['spec']['nome'],state=t['estado'],
-            output=t['entrega']['conteudo'] if t['entrega'] and t['estado']=='Concluída' else None,simulated=bool(t['entrega'] and t['entrega']['simulado'])) for t in partidas.tarefas(x,run['id'])])
+        return ve_partida(c,org,project,g,code)
 
 
 def _fluxos(c,org,project,g):
@@ -296,25 +304,48 @@ def _fluxos(c,org,project,g):
     return evo.Ctx(c,org,project,g['actor'],fluxos.AREA,{},0,admin.log),fluxos
 
 
+def comeca_fluxo(c,org,project,g,flow,cmd):
+    x,fluxos=_fluxos(c,org,project,g)
+    found=[f for f in fluxos.fluxos(x).values() if flow in (f['id'],f['nome']) and f['estado']!='Encerrado']
+    require(len(found)==1,404,'Fluxo não encontrado')
+    require('api' in fluxos.inicio(fluxos.corridas.valida(found[0])['spec']).get('gatilhos',[]),409,'Este fluxo não começa pela API')
+    run,new=fluxos.corridas.inicia(x,found[0],cmd.inputs,dict(de='api',cliente=g['name'],externo=True),'api|'+digest([g['actor'],g['name'],cmd.key]))
+    if new:admin.log(c,org,g['actor'],AREA,'flow-run',dict(client=g['client'],fluxo=found[0]['nome'],corrida=run['code']))
+    return dict(run=run['code'],state=run['estado'],created=new)
+
+
 @router.post('/{project}/flows/{flow}/runs',description='Começa um fluxo em uso que aceita a API. Escopo flows-run. Chave idempotente por cliente. O conteúdo recebido é tratado como dado externo.')
 def flow_run(project:str,flow:str,cmd:TeamRun,request:Request):
     with session(request,project,'flows-run') as (c,org,g,_):
-        x,fluxos=_fluxos(c,org,project,g)
-        found=[f for f in fluxos.fluxos(x).values() if flow in (f['id'],f['nome']) and f['estado']!='Encerrado']
-        require(len(found)==1,404,'Fluxo não encontrado')
-        require('api' in fluxos.inicio(fluxos.corridas.valida(found[0])['spec']).get('gatilhos',[]),409,'Este fluxo não começa pela API')
-        run,new=fluxos.corridas.inicia(x,found[0],cmd.inputs,dict(de='api',cliente=g['name'],externo=True),'api|'+digest([g['actor'],g['name'],cmd.key]))
-        if new:admin.log(c,org,g['actor'],AREA,'flow-run',dict(client=g['client'],fluxo=found[0]['nome'],corrida=run['code']))
-        return dict(run=run['code'],state=run['estado'],created=new)
+        return comeca_fluxo(c,org,project,g,flow,cmd)
+
+
+def ve_corrida(c,org,project,g,code):
+    x,fluxos=_fluxos(c,org,project,g)
+    run=c.execute('SELECT * FROM flow_runs WHERE code=%s AND requested_by=%s',(code[:40],g['actor'])).fetchone();require(run,404,'Corrida não encontrada')
+    names=fluxos.corridas.nos(run)
+    return dict(run=run['code'],state=run['estado'],reason=run['motivo'],data={k:v['valor'] for k,v in run['dados'].items()},steps=[dict(id=s['no'],name=names[s['no']]['nome'],state=s['estado'],route=s['rota']) for s in fluxos.corridas.etapas(x,run['id'])])
 
 
 @router.get('/{project}/flow-runs/{code}',description='Situação e caminho de uma corrida começada por quem emitiu a credencial. Escopo flows-run.')
 def flow_state(project:str,code:str,request:Request):
     with session(request,project,'flows-run') as (c,org,g,_):
-        x,fluxos=_fluxos(c,org,project,g)
-        run=c.execute('SELECT * FROM flow_runs WHERE code=%s AND requested_by=%s',(code[:40],g['actor'])).fetchone();require(run,404,'Corrida não encontrada')
-        names=fluxos.corridas.nos(run)
-        return dict(run=run['code'],state=run['estado'],reason=run['motivo'],data={k:v['valor'] for k,v in run['dados'].items()},steps=[dict(id=s['no'],name=names[s['no']]['nome'],state=s['estado'],route=s['rota']) for s in fluxos.corridas.etapas(x,run['id'])])
+        return ve_corrida(c,org,project,g,code)
+
+
+def pode_comecar(c,org,project,g,tipo,cursor='',limit=20):
+    """Equipes em uso e fluxos em uso que aceitam a API, com o que cada um pede para começar."""
+    require(1<=limit<=40 and len(cursor)<=80,422)
+    if tipo=='equipe':
+        x,_=_equipe(c,org,project,g);rows=[dict(id=e['id'],name=e['nome'],inputs=[dict(name=i['nome'],type=i.get('tipo','texto'),description=i.get('descricao','')) for i in e['ativo']['spec'].get('entradas',[])]) for e in x.items('equipe','Equipes de agentes').values() if e['estado']=='Ativa' and e.get('ativo')]
+    else:
+        x,fluxos=_fluxos(c,org,project,g);rows=[]
+        for f in fluxos.fluxos(x).values():
+            if f['estado']!='Em uso' or not f.get('ativo'):continue
+            spec=fluxos.corridas.valida(f)['spec']
+            if 'api' in fluxos.inicio(spec).get('gatilhos',[]):rows.append(dict(id=f['id'],name=f['nome'],inputs=[dict(name=i['nome'],type=i.get('tipo','texto'),description=i.get('descricao','')) for i in spec.get('campos',[]) if i.get('entrada')]))
+    rows=sorted((r for r in rows if r['id']>cursor),key=lambda r:r['id'])
+    return dict(items=rows[:limit],cursor=rows[limit-1]['id'] if len(rows)>limit else '')
 
 
 class Event(BaseModel,extra='forbid'):

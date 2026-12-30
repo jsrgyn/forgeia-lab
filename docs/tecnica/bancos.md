@@ -11,7 +11,17 @@ A Biblioteca SQL aceita consultas de leitura. A coluna Execução diz onde a con
 
 A validação léxica lê o texto da consulta. Ela não prova que a consulta funciona no banco de destino.
 
-## Barreiras contra escrita
+## Banco externo dos agentes
+
+Um banco cadastrado em [Sistemas e APIs](../manuais/integracoes/sistemas.md) é lido pelo serviço `saida`. Só PostgreSQL tem driver aprovado.
+
+1. A conferência recusa conta que grava, cria ou administra.
+2. O texto passa pelo mesmo analisador. As tabelas viram recortes só com as colunas liberadas, e o caminho de busca fica vazio.
+3. A transação é somente leitura, com limite de 15 segundos e 200 linhas.
+4. O certificado precisa conferir com o nome do servidor.
+5. Desligar o sistema encerra a consulta em curso.
+
+## Barreiras contra escrita na Biblioteca SQL
 
 1. O analisador aceita uma única instrução de leitura e recusa função fora da lista.
 2. No PostgreSQL, a conta `reader` só enxerga objetos autorizados. No SQLite, a conexão recusa escrita.

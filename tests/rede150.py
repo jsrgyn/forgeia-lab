@@ -7,8 +7,8 @@ import contrato150_nomes as nomes
 
 
 class Rede:
-    def __init__(r,t,casos,extra=()):
-        r.t=t;r.keys={c:'chave-DE-TESTE-'+secrets.token_hex(12) for c in casos};r.box=lambda s:f'{t.project}-{s}-1';r.TEST=t.project+'-saida-teste';r.DESK=t.project+'-contrato-1';r.NET=t.project+'_contrato';r.mark=['--label','forgeia.instancia='+t.name];r.folder=ROOT/'.local/share/33/instancias'/t.name/'contrato';r.extra=extra
+    def __init__(r,t,casos,extra=(),outros={}):
+        r.t=t;r.keys={c:'chave-DE-TESTE-'+secrets.token_hex(12) for c in casos};r.box=lambda s:f'{t.project}-{s}-1';r.TEST=t.project+'-saida-teste';r.DESK=t.project+'-contrato-1';r.NET=t.project+'_contrato';r.mark=['--label','forgeia.instancia='+t.name];r.folder=ROOT/'.local/share/33/instancias'/t.name/'contrato';r.extra=extra;r.outros=outros
     def ssl(r,*a):subprocess.run(['openssl',*a],check=True,capture_output=True,cwd=r.folder)
     def __enter__(r):
         t=r.t;r.close();r.folder.mkdir(parents=True,exist_ok=True);r.folder.chmod(0o755);S=json.loads(t.docker('inspect',r.box('saida')))[0]
@@ -20,7 +20,7 @@ class Rede:
             t.docker('network','create',*r.mark,'--subnet','44.190.200.0/28',r.NET)
             t.docker('run','-d','--pull','never','--name',r.DESK,*r.mark,'--network',r.NET,'--ip','44.190.200.10','--read-only','--cap-drop','ALL','--sysctl','net.ipv4.ip_unprivileged_port_start=0','--user','10001:10001','--memory','200m','-v',f'{r.folder}:/contrato:ro','-e','CASOS='+json.dumps({hashlib.sha256(k.encode()).hexdigest():c for c,k in r.keys.items()}),image,'python','-B','/contrato/servidor.py')
             t.docker('stop','-t','3',r.box('saida'))
-            t.docker('run','-d','--pull','never','--name',r.TEST,*r.mark,'--network',r.NET,'--read-only','--tmpfs','/tmp:rw,noexec,nosuid,size=16m','--cap-drop','ALL','--security-opt','no-new-privileges:true','--pids-limit','64','--memory','160m','--cpus','0.75','--user','10001:10001',*[x for n in nomes.NOMES for x in ('--add-host',n+':44.190.200.10')],'-e','FORGEIA_ENV=staging','-e','FORGEIA_NETWORK=saida','-e','SSL_CERT_FILE=/contrato/ca.pem','-v',f'{r.folder}:/contrato:ro','-v',vol+':/saida','-v',sec('saida_master')+':/run/secrets/saida_master:ro','-v',sec('saida_recibo')+':/run/secrets/saida_recibo:ro',image,'python','-B','saida.py')
+            t.docker('run','-d','--pull','never','--name',r.TEST,*r.mark,'--network',r.NET,'--read-only','--tmpfs','/tmp:rw,noexec,nosuid,size=16m','--cap-drop','ALL','--security-opt','no-new-privileges:true','--pids-limit','64','--memory','160m','--cpus','0.75','--user','10001:10001',*[x for n in nomes.NOMES for x in ('--add-host',n+':'+r.outros.get(n,'44.190.200.10'))],'-e','FORGEIA_ENV=staging','-e','FORGEIA_NETWORK=saida','-e','SSL_CERT_FILE=/contrato/ca.pem','-v',f'{r.folder}:/contrato:ro','-v',vol+':/saida','-v',sec('saida_master')+':/run/secrets/saida_master:ro','-v',sec('saida_recibo')+':/run/secrets/saida_recibo:ro',image,'python','-B','saida.py')
             for _ in range(20):
                 if all('no ar' in subprocess.run(['docker','logs',c],capture_output=True,text=True).stdout for c in (r.DESK,r.TEST)):break
                 time.sleep(.5)

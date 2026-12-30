@@ -23,7 +23,7 @@ job=lambda i=1,agente=None,**tarefa:dict(id=-int(S,16)*100-i,code='EQ-'+S,projec
 def reg(x):
     R=fe.registro(x,U);lib={i['id'] for i in library.items(x.c).values() if i['tab']=='Ferramentas'};kit=set(kits57.state(x.c,x.project)['items']['tool'])
     assert lib=={t.id for t in R.values() if t.fonte=='Biblioteca'} and kit=={t.id for t in R.values() if t.fonte=='Kit'};assert all(t.funcao or t.falta for t in R.values()),[n for n,t in R.items() if not t.funcao and not t.falta]
-    assert all(R[n].falta for n in ('chamar_mcp','chamar_api','consultar_banco','navegar','enviar_mensagem'));assert not any(esquema.problema(t.entrada) for t in R.values() if t.fonte=='Pronta');return len(lib),len(kit),len(R)
+    assert all(R[n].falta for n in ('navegar','enviar_mensagem'));assert not any(esquema.problema(t.entrada) for t in R.values() if t.fonte=='Pronta');return len(lib),len(kit),len(R)
 n=W(reg);ok(f'Registro único: {n[2]} ferramentas, {n[0]} da biblioteca e {n[1]} de kits, sem cópia do cadastro')
 # 2 · A fábrica libera; o cadastro do agente passa a oferecer.
 no(403,'','liberar','Lia',ferramenta='gravar_arquivo');no(409,'ainda não está disponível','liberar',ferramenta='navegar')

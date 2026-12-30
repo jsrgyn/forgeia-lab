@@ -30,7 +30,7 @@ _by=dict(
     conhecimento=['Biblioteca','Ferramentas dos agentes','Kits de trabalho','Skills','Avaliação de skills','Biblioteca editorial','Memórias','Conhecimento · RAG','Conhecimento e RAG','Transferência de conhecimento','Biblioteca de arquivos',
         'Documentos locais','Memória e provas','Grafo de conhecimento','Engenharia de prompts'],
     atendimento=['Suporte e logs','Entrada de incidentes','Central de atendimento','Incidentes e problemas','Prazos, serviços e mudanças','Conversas','Notificações'],
-    ferramentas=['IA · Conexões','Clientes da API','Central de APIs','Integrações · Google Workspace','Central MCP','Central de integrações','Serviços e Git','Bancos de dados','Biblioteca SQL','Analistas e BI',
+    ferramentas=['IA · Conexões','Clientes da API','Sistemas externos','Central de APIs','Integrações · Google Workspace','Central MCP','Central de integrações','Serviços e Git','Bancos de dados','Biblioteca SQL','Analistas e BI',
         'Webhooks de saída','E-mail','Interoperabilidade','Runtimes e formatos','Ferramentas técnicas','Gateway de IA','Produção de mídia','Revisão de texto','Estúdio de imagem','Vídeo local','Áudio local',
         'Kit de Marketing','Kit de Design','Kit de Social & Conteúdo','Kit de Programação','Kit de Vendas','Kit de Dados','Kit de Finanças','Kit de Operações','Kit Jurídico','Kit de Direção'],
     entrega=['QA e evidências','Design e UX','Engenharia e tecnologias','Integração e entrega contínuas','Pipelines','Ambientes temporários','Central de qualidade','Artefatos e versões','Infraestrutura','Publicações','Impacto no ERP'],

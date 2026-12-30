@@ -5,6 +5,8 @@ import hashlib,json,os,re,ssl,sys,threading,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 sys.path.insert(0,'/contrato')
 import ensaio
+try:import contrato165 as SISTEMAS
+except ImportError:SISTEMAS=None
 CASOS=json.loads(os.environ['CASOS']);SEEN=[];COUNT={};FOLGA={};LOTES={}
 VETORES={'api.openai.com':'/v1/embeddings','api.mistral.ai':'/v1/embeddings','api.cohere.ai':'/compatibility/v1/embeddings'}
 # nome → cabeçalho da chave, rota de modelos, rota de conversa, família
@@ -252,6 +254,7 @@ class H(BaseHTTPRequestHandler):
         s.end_headers();s.wfile.write(body)
     def go(s):
         body=s.rfile.read(int(s.headers.get('Content-Length') or 0));host=s.headers.get('Host','').split(':')[0]
+        if SISTEMAS and host in SISTEMAS.NOMES:SEEN.append(dict(nome=host,caminho=s.path,metodo=s.command,caso='sistema',n=0,corpo=body.decode('utf8','replace')[:20000],cortado=False,mcp={k:v for k,v in s.headers.items() if k.lower().startswith('mcp-')}));return SISTEMAS.atende(s,host,body,CASOS)
         if s.path=='/vistos':return s.out(200,SEEN)
         if host not in P:return s.out(404,{})
         auth,lista,conversa,family=P[host];key=s.headers.get('Authorization','').removeprefix('Bearer ') if auth=='bearer' else s.headers.get(auth,'');h=hashlib.sha256(key.encode()).hexdigest();case=CASOS.get(h);COUNT[h]=COUNT.get(h,0)+1
@@ -327,6 +330,7 @@ class H(BaseHTTPRequestHandler):
             I,M,T,C,X=D['anthropic'](q['params'],'api.anthropic.com');r=ensaio.responde(M,T,C,X,I);roteiro(I,M,X,r,sum(m['papel']=='modelo' for m in M))
             linhas.append(json.dumps(dict(custom_id=q['custom_id'],result=dict(type='expired') if 'LOTE-VENCE' in json.dumps(q['params']) else dict(type='succeeded',message=E['anthropic'](r,'api.anthropic.com')))))
         raw='\n'.join(linhas).encode();s.send_response(200);s.send_header('Content-Type','application/x-jsonl');s.send_header('Content-Length',str(len(raw)));s.end_headers();s.wfile.write(raw)
+    do_PUT=do_PATCH=do_DELETE=lambda s:s.go()
     do_GET=do_POST=go
 if __name__=='__main__':
     c=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);c.load_cert_chain('/contrato/bom.pem','/contrato/bom.key');h=ThreadingHTTPServer(('0.0.0.0',443),H);h.daemon_threads=True;h.socket=c.wrap_socket(h.socket,server_side=True,do_handshake_on_connect=False);print('no ar',flush=True);h.serve_forever()

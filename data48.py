@@ -35,6 +35,8 @@ GRANT SELECT ON sample,destination TO reader;
     for name in ('manager','reader','local_key','local_cert'):
         config['secrets'][name]={'file':str(base/name)}
     services['api']['secrets'].extend(['reader','local_cert'])
+    # O agente consulta o banco de ensaio pelo executor.
+    services['worker']['secrets']=[*services['worker'].get('secrets',[]),'reader','local_cert']
     services['api']['volumes'].append(str(base/'data.sqlite')+':/srv/data.sqlite:ro')
     services['data48']=dict(image=services['db']['image'],user='postgres',pull_policy='never',
         environment=dict(POSTGRES_DB='demo',POSTGRES_PASSWORD_FILE='/run/secrets/manager',PGDATA='/var/lib/postgresql/data/pg'),

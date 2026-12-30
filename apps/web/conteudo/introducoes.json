@@ -1842,6 +1842,21 @@
    "Sugere": "Habilidade Responder prazo de garantia"
   }
  },
+ "Sistemas externos": {
+  "o_que": "O cadastro único das APIs, bancos e servidores MCP que os agentes usam.",
+  "para_que": "Ligar um agente a outro sistema só no que você liberar, e desligar na hora.",
+  "quando": "Quando um agente precisar ler ou gravar fora da fábrica.",
+  "como": [
+   "Cadastre o sistema, guarde a credencial e aprove o fornecedor.",
+   "Libere uma leitura, experimente e ligue.",
+   "Entregue a operação ao agente no cadastro dele, passo O que usa."
+  ],
+  "exemplo": {
+   "Sistema": "Loja de exemplo",
+   "Operação liberada": "listarProdutos",
+   "Campos que o agente recebe": "items.nome, items.preco"
+  }
+ },
  "Kits de trabalho": {
   "o_que": "Equipes prontas por área, com agentes, habilidades, tarefas e um caso de avaliação.",
   "para_que": "Começar com uma equipe que já funciona, em vez de montar tudo do zero.",

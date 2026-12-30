@@ -221,3 +221,8 @@
 .modelos-conexao{display:grid;gap:var(--e2);margin:0;padding-inline-start:var(--e4)}
 .bancada{display:grid;gap:var(--e2)}
 .bancada pre{margin:0;max-block-size:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+/* Segredo mostrado uma vez: endereço e chave inteiros na linha, um embaixo do outro. */
+.segredo-novo{border:2px solid var(--destaque);border-radius:12px;padding:1rem;margin-block:1rem;display:grid;gap:.75rem}
+.segredo-novo label{display:grid;gap:.25rem;min-width:0}
+.segredo-novo label input{width:100%;font-family:var(--mono)}
+.segredo-novo>button{justify-self:start}

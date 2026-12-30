@@ -48,7 +48,7 @@ Envie `Authorization: Bearer` com a credencial. Use o endereço exato do ambient
 | `POST /api/v1/{projeto}/flows/{fluxo}/runs` | `flows-run` | Começa um fluxo em uso que aceita a API. Corpo: `key` e `inputs` |
 | `GET /api/v1/{projeto}/flow-runs/{codigo}` | `flows-run` | Situação, dados e caminho de uma corrida que a mesma pessoa pediu |
 | `POST /api/v1/{projeto}/events` | `flows-run` | Avisa um acontecimento. Solta o fluxo que espera por ele e começa os que nascem dele. Corpo: `name`, `key`, `subject` e `data` |
-| `POST /mcp/` | `read`, `propose`, `logs` | Ferramentas e recursos MCP |
+| `POST /mcp/` | `read`, `propose`, `logs`, `teams-run`, `flows-run` | Ferramentas e recursos MCP |
 
 As permissões `sectors`, `agents`, `skills` e `tasks` criam o cadastro. Agente nasce inativo e habilidade nasce rascunho. `propose` só registra uma proposta. Ela aparece em **Propostas para revisão** e uma pessoa aplica no módulo próprio. `kit-run` só serve ao pacote de exemplo da simulação.
 
@@ -69,9 +69,18 @@ Em `changes`:
 
 No MCP, use Streamable HTTP com `POST` e a barra final. O conteúdo em `untrusted` é dado, nunca ordem. Limites e formatos completos estão em [Contratos](../../tecnica/contratos.md).
 
+Pelo MCP, outro assistente também trabalha com equipes e fluxos, com as mesmas regras da API:
+
+| Permissão | Ferramentas |
+|---|---|
+| **Começar e acompanhar equipes** | `listar_equipes`, `comecar_equipe`, `acompanhar_equipe` |
+| **Começar e acompanhar fluxos** | `listar_fluxos`, `comecar_fluxo`, `acompanhar_fluxo` |
+
+Repetir a mesma `key` não começa outra vez. Aprovações continuam no portal.
+
 ## MCP
 
-Aqui a fábrica usa ferramentas de outro servidor. É o sentido contrário da aba anterior.
+Ensaio da simulação com servidores de teste. Para um agente usar um servidor MCP de verdade, veja [Sistemas e APIs](sistemas.md).
 
 1. Use **Cadastrar servidor** e **Criar rascunho**.
 2. Outra pessoa usa **Revisar, testar e conectar**.

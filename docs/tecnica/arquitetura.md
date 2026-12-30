@@ -14,7 +14,7 @@ O desenho dos serviços está na [especificação técnica](../especificacao/tec
 | `saida` | Cifra as chaves de provedor e leva pedidos aos destinos cadastrados. Só em homologação e produção | própria, com internet; a API o alcança por arquivo de canal |
 | `office66` | Converte documentos e lê texto de imagem | nenhuma; atende por arquivo de canal |
 | `tools67` | Roda as verificações técnicas e o navegador de teste | nenhuma; atende por arquivo de canal |
-| `mcp60` | Servidores MCP de exemplo, só na simulação | interna |
+| `mcp60` | Servidores MCP locais, sem rede, sem banco e sem segredo. Os de exemplo só na simulação | interna |
 | `data48` | Banco de exemplo para leitura, só na simulação | interna |
 
 `office66` e `tools67` são opcionais fora da simulação. Sem a imagem ou sem memória livre, o ambiente sobe sem eles e a tela diz o que falta.
@@ -108,7 +108,9 @@ O portal registra e controla esse caminho. Ele não implanta em servidor real.
 
 Agentes de fora, GLPI, Google Workspace, conversas com modelo e envio de rastros passam por `sec97.egress`. A função confere fornecedor aprovado, finalidade, classe do dado, parada de emergência e limite de gasto. Também retira segredo e dado pessoal do conteúdo.
 
-A Central de APIs e os webhooks têm conferência própria: lista de destinos permitidos e parada de emergência.
+As chamadas de **Sistemas externos** saem só pelo serviço `saida`, com um bilhete de uso único gravado pela API. O serviço lê a credencial no cofre, confere nome, endereço, certificado, método e caminho, e apaga da resposta toda forma da credencial. A chamada para quando o sistema é desligado. PostgreSQL usa o mesmo caminho, com `verify-full`.
+
+A Central de APIs, que é um ensaio, e os webhooks têm conferência própria: lista de destinos permitidos e parada de emergência.
 
 Como a rede interna não tem saída, uma chamada externa falha no laboratório mesmo depois de autorizada.
 

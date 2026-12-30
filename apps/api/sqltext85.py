@@ -1,7 +1,12 @@
 """Etapa 85 · análise léxica de SQL: formatação, validação por dialeto e restrição a uma única consulta de leitura.
 Trabalha sobre tokens (textos e comentários nunca são confundidos com comandos). Não substitui a conta restrita do banco."""
 import re
-from catalog import require
+
+def require(ok,code=422,message=''):
+    """A recusa da API, carregada só quando acontece: este módulo também roda no serviço de saída, que não tem banco."""
+    if not ok:
+        import catalog
+        catalog.require(False,code,message)
 
 DIALECTS=['MySQL 5.7','MySQL 8','MariaDB','PostgreSQL','Oracle','SQL Server','SQLite']
 TOKEN=re.compile(r"""(?P<comment>--[^\n]*|/\*.*?\*/)|(?P<string>'(?:[^']|'')*')|(?P<quoted>"(?:[^"]|"")*"|`[^`]*`|\[[A-Za-z_][^\]\n]*\])|(?P<param>(?<![:\w]):[A-Za-z_]\w*)
