@@ -1,0 +1,174 @@
+kit: 1
+chave: juridico
+nome: Jurídico
+versao: 1
+area: Jurídico
+para_que: "Lê um contrato ou acordo de sigilo, aponta cláusulas de risco e prepara o texto para um advogado revisar."
+aviso: Material de apoio. Não é parecer jurídico. Um advogado decide.
+conhecimento:
+  - Modelos de contrato aceitos
+  - Política de dados pessoais
+habilidades:
+  - apelido: contrato
+    nome: Revisar contrato
+    finalidade: Apontar cláusulas de risco com o trecho e o motivo
+    instrucoes: "Percorra prazo, preço, reajuste, multa, rescisão, responsabilidade, dados pessoais e foro. Para cada uma, copie o trecho entre aspas, diga o risco em uma frase e o que perguntar. Cláusula que não existe também é achado: escreva “não consta”."
+    exemplos: "Rescisão: “aviso de 180 dias”. Risco: prazo longo. Perguntar: aceita 60 dias?"
+    testes: "As oito cláusulas aparecem; cada risco tem trecho entre aspas ou “não consta”."
+  - apelido: sigilo
+    nome: Triar acordo de sigilo
+    finalidade: Separar o que é usual do que foge do comum em sigilo
+    instrucoes: "Olhe o que é confidencial, exceções, prazo, devolução do material, exclusividade e penalidade. Marque cada ponto como usual, atenção ou parar. Parar vale para exclusividade escondida e prazo sem fim."
+    exemplos: "Prazo: 2 anos depois do fim. Usual."
+    testes: Cada ponto tem uma das três marcas e o trecho que a justifica.
+  - apelido: risco
+    nome: Dar nota de risco
+    finalidade: Priorizar os pontos por probabilidade e impacto
+    instrucoes: "Multiplique probabilidade por impacto, de 1 a 5 cada. De 15 para cima, o ponto vai para o começo e pede decisão do advogado antes de seguir."
+    exemplos: "Multa de 50%: 3 x 5 = 15. Decisão do advogado antes de seguir."
+    testes: "A ordem segue a nota; os pontos de 15 para cima pedem decisão."
+  - apelido: conformidade
+    nome: Conferir conformidade
+    finalidade: Conferir os controles mínimos antes de liberar para o advogado
+    instrucoes: "Confira se há identificação das partes, finalidade dos dados pessoais, base para o tratamento, prazo de guarda e quem responde por incidente. Controle sem evidência fica pendente. Com pendência, a conclusão é “não liberar”."
+    exemplos: "Prazo de guarda: não consta. Pendente. Conclusão: não liberar."
+    testes: "Todo controle tem evidência ou está pendente; com pendência, a conclusão é não liberar."
+agentes:
+  - apelido: dora
+    nome: Dora
+    profissao: analista-requisitos
+    papel: Analista jurídica de apoio
+    objetivo: Localizar e explicar as cláusulas que pedem atenção
+    historia: Organiza contratos para revisão humana. Cita sempre o trecho que leu.
+    responsabilidades: Analista jurídica de apoio
+    limites: "Não dá parecer, não assina e não orienta conduta. Toda conclusão passa por advogado"
+    habilidades:
+      - contrato
+      - sigilo
+    exige:
+      - texto
+      - contexto longo
+      - julgamento forte
+  - apelido: ivan
+    nome: Ivan
+    profissao: testador
+    papel: Conferente de conformidade
+    objetivo: Conferir se a análise cobre os controles e se cada ponto tem trecho citado
+    historia: Confere análises de outra pessoa ponto a ponto.
+    responsabilidades: Conferente de conformidade
+    limites: Não dá parecer. Aponta falta e devolve
+    habilidades:
+      - conformidade
+      - risco
+    exige:
+      - texto
+equipe:
+  titulo: Revisão de contrato
+  objetivo: "Entregar ao advogado uma análise com trechos, notas e perguntas"
+  entradas:
+    - nome: contrato
+      descricao: O texto do contrato ou do acordo de sigilo
+      exemplo: |-
+        CONTRATO DE EXEMPLO entre Horta Aurora e Boreal Serviços.
+        Prazo: 12 meses, com renovação automática.
+        Rescisão: aviso de 180 dias.
+        Multa: 50% do saldo.
+        Dados pessoais: a contratada recebe a lista de clientes.
+        Foro: comarca da contratante.
+    - nome: lado
+      descricao: De que lado você está
+      exemplo: Contratante
+  limites:
+    gasto: 8
+  tarefas:
+    - apelido: analise
+      nome: Analisar as cláusulas
+      descricao: |-
+        Analise o texto a seguir do ponto de vista de: {lado}
+
+        {contrato}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 5"
+            confere: regra
+            regra: minimo_itens
+            valor: 5
+          - texto: "contém: Risco"
+            confere: regra
+            regra: contem
+            valor: Risco
+      agente: dora
+      habilidades:
+        - contrato
+        - sigilo
+    - apelido: conferencia
+      nome: Conferir e dar notas
+      descricao: |-
+        Confira a análise recebida contra o texto, dê nota a cada risco e aponte o que ficou de fora.
+
+        {contrato}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 3"
+            confere: regra
+            regra: minimo_itens
+            valor: 3
+          - texto: "contém: Conclusão"
+            confere: regra
+            regra: contem
+            valor: Conclusão
+      agente: ivan
+      contexto:
+        - analise
+      habilidades:
+        - conformidade
+        - risco
+    - apelido: minuta
+      nome: Preparar para o advogado
+      descricao: "Escreva o material para o advogado: resumo, pontos por prioridade com o trecho, perguntas e pendências. Comece com a frase “Material de apoio. Não é parecer jurídico.”"
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "contém: Não é parecer jurídico"
+            confere: regra
+            regra: contem
+            valor: Não é parecer jurídico
+          - texto: "mínimo de letras: 250"
+            confere: regra
+            regra: minimo_letras
+            valor: 250
+      agente: dora
+      contexto:
+        - analise
+        - conferencia
+      habilidades:
+        - contrato
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "Você, que responde pelo jurídico, leu e aceita este material como apoio?"
+        horas: 72
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: contrato
+        valor: |-
+          CONTRATO DE EXEMPLO entre Horta Aurora e Boreal Serviços.
+          Prazo: 12 meses, com renovação automática.
+          Rescisão: aviso de 180 dias.
+          Multa: 50% do saldo.
+          Dados pessoais: a contratada recebe a lista de clientes.
+          Foro: comarca da contratante.
+      - entrada: lado
+        valor: Contratante
+    confere:
+      - texto: diz que não é parecer
+        regra: contem
+        valor: Não é parecer jurídico
+      - texto: traz o material completo
+        regra: minimo_letras
+        valor: 250

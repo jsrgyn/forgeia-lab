@@ -1,12 +1,105 @@
 # Kits
 
-Um kit é um exercício guiado de uma área, com agente, persona e habilidades próprias. Serve para ver o caminho completo de um trabalho antes de montar o seu.
+Um kit traz uma equipe pronta para uma área: agentes, habilidades, tarefas, conferências e um caso de avaliação. Você instala, avalia com os seus modelos e ajusta.
 
-Menu: **Produção por área → Kits**. Situação: só na simulação. Em homologação e produção, a tela mostra **Indisponível neste ambiente.** e o motivo.
+Menu: **Produção por área → Kits**.
 
-Todos os dados dos kits são inventados. Nada é enviado, publicado ou cobrado. Para trabalho real, cadastre seus próprios [agentes](../cadastros/agentes.md), [habilidades](../cadastros/ferramentas.md) e [bases](../conhecimento/bases.md).
+| Aba | Para que serve | Onde funciona |
+|---|---|---|
+| **Para instalar** | instalar uma equipe de verdade na sua fábrica | em todos os ambientes |
+| **Direção** a **Programação** | exercício guiado, com dados inventados | só na simulação |
 
-## Quem pode
+Em homologação e produção, as abas de exercício mostram **Indisponível neste ambiente.** e o motivo.
+
+## Aba Para instalar
+
+Há dez kits: Direção, Jurídico, Operações, Finanças, Dados, Vendas, Social & Conteúdo, Marketing, Design e Programação.
+
+Nenhum kit envia, publica, paga ou executa em ambiente. A última tarefa de cada um espera a decisão de uma pessoa. Jurídico não é parecer, e Finanças não substitui o contador.
+
+### Quem pode
+
+| Tarefa | Quem |
+|---|---|
+| Ver e baixar em YAML | quem consulta Conhecimento |
+| Instalar, preparar, avaliar, ativar, trocar modelo, atualizar e remover | Administrador |
+| Aprovar as habilidades | outra pessoa, da Engenharia e com perfil de Curador |
+| Decidir a tarefa final | quem pode aprovar entregas e não pediu a avaliação |
+
+### Antes de instalar
+
+A tabela do kit mostra um agente por linha.
+
+| Situação | O que quer dizer |
+|---|---|
+| Atende | há um modelo liberado para o que o agente precisa |
+| Atende com limite | funciona, e a coluna **O que muda** diz o que piora |
+| Falta | não há modelo ou conexão para ele |
+
+A conta é refeita sempre que você abre a tela. O custo é uma estimativa pela tarifa cadastrada em [Conexões e modelos de IA](../inteligencia/modelos.md).
+
+Um agente opcional pode ficar de fora. Sem modelo de imagem, por exemplo, o kit Social & Conteúdo trabalha só com texto e diz isso no cartão.
+
+### Instalar e pôr em uso
+
+1. Em **Instalar**, escolha o setor. Deixe o modelo vazio para a plataforma escolher a cada trabalho.
+2. Peça a outra pessoa que leia as habilidades e use **Aprovar habilidades**.
+3. Leia no cartão **Ferramentas que os agentes recebem** e use **Preparar agentes**. As que a fábrica já liberou são entregues. Para as outras, marque a liberação.
+4. Use **Avaliar**. O caso do kit roda com os seus modelos. Cada caso para em 1 na moeda da conexão ou em 30 minutos.
+5. Outra pessoa decide a tarefa final em **Minhas atividades**.
+6. Leia a nota, o custo e o tempo no cartão e use **Ativar**.
+
+Fábrica sem orquestrador ganha um, chamado Coordenação, que já nasce ativo. A confirmação avisa antes.
+
+O cartão sempre mostra o **Próximo passo**. A fábrica precisa ter as regras aprovadas antes da primeira avaliação.
+
+Depois de ativo, comece uma partida em [Equipes de IA](../cadastros/equipes.md). Em cada tarefa, o agente recebe só a habilidade daquela tarefa.
+
+### Ler a nota
+
+O trecho “3 de 4 tarefa(s) sem correção” diz quantas entregas foram aceitas de primeira. As conferências do caso são os itens da entrega final. A nota mede a forma da entrega. A qualidade do texto é você quem julga.
+
+### Quando o modelo muda
+
+Trocar conexão, modelo ou provedor refaz a conta. O selo passa para **Avaliar de novo**, com o nome de quem mudou. Partidas em curso não param.
+
+**Avaliar de novo o que mudou** aproveita as entregas anteriores ao primeiro agente afetado. Para fixar um modelo por agente, use **Trocar modelos**. O modelo novo já vale para a próxima partida, mesmo antes da nova avaliação.
+
+### Ajustar e atualizar
+
+Mude agente, tarefa ou habilidade nas telas deles. Quando sair uma versão do kit, ou quando chegar a conexão que faltava:
+
+1. Use **Ver o que muda**. Cada linha diz se entra ou se fica o seu ajuste.
+2. Use **Atualizar o kit**.
+3. Aprove as habilidades novas, prepare, avalie e ative.
+
+A equipe em uso continua com os agentes e as habilidades que foram avaliados, até você ativar a versão nova. Mudar um agente ou uma habilidade também pede nova avaliação.
+
+Ferramenta que você tirou de um agente do kit não volta sozinha. Agente que sai do kit fica guardado: se voltar, é o mesmo, com o seu ajuste.
+
+### Remover
+
+Informe o motivo em **Remover**. Se houver partida em curso, termine ou cancele antes. Partidas, entregas, arquivos e memórias continuam guardados.
+
+Um agente ou uma habilidade pode continuar em uso. Acontece quando outra equipe depende dele, ou quando ele é o último da função na fábrica. A resposta diz quais são e por quê.
+
+### Criar, levar e trazer um kit
+
+1. Em **Criar kit**, escolha uma equipe com a versão mais nova em uso e escreva um caso inventado, com uma linha por entrada.
+2. Use **Exportar assinado** para baixar o pacote. A produção não assina: exporte pela simulação ou pela homologação.
+3. Na outra fábrica, use **Importar kit** e depois instale.
+
+Ficam de fora: conexão, chave, modelo escolhido, base, documento, memória e os exemplos das entradas. As tarefas e habilidades vão como estão, então leia antes se citam alguém. Texto com cara de senha, conta ou dado pessoal é recusado, e pacote alterado não abre. Também não entra kit com texto que tenta contornar as regras. Leia as tarefas antes de instalar um kit de fora: só as habilidades passam por outra pessoa.
+
+**Tirar da lista** remove um kit próprio ou importado. O que já foi instalado continua.
+
+## Abas de exercício
+
+São exercícios guiados, com agente, persona e habilidades próprias. Mostram o caminho completo de um trabalho antes de você usar um kit de verdade.
+
+Todos os dados são inventados. Nada é enviado, publicado ou cobrado.
+
+### Quem pode nos exercícios
 
 | Tarefa | Quem |
 |---|---|
@@ -17,7 +110,7 @@ Todos os dados dos kits são inventados. Nada é enviado, publicado ou cobrado. 
 
 Cada decisão pede uma função. Quem fez não aprova. Na simulação, troque de pessoa para seguir o caminho.
 
-## Preparar um kit
+### Preparar um exercício
 
 1. Abra **Produção por área → Kits** e escolha a aba da área.
 2. Na **Preparação do kit**, escolha **Preparar rascunhos**.
@@ -25,7 +118,7 @@ Cada decisão pede uma função. Quem fez não aprova. Na simulação, troque de
 4. Avalie cada habilidade da lista.
 5. Em [Personas e especialidades](../cadastros/personas.md), revise, aprove e ative os itens, e atribua o kit ao agente. Outra pessoa aprova.
 
-O kit pronto aparece como **Ativo**.
+O exercício pronto aparece como **Ativo**.
 
 ## Aba Direção
 
@@ -115,6 +208,12 @@ A aba também consulta documentação por versão e guarda memórias com validad
 
 | Mensagem ou sintoma | Causa | O que fazer |
 |---|---|---|
+| Este kit já está instalado | há uma instalação ativa | use **Atualizar o kit** ou **Remover** |
+| Falta outra pessoa aprovar as habilidades | quem instalou não aprova | peça a alguém da Engenharia com perfil de Curador |
+| Esta fábrica ainda não tem regras suficientes | faltam regras aprovadas | cadastre e aprove em [Regras](../conhecimento/regras.md) |
+| Avalie o kit antes de ativar | caso não avaliado, ou mudou equipe, agente, habilidade ou modelo | use **Avaliar** |
+| Este ambiente não assina pacotes | produção não exporta | exporte pela simulação ou homologação |
+| O pacote não foi aceito | arquivo alterado ou de instalação desconhecida | peça o arquivo de novo |
 | Perfil sem autorização | sua função não participa do kit | troque de pessoa |
 | Ação reservada ao perfil de | a ação é de outra função | troque para a função citada |
 | Etapa incompatível | falta uma decisão anterior | siga a ordem da aba |

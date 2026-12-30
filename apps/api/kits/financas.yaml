@@ -1,0 +1,211 @@
+kit: 1
+chave: financas
+nome: Finanças
+versao: 1
+area: Finanças
+para_que: "Fecha um mês a partir de lançamentos colados: resultado, diferença para o orçamento, conciliação e caixa."
+aviso: Apoio à decisão. Não substitui o contador. Nenhum pagamento ou cobrança sai daqui.
+conhecimento:
+  - Plano de contas
+  - Orçamento do ano
+habilidades:
+  - apelido: demonstrativos
+    nome: Demonstrativos do mês
+    finalidade: Montar resultado do mês a partir dos lançamentos
+    instrucoes: "Some receitas, custos e despesas em centavos e mostre a conta. Resultado é receita menos custo menos despesa. Lançamento sem categoria vai para “a classificar”, com o valor, e não entra em outra linha."
+    exemplos: "Receita 1.000,00; custo 400,00; despesa 300,00; resultado 300,00."
+    testes: "A conta fecha em centavos; o que não tem categoria aparece separado."
+  - apelido: conciliacao
+    nome: Conciliação
+    finalidade: Comparar livro e extrato pelo identificador
+    instrucoes: "Case por identificador e depois por valor e data. Liste só no livro, só no extrato e valor diferente. Não force par: dúvida fica como diferença."
+    exemplos: "P3: livro 200,00; extrato 180,00; diferença 20,00."
+    testes: "As três listas aparecem, mesmo vazias; nenhum par foi forçado."
+  - apelido: caixa
+    nome: Fotografia do caixa
+    finalidade: Projetar três períodos de caixa
+    instrucoes: "Comece pelo saldo informado. Para cada período, some entradas previstas e tire saídas. Marque o primeiro período em que o saldo fica negativo."
+    exemplos: "Saldo 500; semana 1: 300; semana 2: 0; semana 3: 150 negativo."
+    testes: "Há três períodos e a conta de cada um; o primeiro negativo está marcado."
+  - apelido: variacao
+    nome: Diferença para o orçamento
+    finalidade: Explicar o que mais mexeu no resultado
+    instrucoes: "Calcule a diferença em valor e em porcentagem. Explique só com o que está nos dados. Sem causa nos dados, escreva “causa não informada” e a quem perguntar."
+    exemplos: "Despesa 20% acima: 60,00. Causa não informada. Perguntar a Operações."
+    testes: "Toda diferença tem valor e porcentagem; causa sem dado está marcada."
+  - apelido: preco
+    nome: Preço e margem
+    finalidade: Conferir se o preço cobre custo e despesa
+    instrucoes: "Margem é preço menos custo, dividido pelo preço. Mostre a conta e o preço mínimo que cobre custo e despesa informados."
+    exemplos: "Preço 100, custo 60: margem 40%."
+    testes: A margem tem conta e o preço mínimo aparece.
+agentes:
+  - apelido: otavio
+    nome: Otávio
+    profissao: analista-dados
+    papel: Analista financeiro
+    objetivo: Fechar o mês com contas que outra pessoa refaça
+    historia: Mostra a conta antes da conclusão.
+    responsabilidades: Analista financeiro
+    limites: "Não paga, não cobra, não lança e não substitui o contador"
+    ferramentas:
+      - Calcular
+    habilidades:
+      - demonstrativos
+      - conciliacao
+      - caixa
+    exige:
+      - texto
+      - ferramenta
+      - saída estruturada
+  - apelido: rita
+    nome: Rita
+    profissao: revisor-dados
+    papel: Revisora de fechamento
+    objetivo: Refazer as contas e explicar cada diferença
+    historia: Não aceita diferença sem explicação.
+    responsabilidades: Revisora de fechamento
+    limites: Não aprova o próprio trabalho nem substitui o contador
+    ferramentas:
+      - Calcular
+    habilidades:
+      - variacao
+      - preco
+    exige:
+      - texto
+      - julgamento forte
+      - ferramenta
+equipe:
+  titulo: Fechamento do mês
+  objetivo: Fechar o mês com contas refeitas por outro agente e decisão de uma pessoa
+  entradas:
+    - nome: lancamentos
+      descricao: "Lançamentos do mês, um por linha"
+      exemplo: |-
+        id;tipo;valor
+        A1;receita;1000
+        A2;custo;400
+        A3;despesa;300
+    - nome: extrato
+      descricao: "Extrato do banco, um por linha"
+      exemplo: |-
+        id;valor
+        A1;1000
+        A2;400
+        A3;280
+    - nome: orcamento
+      descricao: O que estava previsto
+      exemplo: "Receita 900, custo 380, despesa 250."
+  tarefas:
+    - apelido: fechamento
+      nome: Fechar o mês
+      descricao: |-
+        Monte o resultado do mês, a conciliação e a posição de caixa. Mostre as contas.
+        Lançamentos:
+        {lancamentos}
+        Extrato:
+        {extrato}
+      saida:
+        tipo: json
+        campos:
+          - nome: resultado
+            descricao: O resultado do mês
+          - nome: contas
+            descricao: "As contas, passo a passo"
+          - nome: diferencas
+            descricao: O que não bateu com o extrato
+          - nome: caixa
+            descricao: A posição de caixa
+        itens:
+          - texto: "campo preenchido: resultado"
+            confere: regra
+            regra: preenchido
+            campo: resultado
+          - texto: "campo preenchido: contas"
+            confere: regra
+            regra: preenchido
+            campo: contas
+      agente: otavio
+      habilidades:
+        - demonstrativos
+        - conciliacao
+        - caixa
+      ferramentas:
+        - Calcular
+    - apelido: revisao
+      nome: Refazer e explicar
+      descricao: |-
+        Refaça as contas recebidas e explique a diferença para o orçamento.
+        Orçamento: {orcamento}
+        Lançamentos:
+        {lancamentos}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 2"
+            confere: regra
+            regra: minimo_itens
+            valor: 2
+          - texto: "contém: diferença"
+            confere: regra
+            regra: contem
+            valor: diferença
+      agente: rita
+      contexto:
+        - fechamento
+      habilidades:
+        - variacao
+        - preco
+      ferramentas:
+        - Calcular
+    - apelido: relatorio
+      nome: Relatório do mês
+      descricao: "Escreva o relatório do mês para quem decide: resultado, diferenças, pendências e perguntas. Comece com “Apoio à decisão. Não substitui o contador.”"
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "contém: Não substitui o contador"
+            confere: regra
+            regra: contem
+            valor: Não substitui o contador
+          - texto: "mínimo de letras: 200"
+            confere: regra
+            regra: minimo_letras
+            valor: 200
+      agente: otavio
+      contexto:
+        - fechamento
+        - revisao
+      habilidades:
+        - demonstrativos
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "As contas e as pendências estão certas para seguir ao contador?"
+        horas: 72
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: lancamentos
+        valor: |-
+          id;tipo;valor
+          A1;receita;1000
+          A2;custo;400
+          A3;despesa;300
+      - entrada: extrato
+        valor: |-
+          id;valor
+          A1;1000
+          A2;400
+          A3;280
+      - entrada: orcamento
+        valor: "Receita 900, custo 380, despesa 250."
+    confere:
+      - texto: diz que não substitui o contador
+        regra: contem
+        valor: Não substitui o contador
+      - texto: explica o mês
+        regra: minimo_letras
+        valor: 200

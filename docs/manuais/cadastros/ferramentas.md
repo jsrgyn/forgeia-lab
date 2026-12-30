@@ -78,6 +78,7 @@ O que o modelo escreve não muda nenhuma dessas respostas. A descrição da ferr
 | Buscar na memória e buscar demandas | Só o que o agente alcança. |
 | Executar código | Python ou JavaScript, até 10 segundos, sem rede. |
 | Calcular, converter e validar dados | Não leem dado da fábrica. |
+| Pedir imagem | Só registra o pedido em [Mídia](../producao/midia.md). Uma pessoa confere o custo e confirma antes de gerar. |
 
 MCP, API, banco, navegador e mensagem aparecem em **De outras telas** com o motivo de ainda não funcionarem.
 

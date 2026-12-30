@@ -1,0 +1,176 @@
+kit: 1
+chave: dados
+nome: Dados
+versao: 1
+area: Dados
+para_que: "Responde uma pergunta com dados colados, depois de conferir a qualidade deles."
+conhecimento:
+  - Dicionário de dados
+  - Definição dos indicadores
+habilidades:
+  - apelido: perfil
+    nome: Perfil dos dados
+    finalidade: Conferir os dados antes de responder
+    instrucoes: "Conte linhas, repetidos e vazios por coluna. Diga o tipo de cada coluna e o que não faz sentido, como data futura ou valor negativo. Se mais de um décimo estiver ruim, avise antes de concluir."
+    exemplos: "4 linhas, 1 repetida, 1 vazio em valor. Coluna mês: texto."
+    testes: "Há contagem de linhas, repetidos e vazios; o problema grave aparece antes da conclusão."
+  - apelido: anomalias
+    nome: Explicar anomalias
+    finalidade: Achar valor fora do comum sem inventar causa
+    instrucoes: "Compare cada valor com a mediana do grupo. Aponte o que passa de duas vezes a diferença comum. Dê hipóteses como hipóteses e diga que dado provaria cada uma."
+    exemplos: "Março: 900, contra mediana 120. Hipótese: digitação. Prova: nota original."
+    testes: "Cada anomalia mostra a comparação; hipótese está escrita como hipótese."
+  - apelido: contraprova
+    nome: Contraprova
+    finalidade: Refazer o resultado por outro caminho
+    instrucoes: "Calcule de novo por outra ordem ou agrupamento. Se der diferente, mostre as duas contas e diga qual dado explica. Conclua com “confere” ou “não confere”."
+    exemplos: "Soma por mês: 355. Soma por linha: 355. Confere."
+    testes: Há dois caminhos e a conclusão é confere ou não confere.
+agentes:
+  - apelido: vera
+    nome: Vera
+    profissao: analista-dados
+    papel: Analista de dados
+    objetivo: "Responder com número, conta e limite da conclusão"
+    historia: "Desconfia primeiro do dado, depois da pergunta."
+    responsabilidades: Analista de dados
+    limites: Não acessa banco. Trabalha com o que foi colado
+    ferramentas:
+      - Calcular
+      - Converter dados
+    habilidades:
+      - perfil
+      - anomalias
+    exige:
+      - texto
+      - ferramenta
+      - saída estruturada
+  - apelido: caio
+    nome: Caio Revisor
+    profissao: revisor-dados
+    papel: Revisor de dados
+    objetivo: Refazer a conta por outro caminho
+    historia: Só aceita número que consegue repetir.
+    responsabilidades: Revisor de dados
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    ferramentas:
+      - Calcular
+    habilidades:
+      - contraprova
+    exige:
+      - texto
+      - julgamento forte
+      - ferramenta
+equipe:
+  titulo: Pergunta com dados
+  objetivo: Responder com número conferido por dois caminhos
+  entradas:
+    - nome: pergunta
+      descricao: O que você quer saber
+      exemplo: "Qual mês vendeu mais, e quanto?"
+    - nome: dados
+      descricao: "Os dados, uma linha por registro"
+      exemplo: |-
+        mes,vendas
+        janeiro,120
+        fevereiro,95
+        marco,140
+  tarefas:
+    - apelido: perfil
+      nome: Conferir e responder
+      descricao: |-
+        Confira os dados e responda: {pergunta}
+        Dados:
+        {dados}
+      saida:
+        tipo: json
+        campos:
+          - nome: qualidade
+            descricao: "Linhas, repetidos e vazios"
+          - nome: resposta
+          - nome: conta
+            descricao: Como chegou ao número
+        itens:
+          - texto: "campo preenchido: resposta"
+            confere: regra
+            regra: preenchido
+            campo: resposta
+          - texto: "campo preenchido: conta"
+            confere: regra
+            regra: preenchido
+            campo: conta
+      agente: vera
+      habilidades:
+        - perfil
+        - anomalias
+      ferramentas:
+        - Calcular
+        - Converter dados
+    - apelido: contraprova
+      nome: Refazer por outro caminho
+      descricao: |-
+        Refaça a conta da resposta recebida.
+        Dados:
+        {dados}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 2"
+            confere: regra
+            regra: minimo_itens
+            valor: 2
+          - texto: "contém: onfere"
+            confere: regra
+            regra: contem
+            valor: onfere
+      agente: caio
+      contexto:
+        - perfil
+      habilidades:
+        - contraprova
+      ferramentas:
+        - Calcular
+    - apelido: resposta
+      nome: Resposta final
+      descricao: "Escreva a resposta para quem perguntou “{pergunta}”: número, conta em uma linha, qualidade dos dados e limite da conclusão."
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "contém: Limite"
+            confere: regra
+            regra: contem
+            valor: Limite
+          - texto: "mínimo de letras: 120"
+            confere: regra
+            regra: minimo_letras
+            valor: 120
+      agente: vera
+      contexto:
+        - perfil
+        - contraprova
+      habilidades:
+        - perfil
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "A resposta pode ser usada?"
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: pergunta
+        valor: "Qual mês vendeu mais, e quanto?"
+      - entrada: dados
+        valor: |-
+          mes,vendas
+          janeiro,120
+          fevereiro,95
+          marco,140
+    confere:
+      - texto: diz o limite da conclusão
+        regra: contem
+        valor: Limite
+      - texto: responde à pergunta
+        regra: minimo_letras
+        valor: 120

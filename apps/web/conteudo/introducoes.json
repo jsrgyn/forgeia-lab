@@ -1841,5 +1841,20 @@
    "Tipo de execução": "Suporte",
    "Sugere": "Habilidade Responder prazo de garantia"
   }
+ },
+ "Kits de trabalho": {
+  "o_que": "Equipes prontas por área, com agentes, habilidades, tarefas e um caso de avaliação.",
+  "para_que": "Começar com uma equipe que já funciona, em vez de montar tudo do zero.",
+  "quando": "Quando a sua necessidade parece com uma das áreas. Depois você ajusta o que quiser.",
+  "como": [
+   "Escolha o kit e o setor e veja o que os seus modelos atendem.",
+   "Instale como rascunho e peça a aprovação das habilidades.",
+   "Avalie com o caso do kit e ative."
+  ],
+  "exemplo": {
+   "Kit": "Operações",
+   "Setor": "Atendimento",
+   "O que falta": "Nada: os modelos atendem todos os agentes"
+  }
  }
 }

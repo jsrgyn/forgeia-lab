@@ -90,7 +90,8 @@ Item vago, como “um bom relatório”, é recusado. Sem modelo para o agente c
 | **Pode correr junto com outras** | Não espera as que vêm antes na lista. |
 | **Só estas ferramentas** | Reduz o que o agente já tem. Nunca aumenta. |
 | **Correções antes de parar** | Quantas vezes a entrega pode voltar. O padrão é 3. |
-| **Minutos de trabalho**, **Teto de gasto** | Limites desta tarefa. Vale o menor entre eles, os do agente e os da equipe. |
+| **Habilidades desta tarefa** | O agente recebe só estas habilidades enquanto faz a tarefa. Vazio: usa as do cadastro dele. |
+| **Minutos de trabalho**, **Teto de gasto** | Limites desta tarefa. Vale o menor entre eles, os do agente e os da equipe. Tarefas que correm juntas dividem o que resta da equipe. |
 | **Se a tarefa falhar** | Parar a equipe, esperar uma pessoa ou continuar sem ela, com aviso. |
 
 ### Pôr uma pessoa na tarefa
@@ -100,6 +101,8 @@ Item vago, como “um bom relatório”, é recusado. Sem modelo para o agente c
 3. Preencha **Prazo da pessoa, em horas** e **Se ninguém responder no prazo**.
 
 O pedido chega em [Minhas atividades](../trabalho/atividades.md). O prazo vencido nunca aprova sozinho: a tarefa continua esperando. **Abre para quem substitui** deixa responder quem tem Aprovar entrega.
+
+Escolher uma função reduz quem recebe o pedido. Para aprovar ou corrigir, a pessoa também precisa ter Aprovar entrega.
 
 ### Decidir o que acontece ao concluir
 
@@ -114,7 +117,7 @@ O pedido chega em [Minhas atividades](../trabalho/atividades.md). O prazo vencid
 3. Espere a partida ficar Concluída.
 4. Escolha **Ativar**.
 
-O teste tem teto baixo e não envia nada para fora. Só a versão testada até o fim entra em uso. Mudar a equipe cria uma versão nova em rascunho, e a versão em uso continua valendo até você ativar a outra.
+O teste tem teto baixo e não envia nada para fora. Só a versão testada até o fim entra em uso. Se um agente ou uma habilidade mudar depois do teste, faça outro. Mudar a equipe cria uma versão nova em rascunho, e a versão em uso continua valendo até você ativar a outra.
 
 | Situação | O que significa |
 |---|---|
@@ -143,7 +146,11 @@ O teste tem teto baixo e não envia nada para fora. Só a versão testada até o
 3. Abra **Ver entregas** ou **Ver histórico**.
 4. Terminou e quer refazer um pedaço? Use **Repetir a partir de uma tarefa**. O que veio antes é aproveitado, sem gasto.
 
-O que foi combinado no começo não muda no meio. Alterar a equipe vale para a próxima partida.
+Equipe pausada ou encerrada não repete.
+
+Se uma regra crítica da fábrica mudar no meio, a partida para e diz o motivo. Confira a regra e repita a partir da tarefa que parou.
+
+O que foi combinado no começo não muda no meio, com uma exceção: ferramenta retirada do agente para de valer na hora. Alterar a equipe vale para a próxima partida.
 
 ### Trabalhar com gerente
 
@@ -157,7 +164,7 @@ O gerente só usa agentes da equipe. Ele não cria agente, não muda permissão 
 
 ### Pedir a um colega
 
-Um agente com **Pode delegar** pode passar parte do trabalho a um colega da mesma equipe, ou fazer uma pergunta. O pedido aparece no quadro com “↳”. Ninguém pede a quem já está na mesma corrente de pedidos, e a profundidade tem limite.
+Um agente com **Pode delegar** pode passar parte do trabalho a um colega da mesma equipe, ou fazer uma pergunta. O pedido aparece no quadro com “↳”. Ninguém pede a quem já está na mesma corrente de pedidos, e a profundidade tem limite. O colega gasta do teto de quem pediu e só usa as ferramentas que a tarefa permite.
 
 ### Editar como arquivo
 

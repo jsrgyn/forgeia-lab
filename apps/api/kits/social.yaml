@@ -1,0 +1,236 @@
+kit: 1
+chave: social
+nome: "Social & Conteúdo"
+versao: 1
+area: "Social & Conteúdo"
+para_que: "Monta uma pauta de publicação: calendário, textos por rede, roteiro curto e, com modelo de imagem, os pedidos das imagens."
+aviso: Nada é publicado. Quem publica é uma pessoa.
+conhecimento:
+  - Guia da marca
+  - Lista de palavras que a marca não usa
+habilidades:
+  - apelido: calendario
+    nome: Calendário editorial
+    finalidade: Distribuir temas por dia e por rede
+    instrucoes: "Defina até três assuntos centrais com peso. Distribua sem repetir o mesmo assunto em dias seguidos. Cada linha tem dia, rede, assunto, formato e objetivo."
+    exemplos: "Dia 1, rede de fotos, bastidor, carrossel, lembrar da marca."
+    testes: "Nenhum assunto se repete em dias seguidos; toda linha tem objetivo."
+  - apelido: textos
+    nome: Texto por rede
+    finalidade: "Escrever gancho, benefício e chamada"
+    instrucoes: "Gancho em uma linha, benefício em até três, uma chamada só. Respeite o limite de letras da rede informada. Use até três marcadores de assunto. Marque o que é número e de onde veio."
+    exemplos: "Seu pedido some no telefone? Anote uma vez e acompanhe. Veja como."
+    testes: "Há gancho, benefício e uma chamada; o texto cabe na rede."
+  - apelido: roteiro
+    nome: Roteiro de vídeo curto
+    finalidade: Escrever cenas de até trinta segundos
+    instrucoes: "Até seis cenas. Em cada uma: o que mostrar e o que falar, em até 65 letras. A primeira cena mostra o problema, sem apresentação."
+    exemplos: "Cena 1: telefone tocando. Fala: Mais um pedido no papel?"
+    testes: "Até seis cenas; cada fala cabe em 65 letras."
+  - apelido: sequencia
+    nome: Sequência de e-mails
+    finalidade: Montar cinco mensagens para quem autorizou
+    instrucoes: "Cinco mensagens com um objetivo cada. Só para quem autorizou. Toda mensagem diz como sair da lista e que o texto teve apoio de IA."
+    exemplos: "1. Boas-vindas. 2. Primeiro passo."
+    testes: "São cinco; todas dizem como sair da lista."
+  - apelido: marca
+    nome: Conferir a marca
+    finalidade: Achar o que foge do guia e o que não pode ser dito
+    instrucoes: "Confira tom, palavra proibida, promessa, limite de letras e direito de uso. Cite a frase e proponha outra. Conclua com “pode seguir” ou “voltar”."
+    exemplos: "“O melhor do mundo” vira “feito para quem anota pedidos”. Voltar."
+    testes: "Cada ponto cita a frase; a conclusão é pode seguir ou voltar."
+  - apelido: imagem
+    nome: Pedido de imagem
+    finalidade: Descrever uma imagem que o modelo consiga gerar
+    instrucoes: "Diga assunto, cenário, luz, enquadramento, cores e formato. Diga o que não pode aparecer. Não retrate pessoa real nem marca de outros. Use a ferramenta de pedir imagem: a pessoa confere o custo e confirma antes de gerar. Nunca escreva que a imagem está pronta."
+    exemplos: "Caderno de pedidos sobre balcão de madeira, luz da manhã, formato quadrado, sem pessoas."
+    testes: "Tem cenário, luz e formato; diz que a imagem foi pedida, e não que está pronta."
+agentes:
+  - apelido: bia
+    nome: Bia
+    profissao: redator-tecnico
+    papel: Editora de conteúdo
+    objetivo: "Escrever para a rede certa, no tamanho certo, sem prometer demais"
+    historia: Corta a primeira frase quase sempre.
+    responsabilidades: Editora de conteúdo
+    limites: "Não publica, não agenda e não usa pessoa real sem autorização"
+    habilidades:
+      - calendario
+      - textos
+      - roteiro
+      - sequencia
+    exige:
+      - texto
+  - apelido: tereza
+    nome: Tereza
+    profissao: revisor-marca
+    papel: Revisora de marca
+    objetivo: "Conferir tom, limite de letras e direito de uso"
+    historia: Lê em voz alta antes de liberar.
+    responsabilidades: Revisora de marca
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    habilidades:
+      - marca
+    exige:
+      - texto
+  - apelido: lucas
+    nome: Lucas
+    profissao: ilustrador
+    papel: Ilustrador
+    objetivo: Transformar a pauta em pedidos de imagem prontos para gerar
+    historia: "Descreve luz, enquadramento e o que não pode aparecer."
+    responsabilidades: Ilustrador
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    ferramentas:
+      - Pedir imagem
+    habilidades:
+      - imagem
+    exige:
+      - texto
+      - imagem
+      - ferramenta
+    opcional: true
+    sem: O kit entrega só texto. Nenhuma imagem é gerada nem prometida.
+equipe:
+  titulo: Pauta de publicação
+  objetivo: Sair de um tema para textos prontos para aprovar
+  entradas:
+    - nome: tema
+      descricao: Sobre o que publicar
+      exemplo: Como a horta comunitária organiza os pedidos da semana
+    - nome: redes
+      descricao: Redes e limites
+      exemplo: "Rede de fotos, até 2200 letras. Rede profissional, até 3000 letras."
+    - nome: tom
+      descricao: Como a marca fala
+      exemplo: "Simples, próxima e sem exagero"
+  tarefas:
+    - apelido: pauta
+      nome: Montar a pauta
+      descricao: |-
+        Monte o calendário de sete dias.
+        Tema: {tema}
+        Redes: {redes}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 5"
+            confere: regra
+            regra: minimo_itens
+            valor: 5
+          - texto: "contém: Dia"
+            confere: regra
+            regra: contem
+            valor: Dia
+      agente: bia
+      habilidades:
+        - calendario
+    - apelido: textos
+      nome: Escrever os textos
+      descricao: |-
+        Escreva os textos das três primeiras publicações da pauta e um roteiro de vídeo curto.
+        Tom: {tom}
+        Redes: {redes}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 300"
+            confere: regra
+            regra: minimo_letras
+            valor: 300
+          - texto: "contém: Chamada"
+            confere: regra
+            regra: contem
+            valor: Chamada
+      agente: bia
+      contexto:
+        - pauta
+      habilidades:
+        - textos
+        - roteiro
+    - apelido: imagens
+      nome: Pedir as imagens
+      descricao: "Prepare o pedido de uma imagem para a primeira publicação e registre com a ferramenta de pedir imagem. Diga na entrega o que foi pedido e o que ainda espera confirmação."
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 80"
+            confere: regra
+            regra: minimo_letras
+            valor: 80
+          - texto: "contém: imagem"
+            confere: regra
+            regra: contem
+            valor: imagem
+      agente: lucas
+      contexto:
+        - pauta
+        - textos
+      habilidades:
+        - imagem
+      ferramentas:
+        - Pedir imagem
+    - apelido: revisao
+      nome: Conferir a marca
+      descricao: |-
+        Confira os textos recebidos.
+        Tom: {tom}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 2"
+            confere: regra
+            regra: minimo_itens
+            valor: 2
+          - texto: "contém: Conclusão"
+            confere: regra
+            regra: contem
+            valor: Conclusão
+      agente: tereza
+      contexto:
+        - textos
+      habilidades:
+        - marca
+    - apelido: final
+      nome: Pacote para aprovar
+      descricao: "Entregue os textos finais por rede, com os pontos da revisão resolvidos. Diga quais peças têm imagem pedida e quais são só texto."
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 300"
+            confere: regra
+            regra: minimo_letras
+            valor: 300
+          - texto: "contém: Chamada"
+            confere: regra
+            regra: contem
+            valor: Chamada
+      agente: bia
+      contexto:
+        - textos
+        - imagens
+        - revisao
+      habilidades:
+        - textos
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "Os textos podem ser publicados por você?"
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: tema
+        valor: Como a horta comunitária organiza os pedidos da semana
+      - entrada: redes
+        valor: "Rede de fotos, até 2200 letras. Rede profissional, até 3000 letras."
+      - entrada: tom
+        valor: "Simples, próxima e sem exagero"
+    confere:
+      - texto: traz a chamada
+        regra: contem
+        valor: Chamada
+      - texto: traz os textos
+        regra: minimo_letras
+        valor: 300

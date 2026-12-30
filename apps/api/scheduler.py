@@ -63,6 +63,7 @@ def claim(c):
 NEXT="""SELECT {} FROM jobs j CROSS JOIN generate_series(1,%(ate)s) AS s(n)
         WHERE j.state='fila' {} AND j.available<=clock_timestamp() AND j.attempts<3
           AND NOT EXISTS(SELECT 1 FROM factories f WHERE f.project=j.project AND NOT f.active)
+          AND (j.tarefa='' OR NOT EXISTS(SELECT 1 FROM team_runs t WHERE t.project=j.project AND t.code=j.code AND t.estado<>'Executando'))
           AND (s.n<>2 OR %(comuns)s>1)
           AND (SELECT count(*) FROM jobs busy WHERE busy.state='executando' AND (%(ensaio)s OR busy.project=j.project)
                AND busy.payload->>'setor'=j.payload->>'setor')<%(setor)s

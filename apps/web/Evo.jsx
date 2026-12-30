@@ -57,7 +57,7 @@ function Input({x,caminho}){
  return <Controle label={x.label} name={x.name} ajuda={x.help} obrigatorio={!x.optional}>{liga=>x.options?<Selecao {...liga} name={x.name} defaultValue={x.value} required={!x.optional}><option value="">{x.options.length?'Selecione':'Ainda não há opções'}</option>
    {x.options.map(o=>typeof o==='string'?<option key={o} value={o}>{nomeado(o)}</option>:<option key={o.id} value={o.id}>{nomeado(o.name)}</option>)}</Selecao>
   :['textarea','json'].includes(x.type)?<AreaTexto {...liga} name={x.name} rows={x.rows||4} defaultValue={x.value} required={!x.optional}/>
-  :<Caixa {...liga} name={x.name} type={x.type==='textfile'?'file':x.type||'text'} defaultValue={x.value} required={!x.optional} min={x.min} max={x.max} step={x.step||(x.type==='number'?'any':undefined)}/>}</Controle>
+  :<Caixa {...liga} name={x.name} type={x.type==='textfile'?'file':x.type||'text'} defaultValue={x.value} required={!x.optional} min={x.min} max={x.max} step={x.step||(x.type==='number'?'any':undefined)} accept={x.accept}/>}</Controle>
 }
 export function EvoForm({f,run,caminho=[]}){
  const [error,fail]=useState(''),[erros,setErros]=useState({}),trava=useRef(false)

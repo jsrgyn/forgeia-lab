@@ -2,6 +2,7 @@
 O agente mora no cadastro de agentes; a equipe só aponta para ele. Importar cria rascunho e nunca concede o que a pessoa não poderia conceder pela tela."""
 import base64,difflib
 import evo,formato,listas,modelos_equipe,partidas,roster,tarefa
+from psycopg.types.json import Jsonb
 from catalog import digest,require
 
 AREA='Equipes de agentes'
@@ -187,11 +188,13 @@ def ajustar(x):
         require(any(e.get(k,'')!=v for k,v in meta.items()),409,'Nada mudou');s=x.save('equipe',dict(e,**meta),'mudar dados da equipe')
     else:P=pool(x);s=guarda(x,n,[(g['apelido'],P[g['id']],{}) for g in e['agentes']],e,'ajustar equipe',**meta)
     return dict(id=s['id'],versao=s['version'])
-def testada(x,e):return x.c.execute("SELECT code FROM team_runs WHERE equipe=%s AND estado='Concluída' AND fixo->>'teste'='true' AND fixo->>'hash'=%s ORDER BY id DESC LIMIT 1",(e['id'],e['hash'])).fetchone()
+def testada(x,e):return x.c.execute("SELECT code FROM team_runs WHERE equipe=%s AND estado='Concluída' AND fixo->>'teste'='true' AND fixo->>'hash'=%s AND fixo->'feitio'=%s ORDER BY id DESC LIMIT 1",(e['id'],e['hash'],Jsonb(partidas.feitio(x,e)))).fetchone()
 def ativar(x):
     """Põe em uso a versão testada. Quem já está trabalhando continua na versão com que começou."""
-    x.check('Gerenciar modelo');e=atual(x);require(e,404);require(e['estado']!='Encerrada',409,'Esta equipe foi encerrada');require((e.get('ativo') or {}).get('version')!=e['version'],409,'Esta versão já está em uso');t=testada(x,e);require(t,409,'Faça um teste desta versão até o fim antes de ativar');partidas.combina(x,e)
-    s=x.save('equipe',dict(e,estado='Ativa',ativo={k:e[k] for k in ('version','spec','agentes','hash','nome')}),'ativar equipe');return dict(id=s['id'],versao=s['version'],teste=t['code'],situacao='Em uso')
+    x.check('Gerenciar modelo');e=atual(x);require(e,404);require(e['estado']!='Encerrada',409,'Esta equipe foi encerrada')
+    import pacotes
+    F=partidas.feitio(x,e);kit=pacotes.do_kit(x,e);ja=e.get('ativo') or {};require(ja.get('version')!=e['version'] or kit and ja.get('fixa')!=F,409,'Esta versão já está em uso');t=testada(x,e);require(t,409,'Faça um teste desta versão até o fim antes de ativar, com os agentes como estão agora');partidas.combina(x,e)
+    pacotes.trava(x,e);s=x.save('equipe',dict(e,estado='Ativa',ativo={k:e[k] for k in ('version','spec','agentes','hash','nome')}|({'fixa':F} if kit else {})),'ativar equipe');return dict(id=s['id'],versao=s['version'],teste=t['code'],situacao='Em uso')
 def situacao(x):
     x.check('Gerenciar modelo');e=atual(x);require(e,404);acao=x.pick('acao',('pausar','voltar','encerrar'));de,para=dict(pausar=('Ativa','Pausada'),voltar=('Pausada','Ativa'),encerrar=(e['estado'],'Encerrada'))[acao];require(e['estado']==de!=para,409,f"A equipe está em {e['estado'].lower()}")
     x.save('equipe',dict(e,estado=para),acao+' equipe');n=x.c.execute("SELECT count(*) n FROM team_runs WHERE equipe=%s AND estado IN ('Executando','Pausada')",(e['id'],)).fetchone()['n'];return dict(situacao=para,partidas_em_curso=f'{n} continuam até o fim' if n else 'Nenhuma')
@@ -207,6 +210,7 @@ def da_tela(x,e):
     if tipo=='arquivo':s['arquivo']=say('arquivo',80)
     t=dict(apelido=old['apelido'] if old else formato.apelido(nome,[t['apelido'] for t in T]),nome=nome,descricao=x.text('descricao',4000,10),saida=s,agente=say('agente',40) or 'gerente',depende=x.many('depende'),contexto=x.many('contexto'),ao_mesmo_tempo=a.get('ao_mesmo_tempo') is True,tentativas=x.num('tentativas',0,10,3),se_falhar=FALHAR.get(a.get('se_falhar') or 'Parar a equipe'))
     if f:=x.many('ferramentas'):t['ferramentas']=f
+    if f:=x.many('habilidades'):t['habilidades']=f
     for k,v in (('minutos',x.num('minutos',0,600,0)),('gasto',x.num('gasto',0,10**5,0,float))):
         if v:t[k]=v
     if quando:=QUANDO.get(a.get('quando') or 'Não precisa'):t['pessoa']={k:v for k,v in dict(quando=quando,faz=FAZ.get(a.get('faz') or 'Aprovar'),pergunta=say('pergunta',500),opcoes=[o.strip() for o in say('opcoes',800).split('\n') if o.strip()],funcao=say('funcao',40),horas=x.num('horas',1,720,48),sem_resposta=CALA.get(a.get('sem_resposta') or 'Continua esperando')).items() if v}
@@ -224,10 +228,12 @@ def tirar_tarefa(x):
 def campos(x,e,t=None):
     """Os campos de uma tarefa. O básico vem primeiro; o resto já tem um padrão que serve."""
     F=evo.field;P=pool(x);T=[k for k in e['spec'].get('tarefas',[]) if not t or k['apelido']!=t['apelido']];t=t or {};s=t.get('saida',{});h=t.get('pessoa',{});d=t.get('ao_concluir',{});rev=lambda M,v,padrao:next((k for k,i in M.items() if i==v),padrao);outras=[dict(id=k['apelido'],name=k['nome']) for k in T];W=mundo(x)['ferramentas'];mine=sorted({W[i] for a in e['agentes'] if a['id'] in P for i in P[a['id']]['tools'] if i in W})
+    H=mundo(x)['habilidades'];sabe=sorted({H[i] for a in e['agentes'] if a['id'] in P for i in P[a['id']]['skill_ids'] if i in H})
     return [F('nome','Nome da tarefa',value=t.get('nome','')),F('descricao','O que fazer','textarea',value=t.get('descricao',''),help='Use {nome da entrada} para o que muda em cada caso.'),F('itens','O que a entrega precisa ter','textarea',value=tarefa.escreve_itens(s.get('itens',[])),help='Um item por linha, que dê para conferir. Um agente confere cada um. Também valem: “contém: texto”, “mínimo de letras: 200”, “mínimo de itens: 3”, “cita a fonte” e “pessoa: o que ela confere”.'),
         F('agente','Quem faz','text',[*([dict(id='gerente',name='O gerente escolhe')] if e['spec'].get('processo')=='hierarquico' else []),*[dict(id=a['apelido'],name=P[a['id']]['name'] if a['id'] in P else a['apelido']) for a in e['agentes']]],value=t.get('agente','')),
         F('tipo','Tipo da entrega','text',list(TIPO),value=tarefa.NOME[s.get('tipo','texto')],optional=True),F('campos','Campos do JSON ou da tabela','textarea',value='\n'.join(', '.join(filter(None,[c['nome'],rev({'texto':'texto','número':'numero','sim ou não':'sim_nao','lista':'lista'},c.get('tipo','texto'),'texto'),c.get('descricao','')])) for c in s.get('campos',[])),optional=True,help='Um por linha: nome, tipo, descrição. Tipos: texto, número, sim ou não, lista.'),F('arquivo','Nome do arquivo',value=s.get('arquivo',''),optional=True,help='Termina em .txt, .md, .json ou .csv.'),
         *([F('contexto','Recebe a entrega de','multi',outras,value=t.get('contexto',[]),optional=True),F('depende','Só começa depois de','multi',outras,value=t.get('depende',[]),optional=True)] if outras else []),F('ao_mesmo_tempo','Pode correr junto com outras','checkbox',value=t.get('ao_mesmo_tempo',False)),*([F('ferramentas','Só estas ferramentas','multi',mine,value=t.get('ferramentas',[]),optional=True,help='Sem marcar, vale o que o agente já tem.')] if mine else []),
+        *([F('habilidades','Habilidades desta tarefa','multi',sabe,value=t.get('habilidades',[]),optional=True,help='O agente recebe só as marcadas, e não todas as que tem.')] if sabe else []),
         F('tentativas','Correções antes de parar','number',value=t.get('tentativas',3),min=0,max=10,optional=True),F('minutos','Minutos de trabalho','number',value=t.get('minutos',''),min=1,max=600,optional=True),F('gasto','Teto de gasto','number',value=t.get('gasto',''),min=0,optional=True),F('se_falhar','Se a tarefa falhar','text',list(FALHAR),value=rev(FALHAR,t.get('se_falhar'),'Parar a equipe'),optional=True),
         F('quando','Uma pessoa entra','text',list(QUANDO),value=rev(QUANDO,h.get('quando',''),'Não precisa'),optional=True),F('faz','O que a pessoa faz','text',list(FAZ),value=rev(FAZ,h.get('faz'),'Aprovar'),optional=True),F('pergunta','Pergunta para a pessoa',value=h.get('pergunta',''),optional=True),F('opcoes','Opções','textarea',value='\n'.join(h.get('opcoes',[])),optional=True,help='Uma por linha.'),F('funcao','Função de quem responde','text',list(FUNCOES),value=h.get('funcao',''),optional=True,help='Vazio: quem tem Aprovar entrega. Quem pediu não aprova.'),F('horas','Prazo da pessoa, em horas','number',value=h.get('horas',48),min=1,max=720,optional=True),F('sem_resposta','Se ninguém responder no prazo','text',list(CALA),value=rev(CALA,h.get('sem_resposta'),'Continua esperando'),optional=True,help='O prazo nunca aprova sozinho.'),
         F('aviso','Avisar quem pediu ao concluir','checkbox',value=d.get('aviso',False)),F('memoria','Propor como memória ao concluir','checkbox',value=d.get('memoria',False)),*([F('ao_ferramenta','Ferramenta ao concluir','text',mine,value=d.get('ferramenta',''),optional=True,help='Recebe só o texto da entrega.')] if mine else [])]

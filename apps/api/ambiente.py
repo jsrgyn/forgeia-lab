@@ -45,7 +45,7 @@ MODULES={
         'Ambientes temporários','Central de qualidade','Segurança e privacidade','Proteções dos agentes','Artefatos e versões','Infraestrutura','Publicações','Incidentes e problemas',
         'Prazos, serviços e mudanças','Observabilidade de IA','Avaliações de IA','Engenharia de prompts','Comparação e roteamento','Memória e provas','Grafo de conhecimento',
         'Impacto no ERP','Conversas','Agentes externos (A2A)','Custos e orçamento','Métricas e capacidade','Relatórios e painéis','Portal do solicitante','Catálogo de recursos',
-        'Governança e emergência','Trilha de registros','Produção de mídia','Equipes de agentes','Ferramentas dos agentes')},
+        'Governança e emergência','Trilha de registros','Produção de mídia','Equipes de agentes','Ferramentas dos agentes','Kits de trabalho')},
     # Cadastro e revisão funcionam; a chamada externa continua barrada pela rede sem saída.
     'Central de APIs':FREE,'Integrações · Google Workspace':FREE,
     # Dependem de um serviço à parte.

@@ -12,6 +12,13 @@ EXAMPLES={'Entrevistar requisitos':'Pergunte a finalidade e solicite um exemplo 
           'Conferir QA':'Confira SHA, testes, resultados e revisão independente.'}
 
 
+class Variante(BaseModel):
+    model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
+    provedor:str=Field(min_length=2,max_length=60)
+    instrucoes:str=Field(default='',max_length=2000)
+    contexto:int=Field(default=0,ge=0,le=2000000)
+    formato:str=Field(default='',max_length=200)
+    medida:str=Field(min_length=10,max_length=300)
 class Skill(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True,str_min_length=1)
     name:str=Field(max_length=80)
@@ -27,6 +34,9 @@ class Skill(BaseModel):
     scope:str=Field(max_length=40)
     target:str=Field(max_length=120)
     dependency:str=''
+    # Diferença medida por provedor e os modelos com que ela foi avaliada. Vazios na maioria: o texto comum serve a todos.
+    variantes:list[Variante]=Field(default_factory=list,max_length=8)
+    modelos:list[str]=Field(default_factory=list,max_length=20)
 
 
 # Frase que manda contornar regra e código que o navegador ou o sistema executaria.
@@ -40,6 +50,8 @@ def validate(s,records,tools,project):
         # Trecho de código é exemplo: as chaves dele não são variáveis.
         text=re.sub(r'```.*?```|`[^`\n]*`','',value,flags=re.S)
         gone=set(re.findall(r'\{(.*?)\}',text))-set(s['variables'].split(','));require(not gone,422,'Variável desconhecida: '+', '.join(sorted(gone)))
+    for v in s.get('variantes') or []:
+        wrong=UNSAFE.search(v['instrucoes']+' '+v['formato']);require(not wrong,422,wrong and f'Instrução insegura na variante: “{wrong[0].strip()[:40]}”')
     if s['tools']:
         library.available(tools,s['tools'])
         require(tools[s['tools']]['tab']=='Ferramentas')
@@ -121,7 +133,7 @@ def manage(c,org,project,actor,cmd,version,log):
         key=d.get('id') if op=='edit' else str(uuid4())
         if op=='edit':
             require(key in records and records[key]['status']=='Rascunho' and records[key]['author']==actor)
-            d={k:v for k,v in d.items() if k!='id'}
+            d={**{k:records[key][k] for k in ('variantes','modelos') if k in records[key]},**{k:v for k,v in d.items() if k!='id'}}
         spec=Skill.model_validate_json(d['json']) if op=='import' else Skill.model_validate(d)
         item=dict(**spec.model_dump(),id=key,status='Rascunho',author=actor,
                   version=1+max((x['version'] for x in records.values() if x['name']==spec.name and x['id']!=key),default=0))
@@ -139,7 +151,7 @@ def manage(c,org,project,actor,cmd,version,log):
             return dict(sugestão=item['instructions'].replace('{projeto}',project).replace('{demanda}','D01'),teste=item['tests'])
         if op=='restore':
             require(item['status'] in ('Inativa','Ativa'))
-            old=item['id'];item={**{k:item[k] for k in Skill.model_fields},'id':str(uuid4()),'author':actor,'status':'Rascunho',
+            old=item['id'];item={**{k:item[k] for k in Skill.model_fields if k in item},'id':str(uuid4()),'author':actor,'status':'Rascunho',
                   'version':1+max(x['version'] for x in records.values() if x['name']==item['name'])}
         elif op=='block':
             item['status']='Bloqueada'
@@ -148,6 +160,8 @@ def manage(c,org,project,actor,cmd,version,log):
             item['status']='Inativa'
         elif op in ('review','activate'):
             validate(item,records,tools,project)
+            # Aprovar a versão nova de uma habilidade não tira a atual de uso; só a ativação troca uma pela outra.
+            if op=='review':matches=[x for x in matches if x['name']!=item['name']]
             require(not matches,409,'Conflito de finalidade. Inative a versão sobreposta.')
             if op=='review':
                 require(not (why:=access.sem_revisao(project,actor,item['author'],'escreveu não aprova')),403,'Você não pode aprovar: '+why)
@@ -187,6 +201,6 @@ def tela(c,org,project,actor,op,d,records,tools,pins):
         p=listas.Pedido(d,orders,dict(situacao=SITUATIONS,alcance=tuple(SCOPES)),'nome')
         return dict(listas.recorte(p,rows,'id',orders,('nome','finalidade','alvo'),{k:same(k) for k in ('situacao','alcance')}),opcoes=dict(situacao=list(SITUATIONS),alcance=SCOPES))
     require(set(d)=={'id'} and d['id'] in records,404,'Habilidade indisponível');x=records[d['id']];same=[i for i in records.values() if i['name']==x['name']]
-    return dict(id=x['id'],versao=mark(x),numero=x['version'],situacao=x['status'],autor=x['author'],autor_nome=label(responsaveis.key(project,x['author']) or x['author']),meu=x['author']==actor,nao_revisa=access.sem_revisao(project,actor,x['author'],'escreveu não aprova'),revisor=label(x.get('reviewer')),**{k:x[k] for k in Skill.model_fields},
+    return dict(id=x['id'],versao=mark(x),numero=x['version'],situacao=x['status'],autor=x['author'],autor_nome=label(responsaveis.key(project,x['author']) or x['author']),meu=x['author']==actor,nao_revisa=access.sem_revisao(project,actor,x['author'],'escreveu não aprova'),revisor=label(x.get('reviewer')),**{k:x[k] for k in Skill.model_fields if k in x},
         ferramenta_nome=(tools.get(x['tools']) or {}).get('name',''),depende_nome=(records.get(x['dependency']) or {}).get('name',''),conflitos=[i['name'] for i in records.values() if i['status']=='Ativa' and i['id']!=x['id'] and all(i[k]==x[k] for k in ('purpose','scope','target'))],
         versoes=[dict(id=i['id'],numero=i['version'],situacao=i['status'],autor=label(i['author'])) for i in sorted(same,key=lambda i:-i['version'])])

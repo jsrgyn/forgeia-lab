@@ -134,7 +134,7 @@ Dado pessoal aparece como marcador, por exemplo [email 1]. Use o marcador como e
 Sem trecho que responda, escreva que não encontrou nas fontes. Não complete com suposição."""
 IDIOMA={'Português (Brasil)':'português do Brasil','Inglês':'inglês','Espanhol':'espanhol'}
 # Letras de cada parte, na ordem em que entram.
-LIMITE={'Regras da fábrica':16000,'Papel e persona':8000,'Tarefa':16000,'Conhecimento':12000,'Memória':3000,'Mensagens':3000}
+LIMITE={'Regras da fábrica':16000,'Papel e persona':8000,'Habilidades':16000,'Tarefa':16000,'Conhecimento':12000,'Memória':3000,'Mensagens':3000}
 SEM_TRECHO='As bases ligadas a você não têm trecho sobre este pedido. Se a entrega depender delas, escreva que não encontrou.'
 def persona(x,ident,ficha=None):
     import profiles83
@@ -152,33 +152,45 @@ def lembra(x,job,klass,assunto=None):
     # Sem agente não há alcance a conferir: só o que é da fábrica inteira.
     else:y=evo.Ctx(x.c,x.org,x.project,x.actor,mem107.AREA,{},x.version,x.log);found=[f for f in ler() if mem107.onde(y,f[0])[0]=='Fábrica']
     return [(m['subject'],t,bool(m.get('externa') or protecao.sinais(t)),m['id']) for m,t,_ in found if m['scope']!='Pessoal' and m['kind_'] not in mem107.SHORT and sec97.CLASSES.index(m['klass'])<=top]
-def montar(x,job,knowledge,klass,T,janela):
+def habilidades(x,job,provedor=''):
+    """(textos, letras que cabem). Em equipe, só as que a tarefa marca, na versão fixada pela partida; sem marca, ou fora de equipe, as do cadastro do agente. A diferença do provedor entra quando existe."""
+    import skills
+    S=skills.records(x.c);tf=da_equipe(job);out=[];cabe=0
+    for i in tf['habilidades'] if tf and 'habilidades' in tf else tf['do_agente'] if tf and 'do_agente' in tf else [s['id'] for k in (job.get('ficha') or {}).get('skill_ids',[]) if (s:=skills.serving(S,k))]:
+        s=S.get(i)
+        if not s or s['status'] not in ('Ativa','Inativa'):raise Falhou(f"A habilidade {s['name'] if s else 'desta tarefa'} foi bloqueada. Escolha outra na tarefa e comece de novo.")
+        v=next((v for v in s.get('variantes') or [] if v['provedor'].casefold()==provedor.casefold()),{});txt=lambda t:t.replace('{projeto}',job['project']).replace('{demanda}',job['code'])
+        out.append('\n'.join(filter(None,[f"Habilidade {s['name']}, versão {s['version']}. Para: {txt(s['purpose'])}",txt(s['instructions']),'Exemplo: '+txt(s['examples']),v.get('instrucoes',''),'Formato: '+v['formato'] if v.get('formato') else ''])))
+        if v.get('contexto'):cabe=min(cabe or v['contexto'],v['contexto'])
+    return out,cabe
+def montar(x,job,knowledge,klass,T,janela,provedor=''):
     """Junta as partes sempre na mesma ordem. `janela`: letras que cabem no modelo. Cada texto leva a origem: o que vem de fora entra em bloco marcado como dado, com dado pessoal trocado por marcador."""
     p=job['payload'];t=p['entrada'];say=lambda k,v:f'## {k}\n{v}';cortes=[];mapa={};limpo=lambda v:protecao.marca(x,v,mapa);tf=da_equipe(job);eventos=[] if tf else backlog.history(x.c)[job['code']]
     # O mesmo trecho achado por dois caminhos vai uma vez só.
     fontes=list({(f['source'],f['text']):f for f in sorted((knowledge or {}).get('parts',[]),key=lambda f:f['required'])}.values());lembrancas=lembra(x,job,klass) if T.get('memoria',True) else [];falas=[(e['actor'],e['action'],e['reason']) for e in eventos[-6:] if e.get('reason')][::-1]
-    s=protecao.selo();bloco=lambda o,v:protecao.bloco(s,o,limpo(v));veio='ferramenta' if (tf['externo'] if tf else protecao.de_fora(eventos[0])) else 'pessoa'
+    s=protecao.selo();bloco=lambda o,v:protecao.bloco(s,o,limpo(v));veio='ferramenta' if not tf and protecao.de_fora(eventos[0]) else 'agente' if tf and tf.get('de_colega') and tf['externo'] else 'pessoa'
     quem=lambda a:'agente' if a=='Agente' or a.startswith('@') else 'pessoa'
     papel=job['specialty']+'\n'+'\n'.join(filter(None,[job.get('cadastro',''),persona(x,T['persona'],job.get('ficha')) if T['persona'] else '',f"Escreva datas assim: {T['formato_data']}" if T.get('formato_data',escopos.DATAS[0])!=escopos.DATAS[0] else '']))
+    saber,cabe=habilidades(x,job,provedor);janela=min(janela,cabe) if cabe else janela
     parts={'Regras da plataforma':('ForgeIA',[REGRAS.format(idioma=IDIOMA.get(T['idioma'],T['idioma']),selo=s)]),
-        'Regras da fábrica':('Documentos aprovados',[f"{NOMES.get(k,k)}, versão {d['version']}{', '+d['body']['nivel'] if d['body'].get('nivel') else ''}: "+json.dumps({a:b for a,b in d['body'].items() if a not in ('nivel','origem')},ensure_ascii=False) for k,d in p['contexto']['documentos'].items()]+([f"Valores que prevalecem: {json.dumps(p['contexto']['regras'],ensure_ascii=False)}"] if p['contexto']['regras'] else [])),'Papel e persona':('Cadastro do agente',[papel]),
+        'Regras da fábrica':('Documentos aprovados',[f"{NOMES.get(k,k)}, versão {d['version']}{', '+d['body']['nivel'] if d['body'].get('nivel') else ''}: "+json.dumps({a:b for a,b in d['body'].items() if a not in ('nivel','origem')},ensure_ascii=False) for k,d in p['contexto']['documentos'].items()]+([f"Valores que prevalecem: {json.dumps(p['contexto']['regras'],ensure_ascii=False)}"] if p['contexto']['regras'] else [])),'Papel e persona':('Cadastro do agente',[papel]),'Habilidades':('Habilidades desta tarefa' if tf else 'Habilidades do agente',saber),
         'Tarefa':(f"Tarefa {tf['nome']}, da equipe {tf['equipe']}",tarefa.pedido(tf,limpo,bloco)) if tf else (f"Demanda {p['demanda']['codigo']}, versão {p['demanda']['versao']}",[say(n,limpo(t[k]) if veio=='pessoa' else bloco(veio,t[k])) for k,n in (('objetivo','Objetivo'),('problema','Problema'),('perfis','Quem usa'),('fluxo','Fluxo'),('regras','Regras e aceite')) if t.get(k)]),
         'Conhecimento':('Bases e documentos do agente',[bloco('documento',f"Fonte: {f['source']}, versão {f['version']}\n{f['text']}") for f in sorted(fontes,key=lambda f:not f['required'])] or ([] if knowledge is None else [SEM_TRECHO])),
         'Memória':('Memórias aprovadas',[bloco('memoria' if fora else 'pessoa',f'Memória “{a}”: {b}') for a,b,fora,_ in lembrancas]),
         'Mensagens':('Histórico da demanda',[bloco(quem(a),f'{b}: {r}') for a,b,r in falas])}
-    for k in ('Regras da fábrica','Papel e persona'):parts[k]=(parts[k][0],[limpo(i) for i in parts[k][1]])
+    for k in ('Regras da fábrica','Papel e persona','Habilidades'):parts[k]=(parts[k][0],[limpo(i) for i in parts[k][1]])
     fixas=sum(f['required'] for f in fontes)
-    itens=[*([(veio,tf['descricao']),*[('agente',e['texto']) for e in tf['entradas'] if e.get('texto')]] if tf else [(veio,'\n'.join(str(v) for v in t.values() if isinstance(v,str)))]),*[('documento',f"{f['source']}\n{f['text']}") for f in fontes],*[('memoria' if fora else 'pessoa',b) for a,b,fora,_ in lembrancas],*[(quem(a),r) for a,_,r in falas]]
+    itens=[*([(veio,tf['descricao']),*[('ferramenta',d['valor']) for d in tf.get('dados',[])],*[('agente',e['texto']) for e in tf['entradas'] if e.get('texto')]] if tf else [(veio,'\n'.join(str(v) for v in t.values() if isinstance(v,str)))]),*[('documento',f"{f['source']}\n{f['text']}") for f in fontes],*[('memoria' if fora else 'pessoa',b) for a,b,fora,_ in lembrancas],*[(quem(a),r) for a,_,r in falas]]
     achados,avisos=protecao.entrada(x,itens,T,IDIOMA.get(T['idioma'],T['idioma']))
     if parou:=[a for a in achados if a['acao']=='bloquear']:raise Falhou('Trabalho segurado antes de chegar ao modelo. '+' '.join(protecao.nota(a)+'.' for a in parou)+' '+falhas.CATALOGO['protecao']['saida'],protegido=parou)
     # O texto de outro agente só conta como conteúdo externo quando ele mesmo leu algo de fora.
-    externo=sorted({*protecao.externas(o for o,_ in itens if not tf or o!='agente'),*[o for e in (tf['entradas'] if tf else []) for o in e['origens']]})
+    externo=sorted({*protecao.externas(o for o,_ in itens if not tf or o!='agente'),*[o for e in (tf['entradas'] if tf else []) for o in e['origens']],*(tf.get('origens',[]) if tf else []),*(['ferramenta'] if tf and tf['externo'] else [])})
     for k,top in LIMITE.items():
         if tf and k=='Tarefa':top=80000
         keep=[];left=top
         for i,item in enumerate(parts[k][1]):
             if len(item)<=left or k=='Conhecimento' and i<fixas:keep.append(item);left-=len(item)
-        if k in ('Regras da fábrica','Papel e persona','Tarefa') and len(keep)<len(parts[k][1]):raise Falhou(f'{k}: o texto passa do limite de {top} letras. Reduza antes de pedir de novo.')
+        if (k in ('Regras da fábrica','Papel e persona','Tarefa') or tf and 'habilidades' in tf and k=='Habilidades') and len(keep)<len(parts[k][1]):raise Falhou(f'{k}: o texto passa do limite de {top} letras. Reduza antes de pedir de novo.')
         if n:=len(parts[k][1])-len(keep):cortes.append(f'{k}: {n} item(ns) não couberam')
         parts[k]=(parts[k][0],keep)
     size=lambda:sum(len(i)+40 for _,L in parts.values() for i in L)
@@ -188,7 +200,7 @@ def montar(x,job,knowledge,klass,T,janela):
         if had>len(L):cortes.append(f'{k}: {had-len(L)} item(ns) fora por falta de espaço no modelo')
     if size()>janela:raise Falhou('O pedido não cabe no modelo escolhido. Use um modelo com contexto maior ou reduza a demanda e as fontes obrigatórias.')
     if size()>24000 and (k:=sum(map(len,parts['Conhecimento'][1])))>size()/2:avisos.append(f'O pedido tem {size()} letras, e as fontes ocupam {round(k/size()*100)}%. Menos bases ligadas ao agente reduzem o custo.')
-    instrucao='\n\n'.join([parts['Regras da plataforma'][1][0],*[say(k,'\n'.join(parts[k][1])) for k in ('Regras da fábrica','Papel e persona')]])
+    instrucao='\n\n'.join([parts['Regras da plataforma'][1][0],*[say(k,'\n'.join(parts[k][1])) for k in ('Regras da fábrica','Papel e persona')],*([say('Habilidades','\n\n'.join(parts['Habilidades'][1]))] if parts['Habilidades'][1] else [])])
     texto='\n\n'.join(filter(None,['\n\n'.join(parts['Tarefa'][1]),'\n\n'.join(parts['Conhecimento'][1]),*[say(k,'\n'.join(parts[k][1])) for k in ('Memória','Mensagens') if parts[k][1]]]))
     return dict(instrucao=instrucao,texto=texto,partes=[dict(parte=k,origem=o,itens=len(L),letras=sum(map(len,L))) for k,(o,L) in parts.items() if L],cortes=cortes,selo=s,marcas=mapa,origens=externo,fontes=sorted({f['source'] for f in fontes}),memorias=[dict(id=i,assunto=a,trecho=limpo(b)[:300]) for a,b,_,i in lembrancas][:len(parts['Memória'][1])],achados=achados,notas=avisos)
 
@@ -205,6 +217,9 @@ def visivel(c,org,project,actor,agente,proxima=False):
     add('Papel e persona','Cadastro do agente, versão '+str(r['version']+(1 if proxima else 0)),r['function']+'\n'+descreve(r))
     if T['persona'] and (p:=persona(x,T['persona'],r)):add('Papel e persona','Persona '+profiles83.state(c,project)['profile'].get(T['persona'],{}).get('name',''),p)
     if T['formato_data']!=escopos.DATAS[0]:add('Papel e persona','Configuração',f"Escreva datas assim: {T['formato_data']}")
+    import skills
+    S=skills.records(c);nomes_=[s['name'] for i in r['skill_ids'] if (s:=skills.serving(S,i))]
+    if nomes_:add('Habilidades','Cadastro do agente',', '.join(nomes_)+'. Em equipe, a tarefa pode marcar só algumas.')
     for parte,origem,texto in (('Tarefa','A demanda','Objetivo, problema, quem usa, fluxo, regras e aceite.'),('Conhecimento','Bases ligadas ao agente','Trechos encontrados para a demanda, marcados como dado.'),('Memória','Memórias aprovadas','Até 5 sobre o assunto da demanda.' if T['memoria'] else 'Desligada para este agente.'),('Mensagens','Histórico da demanda','Os últimos comentários, marcados como dado.')):add(parte,origem,texto)
     nomes=dict(temperatura='Temperatura',saida='Teto de saída',voltas='Limite de voltas',minutos='Limite de minutos',pedidos_minuto='Pedidos por minuto',gasto='Teto de gasto por trabalho',memoria='Memória',delega='Pode delegar',verboso='Modo verboso')
     say=lambda v:'Sim' if v is True else 'Não' if v is False else 'Sem limite' if v is None else f'{v:g}'.replace('.',',')
@@ -418,12 +433,13 @@ def vaga(item,top):
 def prepara(job,knowledge,L):
     """Tudo o que se decide antes de conversar, numa transação: quem responde, com que tetos, ferramentas e contexto. O contexto gravado na primeira vez vale até o fim da rodada."""
     import sec97
+    import partidas
     old=next((t for t in L if t['tipo']=='contexto'),None)
     def go(x):
         k=classe(x,knowledge)
         if old:k=max(k,old['info']['classe'],key=sec97.CLASSES.index)
         job['cadastro']=cadastro(x,job);ag=dono(job);r=escolha.pela_ponte(x,k,fixado(job),da_tela(job)) or escolha.eleger(x,trabalho(job['specialty']),k,ag,fixo=fixado(job));T,definidos=escopos.execucao(x.c,x.org,x.project,ag,job['ficha']);troca=None
-        if tf:=da_equipe(job):T={**T,**{a:min(T[a],tf['tetos'][a]) for a in ('minutos','gasto','tokens') if tf['tetos'].get(a) is not None},'memoria':T['memoria'] and tf['memoria']}
+        if tf:=da_equipe(job):T={**T,**{a:min(T[a],v) for a,v in partidas.teto(x,job).items() if v is not None},'memoria':T['memoria'] and tf['memoria']}
         if not r['modelo'] and r.get('passageiro') and T['modelo_reserva']:
             got,_=escolha.reserva(x,T['modelo_reserva'],dict(id='',connection=''),k,ag)
             if got:troca=got
@@ -435,7 +451,7 @@ def prepara(job,knowledge,L):
         out['janela']=max(3000,(m['context']-min(m['output'],T['saida']))*3-6000)
         # Trabalho começado antes de o contexto levar origem segue como começou.
         if old:g=old['guarda'];out.update(instrucao=g['instrucao'],texto=g['texto'],partes=old['info']['partes'],cortes=old['info']['cortes'],selo=g.get('selo',''),marcas=g.get('marcas',{}),fontes=g.get('fontes',[]),memorias=g.get('memorias',[]),origens=old['info'].get('origens',[]),achados=old['info'].get('protecao',[]),notas=old['info'].get('notas',[]))
-        else:out.update(montar(x,job,knowledge,k,T,out['janela']))
+        else:out.update(montar(x,job,knowledge,k,T,out['janela'],(r['conexao'] if r['modelo'] else troca[1])['provider']))
         out['avisos']+=out['notas']
         return out
     return evo.within(job['project'],job['requested_by'],AREA,go)

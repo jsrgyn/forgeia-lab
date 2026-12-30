@@ -247,6 +247,11 @@ def _biblioteca(i):
         import library
         return library.execute(u.x.c,u.x.org,u.x.project,u.x.actor,i['id'],a['valor'])
     return go
+def _imagem(u,a):
+    """Só registra o pedido. Uma pessoa vê o custo e confirma na Produção com IA antes de gerar."""
+    import midia
+    if u.tarefa.get('teste'):return ENSAIO
+    y=u.x.of(midia.AREA,dict(faz='imagem',titulo=texto(a,'titulo',80),texto=texto(a,'descricao',2000),proporcao=a.get('proporcao') or '1:1',pessoa='nao',direitos=True,confirma=True));r=midia.pedir(y);return dict(pedido=r['identificadores'][0],situacao='Espera uma pessoa conferir o custo e confirmar. A imagem ainda não existe: não diga que ela foi feita.'),dict(midia=r['identificadores'])
 KIT={'interno':'Funciona na tela do kit. Ainda não roda dentro do trabalho de um agente.','runner isolado':'Funciona na tela do kit. Ainda não roda dentro do trabalho de um agente.','API (59)':'Chamada de API pelo agente ainda não está disponível.','MCP (60)':'Ferramenta de MCP pelo agente ainda não está disponível.','gateway (61)':'O modelo é chamado pelo próprio motor.'}
 TRABALHO=(
     Ferramenta('buscar_conhecimento','Buscar nas bases do agente','Procura trechos nas bases de conhecimento ligadas a você. Use uma pergunta curta.',_obj(pergunta=dict(type='string',description='O que procurar')),_conhecimento,origem='documento',trabalho=True,escopos=('bases ligadas ao agente',)),
@@ -263,6 +268,7 @@ PRONTAS=(
     Ferramenta('executar_codigo','Executar código','Roda um programa curto em Python ou JavaScript, sem rede, sem biblioteca extra e com até 10 segundos. Leia a entrada em JSON pela entrada padrão e escreva o resultado na saída.',_op(('linguagem','codigo'),linguagem=dict(type='string',enum=['python','javascript']),codigo=_s('O programa inteiro',20000),entrada=dict(description='Dados para o programa, em JSON')),_codigo,tempo=10,escopos=('código isolado',)),
     Ferramenta('calcular','Calcular','Faz uma conta com números. Aceita + - * / // % **, parênteses e '+', '.join(FUNCOES)+'.',_obj(conta=_s('A conta, como (12.5*3)/2',400)),_calcular,origem='plataforma',escopos=('nenhum dado',)),
     Ferramenta('converter_dados','Converter dados','Troca CSV por JSON ou JSON por CSV.',_obj(texto=_s('O conteúdo de origem',60000),para=dict(type='string',enum=['json','csv'])),_converter,escopos=('nenhum dado',)),
+    Ferramenta('pedir_imagem','Pedir imagem','Registra o pedido de uma imagem. Uma pessoa confere o custo e confirma antes de gerar. Não use para retratar pessoa real.',_op(('titulo','descricao'),titulo=_s('Nome curto da peça',80),descricao=_s('O que a imagem mostra, com estilo e cores',2000),proporcao=dict(type='string',enum=['1:1','16:9','9:16'],description='O formato')),_imagem,risco=LOCAL,rascunho=True,repetivel=False,escopos=('Produção com IA',)),
     Ferramenta('validar_dados','Validar dados','Confere um valor contra um esquema JSON e diz o que está errado.',_obj(esquema=dict(type='object',description='O esquema'),valor=dict(description='O valor a conferir')),_validar,origem='plataforma',escopos=('nenhum dado',)),
 )
 ADIANTE=tuple(Ferramenta(n,r,d,_obj(),risco=k,falta=f) for n,r,d,k,f in (
@@ -283,9 +289,9 @@ def registro(x,agente=''):
         while t.nome in out:t=replace(t,nome=f'{n}_{i}');i+=1
         out[t.nome]=t
     for i in library.items(x.c).values():
-        if i['tab']=='Ferramentas':poe(Ferramenta('biblioteca_'+slug(i['name']),i['name'],(i['about'] or library.SOBRE.get(i['adapter'],i['name']))[:600],_obj(valor=_s('O texto a usar',80)),_biblioteca(i),risco=LEITURA if library.effect(i)=='Lê' else FORA,fonte='Biblioteca',versao=str(i.get('version','')),id=i['id'],origem='ferramenta',escopos=('catálogo da fábrica',),falta='' if i['status']=='Publicado' else 'Está como '+i['status']+' na Biblioteca.'))
+        if i['tab']=='Ferramentas':poe(Ferramenta('biblioteca_'+slug(i['name']),i['name'],(i['about'] or library.SOBRE.get(i['adapter'],i['name']))[:600],_obj(valor=_s('O texto a usar',80)),_biblioteca(i),risco=LEITURA if library.effect(i)=='Lê' else FORA,repetivel=library.effect(i)=='Lê',fonte='Biblioteca',versao=str(i.get('version','')),id=i['id'],origem='ferramenta',escopos=('catálogo da fábrica',),falta='' if i['status']=='Publicado' else 'Está como '+i['status']+' na Biblioteca.'))
     s=kits57.state(x.c,x.project)
-    for i in s['items']['tool'].values():poe(Ferramenta('kit_'+slug(i['name']),i['name'],f"{i['name']}. Ferramenta de kit.",i['input'],_tecnica(i) if i.get('tech') else None,saida=i['output'],risco=i['risk'],escopos=tuple(i['scopes']),tempo=i['limits']['timeout_s'],custo=i['cost'],fonte='Kit',versao=str(i['version']),id=i['id'],falta='' if i.get('tech') and i['status']=='Ativo' else 'Está como '+i['status']+' em Personas e kits.' if i['status']!='Ativo' else KIT[i['executor']]))
+    for i in s['items']['tool'].values():poe(Ferramenta('kit_'+slug(i['name']),i['name'],f"{i['name']}. Ferramenta de kit.",i['input'],_tecnica(i) if i.get('tech') else None,saida=i['output'],risco=i['risk'],repetivel=i['risk']!=FORA,escopos=tuple(i['scopes']),tempo=i['limits']['timeout_s'],custo=i['cost'],fonte='Kit',versao=str(i['version']),id=i['id'],falta='' if i.get('tech') and i['status']=='Ativo' else 'Está como '+i['status']+' em Personas e kits.' if i['status']!='Ativo' else KIT[i['executor']]))
     for n,i in (habilidades(x,agente) if agente else {}).items():out[n]=Ferramenta(n,i['name'],f"{i['name']}. {i['instructions']}"[:900],dict(type='object',properties={k:{} for k in i.get('inputs') or []},additionalProperties=True),_habilidade(i),fonte='Habilidade',versao=str(i.get('version','')),id=i['id'],escopos=('nenhum dado',))
     return out
 
@@ -326,7 +332,7 @@ class Mesa:
     """O que não muda durante a conferência de várias ferramentas para o mesmo agente."""
     def __init__(m,x,agente,job=None):
         import escopos
-        m.x,m.agente,m.job=x,agente,job;m.R=registro(x,agente);m.L=liberacoes(x);m.ficha=(job or {}).get('ficha') or roster.roster(x.c,x.org,x.project).get(agente) if agente else None
+        m.x,m.agente,m.job=x,agente,job;m.R=registro(x,agente);m.L=liberacoes(x);m.hoje=roster.roster(x.c,x.org,x.project).get(agente) if agente else None;m.ficha=(job or {}).get('ficha') or m.hoje if agente else None
         m.niveis=[n for n in escopos.effective(x.c,x.org,x.project,access.aberta(x.c,lambda:escopos.chain(x.c,x.org,x.project,'agente',agente)),('ferramentas',))['ferramentas']['niveis'] if n['nivel']!='Agente' and n['ativo'] and n['valor'] is not None] if m.ficha else []
         m.kits=kits57.effective(kits57.state(x.c,x.project),agente,roster.roster(x.c,x.org,x.project)) if agente else dict(tools=[],skills=[]);E=escopos.execucao(x.c,x.org,x.project,agente,m.ficha)[0] if m.ficha else {};m.delega=E.get('delega',False);m.memoria=E.get('memoria',False) and ((job or {}).get('payload') or {}).get('tarefa',{}).get('memoria',True)
 def confere(m,nome,args=None,klass='Interna',origens=(),tarefa=None):
@@ -337,7 +343,7 @@ def confere(m,nome,args=None,klass='Interna',origens=(),tarefa=None):
     ok,why=situacao(x,t,m.L)
     if not ok:raise nao('fabrica',why,'Ferramenta não liberada pela fábrica')
     if not t.trabalho and t.fonte not in ('Habilidade','Equipe') and (n:=next((n for n in m.niveis if t.chave not in n['valor']),None)):raise nao('setor',f"A ferramenta {t.rotulo} está bloqueada em {n['tipo'].lower()} {n['nome']}.",'Ferramenta bloqueada no setor')
-    mine=t.trabalho or t.fonte=='Habilidade' or t.fonte=='Equipe' and m.delega or t.fonte=='Kit' and t.id in m.kits['tools'] or bool(m.ficha) and t.chave in m.ficha['tools']
+    mine=t.trabalho or t.fonte=='Habilidade' or t.fonte=='Equipe' and m.delega or t.fonte=='Kit' and t.id in m.kits['tools'] or bool(m.ficha and m.hoje) and t.chave in m.ficha['tools'] and t.chave in m.hoje['tools']   # retirada do cadastro, para na hora
     if not mine:raise nao('agente',f'A ferramenta {t.rotulo} não foi entregue a este agente.' if t.fonte!='Equipe' else 'Este agente não pode delegar nem perguntar a colegas.','Ferramenta não liberada para o agente')
     lista=((m.job or {}).get('payload') or {}).get('tarefa',{}).get('ferramentas') if tarefa is None else tarefa
     if lista is not None and not t.trabalho and t.fonte!='Equipe' and t.chave not in lista:raise nao('tarefa',f'A tarefa não permite a ferramenta {t.rotulo}.','Ferramenta fora da tarefa')

@@ -88,10 +88,12 @@ def recebe(x,run,G,j):
         a=o.get('agente') or {};origens=sorted({q for t in T if t['entrega'] for q in t['entrega']['origens']})
         partidas.muda(x,G,'Trabalhando',info=I);e=partidas.nova(x,run,G,d['texto'],[],dict(agente={k:a.get(k) for k in ('id','nome','versao')},modelo=m['modelo'],conexao=m['conexao'],custo=m['custo'],fontes=[],origens=origens,classe=m.get('classe','Interna'),simulado=bool(m.get('simulado')),trabalho=j['id'],voltas=m.get('voltas')))
         partidas.muda(x,G,'Trabalhando',entrega=e,info=dict(I,entregas=e['versao']));return partidas.conclui(x,run,G)
+    # O que ele escreve depois de ler conteúdo de fora leva essa origem junto.
+    leu=sorted({q for t in T if t['entrega'] for q in t['entrega']['origens']})
     for i in d['tarefas']:
         t=R[i['tarefa']]
-        if d['acao']=='corrigir':partidas.refaz(x,run,t,i['instrucoes'][:2000],t['entrega']['conteudo'],chefe)
-        else:partidas.muda(x,t,'Espera',agente=A[i['agente'] if fixos[i['tarefa']]=='gerente' else fixos[i['tarefa']]],info=dict(t['info'],distribuida=True,**(dict(orientacao=i['instrucoes'][:2000]) if i['instrucoes'].strip() else {})))
+        if d['acao']=='corrigir':partidas.refaz(x,run,t,i['instrucoes'][:2000],t['entrega']['conteudo'],chefe,'agente',leu)
+        else:partidas.muda(x,t,'Espera',agente=A[i['agente'] if fixos[i['tarefa']]=='gerente' else fixos[i['tarefa']]],info=dict(t['info'],distribuida=True,**(dict(orientacao=i['instrucoes'][:2000],orientacao_de=leu) if i['instrucoes'].strip() else {})))
     partidas.muda(x,G,'Espera',info=I)
 def simula(tf):
     """Gerente de ensaio: distribui tudo o que está pronto, em rodízio, e conclui quando nada falta."""
@@ -124,7 +126,7 @@ def _aciona(u,nome,descricao,itens,verbo):
     if quem not in pode:raise ferramentas.Negada(f'{quem} já está nesta corrente de pedidos. Pedir de novo faria um laço. Faça você mesmo.','Laço de delegação','tarefa')
     if sum(t['mae']==eu['tarefa'] for t in T)>=PEDIDOS:raise ferramentas.Negada(f'Esta tarefa já fez {PEDIDOS} pedidos a colegas. Conclua com o que tem.','Pedidos demais a colegas','tarefa')
     if len(T)>=200:raise ferramentas.Negada('A partida já tem tarefas demais.','Pedidos demais a colegas','tarefa')
-    k=f"{eu['tarefa']}.{sum(t['mae']==eu['tarefa'] for t in T)+1}";s=dict(apelido=k,nome=f"{verbo} de {eu['spec']['nome']}"[:80],descricao=descricao,saida=dict(tipo='texto',itens=itens),agente=quem,tentativas=1,se_falhar='continuar')
+    k=f"{eu['tarefa']}.{sum(t['mae']==eu['tarefa'] for t in T)+1}";s=dict(apelido=k,nome=f"{verbo} de {eu['spec']['nome']}"[:80],descricao=descricao,saida=dict(tipo='texto',itens=itens),agente=quem,tentativas=1,se_falhar='continuar',**{c:eu['spec'][c] for c in ('ferramentas',) if c in eu['spec']})      # o colega não usa o que a tarefa não permite
     x.c.execute('INSERT INTO team_tasks(run,project,tarefa,mae,ordem,spec,agente,info) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',(run['id'],x.project,k,eu['tarefa'],eu['ordem'],Jsonb(evo.scrub(s)),A[quem]['id'],Jsonb(dict(ref=u.ref,externo=list(u.origens)))))
     partidas.evento(x,run,'pediu a um colega',next((a['nome'] for a in run['fixo']['agentes'] if a['id']==u.agente),'Agente'),eu['tarefa'],para=quem,tarefa_nova=k,texto=f'{verbo} para {A[quem]["nome"]}')
     return dict(espera=dict(ref=u.ref,tipo='equipe',texto='A resposta de '+A[quem]['nome']))

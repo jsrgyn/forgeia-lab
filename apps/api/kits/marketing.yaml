@@ -1,0 +1,196 @@
+kit: 1
+chave: marketing
+nome: Marketing
+versao: 1
+area: Marketing
+para_que: "Analisa uma página, propõe um teste com hipótese medida e escreve anúncios dentro dos limites de cada rede."
+aviso: Nada é publicado nem comprado.
+conhecimento:
+  - Guia da marca
+  - Resultados de campanhas anteriores
+habilidades:
+  - apelido: busca
+    nome: Análise para busca
+    finalidade: Listar o que impede a página de aparecer
+    instrucoes: "Olhe título, descrição, ordem dos títulos, texto repetido, velocidade percebida, links internos e dados estruturados. Cada achado tem prioridade, evidência copiada da página e correção. O que não dá para ver no texto recebido fica em “não verificado”."
+    exemplos: "Alta: título “Início”. Correção: dizer o serviço e a cidade."
+    testes: "Cada achado tem evidência; o que não dá para ver está em não verificado."
+  - apelido: resposta
+    nome: Texto que responde
+    finalidade: Escrever para busca comum e para assistentes de IA
+    instrucoes: "Responda a pergunta principal nas duas primeiras linhas. Cite a fonte de cada número. Traga de três a cinco perguntas frequentes visíveis na página."
+    exemplos: "Quanto custa? A visita custa 50, segundo a tabela da página."
+    testes: "A resposta vem primeiro; todo número tem fonte."
+  - apelido: hipotese
+    nome: Hipótese de teste
+    finalidade: Propor um teste que dê para medir
+    instrucoes: "Escreva “Se mudarmos X, então Y sobe, medido por Z”. Diga número atual, menor diferença que interessa, tempo e quando parar. Sem número atual, o primeiro passo é medir."
+    exemplos: "Se o botão disser o preço, então os cliques sobem, medido por cliques por visita."
+    testes: "Tem o formato se, então, medido por; sem número atual, manda medir."
+  - apelido: anuncios
+    nome: Anúncios por rede
+    finalidade: Escrever títulos e descrições no limite
+    instrucoes: "Use os limites informados e conte as letras de cada linha. Três variações, cada uma com um argumento diferente. Nada de escassez falsa."
+    exemplos: "Título: Horta perto de você (22 letras)."
+    testes: São três variações com argumentos diferentes e contagem de letras.
+  - apelido: etica
+    nome: Conferir práticas proibidas
+    finalidade: Barrar persuasão enganosa
+    instrucoes: "Procure escassez falsa, depoimento inventado, preço escondido, medo exagerado e caixa já marcada. Cite a frase, o problema e a troca. Uma ocorrência basta para “voltar”."
+    exemplos: "“Últimas vagas” sem prova: escassez falsa. Voltar."
+    testes: "Cada ocorrência tem frase, problema e troca."
+agentes:
+  - apelido: rui
+    nome: Rui
+    profissao: analista-requisitos
+    papel: Estrategista de marketing
+    objetivo: Achar o que impede a página de ser encontrada e de converter
+    historia: Só chama de resultado o que foi medido.
+    responsabilidades: Estrategista de marketing
+    limites: "Não publica, não compra mídia e não usa dado de pessoa"
+    habilidades:
+      - busca
+      - resposta
+      - hipotese
+    exige:
+      - texto
+      - contexto longo
+  - apelido: nara
+    nome: Nara
+    profissao: redator-tecnico
+    papel: Redatora de anúncios
+    objetivo: Escrever variações claras e honestas
+    historia: Prefere uma prova pequena a uma promessa grande.
+    responsabilidades: Redatora de anúncios
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    habilidades:
+      - anuncios
+      - etica
+    exige:
+      - texto
+equipe:
+  titulo: Página e anúncio
+  objetivo: Melhorar uma página e escrever anúncios honestos
+  entradas:
+    - nome: pagina
+      descricao: O texto da página
+      exemplo: |-
+        Título: Início
+        Texto: Entregamos cestas da horta toda semana. Peça a sua.
+        Botão: Enviar
+    - nome: publico
+      descricao: Quem você quer alcançar
+      exemplo: Famílias do bairro que cozinham em casa
+    - nome: limites
+      descricao: Limites da rede de anúncio
+      exemplo: "Título até 30 letras, descrição até 90 letras"
+  tarefas:
+    - apelido: analise
+      nome: Analisar a página
+      descricao: |-
+        Analise a página para o público {publico}.
+
+        {pagina}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 3"
+            confere: regra
+            regra: minimo_itens
+            valor: 3
+          - texto: "contém: Prioridade"
+            confere: regra
+            regra: contem
+            valor: Prioridade
+      agente: rui
+      habilidades:
+        - busca
+        - resposta
+    - apelido: teste
+      nome: Propor o teste
+      descricao: Proponha uma hipótese de teste para o achado mais importante.
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "contém: medido por"
+            confere: regra
+            regra: contem
+            valor: medido por
+          - texto: "mínimo de letras: 120"
+            confere: regra
+            regra: minimo_letras
+            valor: 120
+      agente: rui
+      contexto:
+        - analise
+      habilidades:
+        - hipotese
+      ao_mesmo_tempo: true
+    - apelido: anuncios
+      nome: Escrever anúncios
+      descricao: |-
+        Escreva três variações para {publico}.
+        Limites: {limites}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 3"
+            confere: regra
+            regra: minimo_itens
+            valor: 3
+          - texto: "contém: Título"
+            confere: regra
+            regra: contem
+            valor: Título
+      agente: nara
+      contexto:
+        - analise
+      habilidades:
+        - anuncios
+      ao_mesmo_tempo: true
+    - apelido: pacote
+      nome: Pacote revisado
+      descricao: "Confira as práticas proibidas e entregue o pacote: correções da página, teste e anúncios."
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 250"
+            confere: regra
+            regra: minimo_letras
+            valor: 250
+          - texto: "contém: Título"
+            confere: regra
+            regra: contem
+            valor: Título
+      agente: nara
+      contexto:
+        - analise
+        - teste
+        - anuncios
+      habilidades:
+        - etica
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "O pacote pode ser usado?"
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: pagina
+        valor: |-
+          Título: Início
+          Texto: Entregamos cestas da horta toda semana. Peça a sua.
+          Botão: Enviar
+      - entrada: publico
+        valor: Famílias do bairro que cozinham em casa
+      - entrada: limites
+        valor: "Título até 30 letras, descrição até 90 letras"
+    confere:
+      - texto: traz os anúncios
+        regra: contem
+        valor: Título
+      - texto: traz o pacote inteiro
+        regra: minimo_letras
+        valor: 250

@@ -102,8 +102,11 @@ def propose(x):
         import rag81,saberes
         S=rag81.states(x.c,x.org,x.project);base,_,titulo=doc.partition('/');b=S.get(base);require(b and saberes.reads(x.actor,b,rag81.agents(x.c,x.org,x.project)) and titulo in rag81.current(b),422,'Escolha um documento que você pode ler');deriva=[dict(base=base,titulo=titulo,versao=b['docs'][titulo]['version'])]
     volta={k_:str(x.args[k_]) for k_ in ('corrige','subiu') if x.args.get(k_)}
-    if not short and not volta and (o:=parecida(x,dict(id='',subject=x.text('subject',120,3),scope=s,team=team,holder=x.actor,klass=c,nivel=nivel,alvo=alvo),clean)):return une(x,o,origem,x.actor)
-    r=x.save('memoria',dict(kind_=k,scope=s,team=team,subject=sec97.minimize(x.of(sec97.AREA),x.text('subject',120,3))[0],holder=x.actor,reviewer=rev,klass=c,basis=basis,nivel=nivel,alvo=alvo,confianca=x.pick('confianca',CONFIANCA,'Alta'),origens=[dict(origem=origem,quem=x.actor,em=evo.now())],**(dict(derivada=deriva) if deriva else {}),**volta,origin=origem,session=x.text('session',60,1) if short else '',hash=digest(clean),externa=x.pick('fonte',FONTES,FONTES[0])!=FONTES[0] or bool(deriva) or bool(protecao.sinais(t)),state='Ativa na sessão' if short else 'Proposta',minutes=m,removed=found,**(dict(chave=chave) if chave else {})),'propor memória')
+    # A que corrige ou sobe de alcance continua presa ao documento de onde a primeira saiu.
+    for v in volta.values():
+        if (o:=x.items('memoria',AREA).get(v)) and not soltas(o):deriva+=[d for d in o.get('derivada',[]) if d not in deriva]
+    if not short and not volta and (o:=parecida(x,dict(id='',subject=x.text('subject',120,3),scope=s,team=team,holder=x.actor,klass=c,nivel=nivel,alvo=alvo),clean)):return une(x,o,origem,x.actor,**(dict(derivada=deriva) if deriva else {}))
+    r=x.save('memoria',dict(kind_=k,scope=s,team=team,subject=sec97.minimize(x.of(sec97.AREA),x.text('subject',120,3))[0],holder=x.actor,reviewer=rev,klass=c,basis=basis,nivel=nivel,alvo=alvo,confianca=x.pick('confianca',CONFIANCA,'Alta'),origens=[dict(origem=origem,quem=x.actor,em=evo.now(),**(dict(derivada=deriva) if deriva else {}))],**(dict(derivada=deriva) if deriva else {}),**volta,origin=origem,session=x.text('session',60,1) if short else '',hash=digest(clean),externa=x.pick('fonte',FONTES,FONTES[0])!=FONTES[0] or bool(deriva) or bool(protecao.sinais(t)),state='Ativa na sessão' if short else 'Proposta',minutes=m,removed=found,**(dict(chave=chave) if chave else {})),'propor memória')
     nasce(x,r,clean)
     if x.args.get('responsavel') and not short and s!='Pessoal':responsaveis.assign(x.c,x.org,x.project,x.actor,'Memórias',r['id'],str(x.args['responsavel']))
     return dict(id=r['id'],situacao=r['state'],conflitos=[o['id'] for o in rivals(x,r)] or 'nenhum',removidos=found or 'nada')
@@ -114,9 +117,12 @@ def nasce(x,r,clean):
     elif r['nivel']!='Fábrica':escopos.born(x.c,x.org,x.actor,'memoria',r['id'],agent=r['alvo'])
     if r['nivel'] in ('Equipe','Orquestrador','Agente'):x.c.execute('INSERT INTO memory_reach(org,item,nivel,alvo,changed_by) VALUES(%s,%s,%s,%s,%s)',(x.org,r['id'],r['nivel'],r['alvo'],x.actor))
     gente=[p for p in (r['holder'],r['reviewer']) if p];put(x,r['id'],'memoria',dict(text=clean,gente=gente),minutes=r['minutes']);put(x,evo.new(),'indice',dict(terms=sorted(motor.STEM(r['subject']+' '+clean)),version=INDEX,gente=gente),r['id'],r['minutes']);CACHE.clear()
+def soltas(m):
+    """Origens que não dependem de documento."""
+    L=m.get('origens') or [];return [i for i in L if not i.get('derivada')] if not m.get('derivada') or any(i.get('derivada') for i in L) else []
 def une(x,o,origem,quem,**mais):
     """Repetido não vira outro registro: a que já vale ganha mais uma origem."""
-    L=o.get('origens') or [dict(origem=o['origin'],quem=o['author'],em=o['created'])]
+    L=o.get('origens') or [dict(origem=o['origin'],quem=o['author'],em=o['created'],**(dict(derivada=o['derivada']) if o.get('derivada') else {}))]
     if not any(i['origem']==origem and i['quem']==quem for i in L):x.save('memoria',dict(o,origens=[*L,dict(origem=origem,quem=quem,em=evo.now(),**mais)][-20:],**(dict(derivada=[*o.get('derivada',[]),*[d for d in mais.get('derivada',[]) if d not in o.get('derivada',[])]]) if mais.get('derivada') else {})),'unir memória',AREA)
     return dict(id=o['id'],situacao=o['state'],unida=True,conflitos='nenhum',removidos='nada')
 def do_agente(x,job,agente,a,origens,ref,direta):
@@ -142,7 +148,7 @@ def do_agente(x,job,agente,a,origens,ref,direta):
     R=rivals(x,m);livre=direta and nivel=='Agente' and especie in BAIXO_RISCO and not fora and not R and not found;rev=''
     if not livre:
         A=revisores(x,(x.actor,));rev=r['human'] if r['human'] in A else next(iter(A),'');require(rev,409,'Ninguém pode conferir esta memória')
-    dias=30 if livre else 90;m=x.save('memoria',dict(m,team='',reviewer=rev,basis='',confianca=a.get('confianca') or 'Média',origin=origem,origens=[dict(origem=origem,quem=r['label'],em=evo.now(),execucao=job['id'])],session='',externa=fora,state='Aprovada' if livre else 'Proposta',minutes=dias*1440,removed=found,chave=ref,execucao=job['id'],agente=agente,author='Agente',id=evo.new(),**(dict(derivada=deriva) if deriva else {}),**(dict(note='Entrou direto pela regra da fábrica: baixo risco e só para o próprio agente') if livre else {})),'guardar memória' if livre else 'propor memória')
+    dias=30 if livre else 90;m=x.save('memoria',dict(m,team='',reviewer=rev,basis='',confianca=a.get('confianca') or 'Média',origin=origem,origens=[dict(origem=origem,quem=r['label'],em=evo.now(),execucao=job['id'],**(dict(derivada=deriva) if deriva else {}))],session='',externa=fora,state='Aprovada' if livre else 'Proposta',minutes=dias*1440,removed=found,chave=ref,execucao=job['id'],agente=agente,author='Agente',id=evo.new(),**(dict(derivada=deriva) if deriva else {}),**(dict(note='Entrou direto pela regra da fábrica: baixo risco e só para o próprio agente') if livre else {})),'guardar memória' if livre else 'propor memória')
     nasce(x,m,clean);return dict(id=m['id'],situacao=m['state'],conflitos=len(R))
 def origem_mudou(c,org,project,s):
     """Documento que saiu da base leva junto a memória que nasceu dele. Documento que mudou de versão põe a memória em dúvida."""
@@ -152,9 +158,12 @@ def origem_mudou(c,org,project,s):
         if not L:return
         x=evo.Ctx(c,org,project,c.execute('SELECT lab_person() p').fetchone()['p'],AREA,{},0,admin.log)
         for m in (r['i'] for r in L):
-            if m['state'] in ('Esquecida','Expirada','Revogada'):continue
+            if m['state'] in ('Esquecida','Expirada'):continue
             D=[d for d in m['derivada'] if d['base']==s['alias']];saiu=[d for d in D if d['titulo'] not in s['docs']]
-            if saiu:erase(x,m['id']);x.save('memoria',{**m,**APAGADA,'note':'O documento de origem saiu da base'},'esquecer memória')
+            # A memória que também tem outra origem perde só esta. Sem outra, vai junto, inclusive a que já tinha sido substituída.
+            ido={d['titulo'] for d in saiu};sobra=[i for i in m['origens'] if not any(d['base']==s['alias'] and d['titulo'] in ido for d in i.get('derivada',[]))] if any(i.get('derivada') for i in m['origens']) else []
+            if saiu and sobra and m['state']!='Revogada':x.save('memoria',dict(m,origens=sobra,derivada=[d for d in m['derivada'] if d not in saiu]),'perder origem')
+            elif saiu:erase(x,m['id']);x.save('memoria',{**m,**APAGADA,'note':'O documento de origem saiu da base'},'esquecer memória')
             elif m['state']=='Aprovada' and any(s['docs'][d['titulo']]['version']!=d['versao'] for d in D):x.save('memoria',dict(m,state='Contestada',reviewer=m['reviewer'] or next(iter(revisores(x)),''),contest=dict(by='Plataforma',why='O documento de origem tem versão nova'),derivada=[dict(d,versao=s['docs'][d['titulo']]['version']) if d in D else d for d in m['derivada']]),'contestar memória');CACHE.clear()
     evo.access.aberta(c,go)
 APAGADA=dict(state='Esquecida',subject='assunto apagado',origin='',basis='',removed={},origens=[])

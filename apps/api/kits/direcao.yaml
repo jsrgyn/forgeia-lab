@@ -1,0 +1,152 @@
+kit: 1
+chave: direcao
+nome: Direção
+versao: 1
+area: Direção
+para_que: "Prepara a decisão de um trimestre: metas, cenários, riscos e uma recomendação para a pessoa que dirige."
+aviso: A decisão é de uma pessoa. O kit prepara o material e não aprova gasto.
+conhecimento:
+  - Metas e resultados do trimestre anterior
+  - Orçamento aprovado
+habilidades:
+  - apelido: planejamento
+    nome: Planejamento do trimestre
+    finalidade: "Comparar cenários e recomendar um, com o que faria mudar de ideia"
+    instrucoes: |-
+      1. Diga a recomendação na primeira linha.
+      2. Liste o que precisa ser verdade para ela funcionar.
+      3. Diga qual sinal faria trocar de cenário e quando olhar.
+      4. Termine com até três decisões que só uma pessoa pode tomar.
+      Não some valores que não estão nos dados. Escreva “sem dado” quando faltar.
+    exemplos: "Recomendação: cenário 2. Precisa que a renovação fique acima de 80%. Rever em 30 dias."
+    testes: "A primeira linha traz a recomendação; há sinal de troca com data; nenhuma conta usa valor que não veio nos dados."
+  - apelido: cenarios
+    nome: Cenários de orçamento
+    finalidade: Montar três cenários comparáveis a partir das metas e do orçamento
+    instrucoes: "Monte sempre três: contido, provável e ambicioso. Use as mesmas linhas nos três: gasto, resultado esperado, equipe e prazo. Marque cada premissa como fato ou aposta."
+    exemplos: "Contido: gasto 40 mil, meta 1. Provável: gasto 60 mil, metas 1 e 2."
+    testes: "Os três cenários têm as mesmas linhas; cada premissa está marcada como fato ou aposta."
+  - apelido: riscos
+    nome: Matriz de riscos
+    finalidade: Dar probabilidade e impacto a cada risco e propor uma resposta
+    instrucoes: "Dê nota de 1 a 5 para probabilidade e para impacto e multiplique. Ordene do maior para o menor. Para cada risco, diga o primeiro sinal de que ele está acontecendo e uma resposta possível."
+    exemplos: "Atraso do fornecedor: 3 x 4 = 12. Sinal: segunda entrega adiada. Resposta: ter um segundo fornecedor."
+    testes: "Todo risco tem conta, sinal e resposta; a lista está em ordem."
+agentes:
+  - apelido: helena
+    nome: Helena
+    profissao: analista-requisitos
+    papel: Diretora executiva virtual
+    objetivo: Transformar metas soltas em cenários que dê para comparar
+    historia: Prepara reuniões de decisão. Separa o que é fato do que é aposta.
+    responsabilidades: Diretora executiva virtual
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    habilidades:
+      - cenarios
+      - planejamento
+    exige:
+      - texto
+      - contexto longo
+  - apelido: marcos
+    nome: Marcos
+    profissao: revisor-dados
+    papel: Revisor de cenários
+    objetivo: "Achar premissa fraca, conta errada e risco esquecido"
+    historia: Lê o cenário de quem não vai estar na sala para se defender.
+    responsabilidades: Revisor de cenários
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    habilidades:
+      - riscos
+    exige:
+      - texto
+      - julgamento forte
+equipe:
+  titulo: Decisão do trimestre
+  objetivo: Chegar a uma recomendação com cenários e riscos à vista
+  entradas:
+    - nome: metas
+      descricao: As metas do trimestre
+      exemplo: Aumentar a renovação de contratos e abrir uma turma de treinamento.
+    - nome: orcamento
+      descricao: Quanto há para gastar e o que já está comprometido
+      exemplo: "80 mil, com 25 mil já comprometidos em equipe."
+  tarefas:
+    - apelido: cenarios
+      nome: Montar cenários
+      descricao: |-
+        Monte três cenários para estas metas.
+        Metas: {metas}
+        Orçamento: {orcamento}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 3"
+            confere: regra
+            regra: minimo_itens
+            valor: 3
+          - texto: "contém: premissa"
+            confere: regra
+            regra: contem
+            valor: premissa
+      agente: helena
+      habilidades:
+        - cenarios
+    - apelido: riscos
+      nome: Medir riscos
+      descricao: Avalie os riscos dos cenários recebidos.
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 3"
+            confere: regra
+            regra: minimo_itens
+            valor: 3
+          - texto: "contém: impacto"
+            confere: regra
+            regra: contem
+            valor: impacto
+      agente: marcos
+      contexto:
+        - cenarios
+      habilidades:
+        - riscos
+    - apelido: recomendacao
+      nome: Recomendar
+      descricao: "Escreva a recomendação para quem dirige, com base nos cenários e nos riscos recebidos."
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 200"
+            confere: regra
+            regra: minimo_letras
+            valor: 200
+          - texto: "contém: Recomendação"
+            confere: regra
+            regra: contem
+            valor: Recomendação
+      agente: helena
+      contexto:
+        - cenarios
+        - riscos
+      habilidades:
+        - planejamento
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "Esta recomendação pode ir para a reunião?"
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: metas
+        valor: Aumentar a renovação de contratos e abrir uma turma de treinamento.
+      - entrada: orcamento
+        valor: "80 mil, com 25 mil já comprometidos em equipe."
+    confere:
+      - texto: traz a recomendação
+        regra: contem
+        valor: Recomendação
+      - texto: tem corpo suficiente para decidir
+        regra: minimo_letras
+        valor: 200

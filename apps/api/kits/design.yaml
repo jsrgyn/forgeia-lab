@@ -1,0 +1,222 @@
+kit: 1
+chave: design
+nome: Design
+versao: 1
+area: Design
+para_que: "Leva um briefing a uma direção visual, à estrutura da tela em texto e à conferência de acessibilidade."
+aviso: O kit entrega especificação em texto. O desenho final e a conferência em tela real são de uma pessoa.
+conhecimento:
+  - Guia visual da casa
+  - Componentes que já existem
+habilidades:
+  - apelido: direcao
+    nome: Direção visual
+    finalidade: Escolher um caminho visual pelo uso
+    instrucoes: "Leia quem usa, onde e com que pressa. Proponha uma direção, e não três. Diga tipografia, espaço, cor principal e o que fica de fora, cada um com o motivo."
+    exemplos: "Letra grande e contraste alto: uso em pé, no balcão."
+    testes: "É uma direção só; cada escolha tem motivo ligado ao uso."
+  - apelido: estrutura
+    nome: Estrutura da tela
+    finalidade: Descrever a tela antes de desenhar
+    instrucoes: "Liste as regiões na ordem de leitura. Para cada uma: conteúdo, ação principal e estados vazio, carregando, erro e pronto. Uma ação principal por tela."
+    exemplos: "Topo: nome do pedido. Vazio: Nenhum pedido hoje."
+    testes: "Todos os estados aparecem; há uma ação principal."
+  - apelido: tema
+    nome: Tema com contraste
+    finalidade: Definir cores e letras com contraste conferido
+    instrucoes: "Dê a cor em hexadecimal, o uso e o par de fundo. Contraste mínimo de 4,5 para texto e 3 para contorno e ícone. Diga se o par foi calculado ou se falta conferir."
+    exemplos: "Texto #1B1B1B sobre #FFFFFF: passa. Conferir na tela."
+    testes: "Cada cor tem uso e par; diz se o contraste foi calculado."
+  - apelido: acessivel
+    nome: Conferir acessibilidade
+    finalidade: Achar barreira antes de construir
+    instrucoes: "Confira ordem de leitura, nome de cada campo, foco visível, alvo de toque de 24 por 24, erro em texto, cor que não é o único sinal e movimento que pode parar. Cada barreira tem quem é afetado e a correção."
+    exemplos: "Erro só em vermelho: afeta quem não distingue a cor. Escrever o erro."
+    testes: Cada barreira diz quem é afetado e a correção.
+  - apelido: ilustracao
+    nome: Pedido de ilustração
+    finalidade: Descrever a ilustração para gerar
+    instrucoes: "Diga função na tela, assunto, estilo, cores do tema e formato. Escreva o texto alternativo. Use a ferramenta de pedir imagem. A pessoa confirma o custo antes de gerar."
+    exemplos: "Caixa de verduras, traço simples, duas cores, formato quadrado. Texto alternativo: caixa de verduras."
+    testes: "Tem função, estilo, formato e texto alternativo."
+agentes:
+  - apelido: lia
+    nome: Lia
+    profissao: designer-interface
+    papel: Designer de produto
+    objetivo: Escolher uma direção e justificar pelo uso
+    historia: Desenha primeiro o estado vazio e o erro.
+    responsabilidades: Designer de produto
+    limites: Não publica e não copia marca de outros
+    habilidades:
+      - direcao
+      - estrutura
+      - tema
+    exige:
+      - texto
+  - apelido: mila
+    nome: Mila
+    profissao: especialista-acessibilidade
+    papel: Revisora de acessibilidade
+    objetivo: Garantir que todas as pessoas consigam usar
+    historia: Navega só com teclado para conferir.
+    responsabilidades: Revisora de acessibilidade
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    habilidades:
+      - acessivel
+    exige:
+      - texto
+  - apelido: davi
+    nome: Davi Ilustrador
+    profissao: ilustrador
+    papel: Ilustrador
+    objetivo: Pedir as imagens que a tela precisa
+    historia: Desenha com poucas cores.
+    responsabilidades: Ilustrador
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    ferramentas:
+      - Pedir imagem
+    habilidades:
+      - ilustracao
+    exige:
+      - texto
+      - imagem
+      - ferramenta
+    opcional: true
+    sem: O kit descreve onde cada imagem entra e entrega a tela sem elas.
+equipe:
+  titulo: Do briefing à tela
+  objetivo: "Sair de um pedido para uma tela descrita, conferida e pronta para construir"
+  entradas:
+    - nome: briefing
+      descricao: O que precisa ser feito e para quem
+      exemplo: "Tela para a equipe da horta marcar pedidos entregues, em celular, na rua."
+    - nome: restricoes
+      descricao: O que não pode mudar
+      exemplo: "Usa as cores da casa: verde #1F6F43 e branco."
+  tarefas:
+    - apelido: direcao
+      nome: Definir a direção
+      descricao: |-
+        Proponha a direção visual e o tema.
+        Briefing: {briefing}
+        Restrições: {restricoes}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 4"
+            confere: regra
+            regra: minimo_itens
+            valor: 4
+          - texto: "contém: contraste"
+            confere: regra
+            regra: contem
+            valor: contraste
+      agente: lia
+      habilidades:
+        - direcao
+        - tema
+    - apelido: tela
+      nome: Descrever a tela
+      descricao: |-
+        Descreva a tela região por região, com todos os estados.
+        Briefing: {briefing}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 5"
+            confere: regra
+            regra: minimo_itens
+            valor: 5
+          - texto: "contém: erro"
+            confere: regra
+            regra: contem
+            valor: erro
+      agente: lia
+      contexto:
+        - direcao
+      habilidades:
+        - estrutura
+    - apelido: ilustracao
+      nome: Pedir a ilustração
+      descricao: Prepare e registre o pedido da ilustração do estado vazio.
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 80"
+            confere: regra
+            regra: minimo_letras
+            valor: 80
+          - texto: "contém: Texto alternativo"
+            confere: regra
+            regra: contem
+            valor: Texto alternativo
+      agente: davi
+      contexto:
+        - direcao
+        - tela
+      habilidades:
+        - ilustracao
+      ferramentas:
+        - Pedir imagem
+    - apelido: acesso
+      nome: Conferir acessibilidade
+      descricao: Confira a tela descrita.
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 3"
+            confere: regra
+            regra: minimo_itens
+            valor: 3
+          - texto: "contém: Correção"
+            confere: regra
+            regra: contem
+            valor: Correção
+      agente: mila
+      contexto:
+        - tela
+      habilidades:
+        - acessivel
+    - apelido: final
+      nome: Especificação final
+      descricao: Entregue a especificação da tela com as correções aplicadas e o que ainda precisa ser visto em tela real.
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 300"
+            confere: regra
+            regra: minimo_letras
+            valor: 300
+          - texto: "contém: Falta ver"
+            confere: regra
+            regra: contem
+            valor: Falta ver
+      agente: lia
+      contexto:
+        - direcao
+        - tela
+        - ilustracao
+        - acesso
+      habilidades:
+        - estrutura
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "A especificação pode ir para quem constrói?"
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: briefing
+        valor: "Tela para a equipe da horta marcar pedidos entregues, em celular, na rua."
+      - entrada: restricoes
+        valor: "Usa as cores da casa: verde #1F6F43 e branco."
+    confere:
+      - texto: diz o que falta ver em tela real
+        regra: contem
+        valor: Falta ver
+      - texto: especifica a tela
+        regra: minimo_letras
+        valor: 300

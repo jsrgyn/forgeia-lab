@@ -668,10 +668,10 @@ Seções: Equipes, Preciso de uma equipe?, Montagem rápida, Montar uma equipe, 
 | Pausar equipe | Produto | — | grava, pede confirmação |
 | Começar | todos | Sobre o que escrever*<br>Quem vai ler*<br>O pedido* (padrão Cadastrar clientes) | grava |
 | Começar de uma demanda | todos | Código da demanda* | grava |
-| Testar | Produto | Sobre o que escrever<br>Quem vai ler<br>O pedido (padrão Cadastrar clientes)<br>Quantos clientes | grava |
-| Nova tarefa | Produto | Nome da tarefa*<br>O que fazer*<br>O que a entrega precisa ter*<br>Quem faz* (lista)<br>Tipo da entrega (Texto / Markdown / JSON com campos / Tabela / Arquivo)<br>Campos do JSON ou da tabela<br>Nome do arquivo<br>Recebe a entrega de (lista)<br>Só começa depois de (lista)<br>Pode correr junto com outras* (marcar)<br>Correções antes de parar (padrão 3)<br>Minutos de trabalho<br>Teto de gasto<br>Se a tarefa falhar (Parar a equipe / Esperar uma pessoa / Continuar sem ela)<br>Uma pessoa entra (Não precisa / Antes de começar / No meio do trabalho / Depois da entrega)<br>O que a pessoa faz (Aprovar / Corrigir / Escolher uma opção / Responder uma pergunta)<br>Pergunta para a pessoa<br>Opções<br>Função de quem responde (Produto / Autoria / Engenharia / QA / Operações)<br>Prazo da pessoa, em horas (padrão 48)<br>Se ninguém responder no prazo (Continua esperando / Avisa de novo / Abre para quem substitui)<br>Avisar quem pediu ao concluir* (marcar)<br>Propor como memória ao concluir* (marcar) | grava |
+| Testar | Produto | O que você quer saber (padrão Qual mês vendeu mais?)<br>Os dados, com uma linha por registro<br>Sobre o que escrever<br>Quem vai ler<br>O pedido (padrão Cadastrar clientes)<br>Quantos clientes | grava |
+| Nova tarefa | Produto | Nome da tarefa*<br>O que fazer*<br>O que a entrega precisa ter*<br>Quem faz* (lista)<br>Tipo da entrega (Texto / Markdown / JSON com campos / Tabela / Arquivo)<br>Campos do JSON ou da tabela<br>Nome do arquivo<br>Recebe a entrega de (lista)<br>Só começa depois de (lista)<br>Pode correr junto com outras* (marcar)<br>Correções antes de parar (padrão 3)<br>Minutos de trabalho<br>Teto de gasto<br>Se a tarefa falhar (Parar a equipe / Esperar uma pessoa / Continuar sem ela)<br>Uma pessoa entra (Não precisa / Antes de começar / No meio do trabalho / Depois da entrega)<br>O que a pessoa faz (Aprovar / Corrigir / Escolher uma opção / Responder uma pergunta)<br>Pergunta para a pessoa<br>Opções<br>Função de quem responde (Produto / Autoria / Engenharia / QA / Operações)<br>Prazo da pessoa, em horas (padrão 48)<br>Se ninguém responder no prazo (Continua esperando / Avisa de novo / Abre para quem substitui)<br>Avisar quem pediu ao concluir* (marcar)<br>Propor como memória ao concluir* (marcar)<br>Só estas ferramentas (Calcular / Converter dados)<br>Ferramenta ao concluir (Calcular / Converter dados) | grava |
 | Tirar tarefa | Produto | Tarefa* (lista) | grava, pede confirmação |
-| Ajustar equipe | Produto | Nome da equipe* (padrão para-6bc97)<br>Objetivo<br>Setor (lista)<br>Pessoa responsável (lista)<br>O que muda a cada caso<br>Teto de gasto por partida<br>Minutos de trabalho por partida<br>Gerente (lista)<br>Teto de gasto do gerente | grava |
+| Ajustar equipe | Produto | Nome da equipe* (padrão para-c291a)<br>Objetivo<br>Setor (lista)<br>Pessoa responsável (lista)<br>O que muda a cada caso<br>Teto de gasto por partida<br>Minutos de trabalho por partida<br>Gerente (lista)<br>Teto de gasto do gerente | grava |
 | Comparar versões | todos | De* (padrão 4)<br>Até* (padrão 5) | consulta |
 | Preparar agentes | Produto | — | grava, pede confirmação |
 | Ativar | Produto | — | grava, pede confirmação |
@@ -680,12 +680,28 @@ Seções: Equipes, Preciso de uma equipe?, Montagem rápida, Montar uma equipe, 
 | Usar modelo pronto | Produto | Modelo* (Levantar e conferir um pedido / Escrever e revisar um documento / Responder com números / Preparar resposta a um chamado)<br>Nome da equipe | grava |
 | Descrever o trabalho | Produto | O que a equipe precisa fazer*<br>Nome da equipe | grava |
 | Criar equipe | Produto | Nome da equipe*<br>Objetivo<br>Agentes* (lista)<br>Gerente (lista)<br>Setor (lista)<br>Pessoa responsável (lista) | grava |
-| Pausar | Produto, Operações | — | grava |
-| Ver entregas | todos | — | consulta |
 | Ver histórico | todos | — | consulta |
 | Repetir a partir de uma tarefa | Produto, Operações | Tarefa* (lista) | grava |
+| Ver entregas | todos | — | consulta |
+| Cancelar | Produto, Operações | — | grava, pede confirmação |
 
 Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `agente`, `conferir`, `conferir_tarefa`, `crewai`, `estimar`, `importar`, `provar`, `versoes`.
+
+## Kits de trabalho
+
+Um kit traz equipe, agentes e habilidades prontos. A tela mostra o que os seus modelos atendem antes de instalar.
+
+Seções: Prontos para instalar, Criar um kit, Trazer um kit.
+
+| Operação | Quem vê | Campos | Efeito |
+|---|---|---|---|
+| Baixar em YAML | todos | — | consulta |
+| Exportar assinado | todos | — | grava |
+| Instalar | Produto | Setor* (lista)<br>Modelo de Vera (lista)<br>Modelo de Caio Revisor (lista)<br>Modelo de Lia (lista)<br>Modelo de Mila (lista)<br>Modelo de Davi Ilustrador (lista)<br>Modelo de Helena (lista)<br>Modelo de Marcos (lista)<br>Modelo de Otávio (lista)<br>Modelo de Rita (lista)<br>Modelo de Dora (lista)<br>Modelo de Ivan (lista)<br>Modelo de Rui (lista)<br>Modelo de Nara (lista)<br>Modelo de Nina (lista)<br>Modelo de Ivo (lista)<br>Modelo de Téo (lista)<br>Modelo de Inês (lista)<br>Modelo de Bia (lista)<br>Modelo de Tereza (lista)<br>Modelo de Lucas (lista)<br>Modelo de Sofia (lista) | grava, pede confirmação |
+| Criar kit | Produto | Equipe* (lista)<br>Nome do kit*<br>Para que serve*<br>Caso de avaliação*<br>Aviso para quem usa | grava |
+| Importar kit | Produto | Pacote do kit* (arquivo) | grava |
+
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `ajustar`, `aprovar`, `ativar`, `atualizar`, `avaliar`, `conferir`, `mudancas`, `preparar`, `remover`, `retirar`.
 
 ## Ferramentas dos agentes
 

@@ -1,0 +1,189 @@
+kit: 1
+chave: vendas
+nome: Vendas
+versao: 1
+area: Vendas
+para_que: "Qualifica um contato que autorizou falar, prepara a proposta e o plano de retorno."
+aviso: Nada é enviado ao cliente. Quem envia é uma pessoa.
+conhecimento:
+  - Tabela de preços
+  - Perguntas comuns de clientes
+habilidades:
+  - apelido: prospeccao
+    nome: Qualificar oportunidade
+    finalidade: Decidir se vale propor agora
+    instrucoes: "Confira nesta ordem: a pessoa autorizou o contato, tem o problema, decide ou chega a quem decide, tem prazo e tem orçamento. Sem autorização, pare e escreva “sem autorização de contato”. O que não foi dito é pergunta."
+    exemplos: "Autorizou: sim. Problema: pedidos perdidos. Prazo: não informado, perguntar."
+    testes: "A autorização vem primeiro; o que falta virou pergunta."
+  - apelido: proposta
+    nome: Escrever proposta
+    finalidade: Propor o menor passo que prova valor
+    instrucoes: "Comece pelo problema com as palavras do cliente. Depois: o que será entregue, o que não está incluído, preço com a conta, prazo e próximo passo. Uma página."
+    exemplos: "Problema: pedidos se perdem. Entrega: piloto de 30 dias com uma equipe."
+    testes: "Há o que não está incluído, conta do preço e próximo passo."
+  - apelido: previsao
+    nome: Previsão ponderada
+    finalidade: Estimar receita pela etapa
+    instrucoes: "Multiplique o valor pela chance da etapa: contato 10%, qualificada 35%, proposta 60%. Diga que é previsão. Não some oportunidade sem valor."
+    exemplos: "Valor 10.000 x 35% = 3.500, previsão."
+    testes: A conta usa a etapa certa e está marcada como previsão.
+  - apelido: conferencia
+    nome: Conferir promessa
+    finalidade: Achar promessa que a empresa não pode cumprir
+    instrucoes: "Marque prazo sem dono, resultado garantido, desconto e item fora do que foi pedido. Para cada um, proponha uma frase no lugar."
+    exemplos: "“Resultado garantido” vira “meta do piloto”."
+    testes: Cada promessa marcada tem uma frase no lugar.
+agentes:
+  - apelido: caio
+    nome: Caio
+    profissao: analista-requisitos
+    papel: Executivo de vendas
+    objetivo: Entender o problema do cliente antes de propor
+    historia: Prefere perder cedo a prometer o que não entrega.
+    responsabilidades: Executivo de vendas
+    limites: "Não envia proposta, não dá desconto e não fala com quem não autorizou"
+    ferramentas:
+      - Calcular
+    habilidades:
+      - prospeccao
+      - proposta
+    exige:
+      - texto
+      - ferramenta
+  - apelido: sofia
+    nome: Sofia
+    profissao: curador-conhecimento
+    papel: Revisora comercial
+    objetivo: "Conferir consentimento, promessa e conta da proposta"
+    historia: Lê a proposta como se fosse o cliente.
+    responsabilidades: Revisora comercial
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    habilidades:
+      - previsao
+      - conferencia
+    exige:
+      - texto
+equipe:
+  titulo: Proposta comercial
+  objetivo: Qualificar e propor com o consentimento conferido
+  entradas:
+    - nome: contato
+      descricao: "Quem é, com o que a pessoa contou"
+      exemplo: "Mercado Laranjeira, 40 pessoas. Perde pedidos feitos por telefone. Falou com a gerente."
+    - nome: autorizou
+      tipo: sim_nao
+      descricao: "A pessoa autorizou o contato?"
+      exemplo: sim
+    - nome: oferta
+      descricao: O que você pode oferecer e por quanto
+      exemplo: "Piloto de 30 dias por 3.000, com uma equipe."
+  tarefas:
+    - apelido: qualificar
+      nome: Qualificar
+      descricao: |-
+        Qualifique esta oportunidade.
+        Contato: {contato}
+        Autorizou o contato: {autorizou}
+        Oferta possível: {oferta}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 4"
+            confere: regra
+            regra: minimo_itens
+            valor: 4
+          - texto: "contém: Autorizou"
+            confere: regra
+            regra: contem
+            valor: Autorizou
+      agente: caio
+      habilidades:
+        - prospeccao
+      ferramentas:
+        - Calcular
+    - apelido: propor
+      nome: Escrever a proposta
+      descricao: |-
+        Escreva a proposta com base na qualificação.
+        Oferta: {oferta}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 250"
+            confere: regra
+            regra: minimo_letras
+            valor: 250
+          - texto: "contém: Próximo passo"
+            confere: regra
+            regra: contem
+            valor: Próximo passo
+      agente: caio
+      contexto:
+        - qualificar
+      habilidades:
+        - proposta
+      ferramentas:
+        - Calcular
+    - apelido: revisar
+      nome: Conferir a proposta
+      descricao: "Confira consentimento, promessas e conta. Dê a previsão ponderada."
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 2"
+            confere: regra
+            regra: minimo_itens
+            valor: 2
+          - texto: "contém: Previsão"
+            confere: regra
+            regra: contem
+            valor: Previsão
+      agente: sofia
+      contexto:
+        - qualificar
+        - propor
+      habilidades:
+        - conferencia
+        - previsao
+    - apelido: final
+      nome: Proposta final
+      descricao: Entregue a proposta corrigida com cada ponto da revisão resolvido.
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 250"
+            confere: regra
+            regra: minimo_letras
+            valor: 250
+          - texto: "contém: Próximo passo"
+            confere: regra
+            regra: contem
+            valor: Próximo passo
+      agente: caio
+      contexto:
+        - propor
+        - revisar
+      habilidades:
+        - proposta
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "A proposta pode ser enviada por você ao cliente?"
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: contato
+        valor: "Mercado Laranjeira, 40 pessoas. Perde pedidos feitos por telefone. Falou com a gerente."
+      - entrada: autorizou
+        valor: sim
+      - entrada: oferta
+        valor: "Piloto de 30 dias por 3.000, com uma equipe."
+    confere:
+      - texto: diz o próximo passo
+        regra: contem
+        valor: Próximo passo
+      - texto: traz a proposta inteira
+        regra: minimo_letras
+        valor: 250

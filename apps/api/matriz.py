@@ -27,7 +27,7 @@ _by=dict(
     paineis=['Fábrica ao vivo','Métricas e capacidade','Relatórios e painéis','Custos e orçamento'],
     agentes=['Pessoas e agentes','Equipes de agentes','Configuração por escopo','Personalidades e especializações','Personas e kits','Biblioteca de personas','IA · Modelos e perfis','IA · Políticas de seleção','IA · Local',
         'Comparação e roteamento','Avaliações de IA','Agentes externos (A2A)'],
-    conhecimento=['Biblioteca','Ferramentas dos agentes','Skills','Avaliação de skills','Biblioteca editorial','Memórias','Conhecimento · RAG','Conhecimento e RAG','Transferência de conhecimento','Biblioteca de arquivos',
+    conhecimento=['Biblioteca','Ferramentas dos agentes','Kits de trabalho','Skills','Avaliação de skills','Biblioteca editorial','Memórias','Conhecimento · RAG','Conhecimento e RAG','Transferência de conhecimento','Biblioteca de arquivos',
         'Documentos locais','Memória e provas','Grafo de conhecimento','Engenharia de prompts'],
     atendimento=['Suporte e logs','Entrada de incidentes','Central de atendimento','Incidentes e problemas','Prazos, serviços e mudanças','Conversas','Notificações'],
     ferramentas=['IA · Conexões','Clientes da API','Central de APIs','Integrações · Google Workspace','Central MCP','Central de integrações','Serviços e Git','Bancos de dados','Biblioteca SQL','Analistas e BI',

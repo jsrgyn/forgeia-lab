@@ -1,0 +1,234 @@
+kit: 1
+chave: programacao
+nome: Programação
+versao: 1
+area: Programação
+para_que: "Planeja uma mudança de código, escreve o teste antes, propõe a correção e revisa. Outra pessoa aplica."
+aviso: O kit propõe o código. Quem aplica no repositório é uma pessoa.
+conhecimento:
+  - Padrões de código da casa
+  - Decisões de arquitetura
+habilidades:
+  - apelido: plano
+    nome: Plano com teste antes
+    finalidade: Planejar a mudança pelo teste
+    instrucoes: |-
+      1. Repita o problema em uma frase.
+      2. Escreva o teste que falha hoje.
+      3. Proponha a menor mudança que o faz passar.
+      4. Liste o que pode quebrar.
+      Rode o exemplo com a ferramenta de executar código quando ela estiver disponível e mostre a saída. Sem execução, escreva “não executado”.
+    exemplos: "Problema: a soma quebra com lista vazia. Teste: soma de lista vazia é 0."
+    testes: "O teste vem antes da mudança; diz se foi executado."
+  - apelido: documentacao
+    nome: Documentação da versão certa
+    finalidade: Usar só a versão informada
+    instrucoes: "Cite a versão que o projeto usa. Se um comando ou função pode ter mudado, escreva “conferir na documentação da versão” em vez de afirmar. Não invente nome de função."
+    exemplos: Versão 3.12. Conferir na documentação da versão.
+    testes: "A versão é citada; nenhuma função foi inventada."
+  - apelido: testes
+    nome: Casos de teste
+    finalidade: Escrever casos independentes de quem programou
+    instrucoes: "Cubra o caminho comum, vazio, limite, repetido e erro. Cada caso tem entrada e resultado esperado. Para tela, use o nome visível do campo e do botão."
+    exemplos: "Entrada: lista vazia. Esperado: 0."
+    testes: "Há caso vazio, limite e erro; cada um tem esperado."
+  - apelido: revisao
+    nome: Revisão de mudança
+    finalidade: Achar defeito antes de quem usa
+    instrucoes: "Procure erro engolido, dado sem conferir, repetição, nome confuso e teste que passa sem a mudança. Cite a linha. Separe o que impede do que é sugestão."
+    exemplos: "Impede: linha 3 não trata texto."
+    testes: Cada ponto cita a linha e está em impede ou sugestão.
+  - apelido: resumo
+    nome: Resumo da mudança
+    finalidade: Deixar registro curto para a próxima vez
+    instrucoes: "Em até 400 letras: o que mudou, por quê e o que ficou de fora. Sem dado de pessoa."
+    exemplos: "Soma trata lista vazia. Ficou de fora: número em texto."
+    testes: Cabe em 400 letras e diz o que ficou de fora.
+agentes:
+  - apelido: teo
+    nome: Téo
+    profissao: programador
+    papel: Engenheiro de software
+    objetivo: Propor a menor mudança que o teste comprova
+    historia: Escreve primeiro o teste que falha.
+    responsabilidades: Engenheiro de software
+    limites: "Não aplica, não publica e não mexe em repositório"
+    ferramentas:
+      - Executar código
+    habilidades:
+      - plano
+      - documentacao
+      - resumo
+    exige:
+      - texto
+      - ferramenta
+  - apelido: ines
+    nome: Inês
+    profissao: testador
+    papel: Testadora
+    objetivo: Provar a mudança com casos que o autor não pensou
+    historia: Começa pelo caso vazio e pelo limite.
+    responsabilidades: Testadora
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    ferramentas:
+      - Executar código
+    habilidades:
+      - testes
+      - revisao
+    exige:
+      - texto
+      - ferramenta
+equipe:
+  titulo: Mudança com teste
+  objetivo: Levar um problema a uma proposta de código testada e revisada
+  entradas:
+    - nome: problema
+      descricao: "O que está errado, com um exemplo"
+      exemplo: "A função media([]) quebra com divisão por zero. Deveria devolver 0."
+    - nome: codigo
+      descricao: O trecho de código
+      exemplo: |-
+        def media(v):
+            return sum(v)/len(v)
+    - nome: versao
+      descricao: Linguagem e versão
+      exemplo: Python 3.12
+  tarefas:
+    - apelido: plano
+      nome: Planejar e testar
+      descricao: |-
+        Planeje a mudança e escreva o teste que falha hoje.
+        Problema: {problema}
+        Versão: {versao}
+        Código:
+        {codigo}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 3"
+            confere: regra
+            regra: minimo_itens
+            valor: 3
+          - texto: "contém: Teste"
+            confere: regra
+            regra: contem
+            valor: Teste
+      agente: teo
+      habilidades:
+        - plano
+        - documentacao
+      ferramentas:
+        - Executar código
+    - apelido: casos
+      nome: Escrever outros casos
+      descricao: |-
+        Escreva casos que o plano recebido não cobre.
+        Código:
+        {codigo}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 3"
+            confere: regra
+            regra: minimo_itens
+            valor: 3
+          - texto: "contém: Esperado"
+            confere: regra
+            regra: contem
+            valor: Esperado
+      agente: ines
+      contexto:
+        - plano
+      habilidades:
+        - testes
+      ferramentas:
+        - Executar código
+    - apelido: proposta
+      nome: Propor o código
+      descricao: |-
+        Escreva a mudança que passa no plano e nos casos. Mostre o código inteiro e a saída dos testes, ou diga que não foi executado.
+        Código atual:
+        {codigo}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 120"
+            confere: regra
+            regra: minimo_letras
+            valor: 120
+          - texto: "contém: def"
+            confere: regra
+            regra: contem
+            valor: def
+      agente: teo
+      contexto:
+        - plano
+        - casos
+      habilidades:
+        - plano
+      ferramentas:
+        - Executar código
+    - apelido: revisao
+      nome: Revisar
+      descricao: Revise a proposta recebida.
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 2"
+            confere: regra
+            regra: minimo_itens
+            valor: 2
+          - texto: "contém: Impede"
+            confere: regra
+            regra: contem
+            valor: Impede
+      agente: ines
+      contexto:
+        - proposta
+        - casos
+      habilidades:
+        - revisao
+    - apelido: entrega
+      nome: Entrega para aplicar
+      descricao: "Entregue o código final com os pontos da revisão resolvidos, os testes e o resumo da mudança."
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 200"
+            confere: regra
+            regra: minimo_letras
+            valor: 200
+          - texto: "contém: Resumo"
+            confere: regra
+            regra: contem
+            valor: Resumo
+      agente: teo
+      contexto:
+        - proposta
+        - revisao
+      habilidades:
+        - resumo
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "O código pode ser aplicado por uma pessoa da engenharia?"
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: problema
+        valor: "A função media([]) quebra com divisão por zero. Deveria devolver 0."
+      - entrada: codigo
+        valor: |-
+          def media(v):
+              return sum(v)/len(v)
+      - entrada: versao
+        valor: Python 3.12
+    confere:
+      - texto: traz o resumo
+        regra: contem
+        valor: Resumo
+      - texto: traz o código e os testes
+        regra: minimo_letras
+        valor: 200

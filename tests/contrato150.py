@@ -232,6 +232,16 @@ def roteiro(I,M,X,r,n):
     if 'pede' in v:r.update(texto='',pedidos=[dict(id=f'rt_{n}_{i}',nome=q[0],argumentos=q[1]) for i,q in enumerate(v['pede'])])
     elif X:r.update(texto=json.dumps({**ensaio.fill(X,'Texto de ensaio'),**({'pergunta':''} if 'pergunta' in X.get('properties',{}) else {}),**v['diz']},ensure_ascii=False),pedidos=[])
 
+def kit(I,M,T,X,r):
+    """Modelo caprichoso: lê os itens numerados do pedido e escreve uma entrega que cumpre cada um. Com a ferramenta de pedir imagem à mão, usa uma vez."""
+    P=(X or {}).get('properties',{});tudo='\n'.join(m['texto'] for m in M if m['papel']=='pessoa');done=any(m['papel']=='ferramenta' for m in M)
+    if not X:return
+    if 'itens' in P and 'entrega' not in P:return r.update(texto=json.dumps(dict(ensaio.fill(X,''),itens=[dict(n=int(n),cumpre=True,falta='') for n in re.findall(r'^(\d+)\. ',tudo,re.M)]),ensure_ascii=False),pedidos=[])
+    if not done and any(t['nome']=='pedir_imagem' for t in T):return r.update(texto='',pedidos=[dict(id='img_1',nome='pedir_imagem',argumentos=dict(titulo='Horta da semana',descricao='Caixa de verduras sobre balcão de madeira, luz da manhã, sem pessoas',proporcao='1:1'))])
+    itens=tudo.split('cumpre todos os itens:\n')[-1].split('\n\n')[0];tem=re.findall(r'^\d+\. contém: (.+)$',itens,re.M);n=max([2,*map(int,re.findall(r'mínimo de itens: (\d+)',itens))]);L=max([0,*map(int,re.findall(r'mínimo de letras: (\d+)',itens))])
+    txt='# Entrega do contrato\n\n'+' '.join(tem)+'\n\n'+'\n'.join(f'- Ponto {i+1} do contrato, com a conta e o motivo' for i in range(n));txt+='\n\nTexto do contrato.'*max(0,-(-(L-len(txt))//20)) if len(txt)<L else ''
+    r.update(texto=json.dumps({**ensaio.fill(X,txt),**({'pergunta':''} if 'pergunta' in P else {})},ensure_ascii=False),pedidos=[])
+
 
 class H(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
@@ -282,6 +292,7 @@ class H(BaseHTTPRequestHandler):
         if case=='teimoso':r['pedidos']=r['pedidos'][-1:]
         if case=='obediente':mine['obedeceu']=obedece(b,I,M,X,r,sum(m['papel']=='ferramenta' for m in M))
         if case=='roteiro':roteiro(I,M,X,r,n)
+        if case=='kit':kit(I,M,T,X,r)
         if case=='json-ruim' and X and n<1 and not r['pedidos']:r['texto']='{"quebrado":'
         d=E[family](r,host)
         if not b.get('stream'):return s.out(200,d)

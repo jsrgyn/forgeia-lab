@@ -1,0 +1,181 @@
+kit: 1
+chave: operacoes
+nome: Operações
+versao: 1
+area: Operações
+para_que: "Conduz um incidente no papel: triagem, roteiro de contenção, comunicado e relatório final."
+aviso: O kit escreve o roteiro. Quem executa no ambiente é uma pessoa.
+conhecimento:
+  - Procedimentos de operação
+  - Contatos de plantão por função
+habilidades:
+  - apelido: triagem
+    nome: Triagem de incidente
+    finalidade: "Definir gravidade, alcance e o primeiro passo de contenção"
+    instrucoes: "Diga o que parou, quem é afetado, desde quando e a gravidade de 1 a 4. Separe fato de suspeita. O primeiro passo é sempre o que reduz o dano, e não o que acha a causa."
+    exemplos: "Gravidade 2. Fato: fila parada desde 10h. Suspeita: disco cheio. Primeiro passo: pausar entradas novas."
+    testes: "Há gravidade; fato e suspeita estão separados; o primeiro passo reduz o dano."
+  - apelido: roteiro
+    nome: Roteiro com retorno
+    finalidade: Escrever passos com verificação e volta
+    instrucoes: "Numere os passos. Cada passo tem ação, resultado esperado e o que fazer se der errado. Termine com o caminho de volta ao estado anterior e com quem autoriza."
+    exemplos: "1. Pausar a fila. Esperado: nenhuma entrada nova. Se falhar: avisar quem responde."
+    testes: "Todo passo tem resultado esperado e alternativa; existe caminho de volta."
+  - apelido: processo
+    nome: Descrever processo
+    finalidade: Registrar como evitar que se repita
+    instrucoes: "Escreva quem faz, quando, com que entrada e que controle prova que foi feito. Uma linha por atividade."
+    exemplos: "Conferir disco: Operações, toda segunda, relatório de uso, registro assinado."
+    testes: "Cada atividade tem responsável, momento e controle."
+  - apelido: comunicado
+    nome: Comunicado interno
+    finalidade: Avisar quem é afetado sem jargão
+    instrucoes: "Diga o que aconteceu, o que a pessoa sente, o que fazer agora e a hora da próxima notícia. Até oito linhas. Não prometa prazo que ninguém confirmou."
+    exemplos: O envio de pedidos está parado desde 10h. Guarde os pedidos. Nova notícia às 12h.
+    testes: "Tem o que fazer agora e a hora da próxima notícia; não traz jargão."
+  - apelido: situacao
+    nome: Relatório de situação
+    finalidade: Resumir o incidente para quem não acompanhou
+    instrucoes: "Linha do tempo com horas, causa conhecida ou suspeita, o que resolveu, impacto em números que foram informados e três ações com responsável."
+    exemplos: "10h parou. 10h20 contido. Causa: suspeita de disco. Ação 1: alerta de uso, Operações."
+    testes: "Há linha do tempo e três ações com responsável; número sem origem não aparece."
+agentes:
+  - apelido: nina
+    nome: Nina
+    profissao: analista-implantacao
+    papel: Analista de operações
+    objetivo: Organizar o incidente e escrever um roteiro que outra pessoa consiga seguir
+    historia: Já viu roteiro falhar por faltar o passo de voltar atrás.
+    responsabilidades: Analista de operações
+    limites: Não executa comando nem mexe em ambiente
+    habilidades:
+      - triagem
+      - roteiro
+      - processo
+    exige:
+      - texto
+  - apelido: ivo
+    nome: Ivo
+    profissao: atendente-suporte
+    papel: Responsável pela comunicação
+    objetivo: Dizer a quem é afetado o que aconteceu e quando haverá notícia
+    historia: Escreve para quem está nervoso e com pressa.
+    responsabilidades: Responsável pela comunicação
+    limites: "Não envia, não publica e não decide por uma pessoa"
+    habilidades:
+      - comunicado
+      - situacao
+    exige:
+      - texto
+equipe:
+  titulo: Resposta a incidente
+  objetivo: "Conter, avisar e registrar um incidente com um roteiro que outra pessoa segue"
+  entradas:
+    - nome: ocorrencia
+      descricao: "O que aconteceu, com horas"
+      exemplo: Às 10h a fila de pedidos parou. Às 10h15 o time viu aviso de disco cheio no servidor de exemplo.
+    - nome: afetados
+      descricao: Quem sente o problema
+      exemplo: Equipe de vendas e clientes que enviam pedidos.
+  tarefas:
+    - apelido: triagem
+      nome: Triar
+      descricao: |-
+        Faça a triagem.
+        Ocorrência: {ocorrencia}
+        Afetados: {afetados}
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 3"
+            confere: regra
+            regra: minimo_itens
+            valor: 3
+          - texto: "contém: Gravidade"
+            confere: regra
+            regra: contem
+            valor: Gravidade
+      agente: nina
+      habilidades:
+        - triagem
+    - apelido: roteiro
+      nome: Escrever o roteiro
+      descricao: Escreva o roteiro de contenção e de volta para esta triagem.
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de itens: 4"
+            confere: regra
+            regra: minimo_itens
+            valor: 4
+          - texto: "contém: volta"
+            confere: regra
+            regra: contem
+            valor: volta
+      agente: nina
+      contexto:
+        - triagem
+      habilidades:
+        - roteiro
+      ao_mesmo_tempo: true
+    - apelido: comunicado
+      nome: Avisar os afetados
+      descricao: "Escreva o comunicado para: {afetados}"
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 120"
+            confere: regra
+            regra: minimo_letras
+            valor: 120
+          - texto: "contém: notícia"
+            confere: regra
+            regra: contem
+            valor: notícia
+      agente: ivo
+      contexto:
+        - triagem
+      habilidades:
+        - comunicado
+      ao_mesmo_tempo: true
+    - apelido: relatorio
+      nome: Relatório final
+      descricao: "Escreva o relatório de situação com linha do tempo, comunicado e ações para não repetir."
+      saida:
+        tipo: markdown
+        itens:
+          - texto: "mínimo de letras: 200"
+            confere: regra
+            regra: minimo_letras
+            valor: 200
+          - texto: "contém: Ações"
+            confere: regra
+            regra: contem
+            valor: Ações
+      agente: ivo
+      contexto:
+        - triagem
+        - roteiro
+        - comunicado
+      habilidades:
+        - situacao
+      pessoa:
+        quando: depois
+        faz: aprovar
+        pergunta: "O relatório está certo e as ações têm dono?"
+      ao_concluir:
+        aviso: true
+casos:
+  - nome: Caso inventado
+    valores:
+      - entrada: ocorrencia
+        valor: Às 10h a fila de pedidos parou. Às 10h15 o time viu aviso de disco cheio no servidor de exemplo.
+      - entrada: afetados
+        valor: Equipe de vendas e clientes que enviam pedidos.
+    confere:
+      - texto: lista as ações
+        regra: contem
+        valor: Ações
+      - texto: conta o que houve
+        regra: minimo_letras
+        valor: 200

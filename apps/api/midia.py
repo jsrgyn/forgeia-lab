@@ -117,7 +117,7 @@ def pedir(x):
         try:seg=montagem.pede('conferir',[arquivos.conteudo(x.c,arquivos.acha(arquivos.olhar(x.c,x.project,x.actor),refs[0]['arquivo']))],tipo='áudio')[0]['segundos']
         except montagem.Recusa as e:require(False,422,str(e))
     code=demanda(x);cabe(x,faz,n);base=prepara(x,nova(x,faz,texto=texto,titulo=titulo(x),proporcao=x.pick('proporcao',G.PROPORCOES,'16:9') if faz in ('imagem','edicao','video') else '',segundos=seg,voz=str(x.args.get('voz') or '').strip(),entradas=refs,agente=ag,demanda=code,declarado=dec));base['preco']=unidade(base)
-    total={k:round(v*n,6) for k,v in base['estimado'].items()};passa,top=acima(x,total,ag);pergunta=faz=='video' or passa;ids=[]
+    total={k:round(v*n,6) for k,v in base['estimado'].items()};passa,top=acima(x,total,ag);pergunta=faz=='video' or passa or x.args.get('confirma') is True;ids=[]
     for i in range(n):ids.append(x.save('peca',dict(base,id=evo.new(),ordem=i,titulo=base['titulo']+(f' {i+1}' if n>1 else ''),estado=ESPERA if pergunta else FILA),'pedir peça')['id'])
     return dict(identificadores=ids,texto=f"{'Confirme para gerar' if pergunta else 'Na fila'}. Custo estimado: {fin112.shown(total)}, com {base['modelo']}.")
 def demanda(x):

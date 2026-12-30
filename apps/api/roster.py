@@ -166,8 +166,9 @@ def home(c,org,project):
     where=places(c);boss=next((r for r in sorted(roster(c,org,project).values(),key=lambda r:r['id']) if r['level']==LEVELS[2] and r['status']=='Ativo' and r['id'] in where),None)
     return dict(node=where[boss['id']],superior=boss['id']) if boss else {}
 def work(c):
+    """O que ocupa cada agente. Falha de tarefa de equipe já foi tratada pela partida e não ocupa mais ninguém."""
     return c.execute("""SELECT id,code,state,audit FROM jobs WHERE state IN
-        ('fila','executando','pausado','falhas') ORDER BY id""").fetchall()
+        ('fila','executando','pausado') OR state='falhas' AND tarefa='' ORDER BY id""").fetchall()
 
 
 def owner(job):

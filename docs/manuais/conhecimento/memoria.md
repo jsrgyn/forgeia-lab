@@ -22,7 +22,7 @@ Menu: **Conhecimento → Memória**. Situação: abas Memórias, Por agente e Re
 3. Diga de onde veio. Em **Quem escreveu o texto**, marque se foi uma pessoa, um documento, página ou e-mail, ou um agente. Texto que não é de pessoa chega aos agentes marcado como conteúdo externo.
 4. Escolha o tipo e para quem vale: só você, sua função ou os agentes.
 5. Para agentes, escolha o **Alcance**: fábrica, setor, equipe, orquestrador ou agente. Os de fora não leem a memória. A de um setor pode ser aberta a outro com um [compartilhamento](../cadastros/estrutura.md#compartilhamento) aprovado.
-6. Se o texto saiu de um documento, escolha em **Documento de onde saiu**. Se ele sair da base, a memória é apagada junto. Se ele mudar de versão, ela volta para revisão.
+6. Se o texto saiu de um documento, escolha em **Documento de onde saiu**. Se ele sair da base, a memória é apagada junto, inclusive a que corrigiu ou ampliou a primeira. Se ela também tiver outra origem, fica só com essa. Se ele mudar de versão, ela volta para revisão.
 7. Em **Quem confere**, escolha outra pessoa. A lista só mostra quem pode decidir.
 8. Envie.
 

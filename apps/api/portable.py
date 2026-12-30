@@ -19,7 +19,7 @@ import ambiente
 
 AREA='Portabilidade'
 TYPES='Escritórios Layouts Estrutura Vínculos Agentes Perfis Skills Ferramentas Regras Fluxos Eventos Filas Documentos DNA Contratos Modelos Memória Templates Aliases Plugins Conexões Políticas'.split()
-SUSPECT=re.compile(r'(?i)senha|passw(?:or)?d|segredo|secret|token|api[ _-]?key|private[ _-]?key|bearer|credential|credencial|authorization|cookie|sessionid|sk-[a-z0-9]|://[^\s/]*@|[\w.+-]+@[\w.-]+\.|(?:\d[ .-]?){11}|[A-Za-z0-9+/=_-]{48}')
+SUSPECT=re.compile(r'(?i)(?<!\bde)(?<!\bre)(?<!\brede)senha|passw(?:or)?d|segredo|secret|token|api[ _-]?key|private[ _-]?key|bearer|credential|credencial|authorization|cookie|sessionid|sk-[a-z0-9]|://[^\s/]*@|[\w.+-]+@[\w.-]+\.|(?:\d[ .-]?){11}|[A-Za-z0-9+/=_-]{48}')
 pending={}
 SCHEMA={'type':'object','required':['id','type','version','label','data','requires','sensitivity'],
         'properties':{'id':{'type':'string','pattern':'^obj-[0-9a-f]{24}$'},'data':{'type':'object'},'version':{'type':'integer'},
