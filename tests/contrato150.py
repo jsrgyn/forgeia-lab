@@ -333,4 +333,5 @@ class H(BaseHTTPRequestHandler):
     do_PUT=do_PATCH=do_DELETE=lambda s:s.go()
     do_GET=do_POST=go
 if __name__=='__main__':
+    if SISTEMAS and hasattr(SISTEMAS,'CASOS'):SISTEMAS.CASOS.update(CASOS)
     c=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);c.load_cert_chain('/contrato/bom.pem','/contrato/bom.key');h=ThreadingHTTPServer(('0.0.0.0',443),H);h.daemon_threads=True;h.socket=c.wrap_socket(h.socket,server_side=True,do_handshake_on_connect=False);print('no ar',flush=True);h.serve_forever()

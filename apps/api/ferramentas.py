@@ -45,9 +45,10 @@ class Ferramenta:
     pessoa:bool=False         # toda chamada espera uma pessoa, seja qual for a política
     limites:dict=field(default_factory=dict)   # argumento → tipo de limite que a fábrica pode pôr
     falta:str=''              # por que ainda não pode ser usada
+    prepara:object=None       # escreve o rascunho que a pessoa vai aprovar e devolve o número dele; o conteúdo não vai ao diário
     @property
     def chave(t):return t.id or t.nome
-    def oferta(t):return dict(nome=t.nome,rotulo=t.rotulo,descricao=t.descricao,parametros=t.entrada,efeito=t.risco!=LEITURA,origem=t.origem,mostra=[k for k,v in t.entrada.get('properties',{}).items() if k in t.limites or 'enum' in v])
+    def oferta(t):return dict(nome=t.nome,rotulo=t.rotulo,descricao=t.descricao,parametros=t.entrada,efeito=t.risco!=LEITURA,origem=t.origem,mostra=[k for k,v in t.entrada.get('properties',{}).items() if k in t.limites or 'enum' in v],**(dict(sigilo=True) if t.prepara else {}))
 @dataclass
 class Uso:
     """Quem chama, em que trabalho e com que alcance."""
@@ -58,6 +59,7 @@ class Uso:
     ref:str=''
     origens:tuple=()
     ajustes:dict=field(default_factory=dict)
+    aprovou:str=''
     @property
     def tarefa(u):return ((u.job.get('payload') or {}).get('tarefa') or {})
     @property
@@ -272,14 +274,11 @@ PRONTAS=(
     Ferramenta('pedir_imagem','Pedir imagem','Registra o pedido de uma imagem. Uma pessoa confere o custo e confirma antes de gerar. Não use para retratar pessoa real.',_op(('titulo','descricao'),titulo=_s('Nome curto da peça',80),descricao=_s('O que a imagem mostra, com estilo e cores',2000),proporcao=dict(type='string',enum=['1:1','16:9','9:16'],description='O formato')),_imagem,risco=LOCAL,rascunho=True,repetivel=False,escopos=('Produção com IA',)),
     Ferramenta('validar_dados','Validar dados','Confere um valor contra um esquema JSON e diz o que está errado.',_obj(esquema=dict(type='object',description='O esquema'),valor=dict(description='O valor a conferir')),_validar,origem='plataforma',escopos=('nenhum dado',)),
 )
-ADIANTE=tuple(Ferramenta(n,r,d,_obj(),risco=k,falta=f) for n,r,d,k,f in (
-    ('navegar','Navegador','Abre uma página de um domínio permitido.',FORA,'O navegador do agente ainda não está disponível.'),
-    ('enviar_mensagem','Mensagem','Envia uma mensagem a um destinatário permitido.',FORA,'O envio de mensagem pelo agente ainda não está disponível.')))
 EQUIPE=[]   # delegar e perguntar a um colega: quem põe é o módulo de partidas, que sabe quem são os colegas
 def registro(x,agente=''):
     """Todas as ferramentas desta fábrica pelo nome que o modelo vê. Cada uma continua cadastrada só no lugar dela."""
     import library
-    out={t.nome:t for t in (*TRABALHO,*PRONTAS,*ADIANTE,*EQUIPE)}
+    out={t.nome:t for t in (*TRABALHO,*PRONTAS,*EQUIPE)}
     for t,*_ in proprias().values():
         if t:out.setdefault(t.nome,t)
     def poe(t):
@@ -403,29 +402,35 @@ def usa(x,job,agente,klass,nome,args,oferta,origens=(),marcas=None,ref='',ajuste
     if ensaio and t.risco!=LEITURA and not t.rascunho:return dict(texto=ENSAIO,efeito=None,simulada=True,**info)
     if faz=='simular':return dict(texto='Nada foi feito. A política só deixa simular: '+'; '.join(d['motivos'])+'. Escreva na entrega o que você faria.',efeito=None,simulada=True,**info)
     if faz=='pedir':
-        q=gov116.de_ferramenta(x.of(gov116.AREA),ref,t,args,agente,job,d)
+        rasc=None
+        # O que sai para fora é conferido antes de incomodar uma pessoa, já com o dado no lugar do marcador.
+        if t.prepara and not any(q['key']==ref for q in x.items('pedido',gov116.AREA).values()):
+            import protecao
+            rasc=t.prepara(u,protecao.devolve(args,marcas) if marcas else args)
+        q=gov116.de_ferramenta(x.of(gov116.AREA),ref,t,dict(rascunho=rasc) if t.prepara else args,agente,job,d,rasc)
         if q['state']=='Aguardando aprovação':return dict(espera=dict(ref=ref,pedido=q['id'],tipo='aprovar',texto=f'Usar {t.rotulo}'),**info)
         if q['state']!='Aprovado':raise Negada('Uma pessoa não autorizou esta chamada'+(': '+q['note'] if q.get('note') else '')+'. Siga sem ela.','Chamada recusada por uma pessoa','autonomia')
-        info['aprovou']=q['decided']
+        info['aprovou']=u.aprovou=q['decided']
     # Efeito que não pode acontecer duas vezes: quem retoma acha a marca desta chamada.
     if t.risco!=LEITURA and not t.repetivel:
         old=x.items('chamada',AREA).get(ref)
         if old:
             if old['state']=='Feita':return dict(texto=old['texto'],efeito=None,repetida=True,**info)
-            raise Negada('Esta chamada começou antes de uma queda e pode já ter acontecido. Uma pessoa precisa conferir. Não repita.','Efeito incerto depois de queda','autonomia')
+            e=Negada('Esta chamada começou antes de uma queda e pode já ter acontecido. Uma pessoa precisa conferir. Não repita.','Efeito incerto depois de queda','autonomia');e.visto=info;raise e
         x.save('chamada',dict(id=ref,ferramenta=t.nome,trabalho=job['id'],state='Em curso',texto=''),'usar ferramenta',area=AREA)
     # A nota vai para o registro do trabalho e guarda o marcador, não o dado.
     if nome!='anotar' and marcas:
         import protecao
         args=protecao.devolve(args,marcas)
     if not t.funcao:raise Negada(f'{t.rotulo} não pode ser usada agora.')
-    r=t.funcao(u,args)
+    try:r=t.funcao(u,args)
+    except (Negada,HTTPException) as e:e.visto=info;raise   # recusada depois de aprovada: o registro ainda diz quem aprovou
     if isinstance(r,dict) and 'espera' in r and set(r)=={'espera'}:return dict(r,**info)
     if t.fonte=='Equipe':return dict(texto=saida(r['texto'],t.tamanho),efeito=None,interna=r['interna'],**info)
     if callable(r):return dict(rodar=lambda:saida(r(),t.tamanho),fim=lambda y,texto:fecha(y,t,ref,texto),**info)
     r,efeito=r if isinstance(r,tuple) else (r,None);texto_=saida(r,t.tamanho);fecha(x,t,ref,texto_);return dict(texto=texto_,efeito=efeito,fontes=[h['fonte'] for h in r['trechos']] if nome=='buscar_conhecimento' else [],memorias=[dict(id=m_['id'],assunto=m_['assunto'],trecho=m_['texto'][:300]) for m_ in r['memorias']] if nome=='buscar_memoria' else [],**info)
 def fecha(x,t,ref,texto_):
-    if t.risco!=LEITURA and not t.repetivel:x.save('chamada',dict(x.items('chamada',AREA)[ref],state='Feita',texto=evo.mask(texto_[:2000])),'concluir ferramenta',area=AREA)
+    if t.risco!=LEITURA and not t.repetivel:x.save('chamada',dict(x.items('chamada',AREA)[ref],state='Feita',texto=evo.mask(texto_[:2000]) if not t.prepara else 'Esta chamada já foi feita e não se repete.'),'concluir ferramenta',area=AREA)
 def resumo(args,top=400,fora=False,mostra=()):
     """Argumentos para o registro: sem segredo e curtos. Dado pessoal já chega aqui como marcador. `fora`: o modelo leu conteúdo externo, que pode ter ditado o valor; o registro guarda só o tamanho, menos nos campos de `mostra`, como caminho e opção da lista."""
     if fora:args={str(k)[:40]:v if k in mostra else f'{len(v if isinstance(v,str) else json.dumps(v,ensure_ascii=False))} letras' for k,v in args.items()}

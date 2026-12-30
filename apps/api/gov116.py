@@ -190,11 +190,11 @@ def request(x):
     ag=str(x.args.get('agent') or '')[:80];stop(x.c,x.project,x.actor,agent=ag,tool=ACTIONS[a][0]);d=decide(x,a,x.pick('class',CLASSES,'Interna'),ag,externo=bool(x.args.get('externo')));n=LEVELS.index(d['nivel']);p=x.save('pedido',dict(key=k,q=d['q'],args=raw,level=d['nivel'],why=d['motivos'],auto=n==3,exception=d['exception'],state=['Registrado','Sugerido','Aguardando aprovação','Executando'][n],result=''),'pedir ação')
     if d['exception']:e=x.get('excecao',d['exception']);x.save('excecao',dict(e,uses=e['uses']+1),'usar exceção')
     return dict(id=p['id'],nivel=d['nivel'],motivos=d['motivos'],situacao=p['state'],**(dict(resultado=launch(x,p)) if n==3 else {}))
-def de_ferramenta(x,ref,t,args,agente,job,d):
+def de_ferramenta(x,ref,t,args,agente,job,d,canal=None):
     """Pedido de uma chamada só: vale para estes argumentos. Quem retoma o trabalho acha o mesmo pedido pela chave."""
     old=next((p for p in x.items('pedido').values() if p['key']==ref),None)
     if old:return old
-    require(len(evo.encode(args))<=20000,422,'O conteúdo é grande demais para uma pessoa conferir. Divida em partes');return x.save('pedido',dict(key=ref,q=d['q'],args=args,level=LEVELS[2],why=d['motivos'],auto=False,exception=None,state='Aguardando aprovação',result='',ferramenta=t.rotulo,rascunho=t.rascunho,trabalho=job['id'],demanda=job['code']),'pedir ação')
+    require(len(evo.encode(args))<=20000,422,'O conteúdo é grande demais para uma pessoa conferir. Divida em partes');return x.save('pedido',dict(key=ref,q=d['q'],args=args,level=LEVELS[2],why=d['motivos'],auto=False,exception=None,state='Aguardando aprovação',result='',ferramenta=t.rotulo,rascunho=t.rascunho,trabalho=job['id'],demanda=job['code'],**(dict(canal=canal) if canal else {})),'pedir ação')
 def launch(x,p):
     """Executa uma vez, com as permissões de quem pediu. O módulo dono ainda aplica as regras dele."""
     from fastapi import HTTPException
@@ -212,6 +212,8 @@ def solta(x,p):
         motor.libera(x.c,x.project,p['trabalho'],p['key'],x.actor)
 def approve(x):
     p=x.get('pedido',x.text('id',20));x.role('Produto','Operações','QA');(None if p.get('ferramenta') and evo.access.people.alone(x.c) else x.independent(p));require(p['state']=='Aguardando aprovação',409,'Pedido já decidido');note=x.text('note',300,3)
+    if p.get('canal'):
+        import canais;canais.decidido(x,p['canal'],x.args.get('result')=='aprovar')
     if x.pick('result',['aprovar','recusar'])=='recusar':x.save('pedido',dict(p,state='Recusado',decided=x.actor,note=note),'recusar ação');solta(x,p);return
     stop(x.c,x.project,p['author'],agent=p['q']['agent'],tool=ACTIONS[p['q']['action']][0]);d=decide(x,p['q']['action'],p['q']['klass'],p['q']['agent'],p['q']['sector']);require(LEVELS.index(d['nivel'])>=(1 if p.get('rascunho') else 2),409,'A política mudou: '+'; '.join(d['motivos']))   # gravar na área da tarefa é sugerir
     if p.get('ferramenta'):x.save('pedido',dict(p,state='Aprovado',decided=x.actor,note=note),'aprovar ação');solta(x,p);return dict(resultado='A chamada foi autorizada. O agente continua.')
@@ -219,6 +221,13 @@ def approve(x):
 
 
 # ---------- Tela ----------
+def conteudo(x,p):
+    """O que a pessoa lê antes de decidir. Mensagem e formulário vêm do rascunho vivo, que tem prazo; o diário só guarda o número."""
+    if not p.get('ferramenta'):return [],{}
+    if not p.get('canal'):return [f"Trabalho em {p['demanda']}",*[f'{k}: {v}' for k,v in p['args'].items()]],{}
+    if p['state']!='Aguardando aprovação':return [f"Trabalho em {p['demanda']}",f"Mensagem nº {p['canal']} no registro dos canais"],{}
+    import canais
+    m=canais.mostra(x,p['canal']);return [f"Trabalho em {p['demanda']}",*m.pop('linhas')],m
 def view(x):
     import sec97
     F=evo.field;f=evo.form;lead=x.job in ('Operações','Produto');S=x.items('parada');cards=[];U=[]
@@ -233,7 +242,7 @@ def view(x):
     return dict(title=AREA,intro=next((f"ATENÇÃO: {len(stops(x.c,x.project))} parada(s) ativa(s). Trabalho novo no escopo parado é recusado em todas as entradas." for _ in stops(x.c,x.project)),'Nenhuma parada ativa.'),sections=[
         evo.section('Emergência','Parar vale só para este projeto e ambiente. Drenar deixa terminar o que está rodando. Interromper solta agora e pede conferência.',cards=cards,forms=([f('suspend','Parar tudo neste projeto',F('mode','Modo','text',['interromper','drenar'],'interromper'),F('reason','Motivo'),extra=dict(scope='Global'),confirm=True),f('impact','Ver alcance',*target()),f('suspend','Parar um escopo',*target(),F('mode','Modo','text',['drenar','interromper'],'drenar'),F('reason','Motivo'),confirm=True)] if lead else [])),
         evo.section('Alvos disponíveis',open=False,table=evo.table(['Escopo','Alvos'],[['Setor',', '.join(SECTORS)],['Fornecedor',', '.join(names[-20:])],['Ferramenta',', '.join(tools())]])),
-        evo.section('Pedidos de ação',cards=[evo.card('Usar '+p['ferramenta'] if p.get('ferramenta') else p['q']['action'],f"Pedido por {p['author']}"+(f" · agente {p['q']['agent']}" if p['q']['agent'] else ''),f"{p['level']}: {'; '.join(p['why'])}",*([f"Trabalho em {p['demanda']}",*[f'{k}: {v}' for k,v in p['args'].items()]] if p.get('ferramenta') else []),p['result'],badge=p['state'],key=p['id'],forms=[act('approve',p,'Decidir',['aprovar','recusar'])] if p['state']=='Aguardando aprovação' and p['author']!=x.actor and x.job in ('Produto','Operações','QA') else []) for p in reversed(R[-500:])],forms=[f('request','Pedir ação',F('action','Ação','text',[k for k,v in ACTIONS.items() if v[0]],'abrir chamado'),F('class','Classe dos dados','text',CLASSES,'Interna'),F('agent','Agente',optional=True),F('details','Detalhes em JSON','textarea',value='{}'),F('key','Chave para não repetir',value=evo.new()))]),
+        evo.section('Pedidos de ação',cards=[evo.card('Usar '+p['ferramenta'] if p.get('ferramenta') else p['q']['action'],f"Pedido por {p['author']}"+(f" · agente {p['q']['agent']}" if p['q']['agent'] else ''),f"{p['level']}: {'; '.join(p['why'])}",*C[0],p['result'],**C[1],badge=p['state'],key=p['id'],forms=[act('approve',p,'Decidir',['aprovar','recusar'])] if p['state']=='Aguardando aprovação' and p['author']!=x.actor and x.job in ('Produto','Operações','QA') else []) for p in reversed(R[-500:]) for C in [conteudo(x,p)]],forms=[f('request','Pedir ação',F('action','Ação','text',[k for k,v in ACTIONS.items() if v[0]],'abrir chamado'),F('class','Classe dos dados','text',CLASSES,'Interna'),F('agent','Agente',optional=True),F('details','Detalhes em JSON','textarea',value='{}'),F('key','Chave para não repetir',value=evo.new()))]),
         evo.section('Políticas de autonomia','Entre as aplicáveis vale a mais restritiva. Sem política, o agente só observa.',cards=[evo.card(p['name'],who(p),f"No máximo {p['daily']} por dia" if p['daily'] is not None else '',badge=p['level']+('' if p['id'].startswith('base') else ' · '+p['state']),key=p['id'],forms=[act('policy_decide',p,'Decidir',['encerrar'] if p['state']=='Ativa' else ['aprovar','recusar'])] if not p['id'].startswith('base') and p['state'] in ('Ativa','Em revisão') and lead and p['author']!=x.actor else []) for p in [*BASE,*reversed(list(P.values())[-500:])]],forms=[f('policy','Propor política',F('name','Nome'),*sel(),F('level','Nível','text',LEVELS,LEVELS[2]),F('daily','Limite diário automático','number',optional=True)),f('simulate','Simular política',*sel(),F('level','Nível','text',LEVELS,LEVELS[2]))]),
         evo.section('Exceções temporárias','Duram até sete dias e nunca dispensam a aprovação humana obrigatória.',cards=[evo.card(e['reason'],who(e),f"Até {time.strftime('%d/%m/%Y %H:%M',time.localtime(e['until']))} · usada {e['uses']} vez(es) · pedida por {e['author']}"+(f", decidida por {e['decided']}" if e.get('decided') else ''),badge='Vencida' if e['state']=='Aprovada' and e['until']<time.time() else e['state'],key=e['id'],forms=[act('except_decide',e,'Decidir',['revogar'] if e['state']=='Aprovada' else ['aprovar','recusar'])] if lead and (e['state']=='Aprovada' and e['until']>time.time() or e['state']=='Em revisão' and e['author']!=x.actor) else []) for e in reversed(list(E.values())[-500:])],forms=[f('except_','Pedir exceção',*sel(),F('level','Nível','text',LEVELS[1:],LEVELS[2]),F('hours','Duração em horas','number',value=24),F('reason','Motivo'))])])
 

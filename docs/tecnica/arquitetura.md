@@ -14,10 +14,11 @@ O desenho dos serviços está na [especificação técnica](../especificacao/tec
 | `saida` | Cifra as chaves de provedor e leva pedidos aos destinos cadastrados. Só em homologação e produção | própria, com internet; a API o alcança por arquivo de canal |
 | `office66` | Converte documentos e lê texto de imagem | nenhuma; atende por arquivo de canal |
 | `tools67` | Roda as verificações técnicas e o navegador de teste | nenhuma; atende por arquivo de canal |
+| `navegador` | Chromium dos agentes, um pedido por vez, com perfil descartado. Mesma imagem do `tools67` | nenhuma; sai só pela passagem de `saida` |
 | `mcp60` | Servidores MCP locais, sem rede, sem banco e sem segredo. Os de exemplo só na simulação | interna |
 | `data48` | Banco de exemplo para leitura, só na simulação | interna |
 
-`office66` e `tools67` são opcionais fora da simulação. Sem a imagem ou sem memória livre, o ambiente sobe sem eles e a tela diz o que falta.
+`office66`, `tools67` e `navegador` são opcionais fora da simulação. Sem a imagem ou sem memória livre, o ambiente sobe sem eles e a tela diz o que falta.
 
 A rede interna não tem saída para a internet. `saida` fica em outra rede e não alcança o banco nem a API.
 
@@ -35,6 +36,8 @@ A rede interna não tem saída para a internet. `saida` fica em outra rede e nã
 | Resposta | 32 MB |
 | Conexão, silêncio e total | 10 s, 120 s e 300 s |
 | Pedidos ao mesmo tempo | 4 por destino, 12 no total |
+
+E-mail (SMTP e IMAP), PostgreSQL e a escuta do Slack usam o mesmo recibo, com protocolo próprio em [correio.py](../../apps/api/correio.py), [banco.py](../../apps/api/banco.py) e [passagem.py](../../apps/api/passagem.py). O navegador recebe um túnel cifrado por domínio, só na porta 443, que fecha com a sessão, o desligamento ou a parada.
 
 Redirecionamento e resposta comprimida são recusados. O registro do serviço traz destino, tamanho, tempo, situação e hash, nunca o conteúdo.
 
@@ -57,7 +60,7 @@ A ordem completa das conferências está em [Permissões](permissoes.md#ordem-de
 
 - `MODULES` declara os ambientes, o serviço necessário, o motivo e o que falta.
 - `TRIALS` e `FIELDS` listam operações e campos de ensaio, recusados fora da simulação.
-- `SERVICES` confere se `office66`, `tools67` e `saida` respondem. A resposta vale por 10 segundos.
+- `SERVICES` confere se `office66`, `tools67`, `navegador` e `saida` respondem. A resposta vale por 10 segundos.
 - [providers.py](../../apps/api/providers.py) decide quem responde em cada especialidade. Sem provedor apto, o trabalho espera sem gastar tentativa.
 
 Nenhum outro arquivo compara o nome do ambiente, salvo a configuração de início e as sementes. `tests/ambiente122.py` confere isso.

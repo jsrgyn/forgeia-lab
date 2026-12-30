@@ -80,7 +80,7 @@ O que o modelo escreve não muda nenhuma dessas respostas. A descrição da ferr
 | Calcular, converter e validar dados | Não leem dado da fábrica. |
 | Pedir imagem | Só registra o pedido em [Mídia](../producao/midia.md). Uma pessoa confere o custo e confirma antes de gerar. |
 
-API, banco e MCP vêm de [Sistemas e APIs](../integracoes/sistemas.md): cada operação liberada lá vira uma ferramenta aqui. Navegador e mensagem aparecem em **De outras telas** com o motivo de ainda não funcionarem.
+API, banco, MCP, e-mail, Slack e navegador vêm de [Sistemas e APIs](../integracoes/sistemas.md): cada operação liberada lá vira uma ferramenta aqui.
 
 ### Autorizar uma chamada
 

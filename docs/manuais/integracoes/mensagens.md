@@ -82,7 +82,7 @@ O acesso da conta vence em 30 minutos. Use **Renovar acesso**. **Desativar conta
 ## Limites
 
 - SMS, WhatsApp, Web Push e mensagem de equipe são ensaios da simulação.
-- Um e-mail real depende de canal autorizado e saída de rede.
+- Estas contas são de ensaio. Para o agente mandar e-mail ou Slack de verdade, use [Sistemas e APIs](sistemas.md#e-mail-slack-e-navegador).
 
 ## Veja também
 

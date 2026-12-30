@@ -21,7 +21,7 @@ awk '{print $1, $2}' apps/api/tools67.lock | xargs -P 6 -n 2 sh -ec '
 cp apps/api/Dockerfile67 "$dest/Dockerfile"
 # Etapa 136: pacotes npm travados por SHA-512 em pacotes136.lock.
 python3 -B apps/api/pacotes136.py baixar "$dest/npm"
-cp apps/api/tools67.py apps/api/webtest68.mjs apps/api/react136.mjs apps/api/movel136.cjs apps/api/teste136.tsx apps/api/pacotes136.py apps/api/pacotes136.lock "$dest/"
+cp apps/api/navegador.py apps/api/navegador.mjs apps/api/tools67.py apps/api/webtest68.mjs apps/api/react136.mjs apps/api/movel136.cjs apps/api/teste136.tsx apps/api/pacotes136.py apps/api/pacotes136.lock "$dest/"
 rm -rf "$dest/modelo-movel" && cp -R apps/api/modelos136/react-native "$dest/modelo-movel"
 awk '{n=split($2,p,"/"); f=p[n]; gsub("%7e","~",f); gsub("%3a",":",f); print $1 "  " f}' apps/api/tools67.lock > "$dest/checksums"
 docker build --network none --iidfile .local/share/33/tools.id "$dest"

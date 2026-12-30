@@ -9,6 +9,8 @@ SIDES={
     'office66':dict(label='documentos',id='office.id',path='/office',mode='/tmp:rw,noexec,nosuid,size=128m',pids=96,limit='512m',need=300,prepare='sh prepare66'),
     # Chromium e Node somam centenas de threads (contadas no pids_limit); 512 ainda contém fork bomb.
     'tools67':dict(label='ferramentas técnicas',id='tools.id',path='/tools',mode='/tmp:rw,nosuid,size=128m',pids=512,limit='1024m',need=300,prepare='sh prepare67'),
+    # Mesma imagem, outro contêiner: um Chromium por vez para os agentes. Também sem rede; sai só pela passagem do serviço de saída.
+    'navegador':dict(label='navegador dos agentes',id='tools.id',path='/navegador',mode='/tmp:rw,nosuid,size=192m',pids=512,limit='768m',need=450,prepare='sh prepare67',command=['/usr/bin/python3','-B','/srv/navegador.py']),
 }
 RESERVE=400
 
@@ -29,7 +31,7 @@ def configure(config,name,project,root,action):
         # O canal é montado mesmo sem o serviço: assim ligá-lo depois não recria a API.
         services['api']['volumes'].append(f"{key}:{s['path']}:ro")
         # O executor também roda código de agente no contêiner isolado.
-        if key=='tools67':services['worker']['volumes']=[*services['worker'].get('volumes',[]),f"{key}:{s['path']}:ro"]
+        if key in ('tools67','navegador'):services['worker']['volumes']=[*services['worker'].get('volumes',[]),f"{key}:{s['path']}:ro"]
         if not re.fullmatch('sha256:[a-f0-9]{64}',image):
             if not optional:sys.exit(f"Imagem de {s['label']} inválida")
             if action=='up':print(f"Serviço de {s['label']} fora do ar: imagem ausente. Rode {s['prepare']} e suba de novo.")
@@ -43,6 +45,7 @@ def configure(config,name,project,root,action):
             tmpfs=[s['mode']],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
             pids_limit=s['pids'],mem_limit=s['limit'],cpus=1,pull_policy='never',stop_grace_period='3s',
             healthcheck=dict(test=['CMD','/usr/bin/python3','-c',f'from pathlib import Path; assert Path("{s["path"]}/service.sock").is_socket()'],interval='5s'))
+        if s.get('command'):services[key]['command']=s['command']
         if not optional:services['api']['depends_on'][key]={'condition':'service_healthy'}
 
 
@@ -68,12 +71,13 @@ def outbound(config,name,folder,place,action):
         if not path.exists():return
         if path.is_symlink() or path.stat().st_size!=32:sys.exit('Chave do serviço de saída inválida')
         config['secrets'][key]={'file':str(path)}
-    config['volumes']['saida']={}
+    config['volumes']['saida']={};config['volumes']['passagem']={}
+    if 'navegador' in services:services['navegador']['volumes'].append('passagem:/passagem:ro')
     config['networks']['saida']={'driver':'bridge','ipam':{'config':[{'subnet':place.outside}]}}
     for key in ('api','worker'):
         services[key]['volumes']=[*services[key].get('volumes',[]),'saida:/saida:ro'];services[key]['secrets']=[*services[key]['secrets'],'saida_recibo']
     services['saida']=dict(image=services['api']['image'],command=['python','-B','saida.py'],user='10001:10001',init=True,read_only=True,
         environment=dict(FORGEIA_ENV=name,FORGEIA_NETWORK='saida'),secrets=['saida_master','saida_recibo'],networks=['saida'],
-        volumes=['saida:/saida'],tmpfs=['/tmp:rw,noexec,nosuid,size=16m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
+        volumes=['saida:/saida','passagem:/passagem'],tmpfs=['/tmp:rw,noexec,nosuid,size=16m'],security_opt=['no-new-privileges:true'],cap_drop=['ALL'],
         pids_limit=64,mem_limit='160m',cpus=0.75,pull_policy='never',stop_grace_period='5s',
         healthcheck=dict(test=['CMD','python','-c','import socket; s=socket.socket(socket.AF_UNIX); s.settimeout(2); s.connect("/saida/service.sock"); s.sendall(b\'{"op":"estado"}\\n\'); assert b"true" in s.recv(400)'],interval='5s'))

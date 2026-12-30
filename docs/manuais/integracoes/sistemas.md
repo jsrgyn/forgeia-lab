@@ -1,6 +1,6 @@
 # Sistemas e APIs
 
-Liga os agentes a APIs, bancos de dados e servidores MCP. Você escolhe cada operação, e nada nasce ligado.
+Liga os agentes a APIs, bancos de dados, servidores MCP, e-mail, Slack e páginas da internet. Você escolhe cada operação, e nada nasce ligado.
 
 Menu: **Integrações → Sistemas e APIs**. Situação:
 
@@ -31,11 +31,11 @@ A aba **Sistemas** foi provada contra servidores de teste. Ainda não foi usada 
 
 ## Ligar um sistema
 
-1. Cadastre com **Cadastrar API**, **Cadastrar banco PostgreSQL** ou **Cadastrar servidor MCP**.
+1. Cadastre com o botão do tipo de sistema, como **Cadastrar API** ou **Cadastrar e-mail**.
 2. Use **Guardar credencial**, se não informou no cadastro.
 3. Outra pessoa usa **Decidir sobre o fornecedor**.
 4. Use **Liberar leitura** nas operações que o agente vai consultar.
-5. Use **Experimentar leitura** ou o botão que confere o banco ou busca as ferramentas. Você vê o mesmo que o agente veria.
+5. Use **Experimentar leitura** ou o botão que confere o banco, o canal ou busca as ferramentas. Você vê o mesmo que o agente veria.
 6. Use **Ligar para os agentes**.
 7. No cadastro do agente, passo **O que usa**, marque as operações.
 
@@ -75,6 +75,74 @@ Toda leitura para em 15 segundos e em 200 linhas. MySQL e SQL Server ainda não 
 - Descreva a ferramenta com as suas palavras. O texto do servidor aparece só para você.
 - Se o servidor mudar uma ferramenta, o sistema se desliga sozinho. Leia o motivo, busque de novo e libere outra vez.
 - O **servidor MCP local** roda sem rede, sem banco e sem segredo.
+
+### Ferramentas do LangChain
+
+A biblioteca não é instalada. Há dois caminhos:
+
+| Caminho | Como |
+|---|---|
+| Arquivo local, sem rede | Copie `apps/api/mcp_locais/ferramenta_langchain.py`, troque a lista `FERRAMENTAS` e suba o ambiente. Depois cadastre como **servidor MCP local** |
+| Ferramenta atrás de HTTPS | Em **Cadastrar API**, cole `{"tools":[...]}` com nome, descrição e esquema JSON de cada uma. A plataforma chama `POST /nome` com os dados |
+
+Diga se cada ferramenta lê ou grava ao liberar. Esquema com `$ref` é recusado: escreva os campos no lugar.
+
+## E-mail, Slack e navegador
+
+Seguem o mesmo caminho: cadastrar, aprovar o fornecedor, liberar, conferir e ligar. Além disso, cada canal tem as próprias regras, em **Mudar regras do canal**:
+
+| Regra | O que faz |
+|---|---|
+| **Quem pode receber**, **Canais permitidos** ou **Domínios permitidos** | Fora da lista, nada sai e nada é aberto |
+| **Envios por hora** | De 1 a 200 |
+| **Dias que o conteúdo fica guardado** | Depois disso ficam só a data, o destino e a situação |
+| **Receber mensagens** | Traz o que chega. Nada é aberto, e a mensagem é só dado para o agente |
+| **Avisar pedidos de aprovação para** | Manda um atalho para a plataforma |
+
+Todo envio espera uma pessoa. Ela lê a mensagem inteira, ou vê a captura do formulário, em **Governança → Autonomia e emergência**. Responder “aprovado” no e-mail ou no Slack não aprova nada.
+
+**Registro dos canais** mostra o que chegou, o que saiu, para quem e quem aprovou.
+
+### E-mail
+
+1. No seu provedor, crie uma **senha de aplicativo**. No Google, ela exige a verificação em duas etapas.
+2. Use **Cadastrar e-mail**. Informe os servidores de envio (porta 465 ou 587) e de leitura (porta 993), que estão na ajuda do seu provedor.
+3. Na credencial, escreva `conta:senha`, sem espaços.
+4. Use **Conferir canal**. Ele entra na conta e não manda nada.
+
+A primeira leitura só marca o ponto de partida: mensagem antiga não entra. A caixa é lida a cada cinco minutos e nada nela muda. Anexo aparece só pelo nome.
+
+### Slack
+
+1. Em `api.slack.com/apps`, crie um aplicativo no seu espaço.
+2. Em permissões do robô, marque `chat:write`. Para receber, marque também `channels:history` e assine o evento `message.channels`.
+3. Instale o aplicativo e copie o token do robô, que começa com `xoxb`.
+4. Para receber, ligue o **Socket Mode** e crie um token de aplicativo com `connections:write`. Ele começa com `xapp`. O Socket Mode dispensa endereço público.
+5. Convide o robô para cada canal.
+6. Use **Cadastrar Slack** com o código do canal, como `C0123ABCD`. Guarde o segundo token em **Guardar token de aplicativo**.
+
+### Navegador
+
+O agente abre, lê, clica, captura e baixa em domínios permitidos. O perfil é apagado a cada uso.
+
+- Formulário é preenchido com a rede fechada. Só sai depois que uma pessoa vê a captura.
+- Senha, cartão, código e envio de arquivo ficam com você. O agente não entra em contas.
+- As regras do site (`robots.txt`) são respeitadas. Verificação humana faz o agente parar.
+- Arquivo baixado fica em quarentena até **Decidir arquivo em quarentena**.
+
+O navegador precisa de 450 MB livres. Sem isso, o ambiente sobe sem ele e o cartão avisa.
+
+### Testar com a sua conta
+
+Nenhum canal foi usado ainda com um serviço de verdade. Comece assim, na homologação:
+
+1. Cadastre com um só destino: o seu próprio endereço, um canal de teste ou um site seu.
+2. Use **Conferir canal**. Esperado: `Respondeu. Nada foi enviado`.
+3. Entregue a operação de envio a um agente e peça uma mensagem curta. Esperado: o trabalho pausa e o pedido aparece em **Autonomia e emergência**.
+4. Aprove. Esperado: uma mensagem só, e a linha **Enviada** no registro.
+5. Peça um envio para fora da lista. Esperado: recusa, sem pedido de aprovação.
+6. Mande uma mensagem para o canal. Esperado: ela aparece em **Registro dos canais** em até cinco minutos no e-mail, ou em segundos no Slack.
+7. Revogue a credencial no provedor e confira de novo. Esperado: o motivo aparece no cartão.
 
 ## Quando o agente grava
 
@@ -158,12 +226,16 @@ São modelos locais e só de leitura.
 | `Confira o sistema antes de ligar` | Falta a conferência, ou a credencial mudou | Use **Experimentar leitura**, **Conferir conta e tabelas** ou **Buscar ferramentas do servidor** |
 | `Na simulação só há sistemas de exemplo` | Sistema real na simulação | Cadastre na homologação |
 | `Esta operação mudou. Ela precisa ser liberada outra vez.` | O contrato ou o servidor mudou | Confira e libere de novo |
+| `Destino fora da lista` | O agente pediu outro endereço, canal ou domínio | Acrescente em **Mudar regras do canal**, se for o caso |
+| `Para receber, guarde também o token de aplicativo` | Falta o segundo token do Slack | Use **Guardar token de aplicativo** |
 | `Ativação exige teste e outra pessoa` | O Google não foi testado ou é a mesma pessoa | Teste e peça a outra pessoa |
 
 ## Limites
 
 - Cada sistema tem até 50 operações.
 - Certificado de cliente e OAuth com consentimento de pessoa não são aceitos na aba **Sistemas**.
+- O navegador atende um pedido por vez. Página de até 60 MB e arquivo de até 5 MB.
+- E-mail sai em texto simples, sem anexo. Mensagem do Slack tem até 4.000 letras.
 - Um servidor MCP que exija parâmetro em cabeçalho próprio não é atendido.
 
 ## Veja também

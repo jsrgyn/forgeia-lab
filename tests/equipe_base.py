@@ -16,10 +16,18 @@ import roster
 job('Autoria','solicitar',specialty='Analista');print('DADOS',json.dumps(dict(F=F,P=P,a=a,M=modelos(),H=HEAD,ag=ag)))""")
     d=json.loads(out.split('DADOS ')[1]);g.update(F=d['F'],P=d['P'],M=d['M']);return d
 AJUDA=r'''
-import roster,equipes,formato
+import time,roster,equipes,formato
+from fastapi import HTTPException
 def ed(i,**a):
     """Muda o agente e põe a mudança em uso, com exercício."""
-    op('edit','Pessoas e agentes',F=F,id=i,**a);op('activate','Pessoas e agentes',F=F,id=i,conferir=True);return tx(lambda c:roster.roster(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],F)[i],F,OWNER)
+    # O executor da preparação grava no diário enquanto isto roda. Só o conflito de versão da fábrica é repetido.
+    def firme(o,**k):
+        for n in range(6):
+            try:return op(o,'Pessoas e agentes',F=F,id=i,**k)
+            except HTTPException as e:
+                if n==5 or e.detail!='Atualize o cadastro':raise
+                time.sleep(.5)
+    firme('edit',**a);firme('activate',conferir=True);return tx(lambda c:roster.roster(c,c.execute('SELECT org_id FROM lab_orgs').fetchone()['org_id'],F)[i],F,OWNER)
 def em_uso(ident):
     """Põe a versão atual de uma equipe em uso sem a execução de teste, para provar outra coisa."""
     def fn(x):e=x.get('equipe',ident);return x.save('equipe',dict(e,estado='Ativa',ativo={k:e[k] for k in ('version','spec','agentes','hash','nome')}),'ativar equipe')

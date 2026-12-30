@@ -273,6 +273,26 @@ class Handler(socketserver.StreamRequestHandler):
                 s.say(dict(ok=True,status=200,cabecalhos={'content-type':'application/json'}));said=True
                 for i in range(0,len(out),65536):part=out[i:i+65536];size+=len(part);seen.update(part);s.wfile.write(struct.pack('>I',len(part))+part)
                 raise Feito
+            if d['esquema'] in ('email','slack'):
+                def saiu():
+                    nonlocal gone
+                    gone=True
+                def abre(status_,tipo='application/json'):
+                    nonlocal said,status
+                    status=status_;s.say(dict(ok=True,status=status_,cabecalhos={'content-type':tipo}));said=True
+                def parte(out):
+                    nonlocal size
+                    size+=len(out);seen.update(out);s.wfile.write(struct.pack('>I',len(out))+out)
+                if d['esquema']=='email':
+                    import correio
+                    n,v=correio.pelo_servico(link,d,r['caminho'],key,json.loads(body),call,saiu);out=json.dumps(v).encode();abre(n)
+                    for i in range(0,len(out),65536):parte(out[i:i+65536])
+                else:
+                    import passagem
+                    def entrega(m):parte(json.dumps(m).encode());return s.rfile.readline(16)==b'ok\n'
+                    n=passagem.escuta(link,d,key,max(5,r['segundos']-10),call,No,lambda:abre(200),entrega)
+                    if not said:abre(n)
+                raise Feito
             if d['cabecalho']=='oauth':token=(cred['org'],cred['escopo'],cred['item'],cred['versao'],canon(d['token']));bearer=s.server.tokens.get(token,d['token'],key,call);head['Authorization']='Bearer '+bearer;hid.append(bearer)
             conn=http.client.HTTPConnection(d['nome'],d['porta']);conn.sock=link(d,call)
             # Modelo local pode levar minutos para abrir e só então escrever. Vale o prazo do pedido.
@@ -321,7 +341,12 @@ def main():
     from environment32 import outbound
     outbound(os.environ)
     Path(PATH).unlink(missing_ok=True)
+    import passagem
     with Server(PATH,file(MASTER),file(RECEIPT)) as server:
+        # A passagem serve só ao navegador e à escuta: sem a pasta dela, o resto da saída continua no ar.
+        if os.access(Path(passagem.PATH).parent,os.W_OK):
+            Path(passagem.PATH).unlink(missing_ok=True);threading.Thread(target=passagem.Passagem(server,link,destinos,No,note).serve_forever,daemon=True).start()
+        else:note(situacao='sem passagem')
         note(situacao='no ar',mestra=server.vault.id);server.serve_forever()
 
 

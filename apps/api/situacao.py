@@ -48,8 +48,8 @@ def optional():
     out=[]
     for key,(_,reason,needs) in ambiente.SERVICES.items():
         if key=='saida' and ambiente.trial():continue
-        name={'documentos':'Documentos','ferramentas':'Ferramentas técnicas','saida':'Saída de rede','montagem':'Montagem de mídia'}[key]
-        out.append(item(key,name,{'documentos':'Gera e confere documentos, planilhas e apresentações.','ferramentas':'Verifica código em ambiente isolado.','montagem':'Confere e junta imagens, áudios e vídeos.','saida':'Leva pedidos só aos destinos cadastrados em Conexões e guarda as chaves cifradas.'}[key],ambiente.up(key),main=False,fix=reason+' '+needs))
+        name={'documentos':'Documentos','ferramentas':'Ferramentas técnicas','saida':'Saída de rede','montagem':'Montagem de mídia','navegador':'Navegador dos agentes'}[key]
+        out.append(item(key,name,{'documentos':'Gera e confere documentos, planilhas e apresentações.','ferramentas':'Verifica código em ambiente isolado.','montagem':'Confere e junta imagens, áudios e vídeos.','navegador':'Abre páginas permitidas para os agentes, sem guardar perfil.','saida':'Leva pedidos só aos destinos cadastrados em Conexões e guarda as chaves cifradas.'}[key],ambiente.up(key),main=False,fix=reason+' '+needs))
     if ambiente.trial():
         out.append(item('exemplo','Base de exemplo','Banco de leitura usado nas consultas de demonstração.',reaches('data48',5432),main=False,fix=UP))
     return out

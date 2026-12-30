@@ -16,6 +16,7 @@ import motor
 import falhas
 import partidas
 import fluxos
+import canais
 import corridas
 import midia
 from chamada import Parada,Cancelado
@@ -86,8 +87,8 @@ def equipes_e_fluxos():
 def main():
     signal.signal(signal.SIGTERM,stop)
     signal.signal(signal.SIGINT,stop)
-    futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10;wipe=-60;limit=2;studio=[];cena=-10;turma=None;roda=-10
-    with ThreadPoolExecutor(max_workers=VAGAS['comuns'][1]+1) as pool,ThreadPoolExecutor(max_workers=1) as side,ThreadPoolExecutor(max_workers=2,thread_name_prefix='midia') as estudio,ThreadPoolExecutor(max_workers=1,thread_name_prefix='equipe') as campo:
+    futures={};shift=-60;notes=None;desk=None;turn=-5;back=None;look=-10;wipe=-60;limit=2;studio=[];cena=-10;turma=None;roda=-10;correio=None;canal=-20
+    with ThreadPoolExecutor(max_workers=VAGAS['comuns'][1]+1) as pool,ThreadPoolExecutor(max_workers=1) as side,ThreadPoolExecutor(max_workers=2,thread_name_prefix='midia') as estudio,ThreadPoolExecutor(max_workers=1,thread_name_prefix='equipe') as campo,ThreadPoolExecutor(max_workers=4,thread_name_prefix='canal') as escutas:
         while not stopping:
             try:
                 with connect() as db:
@@ -164,6 +165,9 @@ def main():
                 # Equipes: o que terminou, o que ficou pronto e o que espera uma pessoa.
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-roda>=2 and (turma is None or turma.done()):
                     roda=time.monotonic();turma=campo.submit(equipes_e_fluxos)
+                # Canais: e-mail que chegou, escuta do Slack, avisos e prazo do conteúdo. Fila própria: rede lenta não atrasa trabalho.
+                if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-canal>=15 and (correio is None or correio.done()):
+                    canal=time.monotonic();correio=escutas.submit(canais.tick,escutas)
                 # Peças de mídia: fila própria, duas por vez. Um vídeo demorado não ocupa a vez dos trabalhos.
                 if os.getenv("FORGEIA_ENSAIO")=="ciclo" and time.monotonic()-cena>=3:
                     cena=time.monotonic();studio=[f for f in studio if not f.done()]
@@ -178,6 +182,7 @@ def main():
             except psycopg.Error as exc:
                 print('PostgreSQL:',type(exc).__name__)
             time.sleep(1)
+        canais.encerra()
 
 if __name__=='__main__':
     main()

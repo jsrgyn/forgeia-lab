@@ -27,5 +27,6 @@ Um registro por etapa. O detalhe está no arquivo da etapa.
 | 163 | VALIDADA | 30/12/2026, 07:09 | [Fluxos](etapa-163.md) |
 | 164 | VALIDADA | 30/12/2026, 08:50 | [Colaboração e trabalho em paralelo](etapa-164.md) |
 | 165 | VALIDADA | 30/12/2026, 09:55 | [API REST, banco e MCP](etapa-165.md) |
+| 166 | VALIDADA | 30/12/2026, 11:41 | [E-mail, Slack e navegador](etapa-166.md) |
 
 Fechamento da [fase 1](fase-1.md), da [fase 2](fase-2.md), da [fase 3](fase-3.md) e da [fase 4](fase-4.md).

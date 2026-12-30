@@ -672,7 +672,7 @@ Seções: Equipes, Preciso de uma equipe?, Montagem rápida, Jeitos de trabalhar
 | Testar | Produto | Assunto<br>A questão<br>O material, com uma linha por item<br>O pedido<br>Quem vai ler<br>O que você quer saber (padrão Qual mês vendeu mais?)<br>Os dados, com uma linha por registro<br>Quantos clientes | grava |
 | Nova tarefa | Produto | Nome da tarefa*<br>O que fazer*<br>O que a entrega precisa ter*<br>Quem faz* (lista)<br>Tipo da entrega (Texto / Markdown / JSON com campos / Tabela / Arquivo)<br>Campos do JSON ou da tabela<br>Nome do arquivo<br>Recebe a entrega de (lista)<br>Só começa depois de (lista)<br>Pode correr junto com outras* (marcar)<br>Persona nesta tarefa (lista)<br>Quem debate ou vota (lista)<br>Posições possíveis<br>Rodadas de debate (padrão 3)<br>O debate termina quando (A maioria concorda / Todos concordam)<br>Dividir esta entrada em partes (lista)<br>Quantas partes (padrão 3)<br>Correções antes de parar (padrão 3)<br>Minutos de trabalho<br>Teto de gasto<br>Se a tarefa falhar (Parar a equipe / Esperar uma pessoa / Continuar sem ela)<br>Uma pessoa entra (Não precisa / Antes de começar / No meio do trabalho / Depois da entrega)<br>O que a pessoa faz (Aprovar / Corrigir / Escolher uma opção / Responder uma pergunta)<br>Pergunta para a pessoa<br>Opções<br>Função de quem responde (Produto / Autoria / Engenharia / QA / Operações)<br>Prazo da pessoa, em horas (padrão 48)<br>Se ninguém responder no prazo (Continua esperando / Avisa de novo / Abre para quem substitui)<br>Avisar quem pediu ao concluir* (marcar)<br>Propor como memória ao concluir* (marcar)<br>Só estas ferramentas (Calcular / Converter dados)<br>Ferramenta ao concluir (Calcular / Converter dados) | grava |
 | Tirar tarefa | Produto | Tarefa* (lista) | grava, pede confirmação |
-| Ajustar equipe | Produto | Nome da equipe* (padrão Dupla f8a1b)<br>Objetivo<br>Setor (lista)<br>Pessoa responsável (lista)<br>O que muda a cada caso (padrão assunto, texto, Assunto)<br>Teto de gasto por partida<br>Minutos de trabalho por partida<br>Os agentes podem trocar recados* (marcar)<br>Gerente (lista)<br>Teto de gasto do gerente | grava |
+| Ajustar equipe | Produto | Nome da equipe* (padrão Dupla 1924a)<br>Objetivo<br>Setor (lista)<br>Pessoa responsável (lista)<br>O que muda a cada caso (padrão assunto, texto, Assunto)<br>Teto de gasto por partida<br>Minutos de trabalho por partida<br>Os agentes podem trocar recados* (marcar)<br>Gerente (lista)<br>Teto de gasto do gerente | grava |
 | Ativar | Produto | — | grava, pede confirmação |
 | Preparar agentes | Produto | — | grava, pede confirmação |
 | Comparar versões | todos | De* (padrão 1)<br>Até* (padrão 2) | consulta |
@@ -697,9 +697,9 @@ Seções: Equipe, fluxo ou conversa?, Fluxos, Novo fluxo, Trazer de um arquivo, 
 |---|---|---|---|
 | Baixar arquivo | todos | — | consulta |
 | Pausar fluxo | Produto | — | grava, pede confirmação |
-| Testar | Produto | Valor<br>Assunto<br>O que está sendo pedido (padrão Dez cadeiras)<br>Quantidade (padrão 10)<br>Preço de cada um (padrão 80)<br>O que será entregue (padrão Entrega de exemplo)<br>X<br>N<br>Texto | grava |
+| Começar | todos | O que está sendo pedido* (padrão Dez cadeiras)<br>Quantidade* (padrão 10)<br>Preço de cada um* (padrão 80)<br>Assunto*<br>O que será entregue* (padrão Entrega de exemplo)<br>Valor da compra* (padrão 100)<br>X*<br>N*<br>Texto* | grava |
+| Testar | Produto | O que está sendo pedido (padrão Dez cadeiras)<br>Quantidade (padrão 10)<br>Preço de cada um (padrão 80)<br>Valor<br>Assunto<br>O que será entregue (padrão Entrega de exemplo)<br>X<br>N<br>Texto | grava |
 | Setor e responsável | Produto | Setor (lista)<br>Pessoa responsável (lista) | grava |
-| Começar | todos | Assunto*<br>O que está sendo pedido* (padrão Dez cadeiras)<br>Quantidade* (padrão 10)<br>Preço de cada um* (padrão 80)<br>O que será entregue* (padrão Entrega de exemplo)<br>Valor da compra* (padrão 100)<br>X*<br>N*<br>Texto* | grava |
 | Publicar | Produto | — | grava, pede confirmação |
 | Comparar versões | Produto | De* (padrão 1)<br>Até* (padrão 2) | consulta |
 | Começar de uma demanda | todos | Código da demanda* | grava |
@@ -716,18 +716,19 @@ Não listadas acima, porque dependem de um item na situação certa, ficam em um
 
 O que os agentes alcançam fora da fábrica. Cada operação nasce desligada: libere leitura e escrita em separado, entregue ao agente e desligue quando quiser.
 
-Seções: Sistemas, Chamadas recentes, Revogados.
+Seções: Sistemas, Registro dos canais, Chamadas recentes, Revogados.
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Ligar para os agentes | Produto | — | grava |
+| Conferir canal | todos | — | grava |
 | Liberar leitura | Produto | Operação* (lista)<br>Campos da resposta que o agente recebe*<br>O que a ferramenta faz, com as suas palavras*<br>Consulta escrita pelo agente: dispensar a aprovação de uma pessoa* (marcar) | grava |
-| Liberar escrita | Produto | Operação* (lista)<br>Campos da resposta que o agente recebe*<br>Entendi que esta operação muda dados no outro sistema. Cada chamada vai pedir uma pessoa.* (marcar)<br>O que a ferramenta faz, com as suas palavras* | grava |
+| Liberar escrita | Produto | Operação* (lista)<br>Entendi que isto envia para fora da fábrica. Cada envio vai pedir uma pessoa.* (marcar)<br>Campos da resposta que o agente recebe*<br>O que a ferramenta faz, com as suas palavras* | grava |
 | Retirar operação | Produto | Operação* (lista) | grava |
+| Mudar regras do canal | Produto | Quem pode receber* (padrão @cliente.test)<br>Envios por hora* (padrão 20)<br>Dias que o conteúdo fica guardado* (padrão 30)<br>Receber mensagens* (marcar)<br>Avisar pedidos de aprovação para | grava |
 | Revogar sistema | Produto | Motivo* | grava, pede confirmação |
 | Provocar falha de ensaio | Produto | Falha (lista) | grava |
 | Experimentar leitura | todos | Operação* (lista)<br>Dados em JSON (padrão {}) | grava |
-| Buscar ferramentas do servidor | todos | — | grava |
 | Desligar para os agentes | Produto | Motivo* | grava, pede confirmação |
 | Escolher tabelas e colunas | Produto | Tabelas e colunas que podem ser lidas* (padrão public.sample: id, label) | grava |
 | Criar visão | Produto | Nome*<br>O que ela mostra*<br>Tabela* (lista)<br>Colunas<br>Filtros que o agente pode usar<br>Ordenar por<br>Máximo de linhas* (padrão 50) | grava |
@@ -736,10 +737,12 @@ Seções: Sistemas, Chamadas recentes, Revogados.
 | Guardar credencial | Produto | Credencial* | grava |
 | Escrever operação à mão | Produto | Nome*<br>O que ela faz*<br>Método* (GET / POST / PUT / PATCH / DELETE)<br>Caminho*<br>Parâmetros<br>Consulta GraphQL | grava |
 | Trocar contrato | Produto | Contrato* | grava |
-| Cadastrar sistema de exemplo | Produto | Nome do sistema*<br>Para que serve<br>Tipo* (REST / GraphQL / PostgreSQL / MCP por HTTPS)<br>Servidor* (medidas) | grava |
+| Cadastrar sistema de exemplo | Produto | Nome do sistema*<br>Para que serve<br>Tipo* (REST / GraphQL / PostgreSQL / MCP por HTTPS)<br>Quem pode receber*<br>Envios por hora* (padrão 20)<br>Dias que o conteúdo fica guardado* (padrão 30)<br>Receber mensagens* (marcar)<br>Avisar pedidos de aprovação para<br>Servidor* (ferramenta_langchain / medidas) | grava |
+| Ver conteúdo | todos | Mensagem* (lista) | grava |
+| Simular mensagem recebida | todos | Canal* (lista)<br>De* (padrão cliente@exemplo.test)<br>Assunto<br>Mensagem* | grava |
 | Decidir sobre consulta | Engenharia | Consulta* (lista)<br>Decisão* (aprovar / recusar)<br>O que você conferiu* | grava |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `termos`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `arquivo`, `termos`, `token_app`.
 
 ## Kits de trabalho
 

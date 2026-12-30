@@ -23,16 +23,16 @@ job=lambda i=1,agente=None,**tarefa:dict(id=-int(S,16)*100-i,code='EQ-'+S,projec
 def reg(x):
     R=fe.registro(x,U);lib={i['id'] for i in library.items(x.c).values() if i['tab']=='Ferramentas'};kit=set(kits57.state(x.c,x.project)['items']['tool'])
     assert lib=={t.id for t in R.values() if t.fonte=='Biblioteca'} and kit=={t.id for t in R.values() if t.fonte=='Kit'};assert all(t.funcao or t.falta for t in R.values()),[n for n,t in R.items() if not t.funcao and not t.falta]
-    assert all(R[n].falta for n in ('navegar','enviar_mensagem'));assert not any(esquema.problema(t.entrada) for t in R.values() if t.fonte=='Pronta');return len(lib),len(kit),len(R)
+    assert not {'navegar','enviar_mensagem'}&set(R);assert not any(esquema.problema(t.entrada) for t in R.values() if t.fonte=='Pronta');return len(lib),len(kit),len(R)
 n=W(reg);ok(f'Registro único: {n[2]} ferramentas, {n[0]} da biblioteca e {n[1]} de kits, sem cópia do cadastro')
 # 2 · A fábrica libera; o cadastro do agente passa a oferecer.
-no(403,'','liberar','Lia',ferramenta='gravar_arquivo');no(409,'ainda não está disponível','liberar',ferramenta='navegar')
+no(403,'','liberar','Lia',ferramenta='gravar_arquivo');no(409,'','liberar',ferramenta=W(lambda x:next(n for n,t in fe.registro(x,U).items() if t.falta)))
 for f in ('gravar_arquivo','ler_arquivo','listar_arquivos','calcular','executar_codigo'):go('liberar',ferramenta=f,**(dict(limite_caminho='rel, notas/dia') if f=='gravar_arquivo' else {}))   # a base pode vir com o limite de outra rodada
 for i in (U,V):ag('edit',id=i,tools=['calcular','gravar_arquivo'] if i==U else ['calcular'])
 # 3 · Cada camada nega sozinha: a base passa e só uma coisa muda por vez.
 A=dict(caminho='rel/a.md',texto='oi');M=lambda x,j=None,i=None:fe.Mesa(x,i or U,j)
 assert W(lambda x:fe.confere(M(x),'gravar_arquivo',A)[1][0])=='fazer'
-W(lambda x:nega('existe','não existe',M(x),'apagar_tudo',{}));W(lambda x:nega('existe','ainda não está disponível',M(x),'navegar',{}))
+W(lambda x:nega('existe','não existe',M(x),'apagar_tudo',{}));W(lambda x:nega('existe','',M(x),next(n for n,t in fe.registro(x,U).items() if t.falta),{}))
 def fabrica(x):x.save('liberacao',dict(x.items('liberacao')['gravar_arquivo'],state='Suspensa'),'suspender ferramenta');return nega('fabrica','suspendeu',M(x),'gravar_arquivo',A)
 seco(fabrica)
 def setor(x):

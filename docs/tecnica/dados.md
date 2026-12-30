@@ -1,6 +1,6 @@
 # Dados, versões e migrações
 
-O banco é PostgreSQL 17. Ele tem 52 tabelas. Cada item abaixo diz onde a informação fica e como a versão funciona.
+O banco é PostgreSQL 17. Ele tem 63 tabelas. Cada item abaixo diz onde a informação fica e como a versão funciona.
 
 ## Onde fica cada informação
 
@@ -44,6 +44,7 @@ O banco é PostgreSQL 17. Ele tem 52 tabelas. Cada item abaixo diz onde a inform
 | Fatos de cada agente | `agent_facts` | fases, na ordem de gravação |
 | Defeitos | `defects` | ligados à versão publicada |
 | Avisos já enviados | `activity_notices` | evitam repetir o aviso |
+| Mensagens, páginas e envios dos canais | `channel_msgs` | rascunho, situação do envio e o que chegou; o conteúdo some no prazo do canal |
 | Eventos para fora e para o painel | `event_outbox`, `live_events` | alimentam avisos e webhooks |
 | Arquivos produzidos | `files`, `file_requests`, `file_events` | versões, pedidos de revisão e trilha |
 | Conteúdo dos arquivos | `file_blobs` | uma vez por hash e organização |

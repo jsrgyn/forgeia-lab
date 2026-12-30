@@ -16,6 +16,7 @@ IDENT=r'[A-Za-z0-9_-]{1,160}'
 INSIDE=('.local','.internal','.localhost','.lan','.intranet','.corp','.home','.localdomain','.arpa','.onion')
 FIELDS={'esquema','nome','porta','caminhos','cabecalho'}
 QUERY=re.compile(r"[A-Za-z0-9%=&._~+-]{0,4000}")
+EMAIL=['/conferir','/enviar','/ler']
 BANK=re.compile(r'/[A-Za-z_][A-Za-z0-9_-]{0,62}')
 
 
@@ -28,7 +29,7 @@ def public(name):return isinstance(name,str) and bool(HOST.fullmatch(name)) and 
 
 def wrong(d):
     """Motivo da recusa, ou vazio. Endereço por número nunca passa: a última parte do nome precisa ser de letras."""
-    if not isinstance(d,dict) or set(d)-{'token'}!=FIELDS:return 'Destino incompleto'
+    if not isinstance(d,dict) or set(d)-{'token','imap'}!=FIELDS:return 'Destino incompleto'
     paths=d['caminhos']
     if not isinstance(paths,list) or not 1<=len(paths)<=60:return 'Informe de 1 a 60 caminhos'
     if any(not isinstance(p,str) or not PATH.fullmatch(p) or '//' in p or '/.' in p for p in paths):return 'Caminho inválido: comece com / e não use endereço, espaço ou parâmetro'
@@ -40,7 +41,13 @@ def wrong(d):
     if h=='oauth':
         t=d['token']
         if not isinstance(t,dict) or set(t)!={'nome','porta','caminho','escopo'} or not public(t['nome']) or type(t['porta']) is not int or t['porta']!=443 and not 1024<=t['porta']<=65535 or not isinstance(t['caminho'],str) or not PATH.fullmatch(t['caminho']) or '//' in t['caminho'] or '/.' in t['caminho'] or '{' in t['caminho'] or not isinstance(t['escopo'],str) or not re.fullmatch(r'[!#-\[\]-~ ]{0,300}',t['escopo']):return 'Endereço do token inválido'
-    if (h=='senha')!=(d['esquema']=='postgresql'):return 'Conta e senha de banco só valem para banco de dados'
+    if (h=='senha')!=(d['esquema'] in ('postgresql','email')):return 'Conta e senha juntas só valem para banco de dados e e-mail'
+    if ('imap' in d)!=(d['esquema']=='email'):return 'A leitura por IMAP só vale, e é obrigatória, no e-mail'
+    if d['esquema']=='email':
+        i=d['imap']
+        if not isinstance(i,dict) or set(i)!={'nome','porta'} or not public(d['nome']) or not public(i['nome']):return 'Informe o nome público dos dois servidores, sem endereço por número'
+        return '' if d['porta'] in (465,587) and i['porta']==993 and paths==EMAIL else 'E-mail só com TLS: envio na porta 465 ou 587 e leitura na 993'
+    if d['esquema']=='slack':return '' if d['nome']=='slack.com' and d['porta']==443 and h=='bearer' and paths==['/escutar'] else 'A escuta do Slack só vale em slack.com'
     if d['esquema']=='postgresql':
         if not public(d['nome']):return 'Informe o nome público do servidor, sem endereço por número'
         return '' if 1024<=d['porta']<=65535 and len(paths)==1 and BANK.fullmatch(paths[0]) else 'Confira a porta e o nome do banco'

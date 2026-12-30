@@ -100,6 +100,7 @@ function Card({c,run,caminho}){
  return <article className="evo-card item" aria-label={titulo}><header><h4>{titulo}{c.badge&&<small> {nomeado(c.badge)}</small>}</h4></header>
   {linhas.map((l,i)=><p key={i}>{trechos(l)}</p>)}{c.table&&<Linhas t={c.table} caminho={caminho}/>}{c.widget&&<Widget w={c.widget} run={run}/>}
   {c.markdown&&<Preview value={c.markdown} label={'Texto · '+titulo} indice={false}/>}
+  {c.imagem&&<img src={c.imagem.src} alt={c.imagem.alt} style={{maxWidth:'100%',height:'auto'}}/>}
   {c.code&&<pre tabIndex={0} aria-label={'Conteúdo · '+titulo}>{c.code}</pre>}
   {c.actions.length>0&&<nav aria-label={'Ações de '+titulo}>{c.actions.map((a,i)=><Botao type="button" key={i} aria-label={a.title+' · '+titulo} onClick={async()=>{if(!a.confirm||await pergunta(a))run(a.op,a.extra)}}>{a.title}</Botao>)}</nav>}
   {c.forms.map((f,i)=><details key={i} className="operacao"><summary>{f.title}</summary><Operacao f={f} run={run} caminho={caminho}/></details>)}{Object.keys(tecnico).length>0&&<Detalhes itens={tecnico}/>}</article>

@@ -11,6 +11,7 @@ ALL=(SIM,HOM,PROD)
 SERVICES={
     'documentos':('/office/service.sock','O serviço de documentos não está no ar neste ambiente.','Prepare a imagem com sh prepare66 e suba o ambiente de novo com sh lab32 up.'),
     'ferramentas':('/tools/service.sock','O serviço de ferramentas técnicas não está no ar neste ambiente.','Prepare a imagem com sh prepare67 e suba o ambiente de novo com sh lab32 up.'),
+    'navegador':('/navegador/service.sock','O navegador dos agentes não está no ar neste ambiente.','Prepare a imagem com sh prepare67 e suba o ambiente de novo com sh lab32 up. Ele precisa de 450 MB livres.'),
     'montagem':('/montagem/service.sock','O serviço de montagem de mídia não está no ar.','Suba o ambiente de novo com sh lab32 up.'),
     'saida':('/saida/service.sock','O serviço de saída não está no ar. Nenhum pedido sai para provedores.','Suba o ambiente de novo com sh lab32 up. O restante da plataforma continua funcionando.'),
 }
