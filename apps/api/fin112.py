@@ -116,6 +116,8 @@ def settle(x):
     if m is None and (est:=r['est']['money']):c=x.args.get('charged');m=dict(est) if c is None else {next(iter(est)):x.num('charged',0,10**6,None,float)};x.args['measure']='estimado' if c is None else 'medido'
     # Gravar no cache do provedor pode custar mais que a entrada comum: a ficha diz quanto.
     if m and r['kind_'] in MODEL and (g:=x.num('gravado',0,10**7,0)*(x.num('fator',1,10,1,float)-1)):m={k:round(v+price(x,r['kind_'],r['provider'],r['item'],1000000,0,0,0,r['ts'])[k]*g/1e6,8) for k,v in m.items()}
+    # Pedido em lote: o provedor cobra metade. A marca é da plataforma, posta na reserva.
+    if m and r.get('lote'):m={k:round(v*r['lote'],8) for k,v in m.items()}
     c=x.args.get('charged');c=None if c is None else x.num('charged',0,10**6,None,float)
     x.save('reserva',dict(r,state='Conciliada',measure=x.pick('measure',MEASURE,'medido'),used=dict(money=m,tokens=n['inp']+n['out'],calls=1,seconds=n['seconds'],saved=saved),usage_hash=h,charged=c,detalhe=x.args.get('detalhe')),'conciliar uso');e=r['est']['money'];return dict(situacao='Conciliada',custo=shown(m),economia=shown(saved) if saved else '',estimado=shown(e),diferenca_da_fatura='não informada' if c is None else 'sem tarifa para comparar' if m is None else round(c-sum(m.values()),6))
 def pagar(x,ident,valor,segundos=0,medida='estimado',detalhe=None):

@@ -115,9 +115,12 @@ def main():
                             continue
                         if renew(c,job):
                             try:
-                                finish(c,job,future.result())
-                            except psycopg.Error:
-                                raise
+                                # Banco que falhou dentro do trabalho é falha do trabalho, que volta à fila. Só o erro desta gravação para a volta.
+                                # Gravação recusada cinco vezes também: sem isso, um trabalho prenderia o executor para sempre.
+                                if isinstance(caiu:=job.get('recusou') if job.get('quedas',0)>=5 else future.exception(),psycopg.Error):release_error(c,job,falhas.inesperada(caiu,job['id']))
+                                else:finish(c,job,future.result())
+                            except psycopg.Error as exc:
+                                job['quedas']=job.get('quedas',0)+1;job['recusou']=exc;raise
                             except motor.Espera as exc:
                                 motor.espera(c,job,exc)
                             except motor.Pausa as exc:

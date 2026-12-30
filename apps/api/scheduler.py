@@ -7,15 +7,26 @@ from agents import Contract
 def scheduler(c):
     c.execute("SELECT set_config('lab.person','@worker',true),set_config('lab.project','@scheduler',true)")
 
-# Quantos trabalhos ao mesmo tempo: comuns na instalação, e no máximo por fábrica, por setor da fábrica e por conexão. A da emergência é sempre uma a mais.
-VAGAS={'comuns':(1,30,6),'fabrica':(1,30,4),'setor':(1,30,3),'provedor':(1,30,4)}
+# Quantos trabalhos ao mesmo tempo: comuns na instalação, e no máximo por fábrica, por setor da fábrica, por conexão e por ferramenta. A da emergência é sempre uma a mais.
+VAGAS={'comuns':(1,30,6),'fabrica':(1,30,4),'setor':(1,30,3),'provedor':(1,30,4),'ferramenta':(1,30,4)}
 def ambiente_ensaio():
     import ambiente
     return ambiente.trial()
 def vagas(c):
-    """A simulação fica com duas comuns, uma por especialidade, para os ensaios darem sempre o mesmo resultado."""
-    if ambiente_ensaio():return dict(comuns=2,fabrica=2,setor=2,provedor=2)
+    """A simulação fica com duas comuns, uma por especialidade, para os ensaios darem sempre o mesmo resultado. Nos outros ambientes a especialidade não limita nada: quem protege é o limite de cada agente, setor, fábrica, conexão e ferramenta."""
+    if ambiente_ensaio():return dict(comuns=2,fabrica=2,setor=2,provedor=2,ferramenta=2)
     row=c.execute("SELECT value FROM instance_settings WHERE key='vagas'").fetchone();return {k:(row['value'] if row else {}).get(k,d) for k,(_,_,d) in VAGAS.items()}
+
+def ocupa(c,job,coluna,chave,topo):
+    """Vaga de conexão ou de ferramenta, contada no banco para valer entre todos os executores. Conta só trabalho em curso: quem termina, espera ou perde a posse deixa a vaga sem precisar avisar."""
+    assert coluna in ('provedor','ferramenta');scheduler(c);c.execute('SELECT pg_advisory_xact_lock(51006)')
+    if chave and c.execute(f"SELECT count(*) n FROM jobs WHERE state='executando' AND {coluna}=%s AND id<>%s AND lease>clock_timestamp()",(chave,job['id'])).fetchone()['n']>=topo:return False
+    c.execute(f"UPDATE jobs SET {coluna}=%s WHERE id=%s AND token=%s",(chave,job['id'],job['token']));return True
+def igual(c,job,chave):
+    """Outro trabalho em curso já faz este mesmo pedido? Quem chega depois espera a resposta dele em vez de pagar de novo."""
+    scheduler(c);c.execute('SELECT pg_advisory_xact_lock(51006)')
+    if c.execute("SELECT 1 FROM jobs WHERE state='executando' AND igual=%s AND id<>%s AND lease>clock_timestamp()",(chave,job['id'])).fetchone():return True
+    c.execute("UPDATE jobs SET igual=%s WHERE id=%s AND token=%s",(chave,job['id'],job['token']));return False
 
 def release_error(c,j,message,ms=0,fim=False,saida=None):
     error=Contract.model_validate(j['payload'])
@@ -55,11 +66,11 @@ def claim(c):
         if primeiro(c,[found['project']]):break
         busy.append(found['project'])
     return c.execute('WITH candidate AS ('+NEXT.format('j.id,s.n','AND j.project=%(qual)s','FOR UPDATE OF j SKIP LOCKED')+""")
-      UPDATE jobs SET state='executando',attempts=attempts+1,slot=candidate.n,
+      UPDATE jobs SET state='executando',attempts=attempts+1,slot=candidate.n,provedor='',ferramenta='',igual='',
         token=%(token)s,claimed=clock_timestamp(),beat=clock_timestamp(),lease=clock_timestamp()+interval '8 seconds'
       FROM candidate WHERE jobs.id=candidate.id RETURNING jobs.*""",dict(args,qual=found['project'],token=uuid4())).fetchone()
 
-# Ordem: emergência; depois a fábrica com menos trabalhos em curso; entre iguais, a que foi atendida há mais tempo; dentro da fábrica, prioridade e chegada.
+# Ordem: emergência; depois a fábrica com menos trabalhos em curso; entre iguais, a que foi atendida há mais tempo; dentro da fábrica, prioridade, setor com menos em curso, prazo mais perto e chegada.
 NEXT="""SELECT {} FROM jobs j CROSS JOIN generate_series(1,%(ate)s) AS s(n)
         WHERE j.state='fila' {} AND j.available<=clock_timestamp() AND j.attempts<3
           AND NOT EXISTS(SELECT 1 FROM factories f WHERE f.project=j.project AND NOT f.active)
@@ -72,7 +83,8 @@ NEXT="""SELECT {} FROM jobs j CROSS JOIN generate_series(1,%(ate)s) AS s(n)
             SELECT 1 FROM jobs busy WHERE busy.slot=s.n OR
               (%(ensaio)s AND busy.slot IS NOT NULL AND busy.specialty=j.specialty AND busy.emergency=j.emergency))
         ORDER BY j.emergency DESC,(SELECT count(*) FROM jobs busy WHERE busy.state='executando' AND busy.project=j.project),
-          (SELECT max(b.claimed) FROM jobs b WHERE b.project=j.project) NULLS FIRST,j.priority DESC,j.id,s.n LIMIT 1 {}"""
+          (SELECT max(b.claimed) FROM jobs b WHERE b.project=j.project) NULLS FIRST,j.priority DESC,
+          (SELECT count(*) FROM jobs busy WHERE busy.state='executando' AND busy.project=j.project AND busy.payload->>'setor'=j.payload->>'setor'),j.prazo NULLS LAST,j.id,s.n LIMIT 1 {}"""
 
 def verify_package(c,j):
     import access,memories

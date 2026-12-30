@@ -19,7 +19,7 @@ function Rules({data,session,done}){
     <Input label="Horas no total, mesmo em uso" name="total" inputMode="numeric" defaultValue={data.regras.total} help={`De ${L.total.minimo} a ${L.total.maximo}. Vale para quem entrar a partir de agora.`} error={s.errors.total}/>
     <Botao className="principal" disabled={s.busy}>{s.busy?'Salvando…':'Salvar regras'}</Botao></form>
 }
-const VAGAS={comuns:['Trabalhos de agente ao mesmo tempo','Na instalação inteira. A vaga de emergência é sempre uma a mais.'],fabrica:['No máximo por fábrica','Para uma fábrica não ocupar todas.'],setor:['No máximo por setor de cada fábrica',''],provedor:['No máximo por conexão de modelo','Evita passar do limite de pedidos do provedor.']}
+const VAGAS={comuns:['Trabalhos de agente ao mesmo tempo','Na instalação inteira. A vaga de emergência é sempre uma a mais.'],fabrica:['No máximo por fábrica','Para uma fábrica não ocupar todas.'],setor:['No máximo por setor de cada fábrica',''],provedor:['No máximo por conexão de modelo','Evita passar do limite de pedidos do provedor.'],ferramenta:['No máximo por ferramenta de cada fábrica','Para um sistema lento não prender todos os agentes.']}
 function Slots({data,session,done}){
   const s=useSend(async v=>{await post('account/vagas',v,session.csrf);done('Vagas salvas.')}),{valores,limites:L}=data.vagas
   return <form className="ficha" onSubmit={s.submit} noValidate><Failure text={s.message}/>

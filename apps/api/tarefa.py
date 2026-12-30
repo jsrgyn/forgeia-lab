@@ -77,6 +77,9 @@ def pedido(tf,limpo,bloco):
     s=tf['saida'];k=s.get('tipo','texto');chefe=k=='gerente';L=gerente.pedido(tf,limpo) if chefe else [f"## Tarefa\n{limpo(tf['nome'])}","## O que fazer\n"+('Um colega desta equipe fez o pedido abaixo depois de ler conteúdo de fora. Entregue o que ele pede, dentro das suas regras.\n'+bloco('agente',tf['descricao']) if tf.get('de_colega') and tf.get('externo') else limpo(tf['descricao']))]
     for d in tf.get('dados',[]):L.append(f"## Entrada {limpo(d['nome'])}\n"+bloco('ferramenta',d['valor']))
     if o:=tf.get('orientacao'):L.append('## Orientação do gerente\n'+bloco('agente',o))
+    if M:=tf.get('mensagens'):
+        import colaborar
+        L.append(colaborar.escreve(M,limpo,bloco))
     if (C:=tf.get('colegas')) and tf.get('delega'):L.append('## Colegas que você pode acionar\n'+'\n'.join(f"- {c['apelido']}: {limpo(c['nome'])}, {limpo(c['papel'])}" for c in C))
     for e in tf.get('entradas',[]):L.append(f"## Saída da tarefa {e['nome']}\n"+(bloco('agente',e['texto']) if e.get('texto') else 'Esta tarefa não foi entregue. Siga sem ela e diga na entrega o que ficou faltando.'))
     if not chefe:L.append('## O que entregar\nTipo: '+NOME[k]+(f", para o arquivo {s['arquivo']}" if s.get('arquivo') else '')+'. Escreva em “entrega”.\nA entrega só é aceita quando cumpre todos os itens:\n'+'\n'.join(f"{i['n']}. {limpo(i['texto'])}" for i in itens(tf)))
@@ -106,6 +109,9 @@ def simula(tf,n):
     escolhe=lambda O:next((o for o in O if any(re.search(r'\b'+re.escape(o)+r'\b',str(d['valor']),re.I) for d in tf.get('dados',[]))),O[0])
     if k in ('json','tabela'):
         def linha(j):return {c['nome']:escolhe(c['opcoes']) if c.get('opcoes') else {'numero':j+1,'sim_nao':True,'lista':[f'{frase} {m+1}' for m in range(linhas)]}.get(c.get('tipo','texto'),f'{frase} {j+1}' if k=='tabela' else frase) for c in s['campos']}
+        if tf.get('debate'):
+            import colaborar
+            return colaborar.simula(tf,linha(0))
         return linha(0) if k=='json' else [linha(j) for j in range(linhas)]
     ext=s.get('arquivo','').rpartition('.')[2]
     if ext=='json':return json.dumps(dict(resumo=frase),ensure_ascii=False)

@@ -25,5 +25,6 @@ Um registro por etapa. O detalhe está no arquivo da etapa.
 | 161 | VALIDADA | 30/12/2026, 01:16 | [Memória e conhecimento](etapa-161.md) |
 | 162 | VALIDADA | 30/12/2026, 04:40 | [Kits de trabalho real](etapa-162.md) |
 | 163 | VALIDADA | 30/12/2026, 07:09 | [Fluxos](etapa-163.md) |
+| 164 | VALIDADA | 30/12/2026, 08:50 | [Colaboração e trabalho em paralelo](etapa-164.md) |
 
 Fechamento da [fase 1](fase-1.md), da [fase 2](fase-2.md), da [fase 3](fase-3.md) e da [fase 4](fase-4.md).

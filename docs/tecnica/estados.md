@@ -49,8 +49,12 @@ Uma execução de integração sem estágio de aprovação termina em Concluída
 | `concluído` | a entrega está gravada |
 | `cancelado` | encerrado sem entrega |
 
-- São três vagas: duas comuns e uma de emergência.
-- Cada especialidade ocupa no máximo uma vaga por classe.
+- Na simulação são três vagas, duas comuns e uma de emergência, com uma por especialidade. Isso mantém os ensaios iguais a cada vez.
+- Em homologação e produção, o dono define as vagas da instalação, por fábrica, setor, conexão e ferramenta. A especialidade não limita nada.
+- As vagas são contadas no banco e valem para a soma dos executores.
+- Quem espera pessoa, vídeo, lote ou limite do provedor não ocupa vaga.
+- Pedidos iguais em curso são juntados quando o ajuste **Reaproveitar resposta igual** está ligado. O segundo espera a resposta do primeiro.
+- Banco que falha dentro de um trabalho devolve o trabalho à fila. Gravação recusada cinco vezes também.
 - A posse dura 8 segundos e é renovada a cada segundo.
 - São três tentativas, com espera de 2 e de 4 segundos.
 - Permissão, regras e parada são conferidas ao começar e antes de gravar.

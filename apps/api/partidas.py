@@ -5,7 +5,7 @@ from datetime import datetime,timedelta,timezone
 from fastapi import HTTPException
 from psycopg import Error
 from psycopg.types.json import Jsonb
-import access,ausencias,backlog,evo,fin112,formato,gerente,mem107,roster,tarefa
+import access,ausencias,backlog,colaborar,evo,fin112,formato,gerente,mem107,roster,tarefa
 from agents import Contract,SPECIALTIES,TEAMS
 from catalog import connect,dict_row,digest,require
 
@@ -129,7 +129,12 @@ def combina(x,e):
         # A partida fixa a versão da habilidade: o agente recebe só as da tarefa, e não tudo o que ele tem.
         if t.get('habilidades'):
             tem={S[i]['name'].casefold():i for a in ([t['agente']] if r else ids) for i in F.get(a,{}).get('habilidades',[]) if i in S};falta+=[f"{t['nome']}: a habilidade {n} não está em uso "+(f"com {r['name']}" if r else 'na equipe') for n in t['habilidades'] if n.casefold() not in tem];t['habilidades']=[tem[n.casefold()] for n in t['habilidades'] if n.casefold() in tem]
-        elif r:t['do_agente']=F.get(t['agente'],{}).get('habilidades',[])
+        elif r and not t.get('debate') and len((t.get('dividir') or {}).get('agentes') or [])<2:t['do_agente']=F.get(t['agente'],{}).get('habilidades',[])
+        if t.get('persona'):
+            import profiles83
+            C=profiles83.state(x.c,x.project)['profile'];k=[i for i,p in C.items() if t['persona'].casefold() in (i.casefold(),p['name'].casefold())]
+            if len(k)==1:t['persona']=k[0]
+            else:falta.append(f"{t['nome']}: a persona {t['persona']} não existe nesta fábrica")
         if n:=(t.get('ao_concluir') or {}).get('ferramenta'):
             f=por.get(n.casefold())
             if not f or f.chave not in dele:falta.append(f"{t['nome']}: a ferramenta {n}, de ao concluir, não foi entregue ao agente")
@@ -143,7 +148,7 @@ def combina(x,e):
         if q.get('limites',{}).get('gasto_gerente') is None:falta.append('Diga o teto de gasto do gerente')
         if not ambiente.trial() and not P[ids[q['gerente']]]['engine']:falta.append(f"Escolha o modelo do gerente {P[ids[q['gerente']]]['name']} no cadastro dele")
     require(not falta,409,'; '.join(falta[:5]))
-    return dict(nome=e['nome'],titulo=q.get('titulo') or e['nome'],objetivo=q.get('objetivo',''),versao=e['version'],hash=e['hash'],processo=q.get('processo','sequencial'),gerente=q.get('gerente',''),memoria=q.get('memoria',True),limites={**formato.PADRAO_LIMITES,**q.get('limites',{})},responsavel=e.get('responsavel',''),entradas=q.get('entradas',[]),
+    return dict(nome=e['nome'],titulo=q.get('titulo') or e['nome'],objetivo=q.get('objetivo',''),versao=e['version'],hash=e['hash'],processo=q.get('processo','sequencial'),gerente=q.get('gerente',''),memoria=q.get('memoria',True),mensagens=q.get('mensagens',False),limites={**formato.PADRAO_LIMITES,**q.get('limites',{})},responsavel=e.get('responsavel',''),entradas=q.get('entradas',[]),
         feitio=F,agentes=[dict(apelido=a,id=i,versao=F.get(a,{}).get('versao',P[i]['version']),nome=P[i]['name'],papel=P[i].get('role') or P[i]['function']) for a,i in ids.items()],versoes={f.chave:f.versao for f in R.values() if any(f.chave in P[i]['tools'] for i in ids.values())},contexto=jobs.pinned(x.c,x.project,dict(decisions={})),tarefas=T)
 def abre(x,e,fixo,E,origem=None,chave=None):
     c=x.c;node=next((n for a in fixo['agentes'] if (n:=roster.places(c).get(a['id']))),'')
@@ -157,18 +162,30 @@ def em_uso(e,teste=False):
     """A versão que vale: a ativa para trabalhar, a mais nova para testar."""
     if teste:return e
     require(e['estado']=='Ativa' and e.get('ativo'),409,{'Pausada':'Esta equipe está pausada. Ative de novo para começar','Encerrada':'Esta equipe foi encerrada'}.get(e['estado'],'Teste e ative a equipe antes de começar'));return dict(e,**e['ativo'])
-def inicia(x,e,dados,origem=None,chave=None,teste=False):
+PRIORIDADE={'Alta':3,'Média':2,'Baixa':1}
+def vez(x):
+    """Prazo, prioridade e se a pessoa aceita a demora do lote com desconto."""
+    out={};p=str(x.args.get('prazo') or '').strip()
+    if p:
+        try:q=datetime.fromisoformat(p)
+        except ValueError:require(False,422,'Prazo: use uma data válida')
+        q=(q if len(p)>10 else q.replace(hour=23,minute=59)).astimezone() if q.tzinfo is None else q;require(q>agora(),422,'O prazo já passou');out['prazo']=q.isoformat()
+    if x.args.get('prioridade'):
+        out['prioridade']=x.pick('prioridade',tuple(PRIORIDADE))
+    if x.args.get('demora') is True:out['lote']=True
+    return out
+def inicia(x,e,dados,origem=None,chave=None,teste=False,vez=None):
     """Porta única para começar uma equipe: tela, demanda, lote, API e, adiante, fluxo. Devolve (partida, nova?)."""
     x.check('Executar');require(e['estado']!='Encerrada',409,'Esta equipe foi encerrada');fixo=combina(x,em_uso(e,teste))
     if teste:fixo.update(teste=True,limites={**fixo['limites'],**{k:min(v,fixo['limites'].get(k,v)) for k,v in TESTE.items()}})
-    return abre(x,e,fixo,entradas(fixo,dados),origem,chave)
+    fixo.update(vez or {});return abre(x,e,fixo,entradas(fixo,dados),origem,chave)
 def _dela(x):
     e=x.get('equipe',x.text('id',20),area='Equipes de agentes')
     if 'base' in x.args:require(x.num('base',0,99999)==e['version'],409,f"A equipe está na versão {e['version']}. Atualize antes de começar")
     return e
 def _dadas(x):return {k[2:]:v for k,v in x.args.items() if k.startswith('e_')}
 def comeca(x):
-    e=_dela(x);run,_=inicia(x,e,_dadas(x));return dict(partida=run['code'],id=run['id'],tarefas=len(run['fixo']['tarefas']))
+    e=_dela(x);run,_=inicia(x,e,_dadas(x),vez=vez(x));return dict(partida=run['code'],id=run['id'],tarefas=len(run['fixo']['tarefas']))
 def testa(x):
     """Execução de teste, com as entradas de exemplo quando nada foi preenchido. Teto baixo e nenhum efeito fora da tarefa."""
     x.check('Gerenciar modelo');e=_dela(x);q=e['spec'].get('entradas',[]);D={k:v for k,v in _dadas(x).items() if v not in (None,'')};modelo=dict(numero=1,sim_nao='sim',data=agora().strftime('%Y-%m-%d'))
@@ -231,7 +248,7 @@ def repete(x):
     falta=[t['spec']['nome'] for t in V if t['ordem']<alvo['ordem'] and t['estado'] not in ('Concluída','Dispensada')];require(not falta,409,'Escolha uma tarefa anterior: '+', '.join(falta[:4])+' não foi concluída')
     import jobs
     # Mesmo combinado, com as regras da fábrica de agora.
-    run,_=abre(x,dict(id=old['equipe'],setor=old['setor']),dict(old['fixo'],contexto=jobs.pinned(x.c,x.project,dict(decisions={}))),old['entradas'],dict(old['origem'],repete=old['code'],desde=k));n=aproveita(x,run,old,V,alvo);return dict(partida=run['code'],id=run['id'],aproveitadas=n)
+    run,_=abre(x,dict(id=old['equipe'],setor=old['setor']),dict({k:v for k,v in old['fixo'].items() if k!='prazo'},contexto=jobs.pinned(x.c,x.project,dict(decisions={}))),old['entradas'],dict(old['origem'],repete=old['code'],desde=k));n=aproveita(x,run,old,V,alvo);return dict(partida=run['code'],id=run['id'],aproveitadas=n)
 def aproveita(x,run,old,V,alvo):
     """Copia para a partida nova as entregas anteriores à tarefa escolhida."""
     N={t['tarefa']:t for t in tarefas(x,run['id'],True)};L=[t for t in V if t['ordem']<alvo['ordem']]
@@ -264,7 +281,7 @@ def resta(x,run,T):
     why='' if used<L['gasto'] or not used and not L['gasto'] else f"A equipe chegou ao teto de gasto de {g(L['gasto'])}"
     if tokens>=L['tokens']:why=f"A equipe chegou ao limite de {L['tokens']} tokens"
     if seconds>=L['minutos']*60:why=f"A equipe chegou ao limite de {L['minutos']} minutos de trabalho"
-    C=contas(x,run);F=[folga(C,t['job']) for t in T if not t['mae'] and t['job'] in C and C[t['job']]['estado'] not in PARADOS];preso={k:sum(f[k] for f in F) for k in ('gasto','tokens','minutos')}
+    C=contas(x,run);F=[folga(C,t['job']) for t in T if not colaborar.do_colega(t) and t['job'] in C and C[t['job']]['estado'] not in PARADOS];preso={k:sum(f[k] for f in F) for k in ('gasto','tokens','minutos')}
     return dict(gasto=max(0,L['gasto']-used-preso['gasto']),tokens=max(0,L['tokens']-tokens-preso['tokens']),minutos=max(0,L['minutos']-seconds/60-preso['minutos'])),C,why
 PARADOS=('concluído','respondido','falhas','cancelado')
 DO_COLEGA=.7      # parte do que resta à tarefa que pode ir para o colega; o resto é para ela terminar
@@ -272,7 +289,7 @@ def despacha(x,run,T,t,sobra,C):
     """Põe a tarefa na fila, com o pacote fechado: descrição, itens, limites e só as saídas que ela declarou. Falso quando o agente está cheio."""
     c=x.c;P=getattr(x,'_pool',None) or roster.roster(c,x.org,x.project);x._pool=P;fixo=run['fixo'];s=t['spec'];r=P.get(t['agente']);require(r and r['status']=='Ativo',409,f"O agente de {s['nome']} não está em uso")
     if [roster.owner(j) for j in roster.work(c)].count(r['id'])>=r['capacity']:return False
-    if t['mae']:
+    if colaborar.do_colega(t):
         # O colega trabalha com o que resta à tarefa que pediu, e não com o que sobra da equipe.
         sobra={k:v*DO_COLEGA for k,v in folga(C,next(a['job'] for a in T if a['tarefa']==t['mae'])).items()}
         if fixo['limites']['gasto'] and not sobra['gasto'] or sobra['tokens']<1 or not sobra['minutos']:falhou(x,run,t,'A tarefa que pediu já gastou o teto dela');return True
@@ -281,15 +298,15 @@ def despacha(x,run,T,t,sobra,C):
     for k in usa:
         if a:=por.get(k):e=a['entrega'] if a['estado']=='Concluída' else None;pega.append(dict(nome=a['spec']['nome'],tarefa=k,texto=tarefa.legivel(a['spec'],e['conteudo'])+(f"\nDecisão de uma pessoa: {e['decisao']}" if e.get('decisao') else '') if e else '',origens=e['origens'] if e else []))
     texto=cheio=s['descricao'];fora=run['origem'].get('de') in ('api','fluxo') or bool(run['origem'].get('externo') or I.get('externo'));dados=[]
-    for k,v in run['entradas'].items():
+    for k,v in {**run['entradas'],**I.get('troca',{})}.items():
         if '{'+k+'}' not in texto:continue
         cheio=cheio.replace('{'+k+'}',str(v))
         # O que veio de fora vai à parte, como dado: nunca no meio da instrução.
         if fora:dados.append(dict(nome=k,valor=str(v)));texto=texto.replace('{'+k+'}',f'(entrada “{k}”, abaixo)')
         else:texto=cheio
-    volta=t['volta']+1;h=s.get('pessoa') or {};versao=next((a['versao'] for a in fixo['agentes'] if a['id']==r['id']),r['version']);kind=r['function'];team=SPECIALTIES[kind];lead,duty=TEAMS[team];corte=lambda v:v if len(v)<=350 else v[:349]+'…'
-    tf=dict(partida=run['id'],codigo=run['code'],apelido=t['tarefa'],equipe=fixo['titulo'],nome=s['nome'],descricao=texto,saida=s['saida'],tentativas=s.get('tentativas',3),entradas=pega,respostas=I.get('respostas',[]),correcao=I.get('correcao'),durante=h if h.get('quando')=='durante' else None,externo=fora,dados=dados,de_colega=bool(t['mae']),origens=sorted({*(I.get('externo') or []),*I.get('orientacao_de',[]),*(I.get('correcao') or {}).get('origens',[])}),teste=bool(fixo.get('teste')),delega=bool(r['delegates']),colegas=gerente.colegas(run,T,t),orientacao=I.get('orientacao',''),
-        memoria=fixo['memoria'],versoes=fixo['versoes'],conferentes={a['apelido']:a['id'] for a in fixo['agentes']},tetos=dict(gasto=min(sobra['gasto'],s.get('gasto',10**9)),tokens=int(sobra['tokens']),minutos=min(max(.1,sobra['minutos']),s.get('minutos',10**6))),**{k:s[k] for k in ('ferramentas','habilidades','do_agente') if k in s})
+    caixa=colaborar.caixa(x,run,t);volta=t['volta']+1;h=s.get('pessoa') or {};versao=next((a['versao'] for a in fixo['agentes'] if a['id']==r['id']),r['version']);kind=r['function'];team=SPECIALTIES[kind];lead,duty=TEAMS[team];corte=lambda v:v if len(v)<=350 else v[:349]+'…'
+    tf=dict(partida=run['id'],codigo=run['code'],apelido=t['tarefa'],equipe=fixo['titulo'],nome=s['nome'],descricao=texto,saida=s['saida'],tentativas=s.get('tentativas',3),entradas=pega,respostas=I.get('respostas',[]),correcao=I.get('correcao'),durante=h if h.get('quando')=='durante' else None,externo=fora,dados=dados,de_colega=colaborar.do_colega(t),origens=sorted({*(I.get('externo') or []),*[o for m in caixa for o in m['origens']],*I.get('orientacao_de',[]),*(I.get('correcao') or {}).get('origens',[])}),teste=bool(fixo.get('teste')),delega=bool(r['delegates']),colegas=gerente.colegas(run,T,t),orientacao=I.get('orientacao',''),
+        memoria=fixo['memoria'],versoes=fixo['versoes'],conferentes={a['apelido']:a['id'] for a in fixo['agentes']},tetos=dict(gasto=min(sobra['gasto'],s.get('gasto',10**9)),tokens=int(sobra['tokens']),minutos=min(max(.1,sobra['minutos']),s.get('minutos',10**6))),**{k:s[k] for k in ('ferramentas','habilidades','do_agente','persona') if k in s},**({'mensagens':caixa} if caixa else {}),**({'conversa':True} if fixo.get('mensagens') and len(fixo['agentes'])>1 and not chefe else {}),**({'debate':I['debate']} if I.get('debate') else {}),**({'lote':True} if fixo.get('lote') else {}))
     if chefe:
         teto=fixo['limites'].get('gasto_gerente')
         if teto is not None:
@@ -299,8 +316,8 @@ def despacha(x,run,T,t,sobra,C):
         tf.update(painel=gerente.painel(run,T),objetivo=fixo.get('objetivo',''),ferramentas=[],entradas=[dict(p,texto=p['texto'][:12000]) for p in pega])
     entrada=backlog.Ticket(problema=corte(cheio),objetivo=corte(s['nome']+'. '+cheio),perfis='Equipe '+fixo['titulo'][:300],fluxo=corte('Tarefa '+s['nome']),regras=corte('; '.join(i['texto'] for i in tarefa.itens(s)) or 'Conduzir a equipe'),referencias='',prioridade='Média',responsavel=access.people.responsible(x.project,duty,x.actor))
     hash_=digest([cheio,s,pega]);data=Contract(demanda=dict(projeto=x.project,codigo=run['code'],versao=volta,hash=hash_),entrada=entrada,contexto=fixo['contexto'],especialidade=kind,setor=team,lider=lead,responsavel=entrada.responsavel,saida={},incertezas=[],evidencias=[fixo['hash'],hash_],duracao_ms=0,erro=None,tarefa=tf)
-    j=c.execute('INSERT INTO jobs(project,code,version,specialty,tarefa,emergency,priority,requested_by,payload,audit) VALUES(%s,%s,%s,%s,%s,false,2,%s,%s,%s) RETURNING id',(x.project,run['code'],volta,kind,t['tarefa'],run['requested_by'],Jsonb(data.model_dump()),Jsonb([roster.ticket(dict(r,version=versao))]))).fetchone()['id']
-    muda(x,t,'Trabalhando',job=j,volta=volta,info={k:v for k,v in I.items() if k!='espera'});evento(x,run,'tarefa começou',r['name'],t['tarefa'],volta=volta,recebeu=[a['tarefa'] for a in pega if a['texto']]);return True
+    j=c.execute('INSERT INTO jobs(project,code,version,specialty,tarefa,emergency,priority,prazo,requested_by,payload,audit) VALUES(%s,%s,%s,%s,%s,false,%s,%s,%s,%s,%s) RETURNING id',(x.project,run['code'],volta,kind,t['tarefa'],PRIORIDADE.get(fixo.get('prioridade'),2),fixo.get('prazo'),run['requested_by'],Jsonb(data.model_dump()),Jsonb([roster.ticket(dict(r,version=versao))]))).fetchone()['id']
+    muda(x,t,'Trabalhando',job=j,volta=volta,info={k:v for k,v in I.items() if k!='espera'});evento(x,run,'tarefa começou',r['name'],t['tarefa'],volta=volta,recebeu=[a['tarefa'] for a in pega if a['texto']],**({'mensagens':[m['n'] for m in caixa]} if caixa else {}));return True
 
 
 # ---------- Pessoa ----------
@@ -372,6 +389,10 @@ def recebe(x,run,t,j):
     o=j['result']['saida'];m=o['metricas'];rot={v:k for k,v in protecao.ORIGENS.items()};s=t['spec'];h=s.get('pessoa') or {};a=o.get('agente') or {}
     e=nova(x,run,t,o['entrega'],o['itens'],dict(agente={k:a.get(k) for k in ('id','nome','versao')},modelo=m['modelo'],conexao=m['conexao'],custo=m['custo'],fontes=[dict(fonte=f['fonte'],versao=f['versao']) for f in o.get('fontes',[])]+[dict(fonte='Memória: '+m_['assunto'],versao=None) for m_ in o.get('memorias',[]) if m_['citada']],origens=[rot[k] for k in m.get('origens',[]) if k in rot],classe=m.get('classe','Interna'),simulado=bool(m.get('simulado')),trabalho=j['id'],voltas=m.get('voltas')))
     muda(x,t,'Trabalhando',entrega=e,info={k:v for k,v in dict(t['info'],entregas=e['versao']).items() if k!='correcao'})
+    segue(x,run,t)
+def segue(x,run,t):
+    """Depois da entrega: a pessoa combinada, a conferência que falta ou o fim da tarefa."""
+    h=t['spec'].get('pessoa') or {};e=t['entrega']
     if h.get('quando')=='depois':pede(x,run,t,h['faz'],'depois',h.get('pergunta',''),h.get('opcoes',[]))
     elif any(i['ok'] is None for i in e['itens']):pede(x,run,t,'aprovar','depois')
     else:conclui(x,run,t)
@@ -386,7 +407,7 @@ def conclui(x,run,t):
 def arquiva(x,run,t):
     import arquivos,formatos
     s,e=t['spec'],t['entrega'];nome=formatos.nome_seguro(('simulado-' if e['simulado'] else '')+s['saida']['arquivo']);raw=e['conteudo'].encode();fmt=formatos.confere(nome,raw);i,_=arquivos.registra(x.c,x.org,nome=nome,formato=fmt,tamanho=len(raw),hash=arquivos.guarda(x.c,x.org,raw),origem=dict(de='agente',area=run['code']+'/'+t['tarefa'],caminho=nome,simulado=e['simulado']),
-        chave=f"equipe|{run['id']}|{t['tarefa']}|{e['versao']}",agente=t['agente'] or None,execucao=e['trabalho'],node=arquivos.lugar(x.c,x.org,None,t['agente'] or None,None),grupo=arquivos.ident(x.org,'tarefa',run['code'],t['tarefa']));return str(i)
+        chave=f"equipe|{run['id']}|{t['tarefa']}|{e['versao']}",agente=t['agente'] or None,execucao=e.get('trabalho'),node=arquivos.lugar(x.c,x.org,None,t['agente'] or None,None),grupo=arquivos.ident(x.org,'tarefa',run['code'],t['tarefa']));return str(i)
 def lembra(x,run,t):
     """Só entra o que cumpriu todos os itens, e como proposta de quem pediu: outra pessoa decide se vira memória."""
     muda(x,t,t['estado'],info={k:v for k,v in t['info'].items() if k!='memoria'});e,s=t['entrega'],t['spec'];rev=aprovadores(x,(run['requested_by'],))
@@ -451,6 +472,10 @@ def passo(x,ident,hora=None):
     T=tarefas(x,ident,True);J=trabalhos(x,T);hora=hora or agora()
     for t in T:
         if t['estado']=='Pessoa':vencida(x,run,t,hora);continue
+        if t['estado']=='Trabalhando' and colaborar.em_grupo(t):
+            colaborar.anda(x,run,t,T)
+            if run['estado']!='Executando':return run
+            continue
         if t['estado']!='Trabalhando' or not (j:=J.get(t['job'])):continue
         last=j['audit'][-1] if j['audit'] and isinstance(j['audit'][-1],dict) else {}
         if j['state']=='concluído':(gerente if gerente.dele(t) else _aqui).recebe(x,run,t,j)
@@ -475,20 +500,21 @@ def passo(x,ident,hora=None):
         fila.append(G)
     ativas=lambda:sum(a['estado']=='Trabalhando' and not any(f['mae']==a['tarefa'] and f['estado'] not in (*FIM,'Falhou') for f in T) for a in T)
     # Quem começa junto divide o que sobra: a soma nunca passa do teto da equipe.
-    juntas=sum(not t['mae'] and not ((t['spec'].get('pessoa') or {}).get('quando')=='antes' and not t['info'].get('antes')) for t in fila);partes=max(1,min(juntas,run['fixo']['limites']['ao_mesmo_tempo']-ativas()))
+    juntas=sum(not colaborar.do_colega(t) and not colaborar.em_grupo(t) and not ((t['spec'].get('pessoa') or {}).get('quando')=='antes' and not t['info'].get('antes')) for t in fila);partes=max(1,min(juntas,run['fixo']['limites']['ao_mesmo_tempo']-ativas()))
     for t in fila:
         if ativas()>=run['fixo']['limites']['ao_mesmo_tempo']:break
         h=t['spec'].get('pessoa') or {}
         if h.get('quando')=='antes' and not t['info'].get('antes'):pede(x,run,t,h['faz'],'antes',h.get('pergunta',''),h.get('opcoes',[]));continue
+        if colaborar.em_grupo(t):colaborar.abre(x,run,t);continue
         if sobra is None:
             sobra,C,why=resta(x,run,T)
             if why:para(x,run,None,why);return run
         try:
             parte={k:v/partes for k,v in sobra.items()}
             with x.c.connection.transaction():ok=despacha(x,run,T,t,parte,C);espera='' if ok else 'O agente está com outros trabalhos'
-            if ok and not t['mae']:sobra={k:v-parte[k] for k,v in sobra.items()}
+            if ok and not colaborar.do_colega(t):sobra={k:v-parte[k] for k,v in sobra.items()}
         except HTTPException as e:espera=str(e.detail)[:300]
-        if not t['mae']:partes=max(1,partes-1)
+        if not colaborar.do_colega(t):partes=max(1,partes-1)
         if run['estado']!='Executando':return run
         if espera and t['info'].get('espera')!=espera:muda(x,t,'Espera',info=dict(t['info'],espera=espera))
     return run
@@ -603,6 +629,7 @@ def cartao(x,run):
         if run['estado'] in (*VIVAS,'Parada'):A.append(evo.action('controla','Cancelar',confirm='A equipe para e nada mais é entregue por esta partida.',acao='cancelar',**b))
     if any(t['entrega'] for t in T):A.append(evo.action('entrega','Ver entregas',id=run['id']))
     A.append(evo.action('historia','Ver histórico',id=run['id']))
+    if any(t['entrega'] for t in T) and len(run['fixo']['agentes'])>1:A.append(evo.action('contribuicao','Ver o que cada agente acrescentou',id=run['id']))
     de=run['origem'];veio={'demanda':f"Veio da demanda {de.get('demanda')}",'lote':f"Linha {de.get('linha')} de um lote",'api':f"Veio da API, pelo cliente {de.get('cliente')}",'fluxo':'Veio de um fluxo','teste':'Execução de teste: teto baixo e nada sai da plataforma'}.get(de.get('de'),'')
     if de.get('repete'):veio=f"Repete {de['repete']} a partir de {next((t['spec']['nome'] for t in T if t['tarefa']==de.get('desde')),'')}"
     V=[dict(id=t['tarefa'],name=t['spec']['nome']) for t in T if not t['mae'] and not gerente.dele(t)] if dono and x.can('Executar') and run['estado'] not in VIVAS and not run['equipe'].startswith('fluxo:') else []

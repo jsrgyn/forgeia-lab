@@ -11,7 +11,10 @@
   },
   "caminhos": {
    "modelos": "/v1/models",
-   "conversa": "/v1/messages"
+   "conversa": "/v1/messages",
+   "lote": "/v1/messages/batches",
+   "lote_ver": "/v1/messages/batches/{id}",
+   "lote_ler": "/v1/messages/batches/{id}/results"
   }
  },
  "modelos": {
@@ -29,6 +32,7 @@
   "cache": true
  },
  "cache_gravacao": 1.25,
+ "lote_custo": 0.5,
  "erros": {
   "codigos": {
    "enforced_spend_limit_reached": "saldo",
@@ -56,7 +60,10 @@
    "https://platform.claude.com/docs/en/api/messages/create",
    "https://platform.claude.com/docs/en/api/errors",
    "https://platform.claude.com/docs/en/build-with-claude/streaming",
-   "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+   "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+   "https://platform.claude.com/docs/en/api/messages/batches/create",
+   "https://platform.claude.com/docs/en/api/messages/batches/results"
   ]
  }
 }

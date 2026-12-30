@@ -154,9 +154,10 @@ def manage(c,project,person,order,origem=''):
         import access,roster,durable
         audit=roster.dispatch(c,project,kind,order.code) if access.extras(project) else []
         if origem and not motor.ambiente.trial():audit=[dict(origem=origem),*audit]
-        c.execute("""INSERT INTO jobs(project,code,version,specialty,emergency,priority,requested_by,payload,audit)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
-            (*args,kind,order.emergency,weight,person,Jsonb(data.model_dump()),Jsonb(audit)))
+        import atividades
+        c.execute("""INSERT INTO jobs(project,code,version,specialty,emergency,priority,prazo,requested_by,payload,audit)
+            VALUES (%s,%s,%s,%s,%s,%s,%s::date+1,%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (*args,kind,order.emergency,weight,atividades.prazos(c).get(order.code),person,Jsonb(data.model_dump()),Jsonb(audit)))
         if c.rowcount and access.extras(project) and durable.config(c)=='durável':
             c.execute("""UPDATE jobs SET engine='durável' WHERE project=%s AND code=%s AND version=%s AND specialty=%s""",(*args,kind))
     elif order.action=='rascunho':

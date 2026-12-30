@@ -57,7 +57,7 @@ def capaz(x,r,p):
     if p.ferramentas and no('ferramentas'):raise Recusa('Este modelo não usa ferramentas. Escolha outro.')
     if any(i.get('imagens') for i in p.mensagens) and no('imagem'):raise Recusa('Este modelo não entende imagem. Escolha outro.')
     if p.vetores and r['provider']!=connections.SIMULADOR and not r['caminhos'].get('vetores'):raise Recusa('Esta conexão não faz busca por significado.')
-def abrir(x,item,p,refs,klass,feature,provando=False,partes=False,volta=1):
+def abrir(x,item,p,refs,klass,feature,provando=False,partes=False,volta=1,lote=False):
     """Tudo o que pode impedir vem antes de reservar. Devolve o que é preciso para enviar depois."""
     r=connections.get(x.c,item);why=connections.blocked(x,r,refs.get('agente',''),provando)
     if why:raise Recusa(why)
@@ -68,11 +68,12 @@ def abrir(x,item,p,refs,klass,feature,provando=False,partes=False,volta=1):
     # A recusa por saldo volta como resultado: como erro, desfaria também o aviso de 100%.
     try:h,again=fin112.hold(x,'embeddings' if p.vetores else 'inferência',name,p.modelo,size(p),teto,0,R,key=p.chave and f'{p.chave}:{volta}',feature=feature,plataforma=True)
     except HTTPException as e:return dict(recusa=str(e.detail))
+    if lote and not again:h=x.of(fin112.AREA).save('reserva',dict(h,lote=f['lote_custo']),'pedido em lote',area=fin112.AREA);body=dict(requests=[dict(custom_id=h['id'],params=body)])
     if again:raise Recusa('Este pedido já foi enviado. Ele não sai nem conta duas vezes.')
     out=dict(reserva=h['id'],org=x.org,ficha=f,item=r['id'],avisos=notes+more,segundos=min(connections.limite(r,'tempo'),PROVA if provando and not connections.local(r) else 600),simulado=r['provider']=='Simulador',ensaio=r.get('ensaio',''),pedido=p,partes=partes,par=None,idade=connections.age(x.c,r['id']))
     falhas.suspensa(x,r,provando,True);out.update(conexao=r,falhas=(falhas.estado(x,r['id']) or {}).get('n',0))
     if out['simulado']:return out
-    d=r['destino'];e=sec97.egress(x.of(sec97.AREA),name,'modelo',klass,text,envio=dict(destino=d,caminho=r['caminhos']['vetores' if p.vetores else 'conversa'],item=r['id'],cabecalhos=f['destino']['fixos'] or None,segundos=out['segundos'],ferramenta=connections.AREA,agente=refs.get('agente') or None,pedido=h['id'],corpo=json.dumps(body,ensure_ascii=False)),interno=connections.local(r))
+    d=r['destino'];e=sec97.egress(x.of(sec97.AREA),name,'modelo',klass,text,envio=dict(destino=d,caminho=r['caminhos']['lote' if lote else 'vetores' if p.vetores else 'conversa'],item=r['id'],cabecalhos=f['destino']['fixos'] or None,segundos=out['segundos'],ferramenta=connections.AREA,agente=refs.get('agente') or None,pedido=h['id'],corpo=json.dumps(body,ensure_ascii=False)),interno=connections.local(r))
     if not e['ok']:
         fin112.release(x.of(fin112.AREA,dict(id=h['id'],note='Recusado pela porta de saída')));out['recusa']='Pedido não enviado. '+e['motivo'];return out
     out['par']=e['envio'];return out
@@ -148,7 +149,8 @@ def uma_vez(project,actor,item,p,refs,klass,feature,provando,dormir,mostra,parad
             falhas.anota(project,actor,o['conexao'],f.tipo)
             if f.tipo in ('credencial','saldo'):connections.verdict(project,actor,item,o['idade'],f.tipo,False,f.texto)
             f.tentativas=tries
-            if not f.repete or tries>=(1 if provando else o['ficha']['limites']['tentativas']) or f.espera>30:raise
+            # Trabalho de agente não segura a vaga à espera do limite do provedor: devolve e volta depois.
+            if not f.repete or tries>=(1 if provando else o['ficha']['limites']['tentativas']) or f.espera>30 or feature=='agente' and f.tipo=='limite' and f.espera>2:raise
             end=time.monotonic()+max(f.espera,2**(tries-1));
             while (left:=end-time.monotonic())>0 and not (parada and parada.pedida):
                 dormir(min(left,.5))
@@ -173,3 +175,48 @@ def chamar(project,actor,item,p,refs=None,klass='Interna',feature='bancada',prov
         if not corrige:r['fora']=why;return r
         q=replace(p,mensagens=[*q.mensagens,dict(papel='modelo',texto=r['texto'],bruto=r['bruto']),dict(papel='pessoa',texto=correcao(why))])
     raise Falha('formato',f'O modelo respondeu fora do formato pedido {corrige+1} vezes.',codigo=200)
+
+
+# ---------- Lote com desconto ----------
+def aceita_lote(r,p=None):return bool(r['provider']!='Simulador' and connections.ficha(r).get('lote_custo') and all((r.get('caminhos') or {}).get(k) for k in ('lote','lote_ver','lote_ler')) and not connections.local(r))
+def _pega(project,actor,g,rota,metodo='GET'):
+    """Consulta do lote, pela mesma saída e com o mesmo registro de qualquer chamada."""
+    def go(x):
+        r=connections.get(x.c,g['item']);f=connections.ficha(r);e=sec97.egress(x.of(sec97.AREA),connections.vendor(r),'modelo','Pública','',envio=dict(destino=r['destino'],caminho=r['caminhos'][rota].replace('{id}',g['lote']),metodo=metodo,item=r['id'],cabecalhos=f['destino']['fixos'] or None,segundos=60,ferramenta=connections.AREA,agente=g.get('agente') or None,pedido=g['reserva']))
+        if not e['ok']:raise Recusa('Lote não consultado. '+e['motivo'])
+        return e['envio'],f
+    par,f=evo.within(project,actor,connections.AREA,go)
+    try:
+        a=cofre.send(par);raw=a.read(8*2**20 if a.status==200 else 2**20)
+    except cofre.Refused as e:raise Falha('indisponivel',str(e)) from None
+    if a.status!=200:raise conversa.failure(f,a.status,a.headers,raw)
+    return raw,f
+def lote_envia(project,actor,item,p,refs,klass):
+    """Manda o pedido para o lote do provedor. Volta em segundos: a resposta chega depois, em até um dia."""
+    o=evo.within(project,actor,connections.AREA,lambda x:abrir(x,item,p,refs,klass,'agente',lote=True))
+    if o.get('suspensa'):raise Falha('suspenso',o['suspensa'],saiu=False)
+    if o.get('recusa'):raise Recusa(o['recusa'])
+    try:
+        a=cofre.send(o['par']);raw=a.read(2**20)
+        if a.status!=200:raise conversa.failure(o['ficha'],a.status,a.headers,raw)
+        ident=json.loads(raw)['id'];assert isinstance(ident,str) and 0<len(ident)<=100
+    except cofre.Refused as e:soltar(project,actor,o,e.saiu);raise Falha('indisponivel',str(e),saiu=e.saiu) from None
+    except Falha:soltar(project,actor,o,False);raise
+    except (ValueError,KeyError,TypeError,AssertionError):soltar(project,actor,o,True);raise Falha('formato') from None
+    return dict(lote=ident,reserva=o['reserva'],item=item,agente=refs.get('agente',''),avisos=o['avisos'],desde=time.time())
+def lote_pronto(project,actor,g):return json.loads(_pega(project,actor,g,'lote_ver')[0]).get('processing_status')=='ended'
+def lote_busca(project,actor,g,p):
+    """A resposta do lote no mesmo formato de `chamar`, com o custo já pela metade. Vazio enquanto não terminou."""
+    if not lote_pronto(project,actor,g):return None
+    raw,f=_pega(project,actor,g,'lote_ler');r=next((d['result'] for l in raw.splitlines() if l.strip() and (d:=json.loads(l)).get('custom_id')==g['reserva']),dict(type='errored'));o=dict(reserva=g['reserva'],ficha=f)
+    if r['type']!='succeeded':
+        soltar(project,actor,o,False,'O lote terminou sem resposta')
+        raise Falha('tempo' if r['type'] in ('expired','canceled') else 'indisponivel','O lote terminou sem resposta para este pedido.')
+    r=conversa.ler(f,r['message']);c=r['consumo']
+    if not c['medido']:c.update(entrada=size(p),saida=math.ceil(len(r['texto'])/3))
+    s=acertar(project,actor,o,c,0);r.update(segundos=round(time.time()-g['desde'],2),tentativas=1,reserva=g['reserva'],simulado=False,valor=s['money'],poupado=s['saved'],avisos=[*g['avisos'],*r['avisos'],'Pedido em lote, com desconto do provedor.'],correcoes=0,custo=fin112.shown(s['money']),economia=fin112.shown(s['saved']) if s['saved'] else '')
+    if p.esquema and not r['pedidos']:
+        if r['parada'] in ('conteudo','teto'):raise Falha('conteudo' if r['parada']=='conteudo' else 'formato',codigo=200)
+        r['estruturado'],why=conversa.conferir(r['texto'],p.esquema)
+        if why:r['fora']=why
+    return r

@@ -3,9 +3,9 @@ Uso: . ./engine.sh; python3 -B tests/vagas154.py <instância>   (o worker fica p
 import json,sys
 sys.path[:0]=['tests','.']
 from apoio123 import Instance,ROOT
-t=Instance(sys.argv[1]);assert t.env=='staging';W=t.project+'-worker-1'
+t=Instance(sys.argv[1]);assert t.env=='staging';W=[n for n in t.docker('ps','--format','{{.Names}}').split() if n.startswith(t.project+'-worker-')]
 if t.sql('select count(*) from people where owner')=='0':t.sql("insert into people(person,name,login,owner) values('Pdonoinstancia','Marta Reis','marta',true)")
-base=(ROOT/'tests/provedores150_base.py').read_text();t.docker('stop','-t','3',W)
+base=(ROOT/'tests/provedores150_base.py').read_text();t.docker('stop','-t','3',*W)
 try:
     t.sql("update jobs set state='cancelado',slot=null,token=null,lease=null where state in ('fila','executando')")
     out=t.python(base+"\nprint('F',json.dumps([[*crew(f'Fábrica {n}')] for n in ('Um','Dois','Três','Quatro')]))",O='Pdonoinstancia',K='{}');F=json.loads(out.split('F ',1)[1].splitlines()[0]);setor=['Produto','Engenharia','Qualidade','Operações','Suporte']
@@ -44,6 +44,6 @@ u=tx(urgente)
     print(t.python(code,F=json.dumps(F),CONF=json.dumps(v)))
     # A emergência entra mesmo com as comuns da fábrica cheias, na vaga 3.
     t.sql(f"insert into jobs(project,code,version,specialty,emergency,priority,requested_by,payload) select project,code,version,'Suporte',true,1,requested_by,payload from jobs where project='{F[0][0]}' and code='D001'")
-    print(t.python("import scheduler\nfrom catalog import connect,dict_row\nwith connect() as db:\n    j=scheduler.claim(db.cursor(row_factory=dict_row));assert j['slot']==3 and j['emergency'],j;print('· Emergência: vaga 3, com a fábrica no limite')\nimport motor\nwith motor.vaga('x',2),motor.vaga('x',2):\n    try:\n        with motor.vaga('x',2):raise SystemExit('passou do limite')\n    except motor.Vez:pass\nassert motor.OCUPADOS['x']==0;print('· Conexão cheia: o trabalho volta à fila')"));print('vagas154 OK')
+    print(t.python("import scheduler\nfrom catalog import connect,dict_row\nwith connect() as db:\n    j=scheduler.claim(db.cursor(row_factory=dict_row));assert j['slot']==3 and j['emergency'],j;print('· Emergência: vaga 3, com a fábrica no limite')\nwith connect() as db:\n    c=db.cursor(row_factory=dict_row);k='x|y';assert scheduler.ocupa(c,j,'provedor',k,1);o=dict(id=-1,token=None,project='x')\n    assert not scheduler.ocupa(c,o,'provedor',k,1) and scheduler.ocupa(c,o,'provedor',k,2) and scheduler.ocupa(c,o,'ferramenta',k,1);print('· Conexão cheia: o trabalho volta à fila')"));print('vagas154 OK')
 finally:
-    t.sql("update jobs set state='cancelado',slot=null,token=null,lease=null where state in ('fila','executando')");t.docker('start',W)
+    t.sql("update jobs set state='cancelado',slot=null,token=null,lease=null where state in ('fila','executando')");t.docker('start',*W)

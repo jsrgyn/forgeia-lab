@@ -63,8 +63,9 @@ def main():
     elif action=='listar' and not args:
         for n in names():print(n,(HOME/n/'ambiente').read_text(),(HOME/n/'porta').read_text())
     elif action in ('subir','portal','convite','recuperar') and len(args)==1:known(args[0]);run(args[0],'profiles32.py','up' if action=='subir' else action)
+    elif action=='workers' and len(args) in (1,2):known(args[0]);run(args[0],'profiles32.py','workers',*args[1:])
     elif action=='remover' and len(args)==1:remove(args[0])
-    else:sys.exit('Uso: sh instancia criar staging|production [nome] | listar | subir NOME | portal NOME | convite NOME | recuperar NOME | remover NOME')
+    else:sys.exit('Uso: sh instancia criar staging|production [nome] | listar | subir NOME | portal NOME | convite NOME | recuperar NOME | workers NOME [1 a 4] | remover NOME')
 
 
 if __name__=='__main__':main()

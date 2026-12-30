@@ -55,10 +55,18 @@ A regra vale para todas as pessoas.
 Em homologação e produção:
 
 1. Em **Minha conta**, vá até **Vagas dos agentes**.
-2. Informe quantos trabalhos correm ao mesmo tempo na instalação, por fábrica, por setor e por conexão de modelo.
+2. Informe quantos trabalhos correm ao mesmo tempo na instalação, por fábrica, por setor, por conexão de modelo e por ferramenta.
 3. Clique em **Salvar vagas**.
 
-O valor de partida é 6 na instalação, 4 por fábrica, 3 por setor e 4 por conexão. A vaga de emergência é sempre uma a mais. Se o provedor responde “limite atingido” com frequência, reduza as vagas por conexão.
+O valor de partida é 6 na instalação, 4 por fábrica, 3 por setor, 4 por conexão e 4 por ferramenta. A vaga de emergência é sempre uma a mais. Se o provedor responde “limite atingido” com frequência, reduza as vagas por conexão.
+
+Quem espera uma pessoa, um vídeo, um lote ou o limite do provedor não ocupa vaga. A vez vai para a fábrica com menos trabalhos em curso. Dentro dela contam a prioridade, o setor com menos em curso, o prazo e a chegada.
+
+### Usar mais de um executor
+
+O executor é o serviço que faz os trabalhos dos agentes. Dois dividem a carga, e um continua o que o outro deixou se cair. As vagas acima valem para a soma deles.
+
+Quem cuida do servidor define a quantidade, de 1 a 4. Em instância de teste, o comando é `sh instancia workers NOME 2`. A mudança vale na próxima vez que o ambiente subir. Cada executor usa cerca de 120 MB de memória.
 
 ### Passar a propriedade
 

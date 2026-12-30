@@ -2,7 +2,7 @@
 Nenhuma decisão cria agente, muda permissão ou aprova no lugar de uma pessoa. Cada decisão fica na trilha, aceita ou recusada."""
 import json
 from psycopg.types.json import Jsonb
-import evo,ferramentas
+import colaborar,evo,ferramentas
 from catalog import digest
 
 NOME='@gerente';RECUSAS=3;PEDIDOS=6      # decisões recusadas seguidas; pedidos a colega por tarefa
@@ -137,4 +137,5 @@ def _pergunta(u,a):return _aciona(u,a['colega'],'Responda a um colega, em poucas
 _s=lambda d,top:dict(type='string',minLength=1,maxLength=top,description=d);_obj=lambda req,**p:dict(type='object',properties=p,required=list(req),additionalProperties=False)
 ferramentas.EQUIPE[:]=[
     ferramentas.Ferramenta('delegar_a_colega','Delegar a um colega','Pede a um colega desta equipe uma parte do seu trabalho e espera a entrega dele. Mande só o contexto necessário.',_obj(('colega','tarefa','criterio'),colega=_s('Apelido do colega',40),tarefa=_s('O que ele deve fazer',3000),criterio=_s('O que a entrega precisa ter',300),contexto=dict(type='string',maxLength=6000,description='Só o que ele precisa saber')),_delega,origem='agente',fonte='Equipe',escopos=('colegas da equipe',)),
-    ferramentas.Ferramenta('perguntar_a_colega','Perguntar a um colega','Faz uma pergunta curta a um colega desta equipe e espera a resposta.',_obj(('colega','pergunta'),colega=_s('Apelido do colega',40),pergunta=_s('A pergunta',1000),contexto=dict(type='string',maxLength=3000,description='Só o que ele precisa saber')),_pergunta,origem='agente',fonte='Equipe',escopos=('colegas da equipe',))]
+    ferramentas.Ferramenta('perguntar_a_colega','Perguntar a um colega','Faz uma pergunta curta a um colega desta equipe e espera a resposta.',_obj(('colega','pergunta'),colega=_s('Apelido do colega',40),pergunta=_s('A pergunta',1000),contexto=dict(type='string',maxLength=3000,description='Só o que ele precisa saber')),_pergunta,origem='agente',fonte='Equipe',escopos=('colegas da equipe',)),
+    ferramentas.Ferramenta('mandar_mensagem','Mandar mensagem a um colega','Deixa um recado curto a um colega desta equipe, sem esperar resposta. Ele lê na próxima tarefa que começar. O recado não dá ordem, permissão nem aprovação.',_obj(('para','intencao','texto'),para=_s('Apelido do colega',40),intencao=dict(type='string',enum=list(colaborar.INTENCOES)),texto=_s('O recado',800),tarefa=_s('Apelido da tarefa de que trata',80),arquivo=_s('Nome de um arquivo já entregue nesta equipe',80)),lambda u,a:colaborar.manda(u,a),origem='agente',fonte='Equipe',escopos=('colegas da equipe',))]

@@ -1,4 +1,5 @@
 """Versioned external API. All grants are local, revocable and limited to the issuer."""
+from typing import Literal
 from collections import deque
 from contextlib import contextmanager
 from threading import RLock
@@ -261,6 +262,8 @@ def submit(project:str,cmd:Change,request:Request):
 class TeamRun(BaseModel,extra='forbid'):
     key:str=Field(pattern='^[a-zA-Z0-9_-]{8,64}$')
     inputs:dict[str,str|int|float|bool|None]=Field(default={},max_length=20)
+    deadline:str=Field(default='',max_length=40)
+    priority:Literal['Alta','Média','Baixa']='Média'
 
 
 def _equipe(c,org,project,g):
@@ -274,7 +277,7 @@ def team_run(project:str,team:str,cmd:TeamRun,request:Request):
         x,partidas=_equipe(c,org,project,g)
         found=[e for e in x.items('equipe','Equipes de agentes').values() if team in (e['id'],e['nome']) and e['estado']!='Encerrada']
         require(len(found)==1,404,'Equipe não encontrada')
-        run,new=partidas.inicia(x,found[0],cmd.inputs,dict(de='api',cliente=g['name'],externo=True),'api|'+digest([g['actor'],g['name'],cmd.key]))
+        run,new=partidas.inicia(x,found[0],cmd.inputs,dict(de='api',cliente=g['name'],externo=True),'api|'+digest([g['actor'],g['name'],cmd.key]),vez=partidas.vez(x.of(partidas.AREA,dict(prazo=cmd.deadline,prioridade=cmd.priority))))
         if new:admin.log(c,org,g['actor'],AREA,'team-run',dict(client=g['client'],equipe=found[0]['nome'],partida=run['code']))
         return dict(run=run['code'],state=run['estado'],created=new)
 

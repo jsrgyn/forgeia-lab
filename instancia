@@ -1,5 +1,5 @@
 #!/bin/sh
-# Instância descartável de homologação ou produção, vazia, para testes. Uso: sh instancia criar staging|production [nome] | listar | subir NOME | portal NOME | remover NOME
+# Instância descartável de homologação ou produção, vazia, para testes. Uso: sh instancia criar staging|production [nome] | listar | subir NOME | portal NOME | workers NOME [1 a 4] | remover NOME
 set -eu
 . ./engine.sh
 exec python3 -B instancia.py "$@"

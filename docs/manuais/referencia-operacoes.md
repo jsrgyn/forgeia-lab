@@ -53,7 +53,7 @@ Seções: Novo chamado, Chamados, Filas e turnos, Chamados, Chamados.
 | Reabrir | Autoria, Engenharia, Operações | Motivo* | grava |
 | Confirmar encerramento | Autoria, Operações | — | grava |
 | Registrar diagnóstico | Engenharia, Operações | O que foi conferido* | grava |
-| Transferir | Engenharia, Operações | Nível* (N1 / N3)<br>Motivo* | grava |
+| Transferir | Engenharia, Operações | Nível* (N2)<br>Motivo* | grava |
 | Adicionar nota | Engenharia, Operações | Visibilidade* (Interna / Pública)<br>Texto* | grava |
 | Resolver | Engenharia, Operações | Solução para o solicitante* | grava |
 | Ação de agente | Engenharia, Operações | Agente* (lista)<br>Ferramenta* (lista) | grava |
@@ -583,9 +583,9 @@ Seções: Pedir, Minhas solicitações, Novidades, Minhas solicitações, Para a
 |---|---|---|---|
 | Procurar solução pronta | todos | O que você precisa* | consulta |
 | Nova solicitação | todos | Tipo* (Serviço / Problema / Demanda)<br>Serviço* (lista)<br>Assunto*<br>Detalhes*<br>Resultado esperado, para demanda<br>Impacto* (Baixa / Média / Alta)<br>Urgência* (Baixa / Média / Alta) | grava |
+| Marcar como lido | Autoria | — | grava |
 | Enviar mensagem | Autoria, QA | Mensagem* | grava |
 | Anexar evidência | Autoria, Engenharia, QA, Operações | Arquivo* (arquivo) | grava |
-| Marcar como lido | Autoria | — | grava |
 | Baixar tela.txt | Autoria, Engenharia, Operações | — | consulta |
 | Reabrir | Autoria | O que ainda falta* | grava |
 | Avaliar | Autoria | Nota de 1 a 5* (padrão 5)<br>Comentário<br>Autorizo o uso desta resposta para melhorar o atendimento* (marcar) | grava |
@@ -660,32 +660,32 @@ Seções: Precisam de você, Pedir uma peça, Vídeo completo, Em andamento, Pro
 
 Uma equipe reúne agentes e tarefas para entregar um resultado. Se um agente dá conta sozinho, prefira um agente: custa menos.
 
-Seções: Equipes, Preciso de uma equipe?, Montagem rápida, Montar uma equipe, Trazer de um arquivo, Trazer de um projeto CrewAI, Partidas.
+Seções: Equipes, Preciso de uma equipe?, Montagem rápida, Jeitos de trabalhar junto, Montar uma equipe, Trazer de um arquivo, Trazer de um projeto CrewAI, Partidas.
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
 | Baixar arquivo | todos | — | consulta |
 | Pausar equipe | Produto | — | grava, pede confirmação |
-| Começar | todos | Assunto*<br>Quem vai ler*<br>O pedido* (padrão Cadastrar clientes) | grava |
+| Começar | todos | Sobre o que escrever*<br>Quem vai ler*<br>Precisa até (data)<br>Prioridade (Alta / Média / Baixa)<br>Pode demorar até um dia, para custar menos* (marcar)<br>A questão*<br>O pedido* (padrão Cadastrar clientes) | grava |
 | Começar de uma demanda | todos | Código da demanda* | grava |
-| Testar | Produto | O pedido (padrão Cadastrar clientes)<br>Quantos clientes<br>Assunto<br>Quem vai ler<br>O que você quer saber (padrão Qual mês vendeu mais?)<br>Os dados, com uma linha por registro | grava |
-| Nova tarefa | Produto | Nome da tarefa*<br>O que fazer*<br>O que a entrega precisa ter*<br>Quem faz* (lista)<br>Tipo da entrega (Texto / Markdown / JSON com campos / Tabela / Arquivo)<br>Campos do JSON ou da tabela<br>Nome do arquivo<br>Recebe a entrega de (lista)<br>Só começa depois de (lista)<br>Pode correr junto com outras* (marcar)<br>Correções antes de parar (padrão 3)<br>Minutos de trabalho<br>Teto de gasto<br>Se a tarefa falhar (Parar a equipe / Esperar uma pessoa / Continuar sem ela)<br>Uma pessoa entra (Não precisa / Antes de começar / No meio do trabalho / Depois da entrega)<br>O que a pessoa faz (Aprovar / Corrigir / Escolher uma opção / Responder uma pergunta)<br>Pergunta para a pessoa<br>Opções<br>Função de quem responde (Produto / Autoria / Engenharia / QA / Operações)<br>Prazo da pessoa, em horas (padrão 48)<br>Se ninguém responder no prazo (Continua esperando / Avisa de novo / Abre para quem substitui)<br>Avisar quem pediu ao concluir* (marcar)<br>Propor como memória ao concluir* (marcar)<br>Só estas ferramentas (Calcular / Converter dados)<br>Ferramenta ao concluir (Calcular / Converter dados) | grava |
-| Tirar tarefa | Produto | Tarefa* (lista) | grava, pede confirmação |
-| Ajustar equipe | Produto | Nome da equipe* (padrão para-76cb7)<br>Objetivo<br>Setor (lista)<br>Pessoa responsável (lista)<br>O que muda a cada caso<br>Teto de gasto por partida<br>Minutos de trabalho por partida<br>Gerente (lista)<br>Teto de gasto do gerente | grava |
-| Comparar versões | todos | De* (padrão 4)<br>Até* (padrão 5) | consulta |
 | Começar em lote | todos | Um caso por linha* | grava, pede confirmação |
-| Ativar | Produto | — | grava, pede confirmação |
+| Testar | Produto | Sobre o que escrever<br>Quem vai ler<br>O que você quer saber (padrão Qual mês vendeu mais?)<br>Os dados, com uma linha por registro<br>O pedido, com as palavras de quem pediu<br>Quantos clientes<br>A questão<br>O material, com uma linha por item | grava |
+| Nova tarefa | Produto | Nome da tarefa*<br>O que fazer*<br>O que a entrega precisa ter*<br>Quem faz* (lista)<br>Tipo da entrega (Texto / Markdown / JSON com campos / Tabela / Arquivo)<br>Campos do JSON ou da tabela<br>Nome do arquivo<br>Recebe a entrega de (lista)<br>Só começa depois de (lista)<br>Pode correr junto com outras* (marcar)<br>Persona nesta tarefa (lista)<br>Quem debate ou vota (lista)<br>Posições possíveis<br>Rodadas de debate (padrão 3)<br>O debate termina quando (A maioria concorda / Todos concordam)<br>Dividir esta entrada em partes (lista)<br>Quantas partes (padrão 3)<br>Correções antes de parar (padrão 3)<br>Minutos de trabalho<br>Teto de gasto<br>Se a tarefa falhar (Parar a equipe / Esperar uma pessoa / Continuar sem ela)<br>Uma pessoa entra (Não precisa / Antes de começar / No meio do trabalho / Depois da entrega)<br>O que a pessoa faz (Aprovar / Corrigir / Escolher uma opção / Responder uma pergunta)<br>Pergunta para a pessoa<br>Opções<br>Função de quem responde (Produto / Autoria / Engenharia / QA / Operações)<br>Prazo da pessoa, em horas (padrão 48)<br>Se ninguém responder no prazo (Continua esperando / Avisa de novo / Abre para quem substitui)<br>Avisar quem pediu ao concluir* (marcar)<br>Propor como memória ao concluir* (marcar)<br>Só estas ferramentas (Calcular / Converter dados)<br>Ferramenta ao concluir (Calcular / Converter dados) | grava |
+| Tirar tarefa | Produto | Tarefa* (lista) | grava, pede confirmação |
+| Ajustar equipe | Produto | Nome da equipe* (padrão Documentos 2b2s2)<br>Objetivo<br>Setor (lista)<br>Pessoa responsável (lista)<br>O que muda a cada caso<br>Teto de gasto por partida<br>Minutos de trabalho por partida<br>Os agentes podem trocar recados* (marcar)<br>Gerente (lista)<br>Teto de gasto do gerente | grava |
 | Preparar agentes | Produto | — | grava, pede confirmação |
+| Ativar | Produto | — | grava, pede confirmação |
+| Comparar versões | todos | De* (padrão 1)<br>Até* (padrão 2) | consulta |
 | Ver recomendação | Produto | O trabalho pede especialidades diferentes?* (Sim / Não)<br>Há partes que podem correr ao mesmo tempo?* (Sim / Não)<br>O material é grande demais para um agente ler de uma vez?* (Sim / Não)<br>Quem confere precisa ser diferente de quem faz?* (Sim / Não) | consulta |
 | Usar modelo pronto | Produto | Modelo* (Levantar e conferir um pedido / Escrever e revisar um documento / Responder com números / Preparar resposta a um chamado)<br>Nome da equipe | grava |
 | Descrever o trabalho | Produto | O que a equipe precisa fazer*<br>Nome da equipe | grava |
 | Criar equipe | Produto | Nome da equipe*<br>Objetivo<br>Agentes* (lista)<br>Gerente (lista)<br>Setor (lista)<br>Pessoa responsável (lista) | grava |
-| Pausar | Produto, Operações | — | grava |
 | Ver histórico | todos | — | consulta |
-| Ver entregas | todos | — | consulta |
 | Repetir a partir de uma tarefa | Produto, Operações | Tarefa* (lista) | grava |
+| Ver entregas | todos | — | consulta |
+| Ver o que cada agente acrescentou | todos | — | consulta |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `agente`, `conferir`, `conferir_tarefa`, `crewai`, `estimar`, `importar`, `provar`, `versoes`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `agente`, `conferir`, `conferir_tarefa`, `controla`, `crewai`, `estimar`, `importar`, `provar`, `versoes`.
 
 ## Fluxos
 
@@ -697,9 +697,9 @@ Seções: Equipe, fluxo ou conversa?, Fluxos, Novo fluxo, Trazer de um arquivo, 
 |---|---|---|---|
 | Baixar arquivo | todos | — | consulta |
 | Pausar fluxo | Produto | — | grava, pede confirmação |
-| Testar | Produto | Valor<br>Assunto<br>O que está sendo pedido (padrão Dez cadeiras)<br>Quantidade (padrão 10)<br>Preço de cada um (padrão 80)<br>O que será entregue (padrão Entrega de exemplo)<br>X<br>N<br>Texto | grava |
+| Começar | todos | O que entra no fluxo*<br>Valor da compra* (padrão 100)<br>Assunto*<br>X*<br>N*<br>Texto*<br>Quantidade* (padrão 10)<br>Preço de cada um* (padrão 80)<br>O que será entregue* (padrão Entrega de exemplo) | grava |
+| Testar | Produto | O que entra no fluxo<br>Valor da compra (padrão 100)<br>Assunto<br>X<br>N<br>Texto<br>Quantidade (padrão 10)<br>Preço de cada um (padrão 80)<br>O que será entregue (padrão Entrega de exemplo) | grava |
 | Setor e responsável | Produto | Setor (lista)<br>Pessoa responsável (lista) | grava |
-| Começar | todos | Assunto*<br>O que está sendo pedido* (padrão Dez cadeiras)<br>Quantidade* (padrão 10)<br>Preço de cada um* (padrão 80)<br>O que será entregue* (padrão Entrega de exemplo)<br>Valor da compra* (padrão 100)<br>X*<br>N*<br>Texto* | grava |
 | Comparar versões | Produto | De* (padrão 1)<br>Até* (padrão 2) | consulta |
 | Começar de uma demanda | todos | Código da demanda* | grava |
 | Publicar | Produto | — | grava, pede confirmação |
@@ -708,9 +708,10 @@ Seções: Equipe, fluxo ou conversa?, Fluxos, Novo fluxo, Trazer de um arquivo, 
 | Levar uma equipe para um fluxo | Produto | Equipe* (lista) | grava |
 | Abrir um processo de aprovações como fluxo | Produto | Processo* (lista) | grava |
 | Baixar a história | todos | — | consulta |
-| Repetir a partir de uma etapa | Autoria, Produto, Operações | Etapa* (lista) | grava |
+| Repetir a partir de uma etapa | Produto, Operações | Etapa* (lista) | grava |
+| Retomar | Produto, Operações | — | grava |
 
-Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `conferir`, `controla`, `desenhar`, `escolher`, `evento`, `historia`, `salvar`.
+Não listadas acima, porque dependem de um item na situação certa, ficam em um componente próprio da tela ou servem à API: `conferir`, `desenhar`, `escolher`, `evento`, `historia`, `salvar`.
 
 ## Kits de trabalho
 
@@ -736,7 +737,7 @@ Seções: Esperam uma pessoa, Prontas, Próprias, De outras telas, Conferir perm
 
 | Operação | Quem vê | Campos | Efeito |
 |---|---|---|---|
-| Mudar liberação | Produto | Só nestas pastas · Pasta da área da tarefa. Vazio mostra tudo<br>Sempre pedir uma pessoa antes de usar* (marcar)<br>Só nestas pastas · Caminho na área da tarefa ou fabrica:identificador<br>Só nestas pastas · Caminho na área da tarefa, como relatorio/resumo.md (padrão relatorios, notas)<br>Ferramenta* (lista) | grava |
+| Mudar liberação | Produto | Só nestas pastas · Pasta da área da tarefa. Vazio mostra tudo<br>Sempre pedir uma pessoa antes de usar* (marcar)<br>Só nestas pastas · Caminho na área da tarefa ou fabrica:identificador<br>Só nestas pastas · Caminho na área da tarefa, como relatorio/resumo.md<br>Ferramenta* (lista) | grava |
 | Suspender | Produto | Motivo*<br>Ferramenta* (lista) | grava, pede confirmação |
 | Testar | todos | — | grava |
 | Conferir | todos | Agente* (lista)<br>Ferramenta* (lista)<br>Argumentos em JSON (padrão {}) | consulta |

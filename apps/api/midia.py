@@ -2,6 +2,7 @@
 Cada peça é um registro com estado gravado antes de sair o pedido. O executor nunca repete sozinho um pedido que pode ter sido cobrado.
 A entrega vai para Arquivos produzidos, com a origem de cada parte, e uma pessoa decide."""
 import re,threading,time
+from contextlib import contextmanager
 from uuid import uuid4
 import psycopg
 from fastapi import HTTPException
@@ -479,6 +480,14 @@ def pega(ident):
     with _trava:
         if ident in EMCURSO:return False
         EMCURSO.add(ident);return True
+@contextmanager
+def so_meu(ident):
+    """Posse da peça entre executores, enquanto a conexão existir: se este cair, o banco a solta e outro continua."""
+    with connect() as db:
+        meu=db.execute('SELECT pg_try_advisory_lock(51007,hashtext(%s))',(str(ident),)).fetchone()[0];db.commit()
+        try:yield meu
+        finally:
+            if meu:db.execute('SELECT pg_advisory_unlock(51007,hashtext(%s))',(str(ident),));db.commit()
 def tick():
     """Relógio do executor. Chamado de poucas linhas de execução; cada peça é de uma só por vez."""
     with connect() as db:found=people.system(db.cursor(row_factory=dict_row))
@@ -487,10 +496,12 @@ def tick():
         for p in devidas(project,next(iter(f.jobs))):
             if p['proxima']>time.time() or not pega(p['id']):continue
             try:
-                if p['estado']==FILA:faz_um(project,p['id'])
-                # Quem envia segura a peça. Se ela está livre aqui, ninguém mais espera por ela.
-                elif not p['remoto'] and p['estado'] in (ENVIO,CANCELA):orfa(project,p['id'])
-                elif p['estado'] in (GERANDO,CANCELA):espia(project,p['id'])
+                with so_meu(p['id']) as meu:
+                    if not meu:continue
+                    if p['estado']==FILA:faz_um(project,p['id'])
+                    # Quem envia segura a peça. Se ela está livre aqui, ninguém mais espera por ela.
+                    elif not p['remoto'] and p['estado'] in (ENVIO,CANCELA):orfa(project,p['id'])
+                    elif p['estado'] in (GERANDO,CANCELA):espia(project,p['id'])
             except Exception as e:print('Mídia:',type(e).__name__,flush=True)
             finally:EMCURSO.discard(p['id'])
 

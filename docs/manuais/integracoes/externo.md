@@ -43,7 +43,7 @@ Envie `Authorization: Bearer` com a credencial. Use o endereço exato do ambient
 | `GET /api/v1/{projeto}/resources/{tipo}` | `read` | Lista com `q`, `cursor` e `limit` até 50 |
 | `POST /api/v1/{projeto}/changes` | a do tipo criado | Cria ou propõe |
 | `POST /api/v1/{projeto}/graphql` | a mesma do REST | Campos `resources` e `change` |
-| `POST /api/v1/{projeto}/teams/{equipe}/runs` | `teams-run` | Começa uma equipe ativa, pelo nome dela no arquivo. Corpo: `key` e `inputs` |
+| `POST /api/v1/{projeto}/teams/{equipe}/runs` | `teams-run` | Começa uma equipe ativa, pelo nome dela no arquivo. Corpo: `key`, `inputs` e, se quiser, `deadline` e `priority` (`Alta`, `Média` ou `Baixa`) |
 | `GET /api/v1/{projeto}/runs/{codigo}` | `teams-run` | Situação e entregas de uma partida que a mesma pessoa pediu |
 | `POST /api/v1/{projeto}/flows/{fluxo}/runs` | `flows-run` | Começa um fluxo em uso que aceita a API. Corpo: `key` e `inputs` |
 | `GET /api/v1/{projeto}/flow-runs/{codigo}` | `flows-run` | Situação, dados e caminho de uma corrida que a mesma pessoa pediu |

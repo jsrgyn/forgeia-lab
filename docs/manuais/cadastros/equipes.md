@@ -90,6 +90,7 @@ Item vago, como “um bom relatório”, é recusado. Sem modelo para o agente c
 | **Pode correr junto com outras** | Não espera as que vêm antes na lista. |
 | **Só estas ferramentas** | Reduz o que o agente já tem. Nunca aumenta. |
 | **Correções antes de parar** | Quantas vezes a entrega pode voltar. O padrão é 3. |
+| **Persona nesta tarefa** | O agente usa esta persona só aqui. Vazio: a do cadastro dele. |
 | **Habilidades desta tarefa** | O agente recebe só estas habilidades enquanto faz a tarefa. Vazio: usa as do cadastro dele. |
 | **Minutos de trabalho**, **Teto de gasto** | Limites desta tarefa. Vale o menor entre eles, os do agente e os da equipe. Tarefas que correm juntas dividem o que resta da equipe. |
 | **Se a tarefa falhar** | Parar a equipe, esperar uma pessoa ou continuar sem ela, com aviso. |
@@ -133,6 +134,12 @@ O teste tem teto baixo e não envia nada para fora. Só a versão testada até o
 2. Escolha **Ver custo e prazo**. A tela mostra custo, limite, prazo e quem decide.
 3. Escolha **Começar agora**. A execução aparece em **Partidas**, com um código como EQ-12.
 
+| Campo | O que faz |
+|---|---|
+| **Precisa até** | Entre trabalhos de mesma prioridade, o prazo mais perto vai antes. |
+| **Prioridade** | Muda a vez dentro da sua fábrica. Não passa na frente de outra fábrica. |
+| **Pode demorar até um dia, para custar menos** | Usa o lote com desconto do provedor. Hoje vale para conexões Anthropic. Nas outras, corre normalmente. |
+
 | Outro jeito | Como |
 |---|---|
 | De uma demanda | **Começar de uma demanda**, com o código. O pedido preenche as entradas. A mesma versão da demanda não começa duas vezes. |
@@ -151,6 +158,44 @@ Equipe pausada ou encerrada não repete.
 Se uma regra crítica da fábrica mudar no meio, a partida para e diz o motivo. Confira a regra e repita a partir da tarefa que parou.
 
 O que foi combinado no começo não muda no meio, com uma exceção: ferramenta retirada do agente para de valer na hora. Alterar a equipe vale para a próxima partida.
+
+### Escolher um jeito de trabalhar junto
+
+Abra **Jeitos de trabalhar junto**. A tabela diz quando cada um serve e quando não serve. Escolha o **Padrão** e depois **Usar padrão**. A equipe entra como rascunho, com um exemplo preenchido.
+
+| Padrão | Use quando | Não use quando |
+|---|---|---|
+| Linha de produção | A ordem é conhecida e cada passo usa o anterior | Um agente faz tudo de uma vez |
+| Gerente e especialistas | A ordem muda a cada caso | A ordem é conhecida |
+| Autor e revisor | Um erro custa caro e quem escreve não o vê | Uma regra já confere |
+| Painel de especialistas | A decisão pede olhares diferentes | Todos diriam o mesmo |
+| Debate que converge | Há poucas saídas, com bons argumentos | A resposta é um fato |
+| Votação | A escolha é fechada | Os votos vêm do mesmo modelo com o mesmo papel |
+| Dividir para juntar | O material é grande e as partes não dependem umas das outras | O sentido depende do texto inteiro |
+
+### Fazer uma tarefa virar debate ou votação
+
+1. Abra **Nova tarefa** ou **Mudar tarefa**.
+2. Em **Quem debate ou vota**, marque dois agentes ou mais.
+3. Em **Posições possíveis**, escreva uma por linha.
+4. Preencha **Rodadas de debate**. Com 1, cada agente vota uma vez, sem ver os outros.
+5. Em **O debate termina quando**, escolha maioria ou todos.
+
+O debate para no limite de rodadas. Sem acordo, uma pessoa recebe a ata, com o acordo, a divergência e a evidência de cada lado, e decide.
+
+### Dividir um material grande
+
+Na tarefa, escolha **Dividir esta entrada em partes** e **Quantas partes**. A plataforma corta entre linhas, sem perder texto. As partes correm ao mesmo tempo.
+
+### Deixar os agentes trocarem recados
+
+Em **Ajustar equipe**, marque **Os agentes podem trocar recados**. Um recado diz quem mandou, para quem, por quê e sobre qual tarefa. Ele é só informação: não dá ordem, não aprova e não sai da partida.
+
+### Ver o que cada agente acrescentou
+
+No cartão da partida, escolha **Ver o que cada agente acrescentou**. A tela mostra as entregas, a parte do resultado e o custo de cada um. A conta compara palavras. Ela não mede qualidade.
+
+Quando um agente não muda o resultado em três partidas seguidas, o cartão da equipe avisa. Teste uma versão sem ele.
 
 ### Trabalhar com gerente
 
@@ -253,6 +298,8 @@ A equipe aparece com a versão, quem a mudou, os agentes e a situação de cada 
 - O teste para em gasto 1 ou 30 minutos, se a equipe não tiver limite menor.
 - Uma tarefa faz até 6 pedidos a colegas.
 - Um lote tem até 50 casos.
+- Cada tarefa manda até 8 recados.
+- Cancelar uma partida não cancela o pedido que já está no lote do provedor.
 - Só os campos conhecidos são lidos. Variável de ambiente e código não funcionam.
 
 ## Veja também

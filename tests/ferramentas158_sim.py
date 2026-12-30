@@ -127,4 +127,5 @@ assert go('conferir',agente=V,ferramenta='gravar_arquivo',argumentos='{}')['paro
 for i in (U,V):
     try:ag('disable',id=i)
     except Exception as e:print('sobrou',getattr(e,'detail',e))
+go('liberar',ferramenta='gravar_arquivo',limite_caminho='')   # os outros ensaios gravam em outras pastas
 print('ferramentas158_sim OK')

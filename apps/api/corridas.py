@@ -46,7 +46,7 @@ def sozinha(q,f,no):
         O=[r['nome'] for r in no['rotas']]+['nenhuma'];txt=no['pergunta']+'\nEscolha uma rota:\n'+'\n'.join(f"- {r['nome']}: {r.get('descricao') or r['nome']}" for r in no['rotas'])+'\n- nenhuma: quando nenhuma das outras serve';saida=dict(tipo='json',campos=[dict(nome='rota',opcoes=O),dict(nome='motivo',descricao='Por que esta rota')],itens=[dict(texto='Traz a rota escolhida',confere='regra',regra='preenchido',campo='rota')])
     else:txt=no['descricao'];saida=no['saida']
     falta=[k for k in no.get('le',[]) if '{'+k+'}' not in txt];txt+=''.join(f'\n{k}: {{{k}}}' for k in falta)
-    t=dict(apelido='trabalho',nome=no['nome'],descricao=txt,saida=saida,agente='agente',tentativas=3,**{k:no[k] for k in ('habilidades','gasto') if k in no})
+    t=dict(apelido='trabalho',nome=no['nome'],descricao=txt,saida=saida,agente='agente',tentativas=3,**{k:no[k] for k in ('habilidades','persona','gasto') if k in no})
     return dict(id=f"fluxo:{f['id']}:{no['id']}",nome=f['nome'],version=f['version'],hash=f['hash'],setor=f.get('setor',''),agentes=[dict(apelido='agente',id=no['agente'])],spec=dict(titulo=no['nome'],entradas=_entradas(q,no),tarefas=[t]))
 def equipe(x,no):
     E=[e for e in x.items('equipe','Equipes de agentes').values() if no.get('equipe') in (e['id'],e['nome']) and e['estado']!='Encerrada'];require(len(E)==1,409,f"{no['nome']}: a equipe {no.get('equipe')} não existe ou foi encerrada");return E[0]

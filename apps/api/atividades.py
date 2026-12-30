@@ -523,6 +523,7 @@ def prazo(o,args):
     if d!=(x['prazo'] or ''):
         import admin
         admin.log(o.c,o.org,o.person,AREA,'prazo',dict(id=x['id'],atividade=x['id'],code=x['codigo'],prazo=d,decisao='prazo',texto=f"Prazo: {day.strftime('%d/%m/%Y')}" if d else 'Prazo retirado',antes=x['situacao']))
+        o.every(lambda:o.c.execute("UPDATE jobs SET prazo=%s::date+1 WHERE project=%s AND code=%s AND tarefa='' AND state NOT IN ('concluído','respondido','cancelado')",(d or None,o.project,x['codigo'])))
     return dict(id=x['id'],prazo=d)
 
 

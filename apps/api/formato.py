@@ -18,13 +18,13 @@ TIPOS=('texto','markdown','json','tabela','arquivo');REGRAS=('contem','nao_conte
 ITEM=dict(texto=t(300,exige=True),confere=um('regra','esquema','agente','pessoa'),regra=um(*REGRAS),valor=dict(tipo='valor'),campo=t(60),agente=t(40,forma=APELIDO))
 SAIDA=dict(tipo=um(*TIPOS),campos=mapas(dict(nome=t(40,forma=r'[A-Za-z_]\w{0,39}',exige=True),tipo=um('texto','numero','sim_nao','lista'),descricao=t(200),opcoes=L(14)),20),arquivo=t(80,forma=r'[\w-][\w. -]{0,70}\.(txt|md|json|csv)'),itens=mapas(ITEM,20))
 PESSOA=dict(quando=um('antes','durante','depois'),faz=um('aprovar','corrigir','escolher','responder'),pergunta=t(500),opcoes=L(8),funcao=t(40),horas=n(1,720),sem_resposta=um('esperar','avisar','substituto'))
-TAREFA=dict(apelido=t(40,forma=APELIDO,exige=True),nome=t(80,exige=True),descricao=t(4000,exige=True),saida=mapa(SAIDA,exige=True),agente=t(40),depende=L(20),contexto=L(20),habilidades=L(5),ferramentas=L(20),ao_mesmo_tempo=sim,tentativas=n(0,10),pessoa=mapa(PESSOA),minutos=n(1,600),gasto=n(0,10**5,decimal=True),se_falhar=um('parar','pessoa','continuar'),ao_concluir=mapa(dict(aviso=sim,memoria=sim,ferramenta=t(120))))
+TAREFA=dict(apelido=t(40,forma=APELIDO,exige=True),nome=t(80,exige=True),descricao=t(4000,exige=True),saida=mapa(SAIDA,exige=True),agente=t(40),depende=L(20),contexto=L(20),habilidades=L(5),ferramentas=L(20),ao_mesmo_tempo=sim,tentativas=n(0,10),pessoa=mapa(PESSOA),minutos=n(1,600),gasto=n(0,10**5,decimal=True),se_falhar=um('parar','pessoa','continuar'),persona=t(120),debate=mapa(dict(participantes=mapas(dict(agente=t(40,forma=APELIDO,exige=True),papel=t(500)),8,exige=True),opcoes=L(8),rodadas=n(1,5),criterio=um('todos','maioria'))),dividir=mapa(dict(entrada=t(40,exige=True),partes=n(2,10,exige=True),agentes=L(10))),ao_concluir=mapa(dict(aviso=sim,memoria=sim,ferramenta=t(120))))
 ENTRADA=dict(nome=t(40,forma=r'[a-z][a-z0-9_]{0,39}',exige=True),tipo=um('texto','numero','sim_nao','data'),descricao=t(200),exemplo=t(1000),obrigatoria=sim)
-EQUIPE=dict(versao=n(1,1,exige=True),nome=t(40,forma=APELIDO,exige=True),titulo=t(80),objetivo=t(1000),processo=um('sequencial','hierarquico'),gerente=t(40,forma=APELIDO),entradas=mapas(ENTRADA,20),memoria=sim,limites=mapa(dict(minutos=n(1,1440),gasto=n(0,10**5,decimal=True),tokens=n(1000,10**7),ao_mesmo_tempo=n(1,10),decisoes_gerente=n(1,50),gasto_gerente=n(0,10**5,decimal=True),profundidade=n(1,3))),agentes=mapas(AGENTE,20,exige=True),tarefas=mapas(TAREFA,40))
+EQUIPE=dict(versao=n(1,1,exige=True),nome=t(40,forma=APELIDO,exige=True),titulo=t(80),objetivo=t(1000),processo=um('sequencial','hierarquico'),gerente=t(40,forma=APELIDO),entradas=mapas(ENTRADA,20),memoria=sim,mensagens=sim,limites=mapa(dict(minutos=n(1,1440),gasto=n(0,10**5,decimal=True),tokens=n(1000,10**7),ao_mesmo_tempo=n(1,10),decisoes_gerente=n(1,50),gasto_gerente=n(0,10**5,decimal=True),profundidade=n(1,3))),agentes=mapas(AGENTE,20,exige=True),tarefas=mapas(TAREFA,40))
 # Valor que, igual a este, não precisa estar no arquivo.
 PADRAO_AGENTE=dict(nivel='Executor',cor='Verde',autonomia='sugerir',memoria=True,delega=False,verboso=False,limites='Sem implantação')
 PADRAO_TAREFA=dict(agente='gerente',ao_mesmo_tempo=False,tentativas=3,se_falhar='parar')
-PADRAO_EQUIPE=dict(processo='sequencial',memoria=True)
+PADRAO_EQUIPE=dict(processo='sequencial',memoria=True,mensagens=False)
 PADRAO_LIMITES=dict(minutos=120,gasto=5,tokens=500000,ao_mesmo_tempo=3,decisoes_gerente=20,profundidade=1)
 
 
@@ -88,7 +88,8 @@ def confere(spec,v,path,err):
     return [confere(dict(tipo='mapa',campos=spec['campos']),i,(*path,j),err) or {} for j,i in enumerate(v)]
 def canonica(d,lines=None):
     """Equipe conferida, sem o que é igual ao padrão. Recusa com linha e motivo."""
-    err=[];q=confere(dict(tipo='mapa',campos=EQUIPE),d,(),err);add=lambda path,t:err.append((path,t))
+    import colaborar
+    d=colaborar.completa(d);err=[];q=confere(dict(tipo='mapa',campos=EQUIPE),d,(),err);add=lambda path,t:err.append((path,t))
     if not err:
         names=[a['apelido'] for a in q['agentes']];tasks=[a['apelido'] for a in q.get('tarefas',[])]
         for k,L_ in (('agentes',names),('tarefas',tasks)):
@@ -109,7 +110,7 @@ def canonica(d,lines=None):
             for k in ('depende','contexto'):
                 for y in x.get(k,[]):
                     if y not in tasks or y==x['apelido']:add(at(k),f'a tarefa {y} não existe nesta equipe' if y not in tasks else 'uma tarefa não depende dela mesma')
-            tarefa(x,at,add,names)
+            tarefa(x,at,add,names);colaborar.confere(x,at,add,names,given)
             for nome in re.findall(r'\{([a-z][a-z0-9_]*)\}',x['descricao']):
                 if nome not in given:add(at('descricao'),f'a entrada {{{nome}}} não está em “entradas”')
         if not err:

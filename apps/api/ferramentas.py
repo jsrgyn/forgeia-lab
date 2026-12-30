@@ -343,11 +343,13 @@ def confere(m,nome,args=None,klass='Interna',origens=(),tarefa=None):
     ok,why=situacao(x,t,m.L)
     if not ok:raise nao('fabrica',why,'Ferramenta não liberada pela fábrica')
     if not t.trabalho and t.fonte not in ('Habilidade','Equipe') and (n:=next((n for n in m.niveis if t.chave not in n['valor']),None)):raise nao('setor',f"A ferramenta {t.rotulo} está bloqueada em {n['tipo'].lower()} {n['nome']}.",'Ferramenta bloqueada no setor')
-    mine=t.trabalho or t.fonte=='Habilidade' or t.fonte=='Equipe' and m.delega or t.fonte=='Kit' and t.id in m.kits['tools'] or bool(m.ficha and m.hoje) and t.chave in m.ficha['tools'] and t.chave in m.hoje['tools']   # retirada do cadastro, para na hora
+    mine=t.trabalho or t.fonte=='Habilidade' or t.fonte=='Equipe' and (m.delega or t.nome=='mandar_mensagem') or t.fonte=='Kit' and t.id in m.kits['tools'] or bool(m.ficha and m.hoje) and t.chave in m.ficha['tools'] and t.chave in m.hoje['tools']   # retirada do cadastro, para na hora
     if not mine:raise nao('agente',f'A ferramenta {t.rotulo} não foi entregue a este agente.' if t.fonte!='Equipe' else 'Este agente não pode delegar nem perguntar a colegas.','Ferramenta não liberada para o agente')
     lista=((m.job or {}).get('payload') or {}).get('tarefa',{}).get('ferramentas') if tarefa is None else tarefa
     if lista is not None and not t.trabalho and t.fonte!='Equipe' and t.chave not in lista:raise nao('tarefa',f'A tarefa não permite a ferramenta {t.rotulo}.','Ferramenta fora da tarefa')
-    if t.fonte=='Equipe' and not ((m.job or {}).get('payload') or {}).get('tarefa',{}).get('colegas'):raise nao('tarefa','Só dá para acionar um colega dentro de uma equipe e até a profundidade combinada.','Pedido a colega fora do combinado')
+    if t.nome=='mandar_mensagem':
+        if not ((m.job or {}).get('payload') or {}).get('tarefa',{}).get('conversa'):raise nao('tarefa','Esta equipe não troca mensagens.','Mensagem fora do combinado')
+    elif t.fonte=='Equipe' and not ((m.job or {}).get('payload') or {}).get('tarefa',{}).get('colegas'):raise nao('tarefa','Só dá para acionar um colega dentro de uma equipe e até a profundidade combinada.','Pedido a colega fora do combinado')
     fixa=((m.job or {}).get('payload') or {}).get('tarefa',{}).get('versoes') or {}
     if t.chave in fixa and fixa[t.chave]!=t.versao:raise nao('tarefa',f'A ferramenta {t.rotulo} mudou depois que a equipe começou. Só vale na próxima partida.','Ferramenta mudou durante a partida')
     if t.nome=='buscar_conhecimento' and args is None and not (m.agente and bases(x,m.agente,klass)[0]):raise nao('agente','Nenhuma base ligada a este agente.','')

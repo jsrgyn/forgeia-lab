@@ -10,13 +10,13 @@ import alvo, zerar
 from apps.api.environment32 import PORTS, networks, validate
 from apps.api.sementes import base as exemplos
 
-ACTIONS = ('prepare','validate','up','health','stop','portal','convite','recuperar','rotate-tls','ponte-ia')
+ACTIONS = ('prepare','validate','up','health','stop','portal','convite','recuperar','rotate-tls','ponte-ia','workers')
 # Argumento a mais, desconhecido ou na ação errada é recusado: ninguém pode achar que uma opção valeu.
 action, *options = sys.argv[1:] or ['']
 if action not in ACTIONS or os.environ.get('FORGEIA_ENV') not in PORTS:
-    sys.exit('Informe FORGEIA_ENV e prepare, validate, up, health, portal, convite, recuperar, rotate-tls, ponte-ia ou stop')
+    sys.exit('Informe FORGEIA_ENV e prepare, validate, up, health, portal, convite, recuperar, rotate-tls, ponte-ia, workers ou stop')
 wipe = action == 'up' and options == ['--zerar']
-if options and not wipe and not (action == 'recuperar' and len(options) == 1 and re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]*', options[0])):
+if options and not wipe and not (action == 'workers' and len(options) == 1 and re.fullmatch('[1-4]', options[0])) and not (action == 'recuperar' and len(options) == 1 and re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]*', options[0])):
     sys.exit('Opção não reconhecida: '+' '.join(options)+'. Só existe sh lab32 up --zerar')
 if any(k for k in os.environ if (k.startswith('FORGEIA_') and k not in ('FORGEIA_ENV','FORGEIA_INSTANCIA')) or k == 'DEBUG'):
     sys.exit('Configuração ambígua')
@@ -25,6 +25,11 @@ name, folder, project, root = place.env, place.folder, place.project, alvo.SHARE
 if action != 'prepare' and not (folder/'target').is_file():
     sys.exit('Perfil não preparado. Execute sh lab32 prepare uma vez para '+name)
 os.umask(0o077)
+if action == 'workers':
+    # Quantos executores a fila tem. Cada um usa memória própria; a soma dos trabalhos continua nas vagas da tela.
+    if options:(folder/'workers').write_text(options[0])
+    print('Executores:',(folder/'workers').read_text() if (folder/'workers').is_file() else '1',*(['· vale na próxima vez que o ambiente subir'] if options else []))
+    sys.exit(0)
 def issue_tls(dest):
     subprocess.run(['openssl','req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-256',
                     '-noenc','-days','7','-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1',
@@ -177,6 +182,9 @@ import data48
 data48.configure(config,folder,name,action)
 import data52
 data52.configure(config,folder,name,action)
+executores = (folder/'workers').read_text() if (folder/'workers').is_file() else '1'
+if not re.fullmatch('[1-4]', executores):sys.exit('Quantidade de executores inválida: use de 1 a 4')
+services['worker']['deploy'] = {'replicas':int(executores)}
 services['web']['ports'] = [f'127.0.0.1:{place.port}:4173']
 # Processo que cai por erro ou falta de memória volta sozinho. Parada pedida por uma pessoa continua parada.
 for service, spec in services.items():

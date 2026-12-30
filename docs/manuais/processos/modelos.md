@@ -60,7 +60,7 @@ O resultado é sempre um rascunho.
 
 | Tipo de etapa | Para que serve |
 |---|---|
-| Tarefa de agente, Equipe | Fazem o trabalho e escrevem dados do fluxo |
+| Tarefa de agente, Equipe | Fazem o trabalho e escrevem dados do fluxo. Na tarefa de agente, a persona e as habilidades valem só naquela etapa |
 | Ferramenta | Usa uma ferramenta liberada para o agente |
 | Regra de cálculo | Faz contas com os dados, sem modelo |
 | Decisão | Segue por sim ou não, por uma condição |
