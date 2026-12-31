@@ -103,11 +103,11 @@ def projeta(o,abertas=False,so=None):
         WHERE j.tarefa='' AND {"j.state NOT IN ('concluído','respondido','cancelado')" if abertas else 'true'} AND (%s::text IS NULL OR j.code=%s) ORDER BY j.id""",(so,so)).fetchall()
     run={}
     for j in J:run.setdefault((j['code'],j['version']),[]).append('pergunta' if j['ask'] else j['state'])
-    X={}
+    # Sem junção: logo depois de uma carga grande, o banco ainda supõe a tabela pequena e a junção passava do tempo limite.
+    X={};onde={r['code']:r['node'] for r in c.execute('SELECT code,node::text node FROM assignments WHERE org=%s AND (%s::text IS NULL OR code=%s)',(o.org,so,so))}
     for r in c.execute(f"""SELECT u.code,u.version,u.event->>'state' s,u.event->>'action' a,u.event->>'author' author,u.event->'editors' editors,u.event->>'utc' utc,left(u.event->'content'->>'problema',200) title,
-        u.event->'content'->>'prioridade' prio,u.event->'content'->>'responsavel' resp,n.node::text node FROM (SELECT DISTINCT ON(code) code,version,event FROM demand_events WHERE %s::text IS NULL OR code=%s ORDER BY code,version DESC) u
-        LEFT JOIN assignments n ON n.code=u.code AND n.org=%s""",(so,so,o.org)):
-        r['who']=owners.get(r['code']) or responsaveis.key(o.project,r['resp']);X[r['code']]=r
+        u.event->'content'->>'prioridade' prio,u.event->'content'->>'responsavel' resp FROM (SELECT DISTINCT ON(code) code,version,event FROM demand_events WHERE %s::text IS NULL OR code=%s ORDER BY code,version DESC) u""",(so,so)):
+        r['node']=onde.get(r['code']);r['who']=owners.get(r['code']) or responsaveis.key(o.project,r['resp']);X[r['code']]=r
         if abertas and r['s'] in fim:continue
         sit=de_demanda(r['s'],r['a'],run.get((r['code'],r['version']),()))
         row(id='demanda-'+r['code'],tipo='Demanda',codigo=r['code'],titulo=r['title'],setor=r['node'] or '',solicitante=r['author'],responsavel=r['who'],situacao=sit,etapa=r['s'],prioridade=r['prio'],prazo=due.get(r['code']),movimento=r['utc'],versao=str(r['version']),

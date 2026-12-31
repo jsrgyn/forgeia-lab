@@ -192,6 +192,8 @@ def many(c):
     c.executemany('INSERT INTO demand_events VALUES (%s,%s,%s,%s,%s,%s,%s)',rows)
     pay=c.execute('SELECT payload,audit,result FROM jobs WHERE result IS NOT NULL LIMIT 1').fetchone()
     c.executemany("INSERT INTO jobs(project,code,version,specialty,emergency,priority,requested_by,payload,state,result,audit) VALUES(%s,%s,1,'Analista',false,1,%s,%s,'concluído',%s,%s)",[(A,f'D{10000+n}',P['Íris'],Jsonb(pay['payload']),Jsonb(pay['result']),Jsonb(pay['audit'])) for n in range(1200)])
+# O banco mede as tabelas ainda pequenas: a lista não pode depender de ele medir de novo depois da carga.
+tx(lambda c:c.execute('ANALYZE demand_events,assignments,jobs'))
 tx(many,A,P['Íris'])
 T1=[]
 for w,k in (('dono',dict(visao='tudo')),('dono',dict(visao='tudo',modo='quadro')),('dono',dict(visao='tudo',busca='pedido',ordem='prazo',pagina=40)),('Ada',dict(visao='decidir')),('Íris',dict(visao='meus')),('Beto',dict(visao='tudo'))):

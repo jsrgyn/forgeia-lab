@@ -53,15 +53,17 @@ function Casos({q,muda,casos}){
   <Linhas r="Respostas fixas" v={c.respostas} muda={k=>put({respostas:k})} nova={{no:R[0]?.id||''}} mais="Incluir resposta" cada={(a,pa)=>{const n=q.nos.find(i=>i.id===a.no);return <><Lista r="Etapa" v={a.no} muda={k=>pa({no:k,rota:''})} itens={R.map(i=>({id:i.id,nome:i.nome}))}/>{n&&saidas(n).length>0&&<Lista r="Sai por" v={a.rota} muda={k=>pa({rota:k})} itens={saidas(n).map(k=>({id:k,nome:ROTA[k]||k}))} vazio="Caminho comum"/>}{n&&!['aprovacao','espera','roteador'].includes(n.tipo)&&<Texto r="Falha com o motivo" v={a.falha} muda={k=>pa({falha:k})}/>}</>}}/>
   <Varias r="Passa por" v={c.passa_por} muda={k=>put({passa_por:k})} itens={P}/><Varias r="Não passa por" v={c.nao_passa} muda={k=>put({nao_passa:k})} itens={P}/><Lista r="Termina como" v={c.termina} muda={k=>put({termina:k})} itens={['Concluída','Recusada','Parada'].map(k=>({id:k,nome:k}))} vazio="Concluída"/></>}}/></>
 }
+// O banco devolve as mesmas chaves em outra ordem: só o conteúdo conta como mudança.
+const marca=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x)
 export function DesenhoFluxo({id,base,pode,arquivo,run}){
  const [o,setO]=useState(null),[q,set]=useState(null),[ini,setIni]=useState(''),[sel,abre]=useState(''),[aba,vai]=useState(arquivo?'Arquivo':'Desenho'),[c,setC]=useState(null),[yaml,setY]=useState(''),[velho,suja]=useState(true),[ocupado,wait]=useState(false),[novoTipo,tipo]=useState('tarefa'),painel=useRef(null),yid=useId()
- const faz=async(op,a,quieto=true)=>{wait(true);try{return await run(op,a,quieto)}finally{wait(false)}},mudou=q&&JSON.stringify(q)!==ini
+ const faz=async(op,a,quieto=true)=>{wait(true);try{return await run(op,a,quieto)}finally{wait(false)}},mudou=q&&marca(q)!==ini
  const recebe=r=>{if(!r)return;setC(r);set(r.desenho);setY(r.texto);suja(false)}
- async function carrega(){const r=await faz('desenhar',id?{id}:{});if(!r)return;setO(r.opcoes);if(r.desenho){const k=await faz('conferir',{id});if(k){recebe(k);setIni(JSON.stringify(k.desenho))}}}
+ async function carrega(){const r=await faz('desenhar',id?{id}:{});if(!r)return;setO(r.opcoes);if(r.desenho){const k=await faz('conferir',{id});if(k){recebe(k);setIni(marca(k.desenho))}}}
  useEffect(()=>{if(o&&id&&!mudou)carrega()},[base])
  useEffect(()=>{if(sel&&painel.current)painel.current.focus({preventScroll:false})},[sel])
  const muda=v=>{set(k=>({...k,...v}));suja(true)},etapa=(k,v)=>muda({nos:q.nos.map(n=>n.id===k?{...n,...v}:n)}),envia=()=>aba==='Arquivo'?{yaml}:{desenho:q}
- const confere=async()=>recebe(await faz('conferir',{...(id?{id}:{}),...envia()})),grava=async()=>{const r=await faz('salvar',{...(id?{id,base}:{}),...envia()},false);if(r){if(id)setIni(JSON.stringify(q));else{setY('');set(null);setC(null)}}}
+ const confere=async()=>recebe(await faz('conferir',{...(id?{id}:{}),...envia()})),grava=async()=>{const r=await faz('salvar',{...(id?{id,base}:{}),...envia()},false);if(r){if(id)setIni(marca(q));else{setY('');set(null);setC(null)}}}
  const inclui=()=>{const n={id:apelido(o.tipos[novoTipo],q.nos.map(k=>k.id)),tipo:novoTipo,nome:o.tipos[novoTipo],...(novoTipo==='compensacao'?{}:{depois:sel&&q.nos.find(k=>k.id===sel&&!['fim','compensacao'].includes(k.tipo))?[sel]:[]})};const fim=q.nos.findIndex(k=>k.tipo==='fim');muda({nos:fim<0?[...q.nos,n]:[...q.nos.slice(0,fim),n,...q.nos.slice(fim)]});abre(n.id)}
  const remove=async k=>{const n=q.nos.find(i=>i.id===k);if(!await confirmar({titulo:`Remover ${n.nome}?`,texto:['As ligações desta etapa saem junto. Nada é gravado até você salvar.'],botao:'Remover',cancelar:'Voltar',perigo:true}))return;muda({nos:q.nos.filter(i=>i.id!==k).map(i=>({...i,depois:(i.depois||[]).filter(r=>ref(r)[0]!==k),...(i.volta_para===k?{volta_para:'',vezes:''}:{})}))});abre('')}
  if(!o)return <div className="desenho"><Botao type="button" disabled={ocupado} onClick={carrega}>{arquivo?'Colar um arquivo':pode?'Abrir o desenho':'Ver o desenho'}</Botao></div>

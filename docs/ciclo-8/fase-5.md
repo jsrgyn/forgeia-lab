@@ -90,7 +90,7 @@ sh instancia remover fase5
 
 ## 6. Pendências resolvidas depois do fechamento
 
-Em 30/12/2026, com as imagens construídas da branch `forgeia/ciclo-8-143-171`. O commit `9417bc3` entrou por avanço direto. Nada foi enviado ao servidor.
+Em 30/12/2026, com as imagens construídas da branch `forgeia/ciclo-8-143-171`. O commit `9417bc3` entrou por avanço direto. O envio à `main`, pedido pelo usuário no mesmo dia, está em [decisões](../decisoes.md).
 
 ### Fila por setor
 
@@ -110,7 +110,7 @@ A prova é [fila167](../../tests/fila167.py), com oito blocos: setor, visão de 
 
 `atividades137`, `arquivos138`, `sessao124`, `percurso167` e `tela137` passaram.
 
-`atividades137` falhou uma vez com o código final, com "A plataforma está ocupada agora". Era a última de seis provas na mesma instância, com as suítes da simulação rodando ao lado. Sozinha, em instância nova, passou em duas de duas.
+`atividades137` falhou uma vez com o código final, com "A plataforma está ocupada agora". A causa era a lista de atividades: logo depois de uma carga grande, o banco ainda supunha a tabela pequena, e a consulta passava do limite de 3 s. A prova agora cria essa condição de propósito. Antes da correção, ela falhava, com listas de 1,4 a 2,8 s. Depois, passou em duas instâncias.
 
 ### Defeitos encontrados e corrigidos
 
@@ -120,6 +120,8 @@ A prova é [fila167](../../tests/fila167.py), com oito blocos: setor, visão de 
 | Portabilidade | Vínculo com setor inativo impedia exportar tudo | O vínculo fica fora, como o setor |
 | Portabilidade | Agente com ferramenta pronta ou de sistema ligado não podia ser exportado | A ferramenta entra como referência. A que não existe mais fica de fora |
 | Avisos | O aviso de fluxo, equipe ou setor abria "Agente não encontrado" | Abre a atividade |
+| Atividades | Depois de uma carga grande, a lista respondia "A plataforma está ocupada agora" | A alocação é lida à parte, sem junção. Prova em `atividades137` |
+| Fluxos | "Há mudanças que ainda não foram gravadas" aparecia sem mudança, porque o banco devolve os campos em outra ordem | A tela compara o conteúdo. Prova em `tela163` |
 | `tela36` | Marcava o primeiro item antes de o filtro responder, e passava sem exportar um fluxo | Espera um item do tipo certo |
 
 `portable36` conferiu a assinatura dos dois pacotes: 33 objetos no fluxo e 1.050 na fábrica inteira.
@@ -140,13 +142,13 @@ A prova é [fila167](../../tests/fila167.py), com oito blocos: setor, visão de 
 - Os campos têm nome próprio e já vêm com um exemplo.
 - A entrega fica na aba **Resultado**, e a aprovação tem um segundo botão.
 
-Nenhuma pessoa seguiu os tutoriais.
-
 ### O que continua aberto
 
-- `tela132` rodou antes das correções de Portabilidade e de Avisos, que não mexem na tela dela. As demais provas foram repetidas com o código final.
-- A instância pode responder "ocupada" sob carga, como em `atividades137`. A causa não foi investigada.
-- Depois de abrir a aba **Arquivo** de um fluxo e publicar, a tela mostrou "Há mudanças que ainda não foram gravadas" sem mudança feita. Não foi investigado.
+Depois das duas últimas correções, em Atividades e Fluxos, foram repetidas `tela131`, `tela132`, `tela137`, `tela163`, `atividades137`, `arquivos138`, `fila167`, `fluxos163_sim`, `fluxos163b_sim` e `fluxos163c_sim`. As demais provas valem para o código anterior a elas.
+
+- `tela132` falhou uma vez, com duas instâncias e a simulação no ar e outra prova ao lado. O motivo não ficou registrado. Em instância nova e sem outra prova ao lado, passou.
+- Com o banco nessa mesma condição, uma leitura isolada da lista levou 2,7 s, e a cópia de eventos em segundo plano, cerca de 2,5 s. Ficam perto do limite de 3 s e não foram corrigidas.
+- Nenhuma pessoa seguiu os tutoriais.
 
 ```sh
 . ./engine.sh
