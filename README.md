@@ -66,7 +66,7 @@ O portal é a única porta de entrada. Banco, API e executor ficam em rede inter
 
 ## Início rápido
 
-Primeira vez na máquina: faça a [preparação](docs/instalacao/preparacao.md). Depois, na pasta `/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab`:
+Primeira vez na máquina: faça a [preparação](docs/instalacao/preparacao.md). O projeto roda em qualquer pasta. Para ver o que falta neste computador, rode `sh dispositivo` na pasta do projeto. Depois, nela:
 
 | | Simulação | Homologação | Produção (ensaio) |
 |---|---|---|---|

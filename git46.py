@@ -2,7 +2,7 @@
 import json,os,re,subprocess,tempfile,time
 from pathlib import Path
 
-ROOT=Path('/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab')
+ROOT=Path(__file__).resolve().parent
 
 
 def check(value):

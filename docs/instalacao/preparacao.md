@@ -7,7 +7,7 @@ Faça uma vez por computador. No fim, as imagens estão construídas e qualquer 
 | Item | Valor |
 |---|---|
 | Computador | Mac com processador Apple (arm64). Linux e Windows não são suportados pelos comandos deste repositório |
-| Pasta | `/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab`. Os comandos recusam qualquer outra, para não atingir outro projeto |
+| Pasta | Qualquer uma, em disco APFS, sem dois-pontos nem vírgula no caminho. Os comandos conferem se ela é a deste projeto |
 | Memória | 4 GB livres para a máquina virtual |
 | Disco | Cerca de 15 GB livres |
 | Rede | Na preparação. Depois, só para falar com um provedor de IA que você cadastrar |
@@ -27,11 +27,13 @@ Se falhar: rode `brew doctor` e siga as instruções dele.
 ## 2. Entrar na pasta
 
 ```sh
-cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab && pwd -P
+cd "CAMINHO/forgeia-lab" && sh dispositivo
 ```
 
-Resultado esperado: `/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab`.
-Se falhar: em outra pasta, os comandos saem com código 1 e sem mensagem.
+Troque `CAMINHO` pelo caminho do projeto neste computador.
+
+Resultado esperado: a pasta do projeto, o local da máquina virtual e a lista do que falta. Na primeira vez há pendências: os passos seguintes as resolvem.
+Se aparecer `Esta pasta não é a raiz do ForgeIA Lab`: entre na pasta certa e repita.
 
 ## 3. Criar as pastas e chaves locais
 
@@ -43,7 +45,7 @@ Resultado esperado: a versão do Docker Compose na última linha.
 Para confirmar: `ls .local/share` mostra `admin`, `app` e `init.sql`.
 Se aparecer `Restaurar segredos originais antes de continuar`: a máquina já foi preparada e falta um arquivo. Recupere o original de uma cópia. Não crie outro sobre um banco que existe.
 
-> As pastas `.local` e `.l` guardam chaves e cópias. A máquina virtual fica em `/Volumes/Dados/johnathansilvaresende/.forgeia`, porque o macOS limita o tamanho do endereço do socket. Não vão para o Git. Não apague nem compartilhe.
+> As pastas `.local` e `.l` guardam chaves e cópias. A máquina virtual fica dentro de `.l` ou, se o caminho for longo demais para o macOS, em `.forgeia` na sua pasta de usuário. `sh dispositivo` mostra o local. Não vão para o Git. Não apague nem compartilhe.
 
 ## 4. Ligar a máquina virtual exclusiva
 

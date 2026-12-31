@@ -24,7 +24,7 @@ runpy.run_path("casos.py", run_name="__main__")
 
 
 def executar(code, files):
-    socket = Path("/Volumes/Dados/johnathansilvaresende/.forgeia/forgeia-lab/docker.sock")
+    socket = Path(os.environ.get("COLIMA_HOME", "/ausente"))/"forgeia-lab/docker.sock"
     if (os.environ.get("DOCKER_CONTEXT") != "colima-forgeia-lab"
             or os.environ.get("DOCKER_CONFIG") != str(Path.cwd()/".local/docker")
             or os.environ.get("DOCKER_HOST") or not socket.is_socket()

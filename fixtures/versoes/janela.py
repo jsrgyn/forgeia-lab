@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs
 
-ROOT=Path("/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab")
+ROOT=Path(__file__).resolve().parents[2]
 if Path.cwd()!=ROOT:
     sys.exit("Raiz inválida")
 sys.path[:0]=[str(ROOT/"fixtures"),str(ROOT/"fixtures/versoes")]

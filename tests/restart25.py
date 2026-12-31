@@ -1,11 +1,11 @@
 from ciclo import Client,tag
 import subprocess,os
 from pathlib import Path
-root=Path('/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab')
+root=Path(__file__).resolve().parents[1]
 if Path.cwd()!=root or os.getenv('DOCKER_CONTEXT')!='colima-forgeia-lab' or os.getenv('DOCKER_HOST'):
     raise SystemExit('Use . ./engine.sh na raiz exclusiva')
 endpoint=subprocess.check_output(['docker','context','inspect','colima-forgeia-lab','--format','{{.Endpoints.docker.Host}}'],text=True).strip()
-if endpoint!='unix://'+'/Volumes/Dados/johnathansilvaresende/.forgeia/forgeia-lab/docker.sock':
+if endpoint!='unix://'+os.environ['COLIMA_HOME']+'/forgeia-lab/docker.sock':
     raise SystemExit('Destino inesperado')
 a,l=Client('Ana','Designer'),Client('Lia','Designer')
 f=a.do('simulate',name='Espera '+tag(),nodes=[dict(id='x',kind='Decisão',owner='Ana')])

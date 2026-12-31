@@ -1,0 +1,63 @@
+#!/bin/sh
+# Confere se este computador está pronto e mostra o que falta, na ordem. Não altera, não liga e não apaga nada.
+# Uso: sh dispositivo [simulation|staging|production]
+set -eu
+cd "$(dirname "$0")"
+perfil=${1:-}
+case "$#:$perfil" in 0:|1:simulation|1:staging|1:production) ;; *) echo 'Uso: sh dispositivo [simulation|staging|production]' >&2; exit 2 ;; esac
+. ./env.sh
+faltas=0
+ok() { echo "ok      $1"; }
+falta() { faltas=$((faltas+1)); echo "FALTA   $1"; echo "        → $2"; }
+
+echo "Projeto            $root"
+echo "Máquina virtual    $COLIMA_HOME"
+echo
+if [ "$(uname -s)-$(uname -m)" = Darwin-arm64 ]; then ok 'Mac com processador Apple'
+else falta 'Este computador não é um Mac com processador Apple' 'Os comandos não funcionam aqui. Use um Mac com processador Apple'; fi
+disco=$(df -P "$root" | awk 'NR==2{print $1}')
+tipo=$(mount | awk -v d="$disco" '$1==d{print}' | sed -n 's/.*(\([a-z0-9]*\).*/\1/p' | head -1)
+case "$tipo" in apfs|hfs) ok "Disco do projeto em formato $tipo" ;;
+  *) falta "Disco do projeto em formato ${tipo:-desconhecido}, que não protege as chaves" 'Mova a pasta do projeto para um disco do Mac (APFS). Não é preciso formatar este' ;; esac
+ausentes=
+for c in colima docker python3 git openssl curl; do command -v "$c" >/dev/null || ausentes="$ausentes $c"; done
+[ -x /opt/homebrew/lib/docker/cli-plugins/docker-compose ] || ausentes="$ausentes docker-compose"
+if [ -z "$ausentes" ]; then ok 'Ferramentas instaladas'
+else falta "Ferramentas ausentes:$ausentes" 'brew install colima docker docker-compose python node git'; fi
+if [ -s .local/share/admin ] && [ -s .local/share/app ] && [ -s .local/share/init.sql ]; then ok 'Pastas e chaves locais'
+else falta 'Pastas e chaves locais' 'sh prepare'; fi
+
+estado=
+[ ! -d "$COLIMA_HOME/forgeia-lab" ] || estado=$(colima list 2>/dev/null | awk '$1=="forgeia-lab"{print $2}')
+case "$estado" in
+  Running)
+    if (. ./engine.sh && [ "$(docker info --format '{{.Name}}' 2>/dev/null)" = colima-forgeia-lab ]) >/dev/null 2>&1; then ok 'Máquina virtual ligada e exclusiva'
+    else falta 'A máquina virtual está ligada, mas o Docker dela não responde' 'sh start-vm'; fi ;;
+  Broken) falta 'A máquina virtual travou. Pode acontecer quando o disco é desconectado com ela ligada' "(. ./env.sh && colima stop --profile forgeia-lab --force) e depois sh start-vm. Os dados ficam no disco dela" ;;
+  '') falta 'A máquina virtual ainda não existe neste computador' 'sh start-vm' ;;
+  *) falta 'A máquina virtual está desligada' 'sh start-vm' ;;
+esac
+if [ "$estado" != Running ]; then
+  base=$COLIMA_HOME; while [ ! -d "$base" ]; do base=$(dirname "$base"); done
+  livre=$(df -Pg "$base" | awk 'NR==2{print $4}')
+  if [ "$livre" -ge 15 ]; then ok "Espaço livre: $livre GB"
+  else falta "Só $livre GB livres onde fica a máquina virtual" 'Libere espaço até ter 15 GB'; fi
+fi
+imagens=
+for i in python web db; do [ -s ".local/share/33/$i.id" ] || imagens="$imagens $i"; done
+if [ -z "$imagens" ]; then ok 'Imagens construídas'
+else falta "Imagens sem registro neste computador:$imagens" 'sh lab32 build --rede, com internet. Na primeira vez, baixe antes os pacotes: docs/instalacao/preparacao.md, passo 6'; fi
+
+if [ -n "$perfil" ]; then
+  pasta=".local/share/33/$perfil"
+  if [ -s "$pasta/target" ]; then ok "Ambiente $perfil preparado"
+  else falta "Ambiente $perfil não preparado" "FORGEIA_ENV=$perfil sh lab32 prepare && FORGEIA_ENV=$perfil sh recovery38 init"; fi
+  if [ "$perfil" != simulation ] && [ -s "$pasta/tls_cert" ]; then
+    cert=$pasta; [ ! -s "$pasta/certificate" ] || cert="$pasta/$(cat "$pasta/certificate")"
+    if openssl x509 -in "$cert/tls_cert" -noout -checkend 86400 >/dev/null 2>&1; then ok 'Certificado válido'
+    else falta 'Certificado vencido ou a menos de 1 dia de vencer' "FORGEIA_ENV=$perfil sh lab32 rotate-tls"; fi
+  fi
+fi
+echo
+if [ "$faltas" -eq 0 ]; then echo "Pronto para subir${perfil:+: FORGEIA_ENV=$perfil sh lab32 up}"
+else echo "Pendências: $faltas. Resolva de cima para baixo e rode sh dispositivo${perfil:+ $perfil} de novo."; exit 1; fi

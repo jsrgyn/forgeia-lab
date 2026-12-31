@@ -6,6 +6,72 @@ Ambiente com as regras de uso real. Nasce vazio, recusa dados de exemplo e nunca
 
 Para ensaiar sem criar o ambiente definitivo, use uma [instância descartável](docs/instalacao/operacao.md#instância-descartável): `sh instancia criar production ensaio`. Os passos são os mesmos.
 
+## Neste computador
+
+Faça isto antes de tudo, em cada computador novo e sempre que um comando falhar. O projeto roda em qualquer pasta de um Mac com processador Apple. Não é preciso criar unidade, formatar disco nem repetir o nome das pastas de outro computador.
+
+1. Abra o terminal e entre na pasta onde o projeto está. Nos comandos deste guia, troque `CAMINHO` pelo caminho dela.
+
+   ```sh
+   cd "CAMINHO/forgeia-lab"
+   ```
+
+2. Confira o computador:
+
+   ```sh
+   sh dispositivo production
+   ```
+
+   O comando só confere. Ele mostra a pasta do projeto, o local da máquina virtual e cada pendência com o comando que a resolve.
+3. Resolva as pendências de cima para baixo, com os [comandos abaixo](#comandos-para-resolver-as-pendências), e repita até aparecer `Pronto para subir`.
+
+| Fique ciente | Por quê |
+|---|---|
+| Cada computador tem produção e dados próprios | Usuários, fábricas e demandas ficam na máquina virtual. O Git leva só o programa |
+| Desligue antes de desconectar um disco externo: `(. ./env.sh && colima stop --profile forgeia-lab)` | Tirar o disco com a máquina virtual ligada pode travá-la |
+| O disco do projeto precisa ser APFS, o formato padrão do Mac | Em exFAT e parecidos, as chaves ficam sem proteção |
+| Não apague `.local`, `.l` nem a pasta que aparece em `Máquina virtual` | Ali estão as chaves, as cópias e os dados |
+
+### Comandos para resolver as pendências
+
+Rode na pasta do projeto, nesta ordem, só os que `sh dispositivo production` pedir.
+
+**A máquina virtual travou.** O primeiro comando força o desligamento e o segundo liga de novo. O disco dela não é apagado:
+
+```sh
+(. ./env.sh && colima stop --profile forgeia-lab --force)
+sh start-vm
+```
+
+**Já havia produção nesta máquina virtual.** Faça uma cópia antes de subir, porque `up` muda o banco e não tem volta:
+
+```sh
+(. ./engine.sh && docker start forgeia33-production-db-1)
+FORGEIA_ENV=production sh recovery38 backup
+```
+
+Se aparecer `No such container`, não há produção anterior nela: siga adiante. Com qualquer outro erro, pare e não rode `up`.
+
+**Faltam imagens.** Com internet, baixe os pacotes e construa. É a parte mais demorada:
+
+```sh
+sh prepare43 && sh prepare63 && sh prepare64
+sh prepare67 && sh prepare69 && sh prepare66
+sh lab32 build --rede
+```
+
+**O certificado venceu.** Ele vale 7 dias:
+
+```sh
+FORGEIA_ENV=production sh lab32 rotate-tls
+```
+
+**Confira de novo.** Resultado esperado: `Pronto para subir`.
+
+```sh
+sh dispositivo production
+```
+
 ## Antes de começar
 
 | Situação | O que fazer |
@@ -15,7 +81,7 @@ Para ensaiar sem criar o ambiente definitivo, use uma [instância descartável](
 | Já está tudo ligado | Só confira o destino |
 
 ```sh
-cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
+cd "CAMINHO/forgeia-lab"
 sh start-vm
 (. ./engine.sh && docker info --format '{{.Name}}')
 ```
@@ -41,7 +107,7 @@ Cada serviço principal tem limite de 384 MB de memória. A API usa até 1,5 pro
 ## 1. Conferir a versão
 
 ```sh
-cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
+cd "CAMINHO/forgeia-lab"
 (. ./engine.sh && docker info --format '{{.Name}}')
 cat .local/share/33/python.id .local/share/33/web.id
 (. ./engine.sh && docker inspect forgeia33-staging-api-1 --format '{{.Image}}')
@@ -92,14 +158,14 @@ sh lab32 validate && sh lab32 up && sh lab32 health
 Em outro terminal, que permanece aberto:
 
 ```sh
-cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
+cd "CAMINHO/forgeia-lab"
 FORGEIA_ENV=production sh lab32 portal
 ```
 
 Confirme em um terceiro:
 
 ```sh
-cd /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab
+cd "CAMINHO/forgeia-lab"
 d=.local/share/33/production
 if test -f "$d/certificate"; then d="$d/$(cat "$d/certificate")"; fi
 curl --noproxy '*' --cacert "$d/tls_cert" https://127.0.0.1:4234/api/readiness

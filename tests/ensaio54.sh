@@ -4,7 +4,7 @@
 set -u
 . ./engine.sh
 test "$DOCKER_CONTEXT" = colima-forgeia-lab || { echo 'Contexto inválido'; exit 2; }
-test "$(pwd)" = /Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab || exit 2
+test "$(pwd -P)" = "$root" || exit 2
 out="$root/.local/share/33/ensaio54"; mkdir -p "$out"
 run="$out/$(date +%Y%m%dT%H%M%S).tsv"
 groups=${*:-base fluxo portab recup ui}

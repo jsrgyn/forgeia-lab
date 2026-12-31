@@ -1,5 +1,10 @@
 #!/bin/sh
 . ./env.sh
+[ -s .local/share/admin ] || { echo 'Faça antes a preparação: sh prepare' >&2; exit 1; }
+if [ -d "$COLIMA_HOME/forgeia-lab" ] && colima list 2>/dev/null | grep -Eq '^forgeia-lab +Broken'; then
+  echo 'A máquina virtual travou. Nada foi alterado. Rode sh dispositivo para ver como destravar.' >&2; exit 1
+fi
 # O Colima ignora COLIMA_HOME quando a pasta não existe.
 mkdir -p "$COLIMA_HOME" && chmod 700 "$COLIMA_HOME"
+printf '%s\n' "$COLIMA_HOME" > .local/vm-local
 colima start --profile forgeia-lab --activate=false --cpu 2 --memory 4 --disk 30 --runtime docker --mount "$root/.local/share:w" --ssh-agent=false

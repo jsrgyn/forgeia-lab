@@ -63,6 +63,7 @@ Limites que permanecem:
 - Exceção pedida pelo usuário em 30/12/2026: antecipar, uma vez, a integração da decisão 7. Depois da etapa 167 validada, a `main` local e a do repositório `jsrgyn/forgeia-lab` avançam sem força até a documentação que a acompanha. O ensaio completo e a auditoria do ciclo ainda não foram feitos. A decisão 7 continua valendo para as etapas 168 a 171. Não inclui implantação.
 - Segunda exceção pedida pelo usuário em 30/12/2026: avançar mais uma vez, sem força, a `main` local e a do repositório `jsrgyn/forgeia-lab`, com as pendências da fase 5 resolvidas. O ensaio completo e a auditoria do ciclo continuam por fazer. Não inclui implantação nem envios seguintes.
 - Terceira exceção, pedida pelo usuário em 31/12/2026: avançar mais uma vez, sem força, as mesmas duas `main`, com as correções de espera e de cópia de eventos. As demais condições da segunda exceção continuam valendo.
+- Quarta exceção, pedida pelo usuário em 31/12/2026: avançar mais uma vez, sem força, as mesmas duas `main`, com a raiz descoberta em cada computador e os guias de subida. As demais condições da segunda exceção continuam valendo.
 - Fila por setor, pedida pelo usuário em 30/12/2026: a demanda alocada a um setor vai só para agente desse setor ou de lugar abaixo dele. Sem agente da função ali, vale a fábrica inteira, para o trabalho não ficar preso.
 - Os dados existentes são preservados. Só `sh lab32 up --zerar`, digitado pelo usuário, apaga a base da homologação. Agente usa `--zerar` apenas na instância descartável.
 - Pacote novo, só os da [lista única](ciclo-8/etapa-143.md#lista-única-de-pacotes) que o usuário aprovar. Em 29/12/2026 ele aprovou os dez, sem recusa. Fora dela, é preciso pedir, com nome, versão, licença e motivo.
@@ -173,14 +174,16 @@ Etapa 05.
 
 Decisão do usuário em 29/12/2026.
 
-- A raiz oficial é `/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab`. A anterior, `/Volumes/MyDisc/Projetos/forgeia-lab`, vale só para os registros antigos.
-- A máquina virtual exclusiva fica em `/Volumes/Dados/johnathansilvaresende/.forgeia`. O endereço do socket não pode passar de 104 caracteres.
+- Decisão do usuário em 31/12/2026: o laboratório roda em qualquer computador e pasta, sem unidade nem diretório de nome fixo. A raiz é a pasta do projeto, reconhecida pelos arquivos dele.
+- A máquina virtual exclusiva é procurada nesta ordem: a registrada em `.local/vm-local`; uma `.forgeia` em pasta acima que monte esta raiz; `.l/.colima` no projeto; `~/.forgeia`, quando o caminho é longo. O endereço do socket precisa ter menos de 104 caracteres.
+- `sh dispositivo` confere o computador e não altera nada.
 - `temp.zip` não é versionado. O histórico não é reescrito.
 
 ## Decisões substituídas
 
 | Decisão | Origem | O que vale hoje |
 |---|---|---|
+| Raiz única em `/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab` e máquina virtual em `/Volumes/Dados/johnathansilvaresende/.forgeia` | Decisão de 29/12/2026 | Raiz e máquina virtual descobertas em cada computador, por decisão de 31/12/2026 |
 | Usar projetos Compose `forgeia-aurora` e `forgeia-boreal`, com redes, volumes e armazenamento separados, sem recursos externos compartilhados. Aurora começaria pelo módulo Clientes, e Boreal seria o segundo projeto, de controle | Etapa 01 | Não foi criada na etapa 03. Os dois são registros no mesmo banco, separados por RLS. A separação por Compose existe entre os ambientes |
 | Em teste futuro, cadastrar C001 como Lua Azul em Aurora e C001 como Sol Verde em Boreal, alterar um e verificar o outro. Nenhum cadastro foi criado naquela etapa | Etapa 01 | O princípio está em Isolamento e catálogo |
 | Hipótese: uma VM Colima arm64 com 2 CPUs, 4 GiB de RAM e disco virtual de 30 GiB basta para ensaios leves dos dois projetos, com 8 a 15 GiB ocupados no início e sem GPU | Etapa 01 | A VM exclusiva autorizada na etapa 02, com esse tamanho |

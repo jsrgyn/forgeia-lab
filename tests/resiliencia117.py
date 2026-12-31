@@ -2,7 +2,7 @@
 tempo esgotado, rajada de leituras e banco parado. Uso: sh tests/suite.sh host:resiliencia117"""
 import json,os,subprocess,sys,time
 from pathlib import Path
-root=Path('/Volumes/Dados/johnathansilvaresende/projetos/my/forgeia-lab');B='forgeia33-simulation'
+root=Path(__file__).resolve().parents[1];B='forgeia33-simulation'
 if Path.cwd()!=root or os.getenv('DOCKER_CONTEXT')!='colima-forgeia-lab' or os.getenv('DOCKER_HOST'):raise SystemExit('Use . ./engine.sh na raiz exclusiva')
 def docker(*a,data=None):return subprocess.run(['docker',*a],input=data,capture_output=True,text=True,check=True,timeout=170).stdout
 for s in ('api','db','worker','tools67'):assert docker('inspect',f'{B}-{s}-1','--format','{{index .Config.Labels "com.docker.compose.project"}}').strip()==B
