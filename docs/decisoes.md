@@ -64,6 +64,7 @@ Limites que permanecem:
 - Segunda exceção pedida pelo usuário em 30/12/2026: avançar mais uma vez, sem força, a `main` local e a do repositório `jsrgyn/forgeia-lab`, com as pendências da fase 5 resolvidas. O ensaio completo e a auditoria do ciclo continuam por fazer. Não inclui implantação nem envios seguintes.
 - Terceira exceção, pedida pelo usuário em 31/12/2026: avançar mais uma vez, sem força, as mesmas duas `main`, com as correções de espera e de cópia de eventos. As demais condições da segunda exceção continuam valendo.
 - Quarta exceção, pedida pelo usuário em 31/12/2026: avançar mais uma vez, sem força, as mesmas duas `main`, com a raiz descoberta em cada computador e os guias de subida. As demais condições da segunda exceção continuam valendo.
+- Quinta exceção, pedida pelo usuário em 31/12/2026: avançar mais uma vez, sem força, as mesmas duas `main`, com o AGENTS.md sem caminho fixo. As demais condições da segunda exceção continuam valendo.
 - Fila por setor, pedida pelo usuário em 30/12/2026: a demanda alocada a um setor vai só para agente desse setor ou de lugar abaixo dele. Sem agente da função ali, vale a fábrica inteira, para o trabalho não ficar preso.
 - Os dados existentes são preservados. Só `sh lab32 up --zerar`, digitado pelo usuário, apaga a base da homologação. Agente usa `--zerar` apenas na instância descartável.
 - Pacote novo, só os da [lista única](ciclo-8/etapa-143.md#lista-única-de-pacotes) que o usuário aprovar. Em 29/12/2026 ele aprovou os dez, sem recusa. Fora dela, é preciso pedir, com nome, versão, licença e motivo.
