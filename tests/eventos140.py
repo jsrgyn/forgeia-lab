@@ -17,6 +17,12 @@ with connect() as db,db.transaction(force_rollback=True):
     t=time.perf_counter()
     for _ in range(5):assert live.publish(c)==0
     ms=(time.perf_counter()-t)*200;assert ms<400,ms
+    # O pior plano que o banco escolhe com estatística velha é o laço dentro de laço: a recuperação não pode depender dele.
+    [c.execute(f'SET LOCAL enable_{k}=off') for k in ('hashjoin','mergejoin','indexscan','indexonlyscan','bitmapscan')];novos(6000);pior=0
+    while True:
+        t=time.perf_counter();k=live.publish(c);pior=max(pior,time.perf_counter()-t)
+        if not k:break
+    assert copiados()==7703 and pior<1,(copiados(),pior)
     assert c.execute('SHOW jit').fetchone()['jit']=='off'
 print(f'eventos140 OK · atraso de 1.700 fatos recuperado em {voltas} passagens; passagem sem novidade em {ms:.0f} ms')
 # Um registro lido pelo identificador: a versão mais nova, pelo índice, mesmo com a regra de alcance ligada.

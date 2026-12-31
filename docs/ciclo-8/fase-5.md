@@ -142,12 +142,25 @@ A prova é [fila167](../../tests/fila167.py), com oito blocos: setor, visão de 
 - Os campos têm nome próprio e já vêm com um exemplo.
 - A entrega fica na aba **Resultado**, e a aprovação tem um segundo botão.
 
+### Espera e cópia de eventos
+
+Em 31/12/2026, "A plataforma está ocupada agora" voltou por outro motivo: a leitura esperava mais de 3 s por quem estava gravando.
+
+| Onde | Defeito | Correção |
+|---|---|---|
+| Leitura das telas | Desistia depois de 3 s de espera por uma gravação lenta | Só essa espera vai até 8 s. Prova em `atividades137` |
+| Cópia de eventos em segundo plano | Depois de uma carga grande, podia passar do limite de 3 s | As duas tabelas são lidas em separado. Prova em `eventos140` |
+| `monitor139` | Lia a situação do agente nos 10 s em que "Passando" ainda vale, e a carga da prova passava do limite de 3 s | Espera o sinal acabar e dá mais tempo à carga |
+| `equipes160_sim` | Contava partidas numa lista limitada a 900 | Conta no banco |
+
+As duas provas do produto falharam com o código antigo e passaram com o novo.
+
+Com esse código, passaram as telas `tela36`, `tela131`, `tela132`, `tela137`, `tela138`, `tela141` e `tela163`, todas as suítes ligadas à fila listadas acima, e `atividades137`, `arquivos138`, `sessao124`, `percurso167`, `monitor139`, `eventos140`, `live24` e `fluxos163_sim`.
+
 ### O que continua aberto
 
-Depois das duas últimas correções, em Atividades e Fluxos, foram repetidas `tela131`, `tela132`, `tela137`, `tela163`, `atividades137`, `arquivos138`, `fila167`, `fluxos163_sim`, `fluxos163b_sim` e `fluxos163c_sim`. As demais provas valem para o código anterior a elas.
-
-- `tela132` falhou uma vez, com duas instâncias e a simulação no ar e outra prova ao lado. O motivo não ficou registrado. Em instância nova e sem outra prova ao lado, passou.
-- Com o banco nessa mesma condição, uma leitura isolada da lista levou 2,7 s, e a cópia de eventos em segundo plano, cerca de 2,5 s. Ficam perto do limite de 3 s e não foram corrigidas.
+- `tela132` falhou uma vez em 30/12/2026, e o motivo não ficou registrado. Em 31/12/2026, em instância vazia e com as suítes da simulação ao lado, passou.
+- O disco da máquina virtual às vezes para: duas gravações levaram 5 s no mesmo instante. A causa da parada não foi investigada. Acima de 8 s de espera, a tela ainda responde "A plataforma está ocupada agora". Uma gravação que espera outra continua com o limite de 3 s.
 - Nenhuma pessoa seguiu os tutoriais.
 
 ```sh

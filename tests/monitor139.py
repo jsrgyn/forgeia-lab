@@ -93,6 +93,8 @@ for a in who:
         if n[k]['amostra']:assert n[k]['valor']==w[k],(a,k,n[k],w)
         else:assert n[k]['valor'] is None and not w[k],(k,n[k],w)
     assert n['primeira']['amostra']==w['decididas'] and (not w['decididas'] or abs(n['primeira']['valor']-(w['decididas']-w['voltou'])/w['decididas'])<1e-9),(n['primeira'],w)
+# "Passando" é um sinal breve, de 10 s: a situação que fica só aparece depois dele.
+time.sleep(10.5)
 assert all(x['formula'] for x in n.values()) and n['custo']['valor'] is None;row={x['id']:x for x in ve('dono',tamanho=100)['itens']};assert row[a8]['situacao']==('Com dúvida' if of('D03')[0]['agente']==a8 else 'Falha') and row[a8]['alertas']>=1 and row[G['Mudas0']]['concluidas'] is None and row[G['Mudas0']]['situacao']=='Ocioso',row
 idle=ve('dono','ver',id=G['Mudas0']);assert all(x['valor'] is None for x in idle['numeros']),idle['numeros'];ok('Números iguais à contagem direta; sem caso não há zero')
 
@@ -157,7 +159,7 @@ for _ in range(60):
 assert [f['fato'] for f in aj][:3]==['atribuída','iniciada','produção'] and aj[2]['fase']=='Revisando',[f['fato'] for f in aj];ok('Delegação circular e ajuste de arquivo aparecem como fatos')
 # 11 · 10.000 execuções.
 def many(c):
-    org=D.org_of(c);k=c.execute('SELECT f FROM live_clock').fetchone()['f']
+    c.execute("SET LOCAL statement_timeout='60s'");org=D.org_of(c);k=c.execute('SELECT f FROM live_clock').fetchone()['f']
     c.execute("""INSERT INTO agent_facts(org,n,utc,agente,node,versao,tipo,atividade,demanda,execucao,tentativa,fato,fase,marca,texto,info) SELECT %s,%s+row_number() OVER(ORDER BY i,x.p),now()-make_interval(secs=>(10000-i)*50-x.p*4),%s,%s,1+i%%3,'Execução','execucao-9'||i,'D'||(100+i%%5000),900000+i,1,x.f,x.s,'fato','Ensaio',CASE WHEN x.f='entregue' THEN jsonb_build_object('entrada',md5(i::text),'resultado',md5(i::text)) ELSE '{}' END
         FROM generate_series(1,10000) i CROSS JOIN (VALUES (1,'atribuída','Recebendo'),(2,'iniciada','Lendo'),(3,'motor','Pensando'),(4,'produção','Trabalhando'),(5,'entregue','Passando'),(6,'aguarda decisão','Aguardando aprovação'),(7,'aceita','Concluindo')) x(p,f,s)""",(org,k,G['Compras'],N['Compras']));c.execute('UPDATE live_clock SET f=%s',(k+70000,))
 t=time.time();tx(many,A,OWNER);print('gravar',round(time.time()-t,1));T=[]

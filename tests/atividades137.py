@@ -201,6 +201,16 @@ for w,k in (('dono',dict(visao='tudo')),('dono',dict(visao='tudo',modo='quadro')
     for _ in range(4):s=time.time();r=get(w,**k);best.append(time.time()-s)
     T1.append((w,k.get('visao'),k.get('modo','lista'),r['total'],round(sorted(best)[1],3),round(max(best),3)))
 print(T1);assert max(x[-2] for x in T1)<=1 and T1[0][3]>=5000,T1;s=time.time();get('dono','contagem');print('contagem',round(time.time()-s,3));s=time.time();tell();print('avisos',round(time.time()-s,2));compare();ok('Mais de 5.000 atividades em até um segundo')
+# 15 · Quem grava pode demorar, por exemplo com o disco parado. A leitura espera a vez, com limite.
+import threading
+def segura(s):
+    pronto=threading.Event()
+    def go():
+        def f(c):access.lock(c,D.org_of(c));pronto.set();time.sleep(s)
+        tx(f,A,OWNER)
+    t=threading.Thread(target=go);t.start();assert pronto.wait(10);return t
+t=segura(4.5);s=time.time();get('Ada',visao='decidir');assert time.time()-s>3;t.join()
+t=segura(11);s=time.time();no(503,'ocupada agora',http('Ada',dict(op='lista',visao='decidir')));assert time.time()-s<10;t.join();get('Ada',visao='decidir');ok('Leitura espera uma gravação lenta, com limite')
 print('atividades137 OK')
 '''
 i=Instance(sys.argv[1])

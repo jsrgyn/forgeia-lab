@@ -18,16 +18,22 @@ def publish(c):
     for r in c.execute('SELECT project,n FROM live_clock').fetchall():
         fim=r['n'];perto=list(range(max(1,fim-499),fim+1))
         if fim>500 and not c.execute('SELECT 1 FROM live_events WHERE project=%s AND seq=%s',(r['project'],fim-500)).fetchone():return total+atrasados(c)
-        # Lista de números, e não faixa: com a regra de alcance ligada, só a igualdade usa o índice.
-        total+=c.execute("""INSERT INTO live_events SELECT o.* FROM event_outbox o WHERE o.project=%s AND o.seq=ANY(%s)
-            AND NOT EXISTS(SELECT 1 FROM live_events l WHERE l.project=o.project AND l.seq=o.seq) ORDER BY o.seq ON CONFLICT DO NOTHING""",(r['project'],perto)).rowcount
+        total+=copia(c,r['project'],perto)
     return total
 
 
+def copia(c,project,seqs):
+    """Sem junção entre as duas tabelas: logo depois de uma carga grande, o banco escolhia um plano que passava do tempo limite.
+    Lista de números, e não faixa: com a regra de alcance ligada, só a igualdade usa o índice."""
+    tem={r['seq'] for r in c.execute('SELECT seq FROM live_events WHERE project=%s AND seq=ANY(%s)',(project,seqs)).fetchall()}
+    falta=[s for s in seqs if s not in tem]
+    return c.execute('INSERT INTO live_events SELECT * FROM event_outbox WHERE project=%s AND seq=ANY(%s) ORDER BY seq ON CONFLICT DO NOTHING',(project,falta)).rowcount if falta else 0
+
+
 def atrasados(c):
-    return c.execute("""INSERT INTO live_events SELECT o.* FROM event_outbox o
-        LEFT JOIN live_events l USING(project,seq) WHERE l.seq IS NULL
-        ORDER BY o.project,o.seq LIMIT 500 ON CONFLICT DO NOTHING""").rowcount
+    falta={}
+    for r in c.execute('SELECT project,seq FROM event_outbox EXCEPT SELECT project,seq FROM live_events ORDER BY 1,2 LIMIT 500').fetchall():falta.setdefault(r['project'],[]).append(r['seq'])
+    return sum(copia(c,p,s) for p,s in falta.items())
 
 
 def bring(c):

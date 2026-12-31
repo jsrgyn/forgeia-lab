@@ -58,7 +58,12 @@ def vez(vale=True,devolve=False):
 # Leitura divide a trava da organização com outras leituras; gravação continua sozinha. Quem recebe o pedido decide, antes de abrir a transação.
 _reads=ContextVar('forgeia_leitura',default=False)
 def reading(on):_reads.set(bool(on))
-def lock(c,org):c.execute(f"SELECT pg_advisory_xact_lock{'_shared' if _reads.get() else ''}(hashtext(%s))",(str(org),))
+def lock(c,org):
+    if not _reads.get():c.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',(str(org),));return
+    if c.execute('SELECT pg_try_advisory_xact_lock_shared(hashtext(%s)) ok',(str(org),)).fetchone()['ok']:return
+    # Alguém está gravando. Com o disco lento, uma gravação passa dos 3 s de limite por consulta: só esta espera vai até 8 s.
+    old=c.execute("SELECT current_setting('statement_timeout') v,set_config('statement_timeout','8s',true)").fetchone()['v']
+    c.execute('SELECT pg_advisory_xact_lock_shared(hashtext(%s))',(str(org),));c.execute("SELECT set_config('statement_timeout',%s,true)",(old,))
 
 
 def row(c,project,person):
