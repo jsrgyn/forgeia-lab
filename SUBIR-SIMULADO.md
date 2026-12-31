@@ -4,7 +4,7 @@ Ambiente para conhecer a plataforma. Traz duas fábricas de exemplo, uma de soft
 
 ## Antes de começar
 
-O projeto roda em qualquer pasta de um Mac com processador Apple. Nos comandos, troque `CAMINHO` pelo caminho onde ele está. Para conferir o computador e ver o que falta: `sh dispositivo simulation`.
+O projeto roda em qualquer pasta de um Mac com processador Apple. Abra cada terminal já na pasta do projeto: no VS Code, Terminal → Novo terminal. Todos os comandos rodam nela. Para conferir o computador e ver o que falta: `sh dispositivo simulation`.
 
 | Situação | O que fazer |
 |---|---|
@@ -13,7 +13,6 @@ O projeto roda em qualquer pasta de um Mac com processador Apple. Nos comandos, 
 | Já está tudo ligado | Só confira o destino |
 
 ```sh
-cd "CAMINHO/forgeia-lab"
 sh start-vm
 (. ./engine.sh && docker info --format '{{.Name}}')
 ```
@@ -25,7 +24,6 @@ Resultado esperado: `colima-forgeia-lab` na última linha. Com outro nome, pare.
 Terminal 1:
 
 ```sh
-cd "CAMINHO/forgeia-lab"
 export FORGEIA_ENV=simulation
 sh lab32 prepare
 sh lab32 validate && sh lab32 up && sh lab32 health
@@ -46,7 +44,6 @@ Se `prepare` falhar com `FileExistsError`: o ambiente já foi preparado. Siga pa
 O portal fica em um segundo terminal, que permanece aberto:
 
 ```sh
-cd "CAMINHO/forgeia-lab"
 FORGEIA_ENV=simulation sh lab32 portal
 ```
 

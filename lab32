@@ -3,6 +3,14 @@ set -eu
 . ./engine.sh
 dir="$root/.local/share/33"
 mkdir -p "$dir"
+# Disco cheio na máquina virtual derruba o banco. Melhor parar antes de recriar qualquer serviço.
+case "${1:-}" in build|up)
+ livre=$(colima ssh --profile forgeia-lab -- df -Pm /var/lib/docker </dev/null 2>/dev/null | awk 'NR==2{print $4}') || livre=
+ minimo=1024; [ "$1" = up ] || minimo=5120
+ if [ -n "$livre" ] && [ "$livre" -lt "$minimo" ]; then
+  echo "O disco da máquina virtual tem só $livre MB livres, e este comando precisa de $minimo. Nada foi alterado. Rode sh dispositivo para ver como aumentar o disco." >&2; exit 1
+ fi ;;
+esac
 case "${1:-}" in
  build)
   # A primeira construção da máquina baixa os pacotes travados por hash. As seguintes não usam rede.

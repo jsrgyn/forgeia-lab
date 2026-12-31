@@ -1,10 +1,22 @@
 #!/bin/sh
+# Cria ou liga a máquina virtual. Uso: sh start-vm [disco em GB]. O padrão é 60. O disco só cresce, e guarda o que já tem.
 . ./env.sh
+disco=${1:-60}
+case "$#:$disco" in *:*[!0-9]*|*:|*:0*) echo 'Uso: sh start-vm [disco em GB]' >&2; exit 2 ;; [01]:?|[01]:??|[01]:???) ;; *) echo 'Uso: sh start-vm [disco em GB]' >&2; exit 2 ;; esac
 [ -s .local/share/admin ] || { echo 'Faça antes a preparação: sh prepare' >&2; exit 1; }
-if [ -d "$COLIMA_HOME/forgeia-lab" ] && colima list 2>/dev/null | grep -Eq '^forgeia-lab +Broken'; then
-  echo 'A máquina virtual travou. Nada foi alterado. Rode sh dispositivo para ver como destravar.' >&2; exit 1
+if [ -d "$COLIMA_HOME/forgeia-lab" ]; then
+  atual=$(sed -n 's/^disk: *\([0-9][0-9]*\).*/\1/p' "$COLIMA_HOME/forgeia-lab/colima.yaml" 2>/dev/null || true)
+  estado=$(colima list 2>/dev/null | awk '$1=="forgeia-lab"{print $2}')
+  if [ "$estado" = Broken ]; then
+    echo 'A máquina virtual travou. Nada foi alterado. Rode sh dispositivo para ver como destravar.' >&2; exit 1
+  fi
+  if [ "$estado" = Running ] && [ "${atual:-0}" -lt "$disco" ]; then
+    echo "A máquina virtual já está ligada, com disco de $atual GB. Para passar a $disco GB: (. ./env.sh && colima stop --profile forgeia-lab) e depois sh start-vm $disco"
+    exit 0
+  fi
+  [ "${atual:-0}" -le "$disco" ] || disco=$atual
 fi
 # O Colima ignora COLIMA_HOME quando a pasta não existe.
 mkdir -p "$COLIMA_HOME" && chmod 700 "$COLIMA_HOME"
 printf '%s\n' "$COLIMA_HOME" > .local/vm-local
-colima start --profile forgeia-lab --activate=false --cpu 2 --memory 4 --disk 30 --runtime docker --mount "$root/.local/share:w" --ssh-agent=false
+colima start --profile forgeia-lab --activate=false --cpu 2 --memory 4 --disk "$disco" --runtime docker --mount "$root/.local/share:w" --ssh-agent=false

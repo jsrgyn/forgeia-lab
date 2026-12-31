@@ -3,7 +3,6 @@
 Tarefas de quem mantém um ambiente no ar. Os comandos rodam na pasta do projeto, com `FORGEIA_ENV` definido:
 
 ```sh
-cd "CAMINHO/forgeia-lab"
 export FORGEIA_ENV=staging
 ```
 
@@ -92,10 +91,11 @@ A tela **Sistema → Cópia e recuperação** mostra a data da última cópia e 
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
-| `Esta pasta não é a raiz do ForgeIA Lab` | Pasta errada | `cd "CAMINHO/forgeia-lab"`, com o caminho do projeto neste computador |
+| `Esta pasta não é a raiz do ForgeIA Lab` | Pasta errada | No VS Code, Terminal → Novo terminal abre na pasta certa. Em outro terminal, digite `cd ` e arraste a pasta do projeto para a janela |
 | Não sei o que falta neste computador | Computador novo, reiniciado ou pasta movida | `sh dispositivo staging`. Ele só confere e mostra o próximo comando |
 | `A máquina virtual travou` | Pode ser disco desconectado com ela ligada | `(. ./env.sh && colima stop --profile forgeia-lab --force)` e depois `sh start-vm` |
 | `A máquina virtual em … é do projeto em …` | A pasta foi copiada no mesmo computador | Use a original. Para a cópia ter outra, apague nela só `.local/vm-local` |
+| `db-1 is unhealthy` ou `No space left on device` | Disco da máquina virtual cheio | `sh dispositivo`. Depois `(. ./env.sh && colima stop --profile forgeia-lab)` e `sh start-vm 60`. Os dados continuam lá |
 | `Socket exclusivo indisponível` | Máquina virtual parada | `sh start-vm` |
 | `Informe FORGEIA_ENV e prepare…` | Falta a variável ou a ação não existe | `export FORGEIA_ENV=simulation`, `staging` ou `production` |
 | `Configuração ambígua` | Outra variável `FORGEIA_…` ou `DEBUG` no terminal | Abra um terminal limpo |

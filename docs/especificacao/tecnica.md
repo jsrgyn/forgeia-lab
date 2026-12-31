@@ -67,7 +67,7 @@ Também é possível criar instâncias descartáveis de homologação ou produç
 - Os contêineres rodam sem usuário administrador, com sistema de arquivos somente leitura e sem privilégios extras.
 - Os serviços opcionais exigem imagem pronta e memória livre. Sem isso, o ambiente sobe sem eles.
 - Um serviço que cai por erro volta sozinho, até dez vezes.
-- A máquina virtual usada é exclusiva, com 2 CPUs, 4 GB de memória e disco de 30 GB.
+- A máquina virtual usada é exclusiva, com 2 CPUs, 4 GB de memória e disco de até 60 GB.
 
 ## Tecnologias e versões
 

@@ -20,10 +20,9 @@
 ## Zerar, passo a passo
 
 1. Pare o que estiver em andamento e avise quem usa.
-2. Rode, em um terminal:
+2. Rode, em um terminal aberto na pasta do projeto:
 
    ```sh
-   cd "CAMINHO/forgeia-lab"
    FORGEIA_ENV=staging sh lab32 up --zerar
    ```
 

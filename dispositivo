@@ -32,7 +32,13 @@ estado=
 case "$estado" in
   Running)
     if (. ./engine.sh && [ "$(docker info --format '{{.Name}}' 2>/dev/null)" = colima-forgeia-lab ]) >/dev/null 2>&1; then ok 'Máquina virtual ligada e exclusiva'
-    else falta 'A máquina virtual está ligada, mas o Docker dela não responde' 'sh start-vm'; fi ;;
+    else falta 'A máquina virtual está ligada, mas o Docker dela não responde' 'sh start-vm'; fi
+    uso=$(colima ssh --profile forgeia-lab -- df -Pm /var/lib/docker </dev/null 2>/dev/null | awk 'NR==2{print int($2/1024+0.7), $4}') || uso=
+    if [ -n "$uso" ]; then
+      total=${uso% *}; livre=${uso#* }; maior=60; while [ "$maior" -le "$((total+10))" ]; do maior=$((maior+30)); done
+      if [ "$livre" -ge 5120 ]; then ok "Espaço na máquina virtual: $((livre/1024)) de $total GB livres"
+      else falta "Disco da máquina virtual quase cheio: $livre MB livres de $total GB. O banco não sobe sem espaço" "(. ./env.sh && colima stop --profile forgeia-lab) e depois sh start-vm $maior. Os dados continuam lá"; fi
+    fi ;;
   Broken) falta 'A máquina virtual travou. Pode acontecer quando o disco é desconectado com ela ligada' "(. ./env.sh && colima stop --profile forgeia-lab --force) e depois sh start-vm. Os dados ficam no disco dela" ;;
   '') falta 'A máquina virtual ainda não existe neste computador' 'sh start-vm' ;;
   *) falta 'A máquina virtual está desligada' 'sh start-vm' ;;
@@ -47,6 +53,7 @@ imagens=
 for i in python web db; do [ -s ".local/share/33/$i.id" ] || imagens="$imagens $i"; done
 if [ -z "$imagens" ]; then ok 'Imagens construídas'
 else falta "Imagens sem registro neste computador:$imagens" 'sh lab32 build --rede, com internet. Na primeira vez, baixe antes os pacotes: docs/instalacao/preparacao.md, passo 6'; fi
+[ -s .local/share/33/tools.id ] || echo 'aviso   Sem a imagem de ferramentas técnicas e do navegador dos agentes. É opcional: sh prepare67, com internet'
 
 if [ -n "$perfil" ]; then
   pasta=".local/share/33/$perfil"

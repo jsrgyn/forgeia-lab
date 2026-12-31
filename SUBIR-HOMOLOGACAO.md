@@ -10,11 +10,9 @@ Já tem uma homologação no ar? Vá para [atualizar mantendo os cadastros](#atu
 
 Faça isto antes de tudo, em cada computador novo e sempre que um comando falhar. O projeto roda em qualquer pasta de um Mac com processador Apple. Não é preciso criar unidade, formatar disco nem repetir o nome das pastas de outro computador.
 
-1. Abra o terminal e entre na pasta onde o projeto está. Nos comandos deste guia, troque `CAMINHO` pelo caminho dela.
+1. Abra o terminal já na pasta do projeto. No VS Code, com o projeto aberto, use Terminal → Novo terminal. Em outro terminal, digite `cd `, arraste a pasta do projeto para a janela e tecle Enter. Para conferir, `ls dispositivo` responde `dispositivo`.
 
-   ```sh
-   cd "CAMINHO/forgeia-lab"
-   ```
+   Todos os comandos deste guia rodam nessa pasta, inclusive os do segundo e do terceiro terminal.
 
 2. Confira o computador:
 
@@ -43,6 +41,15 @@ Rode na pasta do projeto, nesta ordem, só os que `sh dispositivo staging` pedir
 sh start-vm
 ```
 
+**O disco da máquina virtual está quase cheio.** Desligue e ligue com mais espaço. O disco só cresce, e os dados continuam nele. Enquanto ela está desligada, todos os ambientes deste computador ficam fora do ar:
+
+```sh
+(. ./env.sh && colima stop --profile forgeia-lab)
+sh start-vm 60
+```
+
+Se já tiver 60 GB, use o número que `sh dispositivo` mostrar.
+
 **Já havia homologação nesta máquina virtual.** Faça uma cópia antes de subir, porque `up` muda o banco e não tem volta:
 
 ```sh
@@ -59,6 +66,8 @@ sh prepare43 && sh prepare63 && sh prepare64
 sh prepare67 && sh prepare69 && sh prepare66
 sh lab32 build --rede
 ```
+
+**Faltam as ferramentas técnicas ou o navegador dos agentes.** São opcionais, e o resto sobe sem eles. Para tê-los, com internet, rode `sh prepare67` e suba de novo. Se `prepare67` falhar, confira antes o espaço com `sh dispositivo`.
 
 **O certificado venceu.** Ele vale 7 dias:
 
@@ -81,7 +90,6 @@ sh dispositivo staging
 | Já está tudo ligado | Só confira o destino |
 
 ```sh
-cd "CAMINHO/forgeia-lab"
 sh start-vm
 (. ./engine.sh && docker info --format '{{.Name}}')
 ```
@@ -93,7 +101,6 @@ Resultado esperado: `colima-forgeia-lab` na última linha. Com outro nome, pare.
 Só na primeira vez:
 
 ```sh
-cd "CAMINHO/forgeia-lab"
 export FORGEIA_ENV=staging
 sh lab32 prepare
 sh recovery38 init
@@ -112,6 +119,8 @@ sh lab32 validate && sh lab32 up && sh lab32 health
 
 Resultado esperado: `db`, `api`, `worker` e `web` como `healthy`. O serviço `migrate` termina com código 0 e não aparece na lista.
 
+Se aparecer outra coisa, pare aqui e veja [se algo falhar](#se-algo-falhar). O portal e o convite só funcionam depois deste passo.
+
 Se aparecer `Serviço de documentos fora do ar` ou `Serviço de ferramentas técnicas fora do ar`: são opcionais. O restante funciona. A mensagem diz se falta imagem ou memória.
 
 ## 3. Abrir o portal
@@ -119,14 +128,12 @@ Se aparecer `Serviço de documentos fora do ar` ou `Serviço de ferramentas téc
 Em um segundo terminal, que permanece aberto:
 
 ```sh
-cd "CAMINHO/forgeia-lab"
 FORGEIA_ENV=staging sh lab32 portal
 ```
 
 Para confirmar, em um terceiro terminal:
 
 ```sh
-cd "CAMINHO/forgeia-lab"
 d=.local/share/33/staging
 if test -f "$d/certificate"; then d="$d/$(cat "$d/certificate")"; fi
 curl --noproxy '*' --cacert "$d/tls_cert" https://127.0.0.1:4233/api/readiness
@@ -177,7 +184,6 @@ Para seguir um exemplo do início ao fim, faça o tutorial [do convite à primei
 Antes, confira a versão que está na pasta: `git status --short` não mostra nada e `git log -1` mostra a versão que você quer subir. Só suba uma versão aprovada nos testes.
 
 ```sh
-cd "CAMINHO/forgeia-lab"
 export FORGEIA_ENV=staging
 sh recovery38 backup
 sh lab32 build
@@ -201,7 +207,6 @@ Só para quem vem de uma versão sem senha. As contas continuam, mas ninguém en
 1. Com o portal aberto, gere o código em outro terminal:
 
    ```sh
-   cd "CAMINHO/forgeia-lab"
    FORGEIA_ENV=staging sh lab32 recuperar
    ```
 
@@ -237,6 +242,11 @@ Ctrl+C no portal e `FORGEIA_ENV=staging sh lab32 stop`. Os dados permanecem.
 |---|---|
 | `Esta pasta não é a raiz do ForgeIA Lab` | Entre na pasta do projeto. Veja [neste computador](#neste-computador) |
 | `A máquina virtual travou` | Rode `sh dispositivo staging` e siga o comando que ele mostra |
+| `dependency failed to start: container …-db-1 is unhealthy` | O banco não subiu, e nada depois dele sobe. Rode `sh dispositivo staging`. Se o disco estiver em ordem, leia o motivo: `(. ./engine.sh && docker logs --tail 20 forgeia33-staging-db-1)` |
+| `No space left on device` ou `O disco da máquina virtual tem só …` | [Aumente o disco da máquina virtual](#comandos-para-resolver-as-pendências) |
+| `container … is not running`, no portal | O ambiente não está no ar. Só abra o portal depois que `health` mostrar tudo `healthy` |
+| `TLS connect error`, no `curl` | O portal está fechado ou o ambiente não subiu. Deixe o portal aberto em outro terminal e repita |
+| `Found orphan containers` | Só um aviso: um serviço opcional ficou de fora. Não use `--remove-orphans` |
 | `Perfil não preparado` | Faça o passo 1 |
 | `só roda em um terminal interativo` | Digite o comando no terminal, sem redirecionar a saída |
 | `Convite inválido ou vencido` | Confira se colou inteiro ou gere outro |
